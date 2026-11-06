@@ -13,14 +13,14 @@ import { sendCustomerOutreachEmail } from "./email.js";
 export async function notifyUnregisteredCustomer(params: {
   type: IdentifierType;
   value: string;
-  organizationName: string;
+  senderName: string;
 }): Promise<void> {
   try {
     if (params.type === "email") {
-      await sendCustomerOutreachEmail({ to: params.value, organizationName: params.organizationName });
+      await sendCustomerOutreachEmail({ to: params.value, senderName: params.senderName });
     } else if (params.type === "phone") {
       if (!env.customSmsApiUrl || !env.customSmsApiKey) {
-        console.log(`[sms] ${params.value}: ${params.organizationName} sent you a message`);
+        console.log(`[sms] ${params.value}: ${params.senderName} sent you a message`);
         return;
       }
       // Assumes the in-house SMS API exposes /sms/send alongside /otp/*; adjust to its real contract.
@@ -32,7 +32,7 @@ export async function notifyUnregisteredCustomer(params: {
         },
         body: JSON.stringify({
           phone: params.value,
-          text: `${params.organizationName} sent you a message. Open the app and sign in with this number to reply.`,
+          text: `${params.senderName} sent you a message. Open the app and sign in with this number to reply.`,
         }),
       });
       if (!res.ok) console.error(`[sms] outreach notify failed: ${res.status}`);

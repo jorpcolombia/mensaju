@@ -14,8 +14,8 @@ export function conversationChannelName(conversationId: string): string {
   return `conversation:${conversationId}`;
 }
 
-export function orgNotificationsChannelName(organizationId: string): string {
-  return `org:${organizationId}:notifications`;
+export function accountNotificationsChannelName(accountId: string): string {
+  return `account:${accountId}:notifications`;
 }
 
 export function customerNotificationsChannelName(customerId: string): string {
@@ -28,8 +28,8 @@ export async function publish(channelName: string, eventName: string, data: unkn
 
 /**
  * Issues a short-TTL Ably TokenRequest scoped to exactly the channels the
- * caller is authorized for (plan §4). Agents get their org's whole channel
- * namespace; customers get only their own conversation channels.
+ * caller is authorized for (plan §4). Staff get the channels of the accounts
+ * they may read; customers get only their own conversation channels.
  */
 export async function createAblyTokenRequest(params: {
   clientId: string;

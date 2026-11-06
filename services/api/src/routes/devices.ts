@@ -16,9 +16,11 @@ devicesRouter.post(
   validateBody(registerDeviceSchema),
   asyncHandler(async (req, res) => {
     const { platform, token } = req.body as RegisterDeviceRequest;
-    const owner = req.agent
-      ? { ownerType: "agent" as const, ownerId: req.agent._id, organizationId: req.agent.organizationId }
-      : { ownerType: "customer" as const, ownerId: req.customerId, organizationId: undefined };
+    // Push goes to people, not API tokens, so only signed-in users and customers register devices.
+    if (req.apiToken) return res.status(403).json({ error: "forbidden" });
+    const owner = req.user
+      ? { ownerType: "user" as const, ownerId: req.user._id }
+      : { ownerType: "customer" as const, ownerId: req.customerId };
 
     // A token belongs to one device at a time; if the phone changed hands, it follows the latest sign-in.
     await Device.findOneAndUpdate({ token }, { ...owner, platform, token }, { upsert: true });
@@ -31,7 +33,7 @@ devicesRouter.post(
   validateBody(registerDeviceSchema.pick({ token: true })),
   asyncHandler(async (req, res) => {
     const { token } = req.body as { token: string };
-    const ownerId = req.agent ? req.agent._id : req.customerId;
+    const ownerId = req.user ? req.user._id : req.customerId;
     await Device.deleteOne({ token, ownerId });
     res.json({ ok: true });
   }),

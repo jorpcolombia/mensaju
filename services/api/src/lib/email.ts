@@ -24,13 +24,13 @@ async function sendEmail(params: { to: string; subject: string; text: string }):
   }
 }
 
-/** Org/agent invites are sent by our own backend, not Clerk (plan §3). */
-export async function sendAgentInviteEmail(params: {
+/** Organization invites are sent by our own backend, not Clerk. */
+export async function sendOrgInviteEmail(params: {
   to: string;
   organizationName: string;
   inviteId: string;
 }): Promise<void> {
-  const link = `${env.webBaseUrl}/agents/accept?invite=${encodeURIComponent(params.inviteId)}`;
+  const link = `${env.webBaseUrl}/invites/accept?invite=${encodeURIComponent(params.inviteId)}`;
   await sendEmail({
     to: params.to,
     subject: `You've been invited to ${params.organizationName}`,
@@ -38,14 +38,14 @@ export async function sendAgentInviteEmail(params: {
   });
 }
 
-/** Tells a customer who has never signed in that an organization has messaged them. */
+/** Tells a customer who has never signed in that an account has messaged them. */
 export async function sendCustomerOutreachEmail(params: {
   to: string;
-  organizationName: string;
+  senderName: string;
 }): Promise<void> {
   await sendEmail({
     to: params.to,
-    subject: `${params.organizationName} sent you a message`,
-    text: `${params.organizationName} sent you a message. Open the app and sign in with this email address to read and reply.`,
+    subject: `${params.senderName} sent you a message`,
+    text: `${params.senderName} sent you a message. Open the app and sign in with this email address to read and reply.`,
   });
 }

@@ -62,8 +62,10 @@ vi.mock("../lib/ably.js", async (importOriginal) => ({
 
 const s3Sizes = vi.hoisted(() => new Map<string, number>());
 vi.mock("../lib/s3.js", () => ({
-  buildAttachmentKey: (p: { organizationId: string; conversationId: string }) =>
-    `orgs/${p.organizationId}/conversations/${p.conversationId}/obj.png`,
+  buildAttachmentKey: (p: { accountId: string; conversationId: string }) =>
+    `accounts/${p.accountId}/conversations/${p.conversationId}/obj.png`,
+  buildAvatarKey: (p: { accountId: string }) => `avatars/${p.accountId}/photo.png`,
+  avatarKeyPrefix: (accountId: string) => `avatars/${accountId}/`,
   presignUpload: async () => "https://s3.test/upload",
   presignDownload: async (k: string) => `https://s3.test/download/${k}`,
   getObjectSize: async (k: string) => s3Sizes.get(k) ?? null,
@@ -112,9 +114,16 @@ beforeAll(async () => {
   db = await import("@messages/db");
   await db.connectDb(mongo.getUri());
   await Promise.all(
-    [db.Conversation, db.Message, db.Customer, db.CustomerIdentifier, db.Device].map((m) =>
-      m.init(),
-    ),
+    [
+      db.Conversation,
+      db.Message,
+      db.Customer,
+      db.CustomerIdentifier,
+      db.Device,
+      db.Account,
+      db.ApiToken,
+      db.OrganizationMember,
+    ].map((m) => m.init()),
   );
   request = (await import("supertest")).default;
   app = (await import("../app.js")).createApp();
@@ -132,11 +141,16 @@ beforeEach(async () => {
   store.clear();
   clerkEmails.clear();
   s3Sizes.clear();
+  accountByToken.clear();
   published.length = 0;
   await Promise.all(
     [
       db.Organization,
-      db.Agent,
+      db.User,
+      db.OrganizationMember,
+      db.Account,
+      db.AccountAccess,
+      db.ApiToken,
       db.Admin,
       db.Customer,
       db.CustomerIdentifier,
@@ -148,24 +162,46 @@ beforeEach(async () => {
   );
 });
 
+const accountByToken = new Map<string, string>();
+
+/** An organization with one admin user and one account. */
 async function makeOrg(approvalStatus: "pending" | "approved" | "suspended" | "rejected", name = "Acme") {
   const org = await db.Organization.create({ name, approvalStatus });
-  const agent = await db.Agent.create({
-    clerkUserId: `user_${name}`,
-    displayName: `${name} agent`,
+  const user = await db.User.create({ clerkUserId: `user_${name}`, displayName: `${name} admin` });
+  await db.OrganizationMember.create({ organizationId: org._id, userId: user._id, role: "admin" });
+  const account = await db.Account.create({
+    ownerType: "organization",
     organizationId: org._id,
-    role: "owner",
+    name: `${name} support`,
   });
-  return { org, agent, token: `clerk:user_${name}` };
+  const token = `clerk:user_${name}`;
+  accountByToken.set(token, String(account._id));
+  return { org, user, account, token };
+}
+
+/** A plain member of an organization, with no account access until it is granted. */
+async function makeMember(orgId: unknown, name: string, role: "admin" | "member" = "member") {
+  const user = await db.User.create({ clerkUserId: `user_${name}`, displayName: name });
+  await db.OrganizationMember.create({ organizationId: orgId, userId: user._id, role });
+  return { user, token: `clerk:user_${name}` };
+}
+
+async function grant(accountId: unknown, userId: unknown, permissions: string[]) {
+  await db.AccountAccess.create({ accountId, userId, permissions });
 }
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-async function outreach(token: string, email = "cust@example.com", text = "hello") {
+async function outreach(
+  token: string,
+  email = "cust@example.com",
+  text = "hello",
+  accountId: string | undefined = accountByToken.get(token),
+) {
   return request(app)
     .post("/messages")
     .set(auth(token))
-    .send({ customer: { type: "email", value: email }, text });
+    .send({ accountId, customer: { type: "email", value: email }, text });
 }
 
 async function customerTokenFor(email: string) {
@@ -214,7 +250,7 @@ describeDb("rate limiting and approval", () => {
     const { token } = await makeOrg("suspended");
     const res = await outreach(token);
     expect(res.status).toBe(403);
-    expect(res.body.error).toBe("organization_blocked");
+    expect(res.body.error).toBe("account_blocked");
     expect(await db.Conversation.countDocuments()).toBe(0);
     expect(await db.Message.countDocuments()).toBe(0);
   });
@@ -348,16 +384,16 @@ describeDb("message status", () => {
 
 describeDb("attachments", () => {
   it("rejects keys outside the conversation, wrong MIME types, and missing uploads; accepts a valid one", async () => {
-    const { token, org } = await makeOrg("approved");
+    const { token, account } = await makeOrg("approved");
     const sent = await outreach(token);
     const conversationId = sent.body.message.conversationId;
-    const goodKey = `orgs/${org._id}/conversations/${conversationId}/obj.png`;
+    const goodKey = `accounts/${account._id}/conversations/${conversationId}/obj.png`;
     const base = { type: "image", mimeType: "image/png", sizeBytes: 100 };
 
     const foreign = await request(app)
       .post("/messages")
       .set(auth(token))
-      .send({ conversationId, attachments: [{ ...base, s3Key: "orgs/other/x.png" }] });
+      .send({ conversationId, attachments: [{ ...base, s3Key: "accounts/other/x.png" }] });
     expect(foreign.body.error).toBe("attachment_key_mismatch");
 
     const wrongMime = await request(app)
@@ -380,7 +416,7 @@ describeDb("attachments", () => {
     expect(ok.status).toBe(201);
 
     // A stored object bigger than the limit is rejected even if the client lied about its size.
-    const hugeKey = `orgs/${org._id}/conversations/${conversationId}/huge.png`;
+    const hugeKey = `accounts/${account._id}/conversations/${conversationId}/huge.png`;
     s3Sizes.set(hugeKey, 16 * 1024 * 1024);
     const huge = await request(app)
       .post("/messages")
@@ -405,8 +441,7 @@ describeDb("devices and ably", () => {
       .send({ platform: "ios", token: "abc123" });
     expect(res.status).toBe(200);
     const device = await db.Device.findOne({ token: "abc123" });
-    expect(device?.ownerType).toBe("agent");
-    expect(device?.organizationId).toBeTruthy();
+    expect(device?.ownerType).toBe("user");
   });
 
   it("issues customers subscribe-only access to their own channels plus a notifications channel", async () => {
@@ -424,40 +459,52 @@ describeDb("devices and ably", () => {
   });
 });
 
-describeDb("agent invites", () => {
+describeDb("organization invites", () => {
   it("only lets the invited email accept, without burning the invite on a wrong account", async () => {
     const { org, token } = await makeOrg("approved");
     const invite = await request(app)
-      .post(`/organizations/${org._id}/agents/invite`)
+      .post(`/organizations/${org._id}/members/invite`)
       .set(auth(token))
       .send({ email: "New.Hire@example.com", role: "member" });
     expect(invite.status).toBe(201);
     const { inviteId } = invite.body;
 
-    await db.Agent.create({ clerkUserId: "user_wrong", displayName: "Wrong" });
-    await db.Agent.create({ clerkUserId: "user_right", displayName: "Right" });
+    await db.User.create({ clerkUserId: "user_wrong", displayName: "Wrong" });
+    await db.User.create({ clerkUserId: "user_right", displayName: "Right" });
     clerkEmails.set("user_wrong", ["someone.else@example.com"]);
     clerkEmails.set("user_right", ["new.hire@example.com"]);
 
     const wrong = await request(app)
-      .post("/agents/accept-invite")
+      .post("/organizations/invites/accept")
       .set(auth("clerk:user_wrong"))
       .send({ inviteId });
     expect(wrong.status).toBe(403);
     expect(wrong.body.error).toBe("invite_email_mismatch");
 
     const right = await request(app)
-      .post("/agents/accept-invite")
+      .post("/organizations/invites/accept")
       .set(auth("clerk:user_right"))
       .send({ inviteId });
     expect(right.status).toBe(200);
-    expect(right.body.agent.organizationId).toBe(String(org._id));
+    expect(right.body.organization.id).toBe(String(org._id));
+    expect(right.body.role).toBe("member");
+    expect(await db.OrganizationMember.countDocuments({ organizationId: org._id })).toBe(2);
 
     const replay = await request(app)
-      .post("/agents/accept-invite")
+      .post("/organizations/invites/accept")
       .set(auth("clerk:user_wrong"))
       .send({ inviteId });
     expect(replay.status).toBe(410);
+  });
+
+  it("does not let non-admins invite", async () => {
+    const { org } = await makeOrg("approved");
+    const member = await makeMember(org._id, "Mia");
+    const res = await request(app)
+      .post(`/organizations/${org._id}/members/invite`)
+      .set(auth(member.token))
+      .send({ email: "x@example.com", role: "member" });
+    expect(res.status).toBe(403);
   });
 });
 
@@ -495,6 +542,490 @@ describeDb("admin approval flow", () => {
     ]);
 
     const blocked = await outreach(token);
+    expect(blocked.status).toBe(403);
+  });
+});
+
+describeDb("organization panel: accounts and who can read them", () => {
+  it("lets an admin create organizations and accounts, and lists them in /users/me", async () => {
+    const user = await db.User.create({ clerkUserId: "user_new", displayName: "New" });
+    const token = "clerk:user_new";
+
+    const org = await request(app).post("/organizations").set(auth(token)).send({ name: "Globex" });
+    expect(org.status).toBe(201);
+    const orgId = org.body.organization.id;
+    const member = await db.OrganizationMember.findOne({ organizationId: orgId });
+    expect(String(member!.userId)).toBe(String(user._id));
+    expect(member!.role).toBe("admin");
+
+    const a1 = await request(app)
+      .post(`/organizations/${orgId}/accounts`)
+      .set(auth(token))
+      .send({ name: "Sales", description: "Talk to sales" });
+    const a2 = await request(app)
+      .post(`/organizations/${orgId}/accounts`)
+      .set(auth(token))
+      .send({ name: "Support" });
+    expect(a1.status).toBe(201);
+    expect(a2.status).toBe(201);
+    expect(a1.body.account.canManage).toBe(true);
+
+    const me = await request(app).get("/users/me").set(auth(token));
+    expect(me.body.memberships).toHaveLength(1);
+    expect(me.body.memberships[0].role).toBe("admin");
+    expect(me.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Sales", "Support"]);
+  });
+
+  it("hides accounts from members until access is granted, and enforces read vs send", async () => {
+    const { org, account, token: adminToken } = await makeOrg("approved");
+    const mia = await makeMember(org._id, "Mia");
+    const sent = await outreach(adminToken);
+    const conversationId = sent.body.message.conversationId;
+
+    // No grant: the account does not exist for Mia.
+    expect((await request(app).get(`/accounts/${account._id}`).set(auth(mia.token))).status).toBe(404);
+    const none = await request(app).get("/conversations").set(auth(mia.token));
+    expect(none.body.conversations).toHaveLength(0);
+    expect(
+      (await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status,
+    ).toBe(403);
+
+    // Read-only grant (set by the admin through the API).
+    const set = await request(app)
+      .put(`/accounts/${account._id}/access/${mia.user._id}`)
+      .set(auth(adminToken))
+      .send({ permissions: ["messages:read"] });
+    expect(set.status).toBe(200);
+
+    const list = await request(app).get("/conversations").set(auth(mia.token));
+    expect(list.body.conversations).toHaveLength(1);
+    expect(list.body.conversations[0].accountName).toBe("Acme support");
+    expect(
+      (await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status,
+    ).toBe(200);
+    const denied = await request(app)
+      .post("/messages")
+      .set(auth(mia.token))
+      .send({ conversationId, text: "nope" });
+    expect(denied.status).toBe(403);
+    const deniedOutreach = await outreach(mia.token, "other@example.com", "hi", String(account._id));
+    expect(deniedOutreach.status).toBe(403);
+
+    // Add send.
+    await request(app)
+      .put(`/accounts/${account._id}/access/${mia.user._id}`)
+      .set(auth(adminToken))
+      .send({ permissions: ["messages:read", "messages:send"] });
+    const ok = await request(app)
+      .post("/messages")
+      .set(auth(mia.token))
+      .send({ conversationId, text: "now allowed" });
+    expect(ok.status).toBe(201);
+    expect(ok.body.message.senderId).toBe(String(mia.user._id));
+
+    // Revoke.
+    await request(app)
+      .put(`/accounts/${account._id}/access/${mia.user._id}`)
+      .set(auth(adminToken))
+      .send({ permissions: [] });
+    expect((await request(app).get(`/accounts/${account._id}`).set(auth(mia.token))).status).toBe(404);
+  });
+
+  it("limits management to admins and shows the access matrix", async () => {
+    const { org, account, token: adminToken } = await makeOrg("approved");
+    const mia = await makeMember(org._id, "Mia");
+    await grant(account._id, mia.user._id, ["messages:read", "messages:send"]);
+
+    // A member with full message permissions still cannot manage the account.
+    const view = await request(app).get(`/accounts/${account._id}`).set(auth(mia.token));
+    expect(view.status).toBe(200);
+    expect(view.body.account.canManage).toBe(false);
+    for (const [method, path] of [
+      ["patch", `/accounts/${account._id}`],
+      ["get", `/accounts/${account._id}/access`],
+      ["get", `/accounts/${account._id}/tokens`],
+      ["post", `/accounts/${account._id}/tokens`],
+    ] as const) {
+      const res = await request(app)[method](path).set(auth(mia.token)).send({ name: "x", scopes: ["messages:read"] });
+      expect(res.status, `${method} ${path}`).toBe(403);
+    }
+    expect(
+      (await request(app).patch(`/organizations/${org._id}`).set(auth(mia.token)).send({ name: "Hax" })).status,
+    ).toBe(403);
+
+    const access = await request(app).get(`/accounts/${account._id}/access`).set(auth(adminToken));
+    const byName = Object.fromEntries(
+      access.body.entries.map((e: { displayName: string }) => [e.displayName, e]),
+    );
+    expect(byName["Acme admin"].implicit).toBe(true);
+    expect(byName["Mia"].permissions).toEqual(["messages:read", "messages:send"]);
+
+    // Admins hold every permission implicitly, so a grant for one is rejected.
+    const grantAdmin = await request(app)
+      .put(`/accounts/${account._id}/access/${byName["Acme admin"].userId}`)
+      .set(auth(adminToken))
+      .send({ permissions: ["messages:read"] });
+    expect(grantAdmin.status).toBe(400);
+  });
+
+  it("lets admins edit name, description and photo, and rejects foreign photo keys", async () => {
+    const { account, token } = await makeOrg("approved");
+    const edit = await request(app)
+      .patch(`/accounts/${account._id}`)
+      .set(auth(token))
+      .send({ name: "Acme Billing", description: "Invoices and payments" });
+    expect(edit.status).toBe(200);
+    expect(edit.body.account.name).toBe("Acme Billing");
+    expect(edit.body.account.description).toBe("Invoices and payments");
+
+    const presign = await request(app)
+      .post(`/accounts/${account._id}/avatar/presign`)
+      .set(auth(token))
+      .send({ mimeType: "image/png", sizeBytes: 1000 });
+    expect(presign.status).toBe(200);
+    const notImage = await request(app)
+      .post(`/accounts/${account._id}/avatar/presign`)
+      .set(auth(token))
+      .send({ mimeType: "video/mp4", sizeBytes: 1000 });
+    expect(notImage.status).toBe(400);
+
+    const foreign = await request(app)
+      .patch(`/accounts/${account._id}`)
+      .set(auth(token))
+      .send({ avatarKey: "avatars/someone-else/photo.png" });
+    expect(foreign.body.error).toBe("avatar_key_mismatch");
+    const notUploaded = await request(app)
+      .patch(`/accounts/${account._id}`)
+      .set(auth(token))
+      .send({ avatarKey: presign.body.s3Key });
+    expect(notUploaded.body.error).toBe("avatar_not_uploaded");
+
+    s3Sizes.set(presign.body.s3Key, 1000);
+    const set = await request(app)
+      .patch(`/accounts/${account._id}`)
+      .set(auth(token))
+      .send({ avatarKey: presign.body.s3Key });
+    expect(set.status).toBe(200);
+    expect(set.body.account.avatarUrl).toContain(presign.body.s3Key);
+
+    const removed = await request(app)
+      .patch(`/accounts/${account._id}`)
+      .set(auth(token))
+      .send({ avatarKey: null });
+    expect(removed.body.account.avatarUrl).toBeUndefined();
+  });
+
+  it("supports several admins but never lets the last one go", async () => {
+    const { org, user, token } = await makeOrg("approved");
+    const second = await makeMember(org._id, "Sam", "member");
+
+    const demoteSelf = await request(app)
+      .patch(`/organizations/${org._id}/members/${user._id}`)
+      .set(auth(token))
+      .send({ role: "member" });
+    expect(demoteSelf.status).toBe(409);
+    const leave = await request(app)
+      .delete(`/organizations/${org._id}/members/${user._id}`)
+      .set(auth(token));
+    expect(leave.status).toBe(409);
+
+    const promote = await request(app)
+      .patch(`/organizations/${org._id}/members/${second.user._id}`)
+      .set(auth(token))
+      .send({ role: "admin" });
+    expect(promote.status).toBe(200);
+    // Now the new admin has full control over accounts without any grant.
+    const me = await request(app).get("/users/me").set(auth(second.token));
+    expect(me.body.accounts).toHaveLength(1);
+    expect(me.body.accounts[0].canManage).toBe(true);
+
+    const demote = await request(app)
+      .patch(`/organizations/${org._id}/members/${user._id}`)
+      .set(auth(second.token))
+      .send({ role: "member" });
+    expect(demote.status).toBe(200);
+    // A plain member cannot manage other members.
+    const kick = await request(app)
+      .delete(`/organizations/${org._id}/members/${second.user._id}`)
+      .set(auth(token));
+    expect(kick.status).toBe(403);
+  });
+
+  it("drops a removed member's grants and keeps organizations apart", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const mia = await makeMember(a.org._id, "Mia");
+    await grant(a.account._id, mia.user._id, ["messages:read"]);
+
+    const crossOrgAdmin = await request(app)
+      .get(`/organizations/${a.org._id}/members`)
+      .set(auth(b.token));
+    expect(crossOrgAdmin.status).toBe(404);
+    expect(
+      (await request(app).get(`/accounts/${a.account._id}`).set(auth(b.token))).status,
+    ).toBe(404);
+
+    const removed = await request(app)
+      .delete(`/organizations/${a.org._id}/members/${mia.user._id}`)
+      .set(auth(a.token));
+    expect(removed.status).toBe(200);
+    expect(await db.AccountAccess.countDocuments({ userId: mia.user._id })).toBe(0);
+    const me = await request(app).get("/users/me").set(auth(mia.token));
+    expect(me.body.accounts).toHaveLength(0);
+  });
+});
+
+describeDb("individual accounts", () => {
+  it("gives one user exactly one private account", async () => {
+    await db.User.create({ clerkUserId: "user_solo", displayName: "Solo" });
+    await db.User.create({ clerkUserId: "user_other", displayName: "Other" });
+    const solo = "clerk:user_solo";
+
+    const created = await request(app).post("/accounts/individual").set(auth(solo)).send({ name: "Solo Shop" });
+    expect(created.status).toBe(201);
+    expect(created.body.account.ownerType).toBe("individual");
+    const accountId = created.body.account.id;
+
+    const again = await request(app).post("/accounts/individual").set(auth(solo)).send({ name: "Second" });
+    expect(again.status).toBe(409);
+
+    // Nobody else can see or manage it, and there is no sharing.
+    const other = "clerk:user_other";
+    expect((await request(app).get(`/accounts/${accountId}`).set(auth(other))).status).toBe(404);
+    expect(
+      (await request(app).patch(`/accounts/${accountId}`).set(auth(other)).send({ name: "Mine" })).status,
+    ).toBe(404);
+    expect((await request(app).get(`/accounts/${accountId}/access`).set(auth(solo))).status).toBe(400);
+
+    // The owner can message, but a new individual account is unapproved: 20/hour cap applies.
+    accountByToken.set(solo, accountId);
+    const first = await outreach(solo);
+    expect(first.status).toBe(201);
+    const conversationId = first.body.message.conversationId;
+    for (let i = 1; i < 20; i++) {
+      await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `m${i}` });
+    }
+    const blocked = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: "21st" });
+    expect(blocked.status).toBe(429);
+
+    // A different user is a different sender with its own counter and conversations.
+    const strangerSend = await outreach(other, "cust@example.com", "hi", accountId);
+    expect(strangerSend.status).toBe(403);
+  });
+
+  it("can be a user's account alongside an organization membership", async () => {
+    const { user, token } = await makeOrg("approved");
+    await request(app).post("/accounts/individual").set(auth(token)).send({ name: "Me" });
+    const me = await request(app).get("/users/me").set(auth(token));
+    expect(me.body.accounts.map((a: { ownerType: string }) => a.ownerType).sort()).toEqual([
+      "individual",
+      "organization",
+    ]);
+    expect(me.body.user.id).toBe(String(user._id));
+  });
+});
+
+describeDb("API tokens", () => {
+  async function createToken(
+    userToken: string,
+    accountId: string,
+    scopes: string[],
+    name = "ci",
+  ) {
+    return request(app)
+      .post(`/accounts/${accountId}/tokens`)
+      .set(auth(userToken))
+      .send({ name, scopes });
+  }
+
+  it("creates a token whose secret is shown once and only its hash is stored", async () => {
+    const { account, token } = await makeOrg("approved");
+    const created = await createToken(token, String(account._id), ["messages:send"]);
+    expect(created.status).toBe(201);
+    const { secret } = created.body;
+    expect(secret).toMatch(/^snd_/);
+    expect(created.body.token.prefix).toBe(secret.slice(0, 12));
+
+    const stored = await db.ApiToken.findById(created.body.token.id);
+    expect(stored!.tokenHash).not.toContain(secret);
+    expect(JSON.stringify(stored)).not.toContain(secret);
+
+    const list = await request(app).get(`/accounts/${account._id}/tokens`).set(auth(token));
+    expect(list.body.tokens).toHaveLength(1);
+    expect(JSON.stringify(list.body)).not.toContain(secret);
+  });
+
+  it("enforces per-token scopes", async () => {
+    const { account, token } = await makeOrg("approved");
+    const sendOnly = (await createToken(token, String(account._id), ["messages:send"], "sender")).body;
+    const readOnly = (await createToken(token, String(account._id), ["messages:read"], "reader")).body;
+    const both = (await createToken(token, String(account._id), ["messages:read", "messages:send"], "both")).body;
+
+    // Send-only: can start a thread (the account is implied by the token), cannot read.
+    const sent = await request(app)
+      .post("/messages")
+      .set(auth(sendOnly.secret))
+      .send({ customer: { type: "email", value: "cust@example.com" }, text: "from the API" });
+    expect(sent.status).toBe(201);
+    expect(sent.body.message.viaApiToken).toBe(true);
+    expect(sent.body.message.senderId).toBe(sendOnly.token.id);
+    const conversationId = sent.body.message.conversationId;
+    expect(
+      (await request(app).get(`/conversations/${conversationId}/messages`).set(auth(sendOnly.secret))).status,
+    ).toBe(403);
+    expect((await request(app).get("/conversations").set(auth(sendOnly.secret))).body.conversations).toHaveLength(0);
+
+    // Read-only: can read, cannot send.
+    const read = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(readOnly.secret));
+    expect(read.status).toBe(200);
+    expect((await request(app).get("/conversations").set(auth(readOnly.secret))).body.conversations).toHaveLength(1);
+    const noSend = await request(app)
+      .post("/messages")
+      .set(auth(readOnly.secret))
+      .send({ conversationId, text: "nope" });
+    expect(noSend.status).toBe(403);
+    const noOutreach = await request(app)
+      .post("/messages")
+      .set(auth(readOnly.secret))
+      .send({ customer: { type: "email", value: "x@example.com" }, text: "nope" });
+    expect(noOutreach.status).toBe(403);
+
+    // Both.
+    const reply = await request(app)
+      .post("/messages")
+      .set(auth(both.secret))
+      .send({ conversationId, text: "reply" });
+    expect(reply.status).toBe(201);
+
+    // Changing scopes takes effect immediately.
+    await request(app)
+      .patch(`/accounts/${account._id}/tokens/${both.token.id}`)
+      .set(auth(token))
+      .send({ scopes: ["messages:read"] });
+    const afterEdit = await request(app)
+      .post("/messages")
+      .set(auth(both.secret))
+      .send({ conversationId, text: "again" });
+    expect(afterEdit.status).toBe(403);
+  });
+
+  it("stays inside its own account", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const tokenA = (await createToken(a.token, String(a.account._id), ["messages:read", "messages:send"])).body;
+    const sentB = await outreach(b.token);
+
+    const readB = await request(app)
+      .get(`/conversations/${sentB.body.message.conversationId}/messages`)
+      .set(auth(tokenA.secret));
+    expect(readB.status).toBe(403);
+    const sendAsB = await request(app)
+      .post("/messages")
+      .set(auth(tokenA.secret))
+      .send({ accountId: String(b.account._id), customer: { type: "email", value: "x@example.com" }, text: "hi" });
+    expect(sendAsB.status).toBe(403);
+
+    // And another organization's admin cannot manage A's tokens.
+    expect((await request(app).get(`/accounts/${a.account._id}/tokens`).set(auth(b.token))).status).toBe(404);
+  });
+
+  it("rejects revoked, expired and unknown tokens", async () => {
+    const { account, token } = await makeOrg("approved");
+    const t = (await createToken(token, String(account._id), ["messages:send"])).body;
+    const body = { customer: { type: "email", value: "cust@example.com" }, text: "hi" };
+
+    expect((await request(app).post("/messages").set(auth(t.secret)).send(body)).status).toBe(201);
+
+    const revoke = await request(app)
+      .delete(`/accounts/${account._id}/tokens/${t.token.id}`)
+      .set(auth(token));
+    expect(revoke.body.token.revokedAt).toBeTruthy();
+    const revoked = await request(app).post("/messages").set(auth(t.secret)).send(body);
+    expect(revoked.status).toBe(401);
+
+    const past = await request(app)
+      .post(`/accounts/${account._id}/tokens`)
+      .set(auth(token))
+      .send({ name: "old", scopes: ["messages:send"], expiresAt: new Date(Date.now() - 1000).toISOString() });
+    expect(past.status).toBe(400);
+
+    const short = (await createToken(token, String(account._id), ["messages:send"], "short")).body;
+    await db.ApiToken.updateOne({ _id: short.token.id }, { expiresAt: new Date(Date.now() - 1000) });
+    expect((await request(app).post("/messages").set(auth(short.secret)).send(body)).status).toBe(401);
+
+    expect((await request(app).post("/messages").set(auth("snd_doesnotexist")).send(body)).status).toBe(401);
+  });
+
+  it("applies the account's approval limits to token traffic and blocks suspended accounts", async () => {
+    const { org, account, token } = await makeOrg("pending");
+    const t = (await createToken(token, String(account._id), ["messages:read", "messages:send"])).body;
+    const first = await request(app)
+      .post("/messages")
+      .set(auth(t.secret))
+      .send({ customer: { type: "email", value: "cust@example.com" }, text: "m0" });
+    const conversationId = first.body.message.conversationId;
+    for (let i = 1; i < 20; i++) {
+      await request(app).post("/messages").set(auth(t.secret)).send({ conversationId, text: `m${i}` });
+    }
+    const capped = await request(app).post("/messages").set(auth(t.secret)).send({ conversationId, text: "21st" });
+    expect(capped.status).toBe(429);
+
+    await db.Organization.updateOne({ _id: org._id }, { approvalStatus: "suspended" });
+    const suspended = await request(app).post("/messages").set(auth(t.secret)).send({ conversationId, text: "x" });
+    expect(suspended.status).toBe(403);
+    expect(suspended.body.error).toBe("account_blocked");
+  });
+
+  it("lets a token with read scope request a realtime token for its account only", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    await outreach(a.token);
+    const sentB = await outreach(b.token);
+    const t = (await createToken(a.token, String(a.account._id), ["messages:read"])).body;
+
+    const res = await request(app).post("/ably/token").set(auth(t.secret));
+    expect(res.status).toBe(200);
+    const capability = JSON.parse(res.body.capability) as Record<string, string[]>;
+    expect(capability[`account:${a.account._id}:notifications`]).toEqual(["subscribe"]);
+    expect(Object.keys(capability).some((k) => k.includes(String(b.account._id)))).toBe(false);
+    expect(capability[`conversation:${sentB.body.message.conversationId}`]).toBeUndefined();
+
+    const sendOnly = (await createToken(a.token, String(a.account._id), ["messages:send"])).body;
+    expect((await request(app).post("/ably/token").set(auth(sendOnly.secret))).status).toBe(403);
+  });
+});
+
+describeDb("account directory", () => {
+  it("lists only accounts of approved organizations (plus approved individuals) to anyone", async () => {
+    await makeOrg("approved", "Open");
+    await makeOrg("pending", "Waiting");
+    await makeOrg("suspended", "Gone");
+    await db.User.create({ clerkUserId: "user_p", displayName: "P" });
+    const solo = await db.User.findOne({ clerkUserId: "user_p" });
+    await db.Account.create({ ownerType: "individual", ownerUserId: solo!._id, name: "Pending solo" });
+
+    const res = await request(app).get("/accounts/directory");
+    expect(res.status).toBe(200);
+    expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Open support"]);
+  });
+
+  it("lets a customer start a conversation with an account, but not a blocked one", async () => {
+    const open = await makeOrg("approved", "Open");
+    const gone = await makeOrg("suspended", "Gone");
+    const sent = await outreach(open.token);
+    const customerToken = await customerTokenFor("cust@example.com");
+
+    const start = await request(app)
+      .post("/conversations")
+      .set(auth(customerToken))
+      .send({ accountId: String(open.account._id) });
+    expect(start.status).toBe(201);
+    expect(start.body.conversation.id).toBe(sent.body.message.conversationId);
+
+    const blocked = await request(app)
+      .post("/conversations")
+      .set(auth(customerToken))
+      .send({ accountId: String(gone.account._id) });
     expect(blocked.status).toBe(403);
   });
 });

@@ -1,23 +1,36 @@
 import type {
-  Agent,
-  AgentRole,
+  AccountAccessEntry,
+  AccountPermission,
+  ApiToken,
   Attachment,
   Conversation,
   Customer,
   CustomerAuthProviderName,
   IdentifierType,
   Message,
+  MyAccount,
   Organization,
+  OrganizationMember,
+  OrgRole,
+  User,
 } from "./models.js";
 
-// ---- Org/agent-scoped ----
+// ---- Staff-scoped (Clerk session) ----
+
+/** The signed-in user, the organizations they belong to, and every account they can reach. */
+export interface MeResponse {
+  user: User;
+  memberships: { organization: Organization; role: OrgRole }[];
+  accounts: MyAccount[];
+}
 
 export interface CreateOrganizationRequest {
   name: string;
+  description?: string;
+  websiteUrl?: string;
 }
 export interface CreateOrganizationResponse {
   organization: Organization;
-  agent: Agent;
 }
 
 export interface UpdateOrganizationProfileRequest {
@@ -29,19 +42,86 @@ export interface UpdateOrganizationProfileResponse {
   organization: Organization;
 }
 
-export interface InviteAgentRequest {
-  email: string;
-  role: AgentRole;
+export interface ListOrganizationMembersResponse {
+  members: OrganizationMember[];
 }
-export interface InviteAgentResponse {
-  inviteId: string;
+export interface UpdateOrganizationMemberRequest {
+  role: OrgRole;
 }
 
-export interface AcceptAgentInviteRequest {
+export interface InviteMemberRequest {
+  email: string;
+  role: OrgRole;
+}
+export interface InviteMemberResponse {
   inviteId: string;
 }
-export interface AcceptAgentInviteResponse {
-  agent: Agent;
+export interface AcceptInviteRequest {
+  inviteId: string;
+}
+export interface AcceptInviteResponse {
+  organization: Organization;
+  role: OrgRole;
+}
+
+export interface CreateAccountRequest {
+  name: string;
+  description?: string;
+}
+export interface CreateAccountResponse {
+  account: MyAccount;
+}
+export interface ListAccountsResponse {
+  accounts: MyAccount[];
+}
+export interface GetAccountResponse {
+  account: MyAccount;
+}
+
+export interface UpdateAccountRequest {
+  name?: string;
+  description?: string;
+  /** S3 key from a previous avatar presign; null removes the photo. */
+  avatarKey?: string | null;
+}
+export interface UpdateAccountResponse {
+  account: MyAccount;
+}
+
+export interface PresignAvatarRequest {
+  mimeType: string;
+  sizeBytes: number;
+}
+export interface PresignAvatarResponse {
+  uploadUrl: string;
+  s3Key: string;
+  expiresAt: string;
+}
+
+export interface ListAccountAccessResponse {
+  entries: AccountAccessEntry[];
+}
+export interface SetAccountAccessRequest {
+  permissions: AccountPermission[];
+}
+
+export interface CreateApiTokenRequest {
+  name: string;
+  scopes: AccountPermission[];
+  /** ISO timestamp; omit for a token that does not expire. */
+  expiresAt?: string;
+}
+export interface CreateApiTokenResponse {
+  token: ApiToken;
+  /** The full secret. Shown only once. */
+  secret: string;
+}
+export interface UpdateApiTokenRequest {
+  name?: string;
+  scopes?: AccountPermission[];
+}
+export interface ListApiTokensResponse {
+  tokens: ApiToken[];
 }
 
 export interface ListConversationsResponse {
@@ -56,8 +136,12 @@ export interface ListMessagesResponse {
 
 export interface SendMessageRequest {
   conversationId?: string;
-  organizationId?: string; // when a customer starts a new conversation
-  /** Agents only: message a customer by identifier, creating the thread if needed. */
+  /**
+   * The account a message is sent from. A customer uses it to start a new conversation;
+   * a staff user needs it with `customer` (an API token already implies its account).
+   */
+  accountId?: string;
+  /** Staff only: message a customer by identifier, creating the thread if needed. */
   customer?: ResolveCustomerRequest;
   text?: string;
   attachments?: Attachment[];
@@ -144,18 +228,18 @@ export interface LinkIdentifierRequest {
   value: string;
 }
 
-export interface OrganizationDirectoryEntry {
+export interface AccountDirectoryEntry {
   id: string;
   name: string;
   description?: string;
-  websiteUrl?: string;
+  avatarUrl?: string;
 }
-export interface ListOrganizationDirectoryResponse {
-  organizations: OrganizationDirectoryEntry[];
+export interface ListAccountDirectoryResponse {
+  accounts: AccountDirectoryEntry[];
 }
 
 export interface StartConversationRequest {
-  organizationId: string;
+  accountId: string;
 }
 export interface StartConversationResponse {
   conversation: Conversation;

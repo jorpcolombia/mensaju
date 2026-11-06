@@ -1,7 +1,7 @@
 "use client";
 
 import { SignedIn, SignedOut, SignInButton, useAuth } from "@clerk/nextjs";
-import type { AcceptAgentInviteResponse } from "@messages/shared-types";
+import type { AcceptInviteResponse } from "@messages/shared-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { apiFetch } from "../../../lib/api";
@@ -17,13 +17,17 @@ function AcceptInvite() {
     setStatus("Accepting…");
     try {
       const token = await getToken();
-      await apiFetch<AcceptAgentInviteResponse>("/agents/accept-invite", token, {
+      const res = await apiFetch<AcceptInviteResponse>("/organizations/invites/accept", token, {
         method: "POST",
         body: JSON.stringify({ inviteId }),
       });
-      router.push("/conversations");
-    } catch {
-      setStatus("This invite is invalid, expired, or you already belong to an organization.");
+      router.push(`/panel/organizations/${res.organization.id}`);
+    } catch (err) {
+      const text = String((err as Error).message);
+      if (text.includes("already_member")) setStatus("You already belong to this organization.");
+      else if (text.includes("invite_email_mismatch"))
+        setStatus("This invite was sent to a different email address. Sign in with that address.");
+      else setStatus("This invite is invalid or has expired.");
     }
   }
 
@@ -38,7 +42,7 @@ function AcceptInvite() {
       <SignedIn>
         <button onClick={() => void accept()}>Accept invite</button>
       </SignedIn>
-      {status && <p>{status}</p>}
+      {status && <p role="status">{status}</p>}
     </>
   );
 }
@@ -46,7 +50,7 @@ function AcceptInvite() {
 export default function AcceptInvitePage() {
   return (
     <main>
-      <h1>Join your organization</h1>
+      <h1>Join an organization</h1>
       <Suspense>
         <AcceptInvite />
       </Suspense>

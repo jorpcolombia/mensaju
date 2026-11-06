@@ -13,12 +13,21 @@ function s3(): S3Client {
 }
 
 export function buildAttachmentKey(params: {
-  organizationId: string;
+  accountId: string;
   conversationId: string;
   mimeType: string;
 }): string {
   const ext = params.mimeType.split("/")[1] ?? "bin";
-  return `orgs/${params.organizationId}/conversations/${params.conversationId}/${randomUUID()}.${ext}`;
+  return `accounts/${params.accountId}/conversations/${params.conversationId}/${randomUUID()}.${ext}`;
+}
+
+export function avatarKeyPrefix(accountId: string): string {
+  return `avatars/${accountId}/`;
+}
+
+export function buildAvatarKey(params: { accountId: string; mimeType: string }): string {
+  const ext = params.mimeType.split("/")[1] ?? "bin";
+  return `${avatarKeyPrefix(params.accountId)}${randomUUID()}.${ext}`;
 }
 
 export async function presignUpload(s3Key: string, mimeType: string) {
@@ -31,9 +40,9 @@ export async function presignUpload(s3Key: string, mimeType: string) {
   return uploadUrl;
 }
 
-export async function presignDownload(s3Key: string) {
+export async function presignDownload(s3Key: string, expiresInSeconds = 300) {
   const command = new GetObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key });
-  return getSignedUrl(s3(), command, { expiresIn: 300 });
+  return getSignedUrl(s3(), command, { expiresIn: expiresInSeconds });
 }
 
 /** Returns the stored object's size in bytes, or null if it doesn't exist. */

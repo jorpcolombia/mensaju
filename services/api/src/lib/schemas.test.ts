@@ -9,7 +9,7 @@ describe("sendMessageSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects when neither conversationId nor organizationId is present", () => {
+  it("rejects when neither conversationId nor accountId is present", () => {
     const result = sendMessageSchema.safeParse({ text: "hi" });
     expect(result.success).toBe(false);
   });

@@ -1,120 +1,133 @@
 import { Router, type Router as ExpressRouter } from "express";
-import { Organization } from "@messages/db";
+import { Types } from "mongoose";
+import { Account, AccountAccess, Organization, OrganizationMember, User } from "@messages/db";
 import type {
+  AcceptInviteRequest,
+  AcceptInviteResponse,
+  CreateAccountRequest,
+  CreateAccountResponse,
   CreateOrganizationRequest,
   CreateOrganizationResponse,
-  InviteAgentRequest,
-  InviteAgentResponse,
-  ListOrganizationDirectoryResponse,
+  InviteMemberRequest,
+  InviteMemberResponse,
+  ListAccountsResponse,
+  ListOrganizationMembersResponse,
+  UpdateOrganizationMemberRequest,
   UpdateOrganizationProfileRequest,
   UpdateOrganizationProfileResponse,
 } from "@messages/shared-types";
 import { requireOrgSession } from "../middleware/auth.js";
-import { loadAgent, requireAgentRole } from "../middleware/agentContext.js";
-import { createAgentInvite } from "../lib/inviteStore.js";
-import { sendAgentInviteEmail } from "../lib/email.js";
-import { toOrganizationDto, toAgentDto } from "../lib/dto.js";
+import { loadUser } from "../middleware/userContext.js";
+import { loadOrganization } from "../middleware/organizationContext.js";
+import { consumeOrgInvite, createOrgInvite, peekOrgInvite } from "../lib/inviteStore.js";
+import { sendOrgInviteEmail } from "../lib/email.js";
+import { getVerifiedEmails } from "../lib/clerkUsers.js";
+import { listUserAccounts } from "../lib/accessControl.js";
+import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
+import { toOrganizationDto } from "../lib/dto.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
+  acceptInviteSchema,
+  createAccountSchema,
   createOrganizationSchema,
-  inviteAgentSchema,
+  inviteMemberSchema,
+  updateOrganizationMemberSchema,
   updateOrganizationProfileSchema,
 } from "../lib/schemas.js";
 
 export const organizationsRouter: ExpressRouter = Router();
 
-/**
- * Creates an org and claims the requesting (already-shell) agent as its
- * owner. Clerk Organizations are not used (plan §3) — this is entirely our
- * own grouping.
- */
+// Organizations are our own grouping — Clerk Organizations are deliberately not used. Clerk
+// only logs people in; membership, roles and account access are all stored here.
+
+organizationsRouter.use(requireOrgSession(), loadUser);
+
+/** Creates an organization; the creator becomes its first admin. */
 organizationsRouter.post(
   "/",
-  requireOrgSession(),
-  loadAgent,
   validateBody(createOrganizationSchema),
   asyncHandler(async (req, res) => {
-    if (req.agent!.organizationId) {
-      return res.status(409).json({ error: "agent_already_in_organization" });
-    }
-    const { name } = req.body as CreateOrganizationRequest;
+    const { name, description, websiteUrl } = req.body as CreateOrganizationRequest;
 
-    const organization = await Organization.create({ name, approvalStatus: "pending" });
-    req.agent!.organizationId = organization._id;
-    req.agent!.role = "owner";
-    await req.agent!.save();
-
-    const body: CreateOrganizationResponse = {
-      organization: toOrganizationDto(organization),
-      agent: toAgentDto(req.agent!),
-    };
-    res.status(201).json(body);
-  }),
-);
-
-organizationsRouter.post(
-  "/:id/agents/invite",
-  requireOrgSession(),
-  loadAgent,
-  requireAgentRole("owner", "admin"),
-  validateBody(inviteAgentSchema),
-  asyncHandler(async (req, res) => {
-    if (String(req.agent!.organizationId) !== req.params.id) {
-      return res.status(403).json({ error: "forbidden" });
-    }
-    const { email, role } = req.body as InviteAgentRequest;
-    const organization = await Organization.findById(req.params.id);
-    if (!organization) return res.status(404).json({ error: "not_found" });
-
-    const inviteId = await createAgentInvite({
-      organizationId: req.params.id,
-      role,
-      email,
+    const organization = await Organization.create({
+      name,
+      description,
+      websiteUrl,
+      approvalStatus: "pending",
     });
-    await sendAgentInviteEmail({ to: email, organizationName: organization.name, inviteId });
+    await OrganizationMember.create({
+      organizationId: organization._id,
+      userId: req.user!._id,
+      role: "admin",
+    });
 
-    const body: InviteAgentResponse = { inviteId };
+    const body: CreateOrganizationResponse = { organization: toOrganizationDto(organization) };
     res.status(201).json(body);
   }),
 );
 
-/** Browsable directory of approved (verified) orgs a customer can start a conversation with. Must precede "/:id". */
-organizationsRouter.get(
-  "/directory",
-  asyncHandler(async (_req, res) => {
-    const organizations = await Organization.find({ approvalStatus: "approved" })
-      .select("_id name description websiteUrl")
-      .lean();
-    const body: ListOrganizationDirectoryResponse = {
-      organizations: organizations.map((o) => ({
-        id: String(o._id),
-        name: o.name,
-        description: o.description,
-        websiteUrl: o.websiteUrl,
-      })),
+/** Accepts an invite sent by an organization admin. Must precede the "/:id" routes. */
+organizationsRouter.post(
+  "/invites/accept",
+  validateBody(acceptInviteSchema),
+  asyncHandler(async (req, res) => {
+    const { inviteId } = req.body as AcceptInviteRequest;
+    const pending = await peekOrgInvite(inviteId);
+    if (!pending) {
+      return res.status(410).json({ error: "invite_expired_or_invalid" });
+    }
+    // The invite is addressed to one email; a leaked link must not work for anyone else.
+    const emails = await getVerifiedEmails(req.clerkUserId!);
+    if (!emails.includes(pending.email.trim().toLowerCase())) {
+      return res.status(403).json({ error: "invite_email_mismatch" });
+    }
+    const existing = await OrganizationMember.findOne({
+      organizationId: pending.organizationId,
+      userId: req.user!._id,
+    });
+    if (existing) {
+      return res.status(409).json({ error: "already_member" });
+    }
+    const invite = await consumeOrgInvite(inviteId);
+    if (!invite) {
+      return res.status(410).json({ error: "invite_expired_or_invalid" });
+    }
+    const organization = await Organization.findById(invite.organizationId);
+    if (!organization) {
+      return res.status(410).json({ error: "invite_expired_or_invalid" });
+    }
+
+    await OrganizationMember.create({
+      organizationId: organization._id,
+      userId: req.user!._id,
+      role: invite.role,
+    });
+
+    const body: AcceptInviteResponse = {
+      organization: toOrganizationDto(organization),
+      role: invite.role,
     };
     res.json(body);
   }),
 );
 
-/**
- * Updates an org's public profile (name, description, website). Approved
- * ("verified") orgs show these fields in the customer-facing directory.
- */
+organizationsRouter.get(
+  "/:id",
+  loadOrganization(),
+  asyncHandler(async (req, res) => {
+    res.json({ organization: toOrganizationDto(req.organization!), role: req.orgRole });
+  }),
+);
+
+/** Updates the organization profile (admins only). */
 organizationsRouter.patch(
   "/:id",
-  requireOrgSession(),
-  loadAgent,
-  requireAgentRole("owner", "admin"),
+  loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    if (String(req.agent!.organizationId) !== req.params.id) {
-      return res.status(403).json({ error: "forbidden" });
-    }
     const { name, description, websiteUrl } = req.body as UpdateOrganizationProfileRequest;
-    const organization = await Organization.findById(req.params.id);
-    if (!organization) return res.status(404).json({ error: "not_found" });
+    const organization = req.organization!;
 
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
@@ -128,19 +141,140 @@ organizationsRouter.patch(
   }),
 );
 
-/** Fetches an org's own full profile (own agents only). */
-organizationsRouter.get(
-  "/:id",
-  requireOrgSession(),
-  loadAgent,
-  asyncHandler(async (req, res) => {
-    if (String(req.agent!.organizationId) !== req.params.id) {
-      return res.status(403).json({ error: "forbidden" });
-    }
-    const organization = await Organization.findById(req.params.id);
-    if (!organization) return res.status(404).json({ error: "not_found" });
+// ---- Members ----------------------------------------------------------------
 
-    res.json({ organization: toOrganizationDto(organization) });
+organizationsRouter.get(
+  "/:id/members",
+  loadOrganization({ admin: true }),
+  asyncHandler(async (req, res) => {
+    const members = await OrganizationMember.find({ organizationId: req.organization!._id }).sort({
+      createdAt: 1,
+    });
+    const users = await User.find({ _id: { $in: members.map((m) => m.userId) } });
+    const nameById = new Map(users.map((u) => [String(u._id), u.displayName]));
+
+    const body: ListOrganizationMembersResponse = {
+      members: members.map((m) => ({
+        userId: String(m.userId),
+        displayName: nameById.get(String(m.userId)) ?? "(unknown)",
+        role: m.role,
+        createdAt: m.createdAt.toISOString(),
+      })),
+    };
+    res.json(body);
   }),
 );
 
+async function isLastAdmin(organizationId: Types.ObjectId, userId: Types.ObjectId): Promise<boolean> {
+  const admins = await OrganizationMember.find({ organizationId, role: "admin" }).select("userId");
+  return admins.length === 1 && String(admins[0]!.userId) === String(userId);
+}
+
+/** Changes a member's role. An organization must always keep at least one admin. */
+organizationsRouter.patch(
+  "/:id/members/:userId",
+  loadOrganization({ admin: true }),
+  validateBody(updateOrganizationMemberSchema),
+  asyncHandler(async (req, res) => {
+    const { role } = req.body as UpdateOrganizationMemberRequest;
+    const { userId } = req.params;
+    if (!userId || !Types.ObjectId.isValid(userId)) return res.status(404).json({ error: "not_found" });
+
+    const member = await OrganizationMember.findOne({
+      organizationId: req.organization!._id,
+      userId,
+    });
+    if (!member) return res.status(404).json({ error: "not_found" });
+
+    if (role === "member" && member.role === "admin" && (await isLastAdmin(member.organizationId, member.userId))) {
+      return res.status(409).json({ error: "last_admin" });
+    }
+    member.role = role;
+    await member.save();
+    res.json({ ok: true });
+  }),
+);
+
+/** Removes a member (an admin removing anyone, or any member leaving). Their account grants go with them. */
+organizationsRouter.delete(
+  "/:id/members/:userId",
+  loadOrganization(),
+  asyncHandler(async (req, res) => {
+    const { userId } = req.params;
+    if (!userId || !Types.ObjectId.isValid(userId)) return res.status(404).json({ error: "not_found" });
+    const isSelf = String(req.user!._id) === userId;
+    if (!isSelf && req.orgRole !== "admin") return res.status(403).json({ error: "forbidden" });
+
+    const member = await OrganizationMember.findOne({
+      organizationId: req.organization!._id,
+      userId,
+    });
+    if (!member) return res.status(404).json({ error: "not_found" });
+    if (member.role === "admin" && (await isLastAdmin(member.organizationId, member.userId))) {
+      return res.status(409).json({ error: "last_admin" });
+    }
+
+    const accountIds = (await Account.find({ organizationId: req.organization!._id }).select("_id")).map(
+      (a) => a._id,
+    );
+    await AccountAccess.deleteMany({ userId, accountId: { $in: accountIds } });
+    await member.deleteOne();
+    res.json({ ok: true });
+  }),
+);
+
+organizationsRouter.post(
+  "/:id/members/invite",
+  loadOrganization({ admin: true }),
+  validateBody(inviteMemberSchema),
+  asyncHandler(async (req, res) => {
+    const { email, role } = req.body as InviteMemberRequest;
+    const organization = req.organization!;
+
+    const inviteId = await createOrgInvite({
+      organizationId: String(organization._id),
+      role,
+      email,
+    });
+    await sendOrgInviteEmail({ to: email, organizationName: organization.name, inviteId });
+
+    const body: InviteMemberResponse = { inviteId };
+    res.status(201).json(body);
+  }),
+);
+
+// ---- Accounts of the organization -------------------------------------------
+
+/** The organization's accounts the caller can reach: all of them for admins, granted ones for members. */
+organizationsRouter.get(
+  "/:id/accounts",
+  loadOrganization(),
+  asyncHandler(async (req, res) => {
+    const reachable = (await listUserAccounts(req.user!._id)).filter(
+      ({ account }) => String(account.organizationId) === String(req.organization!._id),
+    );
+    const body: ListAccountsResponse = { accounts: await toMyAccountDtos(reachable) };
+    res.json(body);
+  }),
+);
+
+/** Creates an account under the organization (admins only). */
+organizationsRouter.post(
+  "/:id/accounts",
+  loadOrganization({ admin: true }),
+  validateBody(createAccountSchema),
+  asyncHandler(async (req, res) => {
+    const { name, description } = req.body as CreateAccountRequest;
+    const account = await Account.create({
+      ownerType: "organization",
+      organizationId: req.organization!._id,
+      name,
+      description,
+    });
+    const [dto] = await toAccountDtos([account]);
+    const body: CreateAccountResponse = {
+      account: { ...dto!, permissions: ["messages:read", "messages:send"], canManage: true },
+    };
+    res.status(201).json(body);
+  }),
+);

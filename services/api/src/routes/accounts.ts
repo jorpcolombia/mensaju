@@ -1,0 +1,333 @@
+import { Router, type Router as ExpressRouter } from "express";
+import { Types } from "mongoose";
+import {
+  Account,
+  AccountAccess,
+  ApiToken,
+  Organization,
+  OrganizationMember,
+  User,
+} from "@messages/db";
+import type {
+  CreateAccountRequest,
+  CreateAccountResponse,
+  CreateApiTokenRequest,
+  CreateApiTokenResponse,
+  GetAccountResponse,
+  ListAccountAccessResponse,
+  ListAccountDirectoryResponse,
+  ListApiTokensResponse,
+  PresignAvatarRequest,
+  PresignAvatarResponse,
+  SetAccountAccessRequest,
+  UpdateAccountRequest,
+  UpdateAccountResponse,
+  UpdateApiTokenRequest,
+} from "@messages/shared-types";
+import { ACCOUNT_PERMISSIONS } from "@messages/shared-types";
+import { requireOrgSession } from "../middleware/auth.js";
+import { loadUser } from "../middleware/userContext.js";
+import { loadAccount } from "../middleware/accountContext.js";
+import { toAccountDtos } from "../lib/accountPresenter.js";
+import { generateApiTokenSecret } from "../lib/apiTokens.js";
+import { toApiTokenDto } from "../lib/dto.js";
+import { avatarKeyPrefix, buildAvatarKey, getObjectSize, presignUpload } from "../lib/s3.js";
+import { asyncHandler } from "../lib/asyncHandler.js";
+import { validateBody } from "../lib/validate.js";
+import {
+  createAccountSchema,
+  createApiTokenSchema,
+  presignAvatarSchema,
+  setAccountAccessSchema,
+  updateAccountSchema,
+  updateApiTokenSchema,
+} from "../lib/schemas.js";
+
+export const accountsRouter: ExpressRouter = Router();
+
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const MAX_ACTIVE_TOKENS_PER_ACCOUNT = 50;
+
+/**
+ * Browsable directory of approved accounts customers can start a conversation with: the
+ * accounts of approved organizations plus approved individual accounts. Public, and it must
+ * precede the authenticated "/:id" routes.
+ */
+accountsRouter.get(
+  "/directory",
+  asyncHandler(async (_req, res) => {
+    const approvedOrgs = await Organization.find({ approvalStatus: "approved" }).select("_id");
+    const accounts = await Account.find({
+      $or: [
+        { ownerType: "organization", organizationId: { $in: approvedOrgs.map((o) => o._id) } },
+        { ownerType: "individual", approvalStatus: "approved" },
+      ],
+    })
+      .sort({ name: 1 })
+      .limit(500);
+
+    const dtos = await toAccountDtos(accounts);
+    const body: ListAccountDirectoryResponse = {
+      accounts: dtos.map((a) => ({
+        id: a.id,
+        name: a.name,
+        description: a.description,
+        avatarUrl: a.avatarUrl,
+      })),
+    };
+    res.json(body);
+  }),
+);
+
+accountsRouter.use(requireOrgSession(), loadUser);
+
+/** Creates the caller's personal (individual) account. Each user can have only one. */
+accountsRouter.post(
+  "/individual",
+  validateBody(createAccountSchema),
+  asyncHandler(async (req, res) => {
+    const { name, description } = req.body as CreateAccountRequest;
+    try {
+      const account = await Account.create({
+        ownerType: "individual",
+        ownerUserId: req.user!._id,
+        name,
+        description,
+      });
+      const [dto] = await toAccountDtos([account]);
+      const body: CreateAccountResponse = {
+        account: { ...dto!, permissions: [...ACCOUNT_PERMISSIONS], canManage: true },
+      };
+      res.status(201).json(body);
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) {
+        return res.status(409).json({ error: "individual_account_exists" });
+      }
+      throw err;
+    }
+  }),
+);
+
+accountsRouter.get(
+  "/:id",
+  loadAccount(),
+  asyncHandler(async (req, res) => {
+    const [dto] = await toAccountDtos([req.account!]);
+    const body: GetAccountResponse = {
+      account: { ...dto!, ...req.accountAccess! },
+    };
+    res.json(body);
+  }),
+);
+
+/** Edits the profile: name, description and photo. */
+accountsRouter.patch(
+  "/:id",
+  loadAccount({ manage: true }),
+  validateBody(updateAccountSchema),
+  asyncHandler(async (req, res) => {
+    const { name, description, avatarKey } = req.body as UpdateAccountRequest;
+    const account = req.account!;
+
+    if (avatarKey) {
+      // The photo must be an object uploaded through this account's presign, not an arbitrary key.
+      if (!avatarKey.startsWith(avatarKeyPrefix(String(account._id))) || avatarKey.includes("..")) {
+        return res.status(400).json({ error: "avatar_key_mismatch" });
+      }
+      if ((await getObjectSize(avatarKey)) === null) {
+        return res.status(400).json({ error: "avatar_not_uploaded" });
+      }
+      account.avatarKey = avatarKey;
+    } else if (avatarKey === null) {
+      account.avatarKey = undefined;
+    }
+    if (name !== undefined) account.name = name;
+    if (description !== undefined) account.description = description;
+    await account.save();
+
+    const [dto] = await toAccountDtos([account]);
+    const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
+    res.json(body);
+  }),
+);
+
+accountsRouter.post(
+  "/:id/avatar/presign",
+  loadAccount({ manage: true }),
+  validateBody(presignAvatarSchema),
+  asyncHandler(async (req, res) => {
+    const { mimeType, sizeBytes } = req.body as PresignAvatarRequest;
+    if (sizeBytes > MAX_AVATAR_BYTES) return res.status(413).json({ error: "avatar_too_large" });
+
+    const s3Key = buildAvatarKey({ accountId: String(req.account!._id), mimeType });
+    const body: PresignAvatarResponse = {
+      uploadUrl: await presignUpload(s3Key, mimeType),
+      s3Key,
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+    };
+    res.json(body);
+  }),
+);
+
+// ---- Who can read the account's messages ------------------------------------
+
+/**
+ * Every member of the account's organization with what they may do on this account.
+ * Not available for individual accounts, which only their owner can reach.
+ */
+accountsRouter.get(
+  "/:id/access",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const account = req.account!;
+    if (account.ownerType !== "organization") {
+      return res.status(400).json({ error: "individual_account" });
+    }
+    const members = await OrganizationMember.find({ organizationId: account.organizationId }).sort({
+      createdAt: 1,
+    });
+    const [users, grants] = await Promise.all([
+      User.find({ _id: { $in: members.map((m) => m.userId) } }),
+      AccountAccess.find({ accountId: account._id }),
+    ]);
+    const nameById = new Map(users.map((u) => [String(u._id), u.displayName]));
+    const grantByUser = new Map(grants.map((g) => [String(g.userId), g.permissions]));
+
+    const body: ListAccountAccessResponse = {
+      entries: members.map((m) => {
+        const implicit = m.role === "admin";
+        return {
+          userId: String(m.userId),
+          displayName: nameById.get(String(m.userId)) ?? "(unknown)",
+          orgRole: m.role,
+          implicit,
+          permissions: implicit
+            ? [...ACCOUNT_PERMISSIONS]
+            : [...(grantByUser.get(String(m.userId)) ?? [])],
+        };
+      }),
+    };
+    res.json(body);
+  }),
+);
+
+/** Sets exactly which permissions an organization member has on this account (empty = no access). */
+accountsRouter.put(
+  "/:id/access/:userId",
+  loadAccount({ manage: true }),
+  validateBody(setAccountAccessSchema),
+  asyncHandler(async (req, res) => {
+    const account = req.account!;
+    if (account.ownerType !== "organization") {
+      return res.status(400).json({ error: "individual_account" });
+    }
+    const { permissions } = req.body as SetAccountAccessRequest;
+    const { userId } = req.params;
+    if (!userId || !Types.ObjectId.isValid(userId)) return res.status(404).json({ error: "not_found" });
+
+    const member = await OrganizationMember.findOne({
+      organizationId: account.organizationId,
+      userId,
+    });
+    if (!member) return res.status(404).json({ error: "not_a_member" });
+    if (member.role === "admin") {
+      // Admins always hold every permission on every account of their organization.
+      return res.status(400).json({ error: "user_is_admin" });
+    }
+
+    if (permissions.length === 0) {
+      await AccountAccess.deleteOne({ accountId: account._id, userId });
+    } else {
+      await AccountAccess.findOneAndUpdate(
+        { accountId: account._id, userId },
+        { accountId: account._id, userId, permissions },
+        { upsert: true },
+      );
+    }
+    res.json({ ok: true, permissions });
+  }),
+);
+
+// ---- API tokens --------------------------------------------------------------
+
+accountsRouter.get(
+  "/:id/tokens",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const tokens = await ApiToken.find({ accountId: req.account!._id }).sort({ createdAt: -1 });
+    const body: ListApiTokensResponse = { tokens: tokens.map(toApiTokenDto) };
+    res.json(body);
+  }),
+);
+
+/** Creates a token. The secret is in this response only; just a hash is stored. */
+accountsRouter.post(
+  "/:id/tokens",
+  loadAccount({ manage: true }),
+  validateBody(createApiTokenSchema),
+  asyncHandler(async (req, res) => {
+    const { name, scopes, expiresAt } = req.body as CreateApiTokenRequest;
+    if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) {
+      return res.status(400).json({ error: "expiry_in_past" });
+    }
+    const active = await ApiToken.countDocuments({
+      accountId: req.account!._id,
+      revokedAt: { $exists: false },
+    });
+    if (active >= MAX_ACTIVE_TOKENS_PER_ACCOUNT) {
+      return res.status(409).json({ error: "too_many_tokens" });
+    }
+
+    const { secret, prefix, tokenHash } = generateApiTokenSecret();
+    const token = await ApiToken.create({
+      accountId: req.account!._id,
+      name,
+      prefix,
+      tokenHash,
+      scopes,
+      createdBy: req.user!._id,
+      expiresAt: expiresAt ? new Date(expiresAt) : undefined,
+    });
+    const body: CreateApiTokenResponse = { token: toApiTokenDto(token), secret };
+    res.status(201).json(body);
+  }),
+);
+
+/** Renames a token or changes its permissions. */
+accountsRouter.patch(
+  "/:id/tokens/:tokenId",
+  loadAccount({ manage: true }),
+  validateBody(updateApiTokenSchema),
+  asyncHandler(async (req, res) => {
+    const { name, scopes } = req.body as UpdateApiTokenRequest;
+    const { tokenId } = req.params;
+    if (!tokenId || !Types.ObjectId.isValid(tokenId)) return res.status(404).json({ error: "not_found" });
+
+    const token = await ApiToken.findOne({ _id: tokenId, accountId: req.account!._id });
+    if (!token) return res.status(404).json({ error: "not_found" });
+    if (token.revokedAt) return res.status(409).json({ error: "token_revoked" });
+
+    if (name !== undefined) token.name = name;
+    if (scopes !== undefined) token.scopes = scopes;
+    await token.save();
+    res.json({ token: toApiTokenDto(token) });
+  }),
+);
+
+/** Revokes a token immediately. The record stays (as revoked) for the audit trail. */
+accountsRouter.delete(
+  "/:id/tokens/:tokenId",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const { tokenId } = req.params;
+    if (!tokenId || !Types.ObjectId.isValid(tokenId)) return res.status(404).json({ error: "not_found" });
+
+    const token = await ApiToken.findOne({ _id: tokenId, accountId: req.account!._id });
+    if (!token) return res.status(404).json({ error: "not_found" });
+    if (!token.revokedAt) {
+      token.revokedAt = new Date();
+      await token.save();
+    }
+    res.json({ token: toApiTokenDto(token) });
+  }),
+);

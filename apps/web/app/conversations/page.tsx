@@ -2,10 +2,11 @@
 
 import { useAuth } from "@clerk/nextjs";
 import type {
-  Agent,
   Conversation,
   IdentifierType,
   ListConversationsResponse,
+  MeResponse,
+  MyAccount,
   SendMessageResponse,
 } from "@messages/shared-types";
 import Link from "next/link";
@@ -19,7 +20,8 @@ export default function ConversationsPage() {
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
-  const [agent, setAgent] = useState<Agent | null>(null);
+  const [accounts, setAccounts] = useState<MyAccount[]>([]);
+  const [fromAccountId, setFromAccountId] = useState("");
   const ablyRef = useRef<AblyRealtimeInstance | null>(null);
 
   const [idType, setIdType] = useState<IdentifierType>("phone");
@@ -48,15 +50,18 @@ export default function ConversationsPage() {
   useEffect(() => {
     void (async () => {
       const token = await getToken();
-      const { agent } = await apiFetch<{ agent: Agent }>("/agents/me", token);
-      setAgent(agent);
+      const me = await apiFetch<MeResponse>("/users/me", token);
+      setAccounts(me.accounts);
+      const sendable = me.accounts.filter((a) => a.permissions.includes("messages:send"));
+      setFromAccountId((current) => current || sendable[0]?.id || "");
       await refresh();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!agent?.organizationId) return;
+    const readable = accounts.filter((a) => a.permissions.includes("messages:read"));
+    if (readable.length === 0) return;
     let cancelled = false;
     void createAblyClient(getToken).then((ably) => {
       if (cancelled) {
@@ -64,15 +69,17 @@ export default function ConversationsPage() {
         return;
       }
       ablyRef.current = ably;
-      const channel = ably.channels.get(`org:${agent.organizationId}:notifications`);
-      // New threads need a fresh token so the client may subscribe to their channel.
-      channel.subscribe("conversation.created", () => {
-        void ably.auth.authorize().catch(() => {});
-        void refresh();
-      });
-      channel.subscribe("conversation.updated", () => {
-        void refresh();
-      });
+      for (const account of readable) {
+        const channel = ably.channels.get(`account:${account.id}:notifications`);
+        // New threads need a fresh token so the client may subscribe to their channel.
+        channel.subscribe("conversation.created", () => {
+          void ably.auth.authorize().catch(() => {});
+          void refresh();
+        });
+        channel.subscribe("conversation.updated", () => {
+          void refresh();
+        });
+      }
     });
     return () => {
       cancelled = true;
@@ -80,7 +87,7 @@ export default function ConversationsPage() {
       ablyRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agent?.organizationId]);
+  }, [accounts]);
 
   async function startConversation() {
     setError(null);
@@ -88,7 +95,11 @@ export default function ConversationsPage() {
       const token = await getToken();
       const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
         method: "POST",
-        body: JSON.stringify({ customer: { type: idType, value: idValue }, text }),
+        body: JSON.stringify({
+          accountId: fromAccountId,
+          customer: { type: idType, value: idValue },
+          text,
+        }),
       });
       router.push(`/conversations/${message.conversationId}`);
     } catch (err) {
@@ -96,12 +107,30 @@ export default function ConversationsPage() {
     }
   }
 
+  const sendableAccounts = accounts.filter((a) => a.permissions.includes("messages:send"));
+
   return (
     <main>
       <h1>Conversations</h1>
+      {accounts.length === 0 && (
+        <p>
+          You have no accounts yet. <Link href="/panel">Create or join one</Link>.
+        </p>
+      )}
 
       <section>
         <h2>Message a customer</h2>
+        {sendableAccounts.length === 0 ? (
+          <p>You do not have permission to send messages from any account.</p>
+        ) : (
+          <select value={fromAccountId} onChange={(e) => setFromAccountId(e.target.value)}>
+            {sendableAccounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                From: {a.name}
+              </option>
+            ))}
+          </select>
+        )}
         <select value={idType} onChange={(e) => setIdType(e.target.value as IdentifierType)}>
           <option value="phone">Phone</option>
           <option value="email">Email</option>
@@ -114,7 +143,7 @@ export default function ConversationsPage() {
         />
         <input placeholder="message" value={text} onChange={(e) => setText(e.target.value)} />
         <button
-          disabled={!idValue.trim() || !text.trim()}
+          disabled={!fromAccountId || !idValue.trim() || !text.trim()}
           onClick={() => void startConversation()}
         >
           Send
@@ -126,6 +155,7 @@ export default function ConversationsPage() {
         {conversations.map((c) => (
           <li key={c.id}>
             <Link href={`/conversations/${c.id}`}>
+              {c.accountName ? <strong>{c.accountName}: </strong> : null}
               {c.lastMessagePreview ?? "(no messages yet)"}
             </Link>
             {c.unreadCount ? <strong> ({c.unreadCount} unread)</strong> : null}

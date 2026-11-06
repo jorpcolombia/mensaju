@@ -42,7 +42,7 @@ Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plu
 ### Workspaces
 
 - `services/api` — the deployable **monolith**: one Node process (`src/server.ts`) that serves the Express REST API under `/api` (`src/app.ts` builds it; routes in this doc are relative to `/api`) and hands every other request to the Next.js app in `apps/web` (`next({ dir: apps/web })`). `/health` is at the root.
-- `apps/web` — Next.js app: console for organizations/agents, the customer web app under `/c` (phone OTP login → backend-issued JWT in localStorage, org directory, threads; shares `components/Thread.tsx`), and the admin panel under `/admin`. It calls the API same-origin at `/api`.
+- `apps/web` — Next.js app: staff console (`/conversations`) and the organization/account panel (`/panel`), the customer web app under `/c` (phone OTP login → backend-issued JWT in localStorage, org directory, threads; shares `components/Thread.tsx`), and the admin panel under `/admin`. It calls the API same-origin at `/api`.
 - `apps/ios` / `apps/android` — native Swift/Kotlin app skeletons (no React Native).
 - `packages/shared-types` — API contract + domain types shared by web/admin/api (`api.ts`, `app.ts`, `models.ts`).
 - `packages/db` — Mongoose models and connection, shared by services/apps that talk to MongoDB directly (e.g. `services/api`).
@@ -51,34 +51,45 @@ Workspace packages (`@messages/*`) are built via `tsc` and consumed as `workspac
 
 ### Auth model (the key thing to understand before touching API routes)
 
-There is **one Clerk application** plus a non-Clerk customer identity:
+There is **one Clerk application**, API tokens, plus a non-Clerk customer identity. Clerk only handles login; **Clerk Organizations are not used** — organizations, membership and account access are our own collections.
 
-1. **Clerk (staff and admins)** — verified via `requireOrgSession()` in [services/api/src/middleware/auth.ts](services/api/src/middleware/auth.ts), which sets `req.clerkUserId`. Route handlers resolve that to an internal `Agent` doc (and its `organizationId`/`role`).
+1. **Clerk (staff and admins)** — verified via `requireOrgSession()` in [services/api/src/middleware/auth.ts](services/api/src/middleware/auth.ts), which sets `req.clerkUserId`; `loadUser` ([middleware/userContext.ts](services/api/src/middleware/userContext.ts)) resolves it to the local `User` doc.
 2. **Admins are Clerk users listed in code** — `requireAdminSession()` verifies the same Clerk session and then requires `req.clerkUserId` to be in `ADMIN_CLERK_USER_IDS` in [services/api/src/config/admins.ts](services/api/src/config/admins.ts) (optionally extended by the `ADMIN_CLERK_USER_IDS` env var). Everyone else gets `403 not_admin`. The `Admin` doc is created lazily by `loadAdmin` purely as an audit-log reference.
 3. **Customers are not Clerk users at all** — they're issued a backend-signed JWT (`lib/customerSession.ts`), verified via `requireCustomerSession()`.
+4. **API tokens** — `snd_…` secrets bound to one account (SHA-256 hash stored, see `lib/apiTokens.ts`), with their own `scopes`. Only accepted on the shared routes via `resolveRequester()`.
 
-Some endpoints (conversations, messages, Ably token issuance) are shared between the agent surface and the customer surface. These use `resolveRequester()` ([services/api/src/middleware/requester.ts](services/api/src/middleware/requester.ts)) instead of a single-role middleware: it tries a Clerk session first (resolving to `req.agent`), then falls back to a customer JWT (`req.customerId`) — exactly one of the two ends up set. When adding a new shared route, use `resolveRequester`, not `requireOrgSession`.
+### Organizations, accounts and permissions
+
+- `Organization` (carries the approval status) → many `Account`s (the sender identity customers talk to: name, description, `avatarKey`). An individual user instead owns one `Account` with `ownerType: "individual"` (unique per user) that no one else can reach.
+- `OrganizationMember` links a `User` to an organization as `admin` (one or more) or `member`. The last admin can't be demoted/removed.
+- `AccountAccess` grants a non-admin member `messages:read` / `messages:send` on one account. Org admins get every permission on every account of their org implicitly. All of this is computed in [lib/accessControl.ts](services/api/src/lib/accessControl.ts) (`getUserAccountAccess`, `listUserAccounts`) — don't re-derive permissions elsewhere.
+- Management routes (`routes/organizations.ts`, `routes/accounts.ts`) use `loadUser` + `loadOrganization()` / `loadAccount({ manage })`; accounts a user can't reach answer 404, not 403.
+- `ApiToken.scopes` use the same permission vocabulary as `AccountAccess`.
+- Conversations and messages hang off `accountId` (not an organization). Rate limiting is per organization overall (`org:<id>`) or per individual account (`account:<id>`) — see `rateLimitScope`.
+
+Some endpoints (conversations, messages, Ably token issuance) are shared between the agent surface and the customer surface. These use `resolveRequester()` ([services/api/src/middleware/requester.ts](services/api/src/middleware/requester.ts)) instead of a single-role middleware: it accepts an API token (`req.apiToken`/`req.apiAccount`), a Clerk session (`req.user`) or a customer JWT (`req.customerId`) — exactly one ends up set. Use `isStaff(req)` for "user or token", and `loadAuthorizedConversation(req, id, permission)` / `staffAccountIds` to authorise. When adding a new shared route, use `resolveRequester`, not `requireOrgSession`.
 
 ### API route layout
 
 Routes live in `services/api/src/routes/*` and are mounted in [app.ts](services/api/src/app.ts) (the whole app is mounted under `/api` by `server.ts`):
 
+- `GET /accounts/directory` is public (customers browse approved accounts) and is declared before the authenticated `/accounts/:id` routes.
 - `webhooks` is mounted **before** `express.json()` because signature verification needs the raw request body — keep any new webhook-style route above the JSON body parser.
 - `messages` router mounts at `/` (not `/messages`) because it owns both `/conversations/:id/messages` and top-level `/messages`, `/messages/:id/status`.
 - Cross-cutting logic (rate limiting, S3 presign, Ably, OTP providers, email, identity resolution) lives in `services/api/src/lib/*`, not inline in routes.
 
 ### Messaging flow notes
 
-- Agents can start a thread with any customer via `POST /messages` with `customer: { type, value }` (resolves/creates the customer, find-or-creates the conversation). A customer who has never signed in (`Customer.lastLoginAt` unset) gets an email/SMS heads-up (`lib/customerNotify.ts`).
+- Staff (a user with `messages:send` on an account, or an API token) can start a thread with any customer via `POST /messages` with `accountId` (implied for tokens) and `customer: { type, value }` (resolves/creates the customer, find-or-creates the conversation). A customer who has never signed in (`Customer.lastLoginAt` unset) gets an email/SMS heads-up (`lib/customerNotify.ts`).
 - Attachments are validated against the conversation's S3 key prefix, MIME/type match, and the *stored* object size; they can only be sent into an existing thread. Message list responses embed short-lived presigned `url`s.
 - Delivery status is recipient-only and monotonic (`sent` → `delivered` → `read`); `POST /conversations/:id/read` bulk-marks read.
-- Ably: clients only get `subscribe`/`presence` on channels (publishing goes through the API). Each side also subscribes to a notifications channel (`org:<id>:notifications`, `customer:<id>:notifications`); on `conversation.created` the client must call `auth.authorize()` to pick up the new conversation channel.
+- Ably: clients only get `subscribe`/`presence` on channels (publishing goes through the API). Each side also subscribes to a notifications channel (`account:<id>:notifications` per readable account, `customer:<id>:notifications`); on `conversation.created` the client must call `auth.authorize()` to pick up the new conversation channel.
 - Push: `/devices/register` stores tokens; `lib/push.ts` fans out through a `PushTransport`. `lib/pushTransports.ts` implements FCM (HTTP v1) and APNs (HTTP/2) from `FCM_SERVICE_ACCOUNT_JSON` / `APNS_*` env; with neither set it only logs. Dead tokens are deleted on provider rejection.
-- Agent invites are bound to the invitee's verified Clerk email (`lib/clerkUsers.ts`); `messagesRouter` is mounted at `/`, so it attaches `resolveRequester` per route rather than router-wide (a router-wide guard would reject admin-only routes).
+- Organization invites (`POST /organizations/:id/members/invite`, accepted at `/organizations/invites/accept`) are bound to the invitee's verified Clerk email (`lib/clerkUsers.ts`); `messagesRouter` is mounted at `/`, so it attaches `resolveRequester` per route rather than router-wide (a router-wide guard would reject admin-only routes).
 
 ### Data model
 
-Mongoose models in `packages/db/src/models/`: `organization`, `agent`, `admin`, `customer`, `customerIdentifier` (a customer can be looked up by phone/email/ID — see `customerIdentifier`), `conversation`, `message`, `device` (push tokens), `approvalAuditLog` (tracks admin approve/reject/revoke actions on organizations).
+Mongoose models in `packages/db/src/models/`: `organization`, `user`, `organizationMember`, `account`, `accountAccess`, `apiToken`, `admin`, `customer`, `customerIdentifier` (a customer can be looked up by phone/email/ID — see `customerIdentifier`), `conversation`, `message`, `device` (push tokens, owned by a `user` or `customer`), `approvalAuditLog` (tracks admin approve/reject/revoke actions on organizations).
 
 ### Deployment
 

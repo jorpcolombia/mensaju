@@ -1,8 +1,23 @@
 import type { NextFunction, Request, Response } from "express";
+import type { HydratedDocument } from "mongoose";
 import { verifyToken } from "@clerk/backend";
-import { Agent } from "@messages/db";
+import { Account, ApiToken, User } from "@messages/db";
+import type { AccountDoc, ApiTokenDoc } from "@messages/db";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
+import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      /** Set when the request authenticated with an account API token. */
+      apiToken?: HydratedDocument<ApiTokenDoc>;
+      /** The account an API token belongs to. */
+      apiAccount?: HydratedDocument<AccountDoc>;
+    }
+  }
+}
 
 function bearerToken(req: Request): string | undefined {
   const header = req.headers.authorization;
@@ -10,11 +25,15 @@ function bearerToken(req: Request): string | undefined {
   return header.slice("Bearer ".length);
 }
 
+const LAST_USED_GRANULARITY_MS = 60_000;
+
 /**
- * Conversations/messages/Ably-token endpoints are shared between the
- * org/agent surface and the customer surface (plan §8). This middleware
- * accepts either a Clerk session or a customer JWT and sets
- * exactly one of req.agent / req.customerId.
+ * Conversations/messages/Ably-token endpoints are shared between the staff surface
+ * and the customer surface. This middleware accepts any of:
+ *   - an account API token ("snd_…")   -> sets req.apiToken + req.apiAccount
+ *   - a Clerk session                  -> sets req.user
+ *   - a customer JWT                   -> sets req.customerId
+ * and sets exactly one of those.
  */
 export async function resolveRequester(req: Request, res: Response, next: NextFunction) {
   const token = bearerToken(req);
@@ -22,13 +41,40 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
     return res.status(401).json({ error: "unauthenticated" });
   }
 
+  if (looksLikeApiToken(token)) {
+    try {
+      const apiToken = await ApiToken.findOne({ tokenHash: hashApiToken(token) });
+      if (
+        !apiToken ||
+        apiToken.revokedAt ||
+        (apiToken.expiresAt && apiToken.expiresAt.getTime() <= Date.now())
+      ) {
+        return res.status(401).json({ error: "invalid_api_token" });
+      }
+      const account = await Account.findById(apiToken.accountId);
+      if (!account) return res.status(401).json({ error: "invalid_api_token" });
+
+      if (
+        !apiToken.lastUsedAt ||
+        Date.now() - apiToken.lastUsedAt.getTime() > LAST_USED_GRANULARITY_MS
+      ) {
+        void ApiToken.updateOne({ _id: apiToken._id }, { lastUsedAt: new Date() }).catch(() => {});
+      }
+      req.apiToken = apiToken;
+      req.apiAccount = account;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   if (env.clerkSecretKey) {
     try {
       const { sub } = await verifyToken(token, { secretKey: env.clerkSecretKey });
-      const agent = await Agent.findOne({ clerkUserId: sub });
-      if (agent) {
+      const user = await User.findOne({ clerkUserId: sub });
+      if (user) {
         req.clerkUserId = sub;
-        req.agent = agent;
+        req.user = user;
         return next();
       }
     } catch {
@@ -42,4 +88,9 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
   } catch {
     return res.status(401).json({ error: "invalid_session" });
   }
+}
+
+/** True for a signed-in user or an API token (as opposed to a customer). */
+export function isStaff(req: Request): boolean {
+  return Boolean(req.user || req.apiToken);
 }

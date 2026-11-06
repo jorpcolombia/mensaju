@@ -3,13 +3,14 @@
 import type {
   Conversation,
   ListConversationsResponse,
-  ListOrganizationDirectoryResponse,
-  OrganizationDirectoryEntry,
+  AccountDirectoryEntry,
+  ListAccountDirectoryResponse,
   StartConversationResponse,
 } from "@messages/shared-types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "../../../components/Avatar";
 import { apiFetch } from "../../../lib/api";
 import { createAblyClient, type AblyRealtimeInstance } from "../../../lib/ably";
 import { useCustomerSession } from "../../../lib/customerAuth";
@@ -18,7 +19,7 @@ export default function CustomerConversationsPage() {
   const router = useRouter();
   const { session, ready, getToken, signOut } = useCustomerSession();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [directory, setDirectory] = useState<OrganizationDirectoryEntry[]>([]);
+  const [directory, setDirectory] = useState<AccountDirectoryEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const ablyRef = useRef<AblyRealtimeInstance | null>(null);
 
@@ -38,11 +39,8 @@ export default function CustomerConversationsPage() {
       try {
         await refresh();
         const token = await getToken();
-        const dir = await apiFetch<ListOrganizationDirectoryResponse>(
-          "/organizations/directory",
-          token,
-        );
-        setDirectory(dir.organizations);
+        const dir = await apiFetch<ListAccountDirectoryResponse>("/accounts/directory", token);
+        setDirectory(dir.accounts);
       } catch {
         // An expired or revoked session lands here; send the customer back to sign in.
         signOut();
@@ -80,21 +78,19 @@ export default function CustomerConversationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.customerId]);
 
-  async function startConversation(organizationId: string) {
+  async function startConversation(accountId: string) {
     setError(null);
     try {
       const token = await getToken();
       const { conversation } = await apiFetch<StartConversationResponse>("/conversations", token, {
         method: "POST",
-        body: JSON.stringify({ organizationId }),
+        body: JSON.stringify({ accountId }),
       });
       router.push(`/c/conversations/${conversation.id}`);
     } catch (err) {
       setError((err as Error).message);
     }
   }
-
-  const orgNames = new Map(directory.map((o) => [o.id, o.name]));
 
   if (!ready || !session) return <main>Loading…</main>;
 
@@ -114,7 +110,7 @@ export default function CustomerConversationsPage() {
         {conversations.map((c) => (
           <li key={c.id}>
             <Link href={`/c/conversations/${c.id}`}>
-              <strong>{orgNames.get(c.organizationId) ?? "Organization"}</strong>:{" "}
+              <strong>{c.accountName ?? "Account"}</strong>:{" "}
               {c.lastMessagePreview ?? "(no messages yet)"}
             </Link>
             {c.unreadCount ? <strong> ({c.unreadCount} new)</strong> : null}
@@ -123,11 +119,11 @@ export default function CustomerConversationsPage() {
       </ul>
       {conversations.length === 0 && <p>No conversations yet.</p>}
 
-      <h2>Message an organization</h2>
+      <h2>Start a conversation</h2>
       <ul>
         {directory.map((o) => (
           <li key={o.id}>
-            {o.name}
+            <Avatar name={o.name} url={o.avatarUrl} /> {o.name}
             {o.description ? ` — ${o.description}` : ""}{" "}
             <button onClick={() => void startConversation(o.id)}>Message</button>
           </li>

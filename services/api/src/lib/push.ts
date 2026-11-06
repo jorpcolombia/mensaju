@@ -1,4 +1,7 @@
 import { Device } from "@messages/db";
+import type { HydratedDocument } from "mongoose";
+import type { AccountDoc } from "@messages/db";
+import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
 import { InvalidPushTokenError } from "./pushTransports.js";
 
@@ -54,6 +57,12 @@ export function pushToCustomer(customerId: Types.ObjectId | string, payload: Pus
   return sendToDevices({ ownerType: "customer", ownerId: customerId }, payload);
 }
 
-export function pushToOrganization(organizationId: Types.ObjectId | string, payload: PushPayload) {
-  return sendToDevices({ ownerType: "agent", organizationId }, payload);
+/** Notifies every user who may read the account's messages. */
+export async function pushToAccountStaff(
+  account: HydratedDocument<AccountDoc>,
+  payload: PushPayload,
+) {
+  const userIds = await listUserIdsWithReadAccess(account);
+  if (userIds.length === 0) return;
+  await sendToDevices({ ownerType: "user", ownerId: { $in: userIds } }, payload);
 }

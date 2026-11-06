@@ -5,7 +5,7 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <main>
-      <h1>{APP_NAME} — Org Console</h1>
+      <h1>{APP_NAME}</h1>
       <SignedOut>
         <SignInButton />
         <p>
@@ -20,10 +20,7 @@ export default function HomePage() {
               <Link href="/conversations">Conversations</Link>
             </li>
             <li>
-              <Link href="/organization">Organization profile</Link>
-            </li>
-            <li>
-              <Link href="/agents/invite">Invite an agent</Link>
+              <Link href="/panel">My organizations and accounts</Link>
             </li>
           </ul>
         </nav>

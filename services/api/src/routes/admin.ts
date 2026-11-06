@@ -6,7 +6,7 @@ import type {
   OrganizationApprovalActionRequest,
 } from "@messages/shared-types";
 import { requireAdminSession } from "../middleware/auth.js";
-import { loadAdmin } from "../middleware/agentContext.js";
+import { loadAdmin } from "../middleware/userContext.js";
 import { toAuditLogDto, toOrganizationDto } from "../lib/dto.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";

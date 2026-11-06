@@ -27,7 +27,7 @@ enum class MessageStatus { sent, delivered, read }
 data class Message(
     val id: String,
     val conversationId: String,
-    val organizationId: String,
+    val accountId: String,
     val senderType: MessageSenderType,
     val senderId: String,
     val text: String?,
@@ -40,7 +40,7 @@ data class Message(
 
 data class Conversation(
     val id: String,
-    val organizationId: String,
+    val accountId: String,
     val customerId: String,
     val lastMessageAt: String?,
     val lastMessagePreview: String?,

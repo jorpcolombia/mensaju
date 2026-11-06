@@ -12,8 +12,13 @@ const attachment = z.object({
   height: z.number().int().positive().optional(),
 });
 
+const accountPermission = z.enum(["messages:read", "messages:send"]);
+const permissionList = z.array(accountPermission).max(2).transform((p) => [...new Set(p)]);
+
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(1000).optional(),
+  websiteUrl: z.string().trim().url().max(2048).optional(),
 });
 
 export const updateOrganizationProfileSchema = z.object({
@@ -22,19 +27,58 @@ export const updateOrganizationProfileSchema = z.object({
   websiteUrl: z.string().trim().url().max(2048).optional(),
 });
 
-export const inviteAgentSchema = z.object({
+export const inviteMemberSchema = z.object({
   email: z.string().trim().email(),
-  role: z.enum(["owner", "admin", "member"]),
+  role: z.enum(["admin", "member"]),
 });
 
-export const acceptAgentInviteSchema = z.object({
+export const acceptInviteSchema = z.object({
   inviteId: z.string().min(1),
 });
+
+export const updateOrganizationMemberSchema = z.object({
+  role: z.enum(["admin", "member"]),
+});
+
+export const createAccountSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(1000).optional(),
+});
+
+export const updateAccountSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(1000).optional(),
+    avatarKey: z.string().min(1).max(1024).nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+export const presignAvatarSchema = z.object({
+  mimeType: z.string().regex(/^image\//),
+  sizeBytes: z.number().int().positive(),
+});
+
+export const setAccountAccessSchema = z.object({
+  permissions: permissionList,
+});
+
+export const createApiTokenSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  scopes: permissionList.refine((s) => s.length > 0, { message: "scopes_required" }),
+  expiresAt: z.string().datetime().optional(),
+});
+
+export const updateApiTokenSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    scopes: permissionList.refine((s) => s.length > 0, { message: "scopes_required" }).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
 export const sendMessageSchema = z
   .object({
     conversationId: objectId.optional(),
-    organizationId: objectId.optional(),
+    accountId: objectId.optional(),
     customer: z
       .object({
         type: z.enum(["phone", "email", "govId"]),
@@ -44,8 +88,8 @@ export const sendMessageSchema = z
     text: z.string().trim().min(1).max(4096).optional(),
     attachments: z.array(attachment).max(10).optional(),
   })
-  .refine((v) => v.conversationId ?? v.organizationId ?? v.customer, {
-    message: "conversationId_or_organizationId_or_customer_required",
+  .refine((v) => v.conversationId ?? v.accountId ?? v.customer, {
+    message: "conversationId_or_accountId_or_customer_required",
   })
   .refine((v) => v.text || (v.attachments && v.attachments.length > 0), {
     message: "text_or_attachments_required",
@@ -82,7 +126,7 @@ export const linkIdentifierSchema = z.object({
 });
 
 export const startConversationSchema = z.object({
-  organizationId: objectId,
+  accountId: objectId,
 });
 
 export const organizationApprovalActionSchema = z.object({
@@ -102,6 +146,7 @@ export const listMessagesQuerySchema = z.object({
 export const listConversationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   before: z.string().datetime().optional(),
+  accountId: objectId.optional(),
 });
 
 export const attachmentUrlQuerySchema = z.object({

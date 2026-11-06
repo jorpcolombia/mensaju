@@ -7,7 +7,8 @@ import { env } from "./env.js";
 import { authRouter } from "./routes/auth.js";
 import { webhooksRouter } from "./routes/webhooks.js";
 import { organizationsRouter } from "./routes/organizations.js";
-import { agentsRouter } from "./routes/agents.js";
+import { usersRouter } from "./routes/users.js";
+import { accountsRouter } from "./routes/accounts.js";
 import { conversationsRouter } from "./routes/conversations.js";
 import { messagesRouter } from "./routes/messages.js";
 import { ablyRouter } from "./routes/ably.js";
@@ -37,7 +38,8 @@ export function createApp(): Express {
 
   app.use("/auth", authRateLimit, authRouter);
   app.use("/organizations", organizationsRouter);
-  app.use("/agents", agentsRouter);
+  app.use("/users", usersRouter);
+  app.use("/accounts", accountsRouter);
   app.use("/conversations", conversationsRouter);
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
   app.use("/ably", ablyRouter);

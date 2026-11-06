@@ -1,19 +1,21 @@
 import type { Types } from "mongoose";
 import type {
-  AgentDoc,
+  ApiTokenDoc,
   ApprovalAuditLogDoc,
   ConversationDoc,
   CustomerDoc,
   MessageDoc,
   OrganizationDoc,
+  UserDoc,
 } from "@messages/db";
 import type {
-  Agent,
+  ApiToken,
   ApprovalAuditLogEntry,
   Conversation,
   Customer,
   Message,
   Organization,
+  User,
 } from "@messages/shared-types";
 
 type WithId<T> = T & { _id: Types.ObjectId };
@@ -36,13 +38,26 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
   };
 }
 
-export function toAgentDto(doc: WithId<AgentDoc>): Agent {
+export function toUserDto(doc: WithId<UserDoc>): User {
   return {
     id: id(doc._id),
     clerkUserId: doc.clerkUserId,
-    organizationId: doc.organizationId ? id(doc.organizationId as unknown as Types.ObjectId) : "",
-    role: doc.role,
     displayName: doc.displayName,
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function toApiTokenDto(doc: WithId<ApiTokenDoc>): ApiToken {
+  return {
+    id: id(doc._id),
+    accountId: id(doc.accountId),
+    name: doc.name,
+    prefix: doc.prefix,
+    scopes: [...doc.scopes],
+    createdBy: id(doc.createdBy),
+    lastUsedAt: doc.lastUsedAt?.toISOString(),
+    expiresAt: doc.expiresAt?.toISOString(),
+    revokedAt: doc.revokedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -65,7 +80,7 @@ export function toCustomerDto(doc: WithId<CustomerDoc>): Customer {
 export function toConversationDto(doc: WithId<ConversationDoc>, unreadCount?: number): Conversation {
   return {
     id: id(doc._id),
-    organizationId: id(doc.organizationId as unknown as Types.ObjectId),
+    accountId: id(doc.accountId as unknown as Types.ObjectId),
     customerId: id(doc.customerId as unknown as Types.ObjectId),
     lastMessageAt: doc.lastMessageAt?.toISOString(),
     lastMessagePreview: doc.lastMessagePreview,
@@ -78,9 +93,10 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
   return {
     id: id(doc._id),
     conversationId: id(doc.conversationId as unknown as Types.ObjectId),
-    organizationId: id(doc.organizationId as unknown as Types.ObjectId),
+    accountId: id(doc.accountId as unknown as Types.ObjectId),
     senderType: doc.senderType,
     senderId: id(doc.senderId as unknown as Types.ObjectId),
+    viaApiToken: doc.viaApiToken || undefined,
     text: doc.text,
     attachments: doc.attachments,
     status: doc.status,

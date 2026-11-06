@@ -1,6 +1,6 @@
 import { Router, raw, type Router as ExpressRouter, type Request as ExpressRequest } from "express";
 import { verifyWebhook } from "@clerk/backend/webhooks";
-import { Agent } from "@messages/db";
+import { User } from "@messages/db";
 import { env } from "../env.js";
 
 export const webhooksRouter: ExpressRouter = Router();
@@ -16,9 +16,9 @@ function toFetchRequest(req: ExpressRequest): Request {
 }
 
 /**
- * `user.created` on the Clerk app creates a bare `agents`
- * shell doc (no organizationId yet — filled in by the create-org/accept-invite
- * flow). Requires the raw body for Standard Webhooks signature verification.
+ * `user.created` on the Clerk app creates the local `users`
+ * doc. Organization membership and accounts are created later through our own API
+ * (create organization / accept invite / create personal account). Requires the raw body for Standard Webhooks signature verification.
  */
 webhooksRouter.post("/clerk", raw({ type: "application/json" }), async (req, res) => {
   try {
@@ -31,9 +31,9 @@ webhooksRouter.post("/clerk", raw({ type: "application/json" }), async (req, res
         [event.data.first_name, event.data.last_name].filter(Boolean).join(" ") ||
         event.data.email_addresses?.[0]?.email_address ||
         clerkUserId;
-      await Agent.findOneAndUpdate(
+      await User.findOneAndUpdate(
         { clerkUserId },
-        { $setOnInsert: { clerkUserId, displayName, role: "member" } },
+        { $setOnInsert: { clerkUserId, displayName } },
         { upsert: true },
       );
     }

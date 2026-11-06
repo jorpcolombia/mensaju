@@ -12,13 +12,17 @@ All three platforms share the same conversations, message history, and account i
 
 ## Core Concepts
 
-### Organizations
+### Organizations, accounts and API tokens
 
-Organizations (companies) are the senders on the platform — think of them as a business's support or sales team reaching out to its customers.
+Customers talk to **accounts**: a name, photo and description, like a WhatsApp business profile. An account belongs either to an organization or to a single individual.
 
+- An **organization** (a company) can have **many accounts** — e.g. "Sales", "Support", "Billing".
+- An organization has **one or more organization admins** and any number of plain members. Admins use the organization panel (`/panel`) to manage every account of the organization: change its photo, name and description, choose **which members may read (and optionally send) its messages**, and manage its API tokens. Plain members see only the accounts they were granted access to; members without a grant can't see the account at all.
+- An **individual** has a single personal account that only that one user can access (no sharing).
+- Each account can have **many API tokens** (`Authorization: Bearer snd_…`) for server-to-server use. Every token has its own permissions (`messages:read`, `messages:send`), can expire and can be revoked; the secret is shown once at creation.
+- Login is Clerk, but **Clerk Organizations are not used**: every user signs in independently and all organization / membership / account access control lives in this application.
 - A newly registered organization starts **unapproved**.
-- An **admin** must manually verify and approve an organization before it gets full sending privileges (see [Approval & Rate Limiting](#approval--rate-limiting)).
-- Multiple staff members ("agents") within an organization can send/receive on its behalf.
+- A platform **admin** must manually verify and approve an organization before it gets full sending privileges (see [Approval & Rate Limiting](#approval--rate-limiting)). The status applies to all of the organization's accounts.
 
 ### Customers
 
@@ -32,7 +36,7 @@ Whichever identifier is used, the platform resolves it to a single customer prof
 
 ### Conversations
 
-- Each organization–customer pair has one ongoing conversation thread.
+- Each account–customer pair has one ongoing conversation thread.
 - Messaging is bidirectional and real-time: the customer can reply, and the organization sees the reply appear live.
 
 ## Messaging Features
@@ -48,9 +52,10 @@ Whichever identifier is used, the platform resolves it to a single customer prof
 
 To prevent spam and abuse before an organization is verified:
 
-- **Unapproved organizations** are limited to sending **no more than 20 messages per hour**.
+- **Unapproved organizations** are limited to sending **no more than 20 messages per hour** — in total, across all of their accounts and tokens. An unapproved individual account has its own 20/hour cap.
 - Once an **admin approves** the organization, this limit is lifted and the organization can message freely.
 - If an organization is later suspended or rejected, it reverts to the rate-limited (or blocked) state.
+- Individual accounts are not approved through the admin panel yet; they stay at the 20/hour cap.
 
 ## Admin Panel
 
@@ -65,7 +70,10 @@ A separate **admin session**, isolated from regular organization/customer accoun
 | Role | Can do |
 |---|---|
 | **Customer** | Receive messages from organizations; reply with text and media; identified by phone, email, or ID number |
-| **Organization (agent)** | Send/receive real-time messages and media to customers; subject to the 20/hour cap until approved |
+| **Organization admin** | Everything below for every account of the organization, plus: create accounts, edit account profiles and photos, choose which members can read/send each account, invite/remove members and other admins, create/revoke API tokens |
+| **Organization member** | Read and/or send messages on the accounts they were granted (read-only or read+send) |
+| **Individual** | Owns exactly one personal account that only they can use, with its own API tokens |
+| **API token** | Acts as one account with the scopes it was given (`messages:read`, `messages:send`) |
 | **Admin** | Review, approve, reject, and revoke organization verification status |
 
 ## Assumptions & Open Questions

@@ -1,4 +1,9 @@
-import type { Attachment, AttachmentType, PresignAttachmentResponse } from "@messages/shared-types";
+import type {
+  Attachment,
+  AttachmentType,
+  PresignAttachmentResponse,
+  PresignAvatarResponse,
+} from "@messages/shared-types";
 import { apiFetch } from "./api";
 
 export function attachmentTypeFor(file: File): AttachmentType | null {
@@ -29,4 +34,25 @@ export async function uploadAttachment(
   if (!put.ok) throw new Error(`Upload failed: ${put.status}`);
 
   return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size };
+}
+
+/** Uploads a profile photo for an account and returns the S3 key to save with PATCH /accounts/:id. */
+export async function uploadAvatar(
+  file: File,
+  accountId: string,
+  token: string | null,
+): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("The photo must be an image.");
+  const presign = await apiFetch<PresignAvatarResponse>(
+    `/accounts/${accountId}/avatar/presign`,
+    token,
+    { method: "POST", body: JSON.stringify({ mimeType: file.type, sizeBytes: file.size }) },
+  );
+  const put = await fetch(presign.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!put.ok) throw new Error(`Upload failed: ${put.status}`);
+  return presign.s3Key;
 }

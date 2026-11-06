@@ -29,12 +29,16 @@ attachmentsRouter.post(
       return res.status(413).json({ error: "attachment_too_large" });
     }
 
-    const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId);
+    const { conversation, forbidden } = await loadAuthorizedConversation(
+      req,
+      conversationId,
+      "messages:send",
+    );
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
     const s3Key = buildAttachmentKey({
-      organizationId: String(conversation.organizationId),
+      accountId: String(conversation.accountId),
       conversationId,
       mimeType,
     });
@@ -54,11 +58,15 @@ attachmentsRouter.get(
   "/url",
   asyncHandler(async (req, res) => {
     const { conversationId, s3Key } = attachmentUrlQuerySchema.parse(req.query);
-    const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId);
+    const { conversation, forbidden } = await loadAuthorizedConversation(
+      req,
+      conversationId,
+      "messages:read",
+    );
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const prefix = attachmentKeyPrefix(String(conversation.organizationId), conversationId);
+    const prefix = attachmentKeyPrefix(String(conversation.accountId), conversationId);
     if (!s3Key.startsWith(prefix) || s3Key.includes("..")) {
       return res.status(403).json({ error: "forbidden" });
     }

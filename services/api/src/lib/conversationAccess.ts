@@ -1,13 +1,59 @@
 import type { Request } from "express";
-import { Conversation } from "@messages/db";
+import { Account, Conversation } from "@messages/db";
+import type { AccountPermission } from "@messages/shared-types";
+import { getUserAccountAccess, listUserAccounts } from "./accessControl.js";
 
-/** Loads a conversation and verifies the requester (agent or customer) is a party to it. */
-export async function loadAuthorizedConversation(req: Request, conversationId: string) {
+/** Whether the requester (user or API token) holds `permission` on the account. */
+export async function staffHasPermission(
+  req: Request,
+  account: Parameters<typeof getUserAccountAccess>[1] & { _id: Parameters<typeof getUserAccountAccess>[2] },
+  permission: AccountPermission,
+): Promise<boolean> {
+  if (req.apiToken) {
+    return (
+      String(req.apiToken.accountId) === String(account._id) &&
+      req.apiToken.scopes.includes(permission)
+    );
+  }
+  if (req.user) {
+    const access = await getUserAccountAccess(req.user._id, account, account._id);
+    return Boolean(access?.permissions.includes(permission));
+  }
+  return false;
+}
+
+/** Ids of the accounts on which the requester (user or API token) holds `permission`. */
+export async function staffAccountIds(
+  req: Request,
+  permission: AccountPermission,
+): Promise<string[]> {
+  if (req.apiToken) {
+    return req.apiToken.scopes.includes(permission) ? [String(req.apiToken.accountId)] : [];
+  }
+  if (req.user) {
+    return (await listUserAccounts(req.user._id))
+      .filter(({ access }) => access.permissions.includes(permission))
+      .map(({ account }) => String(account._id));
+  }
+  return [];
+}
+
+/**
+ * Loads a conversation and verifies the requester is a party to it: the customer, or staff
+ * (user / API token) holding `permission` on the conversation's account. `permission` is
+ * ignored for customers.
+ */
+export async function loadAuthorizedConversation(
+  req: Request,
+  conversationId: string,
+  permission: AccountPermission,
+) {
   const conversation = await Conversation.findById(conversationId);
   if (!conversation) return { conversation: null, forbidden: false } as const;
 
-  if (req.agent) {
-    if (String(conversation.organizationId) !== String(req.agent.organizationId)) {
+  if (req.user || req.apiToken) {
+    const account = await Account.findById(conversation.accountId);
+    if (!account || !(await staffHasPermission(req, account, permission))) {
       return { conversation: null, forbidden: true } as const;
     }
   } else if (req.customerId) {

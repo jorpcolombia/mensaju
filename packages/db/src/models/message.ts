@@ -16,10 +16,12 @@ export interface AttachmentDoc {
 
 export interface MessageDoc {
   conversationId: Types.ObjectId;
-  // Denormalized from the conversation's org, for cheap rate-limit queries.
-  organizationId: Types.ObjectId;
+  // Denormalized from the conversation.
+  accountId: Types.ObjectId;
   senderType: MessageSenderType;
+  /** A user id, an API token id (when viaApiToken), or a customer id. */
   senderId: Types.ObjectId;
+  viaApiToken: boolean;
   text?: string;
   attachments: AttachmentDoc[];
   status: MessageStatus;
@@ -44,9 +46,10 @@ const attachmentSchema = new Schema<AttachmentDoc>(
 const messageSchema = new Schema<MessageDoc>(
   {
     conversationId: { type: Schema.Types.ObjectId, ref: "Conversation", required: true },
-    organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true },
+    accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     senderType: { type: String, enum: ["agent", "customer"], required: true },
     senderId: { type: Schema.Types.ObjectId, required: true },
+    viaApiToken: { type: Boolean, default: false },
     text: { type: String },
     attachments: { type: [attachmentSchema], default: [] },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },

@@ -11,8 +11,8 @@ export function isWithinLimit(type: AttachmentType, sizeBytes: number): boolean 
   return sizeBytes > 0 && sizeBytes <= MAX_ATTACHMENT_BYTES[type];
 }
 
-export function attachmentKeyPrefix(organizationId: string, conversationId: string): string {
-  return `orgs/${organizationId}/conversations/${conversationId}/`;
+export function attachmentKeyPrefix(accountId: string, conversationId: string): string {
+  return `accounts/${accountId}/conversations/${conversationId}/`;
 }
 
 export type AttachmentProblem =
@@ -28,10 +28,10 @@ export type AttachmentProblem =
  */
 export function findAttachmentProblem(
   attachment: Pick<Attachment, "type" | "s3Key" | "mimeType" | "sizeBytes">,
-  organizationId: string,
+  accountId: string,
   conversationId: string,
 ): AttachmentProblem | null {
-  const prefix = attachmentKeyPrefix(organizationId, conversationId);
+  const prefix = attachmentKeyPrefix(accountId, conversationId);
   if (!attachment.s3Key.startsWith(prefix) || attachment.s3Key.includes("..")) {
     return "attachment_key_mismatch";
   }

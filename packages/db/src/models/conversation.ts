@@ -1,7 +1,7 @@
 import { Schema, model, Types } from "mongoose";
 
 export interface ConversationDoc {
-  organizationId: Types.ObjectId;
+  accountId: Types.ObjectId;
   customerId: Types.ObjectId;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
@@ -10,7 +10,7 @@ export interface ConversationDoc {
 
 const conversationSchema = new Schema<ConversationDoc>(
   {
-    organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true },
+    accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
@@ -18,14 +18,14 @@ const conversationSchema = new Schema<ConversationDoc>(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-// One thread per organization-customer pair.
-conversationSchema.index({ organizationId: 1, customerId: 1 }, { unique: true });
+// One thread per account-customer pair.
+conversationSchema.index({ accountId: 1, customerId: 1 }, { unique: true });
 
-// Serves the agent-side "list this org's conversations" query, sorted by
-// recency (GET /conversations with req.agent).
-conversationSchema.index({ organizationId: 1, lastMessageAt: -1 });
+// Serves the agent-side "list an account's conversations" query, sorted by
+// recency (GET /conversations as staff).
+conversationSchema.index({ accountId: 1, lastMessageAt: -1 });
 
-// Serves the customer-side "list my conversations across all orgs" query,
+// Serves the customer-side "list my conversations across all accounts" query,
 // sorted by recency (GET /conversations with req.customerId).
 conversationSchema.index({ customerId: 1, lastMessageAt: -1 });
 

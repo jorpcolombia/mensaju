@@ -15,36 +15,36 @@ describe("isWithinLimit", () => {
 });
 
 describe("findAttachmentProblem", () => {
-  const org = "a".repeat(24);
+  const account = "a".repeat(24);
   const conv = "b".repeat(24);
   const ok = {
     type: "image" as const,
-    s3Key: `orgs/${org}/conversations/${conv}/x.png`,
+    s3Key: `accounts/${account}/conversations/${conv}/x.png`,
     mimeType: "image/png",
     sizeBytes: 1000,
   };
 
   it("accepts a consistent attachment", () => {
-    expect(findAttachmentProblem(ok, org, conv)).toBeNull();
+    expect(findAttachmentProblem(ok, account, conv)).toBeNull();
   });
 
   it("rejects keys outside the conversation prefix", () => {
-    expect(findAttachmentProblem({ ...ok, s3Key: "orgs/other/x.png" }, org, conv)).toBe(
+    expect(findAttachmentProblem({ ...ok, s3Key: "accounts/other/x.png" }, account, conv)).toBe(
       "attachment_key_mismatch",
     );
     expect(
-      findAttachmentProblem({ ...ok, s3Key: `orgs/${org}/conversations/${conv}/../x.png` }, org, conv),
+      findAttachmentProblem({ ...ok, s3Key: `accounts/${account}/conversations/${conv}/../x.png` }, account, conv),
     ).toBe("attachment_key_mismatch");
   });
 
   it("rejects a MIME type that doesn't match the declared type", () => {
-    expect(findAttachmentProblem({ ...ok, mimeType: "video/mp4" }, org, conv)).toBe(
+    expect(findAttachmentProblem({ ...ok, mimeType: "video/mp4" }, account, conv)).toBe(
       "attachment_type_mismatch",
     );
   });
 
   it("rejects oversize attachments", () => {
-    expect(findAttachmentProblem({ ...ok, sizeBytes: MAX_ATTACHMENT_BYTES.image + 1 }, org, conv)).toBe(
+    expect(findAttachmentProblem({ ...ok, sizeBytes: MAX_ATTACHMENT_BYTES.image + 1 }, account, conv)).toBe(
       "attachment_too_large",
     );
   });

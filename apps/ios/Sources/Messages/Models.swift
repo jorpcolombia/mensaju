@@ -34,7 +34,7 @@ enum MessageStatus: String, Codable {
 struct Message: Codable, Identifiable {
     let id: String
     let conversationId: String
-    let organizationId: String
+    let accountId: String
     let senderType: MessageSenderType
     let senderId: String
     let text: String?
@@ -47,7 +47,7 @@ struct Message: Codable, Identifiable {
 
 struct Conversation: Codable, Identifiable {
     let id: String
-    let organizationId: String
+    let accountId: String
     let customerId: String
     let lastMessageAt: String?
     let lastMessagePreview: String?

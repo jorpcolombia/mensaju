@@ -1,15 +1,16 @@
 import { Router, type Router as ExpressRouter } from "express";
 import type { HydratedDocument } from "mongoose";
-import { Conversation, Message, Organization } from "@messages/db";
-import type { ConversationDoc } from "@messages/db";
+import { Account, Conversation, Message } from "@messages/db";
+import type { AccountDoc, ConversationDoc } from "@messages/db";
 import type {
   ListMessagesResponse,
   MarkConversationReadResponse,
   SendMessageRequest,
   SendMessageResponse,
 } from "@messages/shared-types";
-import { resolveRequester } from "../middleware/requester.js";
-import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
+import { isStaff, resolveRequester } from "../middleware/requester.js";
+import { loadAuthorizedConversation, staffHasPermission } from "../lib/conversationAccess.js";
+import { getApprovalStatus, isBlockedStatus, rateLimitScope } from "../lib/accessControl.js";
 import { checkAndIncrementRateLimit, refundRateLimit } from "../lib/rateLimit.js";
 import { conversationChannelName, publish } from "../lib/ably.js";
 import { getObjectSize, presignDownload } from "../lib/s3.js";
@@ -38,7 +39,11 @@ messagesRouter.get(
   "/conversations/:id/messages",
   resolveRequester,
   asyncHandler(async (req, res) => {
-    const { conversation, forbidden } = await loadAuthorizedConversation(req, req.params.id);
+    const { conversation, forbidden } = await loadAuthorizedConversation(
+      req,
+      req.params.id,
+      "messages:read",
+    );
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
@@ -76,42 +81,49 @@ messagesRouter.post(
   resolveRequester,
   validateBody(sendMessageSchema),
   asyncHandler(async (req, res) => {
-    const { conversationId, organizationId, customer, text, attachments } =
+    const { conversationId, accountId, customer, text, attachments } =
       req.body as SendMessageRequest;
+    const staff = isStaff(req);
 
     let conversation: HydratedDocument<ConversationDoc> | null = null;
+    let account: HydratedDocument<AccountDoc> | null = null;
     let conversationCreated = false;
     let outreach: NonNullable<SendMessageRequest["customer"]> | null = null;
 
     if (conversationId) {
-      const result = await loadAuthorizedConversation(req, conversationId);
+      const result = await loadAuthorizedConversation(req, conversationId, "messages:send");
       if (result.forbidden) return res.status(403).json({ error: "forbidden" });
       conversation = result.conversation;
       if (!conversation) return res.status(404).json({ error: "not_found" });
-    } else if (customer && req.agent) {
-      if (!req.agent.organizationId) return res.status(403).json({ error: "no_organization" });
+      account = await Account.findById(conversation.accountId);
+    } else if (customer && staff) {
+      // A staff user names the account to send from; an API token is already bound to one.
+      const targetId = req.apiToken ? String(req.apiToken.accountId) : accountId;
+      if (!targetId) return res.status(400).json({ error: "accountId_required" });
+      if (req.apiToken && accountId && accountId !== targetId) {
+        return res.status(403).json({ error: "forbidden" });
+      }
+      account = await Account.findById(targetId);
+      // Same answer for "no such account" and "not yours", so ids can't be probed.
+      if (!account || !(await staffHasPermission(req, account, "messages:send"))) {
+        return res.status(403).json({ error: "forbidden" });
+      }
       outreach = customer;
-    } else if (organizationId && req.customerId) {
-      const target = await Organization.findById(organizationId);
-      if (!target) return res.status(404).json({ error: "organization_not_found" });
-      if (target.approvalStatus === "suspended" || target.approvalStatus === "rejected") {
-        return res.status(403).json({ error: "organization_blocked" });
-      }
+    } else if (accountId && req.customerId) {
+      account = await Account.findById(accountId);
+      if (!account) return res.status(404).json({ error: "account_not_found" });
     } else {
-      return res.status(400).json({ error: "conversationId_or_organizationId_required" });
+      return res.status(400).json({ error: "conversationId_or_accountId_required" });
     }
+    if (!account) return res.status(404).json({ error: "account_not_found" });
 
-    const orgId = String(conversation?.organizationId ?? organizationId ?? req.agent?.organizationId);
-
-    // Org checks run before anything is created, so a blocked/limited org leaves no trace.
-    let organizationDoc = null;
-    if (req.agent) {
-      organizationDoc = await Organization.findById(orgId);
-      if (!organizationDoc) return res.status(404).json({ error: "organization_not_found" });
-      if (organizationDoc.approvalStatus === "suspended" || organizationDoc.approvalStatus === "rejected") {
-        return res.status(403).json({ error: "organization_blocked" });
-      }
+    // Approval checks run before anything is created, so a blocked/limited sender leaves no trace.
+    // Customers replying inside an existing thread are never blocked by the account's status.
+    const approvalStatus = await getApprovalStatus(account);
+    if ((staff || !conversationId) && isBlockedStatus(approvalStatus)) {
+      return res.status(403).json({ error: "account_blocked" });
     }
+    const accountIdStr = String(account._id);
 
     // Attachment keys are scoped to a conversation, so they can only be sent
     // into an existing thread (new threads start with text).
@@ -119,7 +131,7 @@ messagesRouter.post(
       if (!conversation) return res.status(400).json({ error: "attachments_require_conversation" });
       const convId = String(conversation._id);
       for (const a of attachments) {
-        const problem = findAttachmentProblem(a, orgId, convId);
+        const problem = findAttachmentProblem(a, accountIdStr, convId);
         if (problem) return res.status(400).json({ error: problem });
       }
       const sizes = await Promise.all(attachments.map((a) => getObjectSize(a.s3Key)));
@@ -128,15 +140,16 @@ messagesRouter.post(
       }
       // Trust the stored object size, not the client-declared one.
       for (const [i, a] of attachments.entries()) {
-        if (findAttachmentProblem({ ...a, sizeBytes: sizes[i]! }, orgId, convId)) {
+        if (findAttachmentProblem({ ...a, sizeBytes: sizes[i]! }, accountIdStr, convId)) {
           return res.status(400).json({ error: "attachment_too_large" });
         }
       }
     }
 
+    const limitScope = rateLimitScope(account);
     let rateLimited = false;
-    if (organizationDoc?.approvalStatus === "pending") {
-      const allowed = await checkAndIncrementRateLimit(orgId);
+    if (staff && approvalStatus === "pending") {
+      const allowed = await checkAndIncrementRateLimit(limitScope);
       if (!allowed) return res.status(429).json({ error: "rate_limit_exceeded" });
       rateLimited = true;
     }
@@ -152,13 +165,13 @@ messagesRouter.post(
         } else {
           customerId = req.customerId!;
         }
-        const existing = await Conversation.findOne({ organizationId: orgId, customerId });
+        const existing = await Conversation.findOne({ accountId: account._id, customerId });
         conversation =
           existing ??
-          (await Conversation.create({ organizationId: orgId, customerId }).catch(async (err) => {
+          (await Conversation.create({ accountId: account._id, customerId }).catch(async (err) => {
             // Lost a race with a concurrent create: the unique index guarantees one thread per pair.
             if ((err as { code?: number }).code === 11000) {
-              return Conversation.findOne({ organizationId: orgId, customerId });
+              return Conversation.findOne({ accountId: account!._id, customerId });
             }
             throw err;
           }));
@@ -166,14 +179,15 @@ messagesRouter.post(
         if (!conversation) throw new Error("conversation_create_failed");
       }
 
-      const senderType = req.agent ? "agent" : "customer";
-      const senderId = req.agent ? req.agent._id : req.customerId;
+      const senderType = staff ? "agent" : "customer";
+      const senderId = req.user?._id ?? req.apiToken?._id ?? req.customerId;
 
       const message = await Message.create({
         conversationId: conversation._id,
-        organizationId: conversation.organizationId,
+        accountId: conversation.accountId,
         senderType,
         senderId,
+        viaApiToken: Boolean(req.apiToken),
         text,
         attachments: attachments ?? [],
         status: "sent",
@@ -185,11 +199,11 @@ messagesRouter.post(
 
       await fanOutNewMessage(conversation, message, { conversationCreated });
 
-      if (outreach && conversationCreated && !customerRegistered && organizationDoc) {
+      if (outreach && conversationCreated && !customerRegistered) {
         void notifyUnregisteredCustomer({
           type: outreach.type,
           value: outreach.value,
-          organizationName: organizationDoc.name,
+          senderName: account.name,
         });
       }
 
@@ -197,7 +211,7 @@ messagesRouter.post(
       res.status(201).json(body);
     } catch (err) {
       // The send failed after a rate-limit slot was taken — give it back.
-      if (rateLimited) await refundRateLimit(orgId).catch(() => {});
+      if (rateLimited) await refundRateLimit(limitScope).catch(() => {});
       throw err;
     }
   }),
@@ -213,10 +227,14 @@ messagesRouter.post(
     const message = await Message.findById(req.params.id);
     if (!message) return res.status(404).json({ error: "not_found" });
 
-    const { forbidden } = await loadAuthorizedConversation(req, String(message.conversationId));
+    const { forbidden } = await loadAuthorizedConversation(
+      req,
+      String(message.conversationId),
+      "messages:read",
+    );
     if (forbidden) return res.status(403).json({ error: "forbidden" });
 
-    const requesterIsSender = req.agent
+    const requesterIsSender = isStaff(req)
       ? message.senderType === "agent"
       : message.senderType === "customer";
     if (requesterIsSender) return res.status(403).json({ error: "cannot_update_own_message" });
@@ -246,11 +264,15 @@ messagesRouter.post(
   "/conversations/:id/read",
   resolveRequester,
   asyncHandler(async (req, res) => {
-    const { conversation, forbidden } = await loadAuthorizedConversation(req, req.params.id);
+    const { conversation, forbidden } = await loadAuthorizedConversation(
+      req,
+      req.params.id,
+      "messages:read",
+    );
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const otherParty = req.agent ? "customer" : "agent";
+    const otherParty = isStaff(req) ? "customer" : "agent";
     const unread = await Message.find({
       conversationId: conversation._id,
       senderType: otherParty,
