@@ -129,6 +129,38 @@ docker compose up -d mongo redis   # or point MONGODB_URI/REDIS_URL at hosted in
 pnpm --filter @messages/api dev      # monolith on :3000 — web, /admin and the REST API under /api
 ```
 
+### Secrets with Doppler (recommended)
+
+Instead of `.env` files, secrets can live in [Doppler](https://doppler.com). The
+monolith is one process, so a single Doppler config holds every variable from
+`services/api/.env.example` and `apps/web/.env.example`. `doppler.yaml` links this
+repo to project `messages`, config `dev`.
+
+```bash
+# once: install the CLI (Windows: winget install doppler.doppler / scoop install doppler)
+doppler login
+doppler setup                      # reads doppler.yaml → messages / dev
+
+# optional: import an existing .env into the dev config
+doppler secrets upload services/api/.env
+doppler secrets upload apps/web/.env.local
+
+pnpm dev:doppler                   # builds db/shared-types, then runs the monolith with secrets injected
+```
+
+Environments: create configs `dev`, `stg` and `prd` in the `messages` project.
+`NODE_ENV=production`, the production Clerk keys, `WEB_BASE_URL` and a long random
+`CUSTOMER_JWT_SECRET` belong in `prd` only.
+
+**Production (Railway):** use Doppler's Railway integration (Doppler → project
+`messages` → `prd` → Integrations → Railway) to sync `prd` into the Railway service's
+variables. Railway exposes those at build time too, so `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+is inlined correctly, and every change in Doppler triggers a redeploy. No build or start
+command changes are needed. To run outside Railway instead, give the host a Doppler
+service token (`DOPPLER_TOKEN`) and start with `pnpm start:doppler`.
+
+CI does not need Doppler: it builds with a placeholder Clerk key and tests use fakes.
+
 ## Status
 
 Implemented and covered by tests (API) / built (web, admin): organizations, agents

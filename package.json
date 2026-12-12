@@ -5,6 +5,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:doppler": "pnpm --filter @messages/db --filter @messages/shared-types build && doppler run -- pnpm --filter @messages/api dev",
+    "start:doppler": "doppler run -- pnpm --filter @messages/api start",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"

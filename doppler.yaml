@@ -1,0 +1,7 @@
+# Doppler CLI setup for this repo (no secrets here — safe to commit).
+# `doppler setup` in the repo root reads this and links the folder to the project/config.
+# The monolith is one process (API + Next.js), so one config holds every variable that
+# used to live in services/api/.env and apps/web/.env.local.
+setup:
+  - project: messages
+    config: dev

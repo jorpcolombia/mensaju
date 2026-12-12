@@ -15,12 +15,32 @@ copy_if_missing() {
   fi
 }
 
-copy_if_missing services/api/.env.example services/api/.env
-copy_if_missing apps/web/.env.example apps/web/.env.local
+if command -v doppler >/dev/null 2>&1 && doppler configure get token --plain >/dev/null 2>&1; then
+  # Secrets come from Doppler (see doppler.yaml); no .env files needed.
+  USE_DOPPLER=1
+  doppler setup --no-interactive
+  echo "Doppler is configured: secrets are injected by 'pnpm dev:doppler', skipping .env files"
+else
+  USE_DOPPLER=0
+  copy_if_missing services/api/.env.example services/api/.env
+  copy_if_missing apps/web/.env.example apps/web/.env.local
+fi
 
 echo
 echo "Starting MongoDB and Redis via docker compose..."
 docker compose up -d mongo redis
+
+if [ "$USE_DOPPLER" = 1 ]; then
+  cat <<'EOF'
+
+Mongo/Redis are running. Make sure the Doppler config (doppler.yaml → messages/dev) has
+MONGODB_URI=mongodb://localhost:27017/messages and REDIS_URL=redis://localhost:6379,
+plus the Clerk, Ably, S3 and SMS/WhatsApp keys. Then:
+  pnpm install
+  pnpm dev:doppler
+EOF
+  exit 0
+fi
 
 cat <<'EOF'
 
