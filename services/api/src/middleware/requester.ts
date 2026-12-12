@@ -1,11 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import type { HydratedDocument } from "mongoose";
 import { verifyToken } from "@clerk/backend";
-import { Account, ApiToken, User } from "@messages/db";
+import { Account, ApiToken } from "@messages/db";
 import type { AccountDoc, ApiTokenDoc } from "@messages/db";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
 import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
+import { ensureUser } from "../lib/users.js";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -71,7 +72,7 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
   if (env.clerkSecretKey) {
     try {
       const { sub } = await verifyToken(token, { secretKey: env.clerkSecretKey });
-      const user = await User.findOne({ clerkUserId: sub });
+      const user = await ensureUser(sub);
       if (user) {
         req.clerkUserId = sub;
         req.user = user;

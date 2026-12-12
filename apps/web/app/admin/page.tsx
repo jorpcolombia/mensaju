@@ -11,9 +11,14 @@ export default function AdminHomePage() {
       </SignedOut>
       <SignedIn>
         <UserButton />
-        <p>
-          <Link href="/admin/organizations">Review organizations (pending queue)</Link>
-        </p>
+        <ul>
+          <li>
+            <Link href="/admin/organizations">Review organizations</Link>
+          </li>
+          <li>
+            <Link href="/admin/accounts">Review personal accounts</Link>
+          </li>
+        </ul>
       </SignedIn>
     </main>
   );

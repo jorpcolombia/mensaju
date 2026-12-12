@@ -38,6 +38,65 @@ export async function sendOrgInviteEmail(params: {
   });
 }
 
+/** Tells the platform admins that an organization / individual account wants to be verified. */
+export async function sendVerificationRequestEmail(params: {
+  to: string;
+  kind: "organization" | "account";
+  name: string;
+  note?: string;
+  link: string;
+}): Promise<void> {
+  const what = params.kind === "organization" ? "organization" : "personal account";
+  await sendEmail({
+    to: params.to,
+    subject: `Verification requested: ${params.name}`,
+    text: `The ${what} "${params.name}" asked to be verified.${
+      params.note ? `
+
+Their note:
+${params.note}` : ""
+    }
+
+Review it here:
+${params.link}`,
+  });
+}
+
+const DECISION_SUBJECT: Record<string, (name: string) => string> = {
+  approve: (name) => `${name} was approved`,
+  reject: (name) => `${name} was not approved`,
+  suspend: (name) => `${name} was suspended`,
+  reinstate: (name) => `${name} was reinstated and is pending review`,
+};
+const DECISION_BODY: Record<string, string> = {
+  approve: "It is now verified and can send messages without the hourly limit.",
+  reject: "It was not approved. You can fix what the reviewers mentioned and request verification again.",
+  suspend: "It was suspended and cannot send messages until it is reinstated.",
+  reinstate: "It is back to pending: it can send up to 20 messages per hour until it is approved.",
+};
+
+/** Tells an organization admin / account owner what the platform admins decided. */
+export async function sendVerificationDecisionEmail(params: {
+  to: string;
+  name: string;
+  action: "approve" | "reject" | "suspend" | "reinstate";
+  note?: string;
+  link: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.to,
+    subject: DECISION_SUBJECT[params.action]!(params.name),
+    text: `${DECISION_BODY[params.action]}${
+      params.note ? `
+
+Note from the reviewers:
+${params.note}` : ""
+    }
+
+${params.link}`,
+  });
+}
+
 /** Tells a customer who has never signed in that an account has messaged them. */
 export async function sendCustomerOutreachEmail(params: {
   to: string;

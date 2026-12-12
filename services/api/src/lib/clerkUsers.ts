@@ -1,11 +1,51 @@
 import { createClerkClient } from "@clerk/backend";
 import { required } from "../env.js";
 
+function clerk() {
+  return createClerkClient({ secretKey: required("CLERK_SECRET_KEY") });
+}
+
+export interface ClerkProfile {
+  displayName: string;
+  /** Lower-cased, *verified* email addresses. */
+  emails: string[];
+}
+
+/** Display name from the parts Clerk may have: full name, username, then the first email. */
+export function pickDisplayName(parts: {
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+  email?: string | null;
+  fallback: string;
+}): string {
+  return (
+    [parts.firstName, parts.lastName].filter(Boolean).join(" ") ||
+    parts.username ||
+    parts.email ||
+    parts.fallback
+  );
+}
+
 /** Lower-cased, *verified* email addresses of a Clerk user. */
 export async function getVerifiedEmails(clerkUserId: string): Promise<string[]> {
-  const clerk = createClerkClient({ secretKey: required("CLERK_SECRET_KEY") });
-  const user = await clerk.users.getUser(clerkUserId);
-  return user.emailAddresses
+  return (await getClerkProfile(clerkUserId)).emails;
+}
+
+/** Name and verified emails of a Clerk user. Throws (with `status` 404) if the user does not exist. */
+export async function getClerkProfile(clerkUserId: string): Promise<ClerkProfile> {
+  const user = await clerk().users.getUser(clerkUserId);
+  const emails = user.emailAddresses
     .filter((e) => e.verification?.status === "verified")
     .map((e) => e.emailAddress.toLowerCase());
+  return {
+    displayName: pickDisplayName({
+      firstName: user.firstName,
+      lastName: user.lastName,
+      username: user.username,
+      email: user.emailAddresses[0]?.emailAddress,
+      fallback: clerkUserId,
+    }),
+    emails,
+  };
 }

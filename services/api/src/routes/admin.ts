@@ -1,13 +1,18 @@
 import { Router, type Router as ExpressRouter } from "express";
-import { Organization, ApprovalAuditLog } from "@messages/db";
+import { Types } from "mongoose";
+import { z } from "zod";
+import { Account, ApprovalAuditLog, Organization, User } from "@messages/db";
 import type {
-  ApprovalAction,
+  ApprovalDecision,
+  ListAdminAccountsResponse,
   ListPendingOrganizationsResponse,
   OrganizationApprovalActionRequest,
 } from "@messages/shared-types";
 import { requireAdminSession } from "../middleware/auth.js";
 import { loadAdmin } from "../middleware/userContext.js";
+import { toAccountDtos } from "../lib/accountPresenter.js";
 import { toAuditLogDto, toOrganizationDto } from "../lib/dto.js";
+import { applyDecision, type VerificationTarget } from "../lib/verification.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import { organizationApprovalActionSchema } from "../lib/schemas.js";
@@ -16,12 +21,52 @@ export const adminRouter: ExpressRouter = Router();
 
 adminRouter.use(requireAdminSession(), loadAdmin);
 
+const listQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
+  /** Only the ones waiting for a decision after an explicit verification request. */
+  requested: z.enum(["true"]).optional(),
+});
+
+/** Requests first (oldest request first, so nobody waits forever), then the rest by recency. */
+function listFilter(query: unknown) {
+  const { status, requested } = listQuerySchema.parse(query);
+  const filter: Record<string, unknown> = {};
+  if (status) filter.approvalStatus = status;
+  if (requested) {
+    filter.approvalStatus = "pending";
+    filter.verificationRequestedAt = { $exists: true };
+  }
+  return filter;
+}
+
+function sortRequestsFirst<T extends { verificationRequestedAt?: Date; createdAt: Date }>(docs: T[]): T[] {
+  return [...docs].sort((a, b) => {
+    const ar = a.verificationRequestedAt?.getTime();
+    const br = b.verificationRequestedAt?.getTime();
+    if (ar && br) return ar - br;
+    if (ar) return -1;
+    if (br) return 1;
+    return b.createdAt.getTime() - a.createdAt.getTime();
+  });
+}
+
+async function withOwnerNames<T extends { ownerUserId?: string }>(accounts: T[]): Promise<(T & { ownerName?: string })[]> {
+  const ids = accounts.flatMap((a) => (a.ownerUserId ? [a.ownerUserId] : []));
+  const users = ids.length ? await User.find({ _id: { $in: ids } }) : [];
+  const nameById = new Map(users.map((u) => [String(u._id), u.displayName]));
+  return accounts.map((a) => ({ ...a, ownerName: a.ownerUserId ? nameById.get(a.ownerUserId) : undefined }));
+}
+
+// ---- Organizations ----------------------------------------------------------------
+
+async function findOrganization(id: string | undefined) {
+  return id && Types.ObjectId.isValid(id) ? Organization.findById(id) : null;
+}
+
 adminRouter.get(
   "/organizations",
   asyncHandler(async (req, res) => {
-    const status = req.query.status as string | undefined;
-    const filter = status ? { approvalStatus: status } : {};
-    const organizations = await Organization.find(filter).sort({ createdAt: -1 });
+    const organizations = sortRequestsFirst(await Organization.find(listFilter(req.query)));
     const body: ListPendingOrganizationsResponse = {
       organizations: organizations.map(toOrganizationDto),
     };
@@ -32,15 +77,28 @@ adminRouter.get(
 adminRouter.get(
   "/organizations/:id",
   asyncHandler(async (req, res) => {
-    const organization = await Organization.findById(req.params.id);
+    const organization = await findOrganization(req.params.id);
     if (!organization) return res.status(404).json({ error: "not_found" });
     res.json({ organization: toOrganizationDto(organization) });
+  }),
+);
+
+/** The accounts of an organization, so a reviewer sees what the verification covers. */
+adminRouter.get(
+  "/organizations/:id/accounts",
+  asyncHandler(async (req, res) => {
+    const organization = await findOrganization(req.params.id);
+    if (!organization) return res.status(404).json({ error: "not_found" });
+    const accounts = await Account.find({ organizationId: organization._id }).sort({ name: 1 });
+    const body: ListAdminAccountsResponse = { accounts: await toAccountDtos(accounts) };
+    res.json(body);
   }),
 );
 
 adminRouter.get(
   "/organizations/:id/audit-log",
   asyncHandler(async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id!)) return res.status(404).json({ error: "not_found" });
     const entries = await ApprovalAuditLog.find({ organizationId: req.params.id }).sort({
       createdAt: -1,
     });
@@ -48,59 +106,77 @@ adminRouter.get(
   }),
 );
 
-const ACTION_TARGET_STATUS: Record<ApprovalAction, string> = {
-  approve: "approved",
-  reject: "rejected",
-  suspend: "suspended",
-  reinstate: "pending",
-};
+// ---- Individual accounts ----------------------------------------------------------
 
-function approvalAction(action: ApprovalAction) {
+/** Organization accounts are verified through their organization, so only individual ones are reviewed here. */
+async function findIndividualAccount(id: string | undefined) {
+  return id && Types.ObjectId.isValid(id)
+    ? Account.findOne({ _id: id, ownerType: "individual" })
+    : null;
+}
+
+adminRouter.get(
+  "/accounts",
+  asyncHandler(async (req, res) => {
+    const accounts = sortRequestsFirst(
+      await Account.find({ ...listFilter(req.query), ownerType: "individual" }),
+    );
+    const body: ListAdminAccountsResponse = {
+      accounts: await withOwnerNames(await toAccountDtos(accounts)),
+    };
+    res.json(body);
+  }),
+);
+
+adminRouter.get(
+  "/accounts/:id",
+  asyncHandler(async (req, res) => {
+    const account = await findIndividualAccount(req.params.id);
+    if (!account) return res.status(404).json({ error: "not_found" });
+    const [dto] = await withOwnerNames(await toAccountDtos([account]));
+    res.json({ account: dto });
+  }),
+);
+
+adminRouter.get(
+  "/accounts/:id/audit-log",
+  asyncHandler(async (req, res) => {
+    const account = await findIndividualAccount(req.params.id);
+    if (!account) return res.status(404).json({ error: "not_found" });
+    const entries = await ApprovalAuditLog.find({ accountId: account._id }).sort({ createdAt: -1 });
+    res.json({ entries: entries.map(toAuditLogDto) });
+  }),
+);
+
+// ---- Decisions (same four for both) -----------------------------------------------
+
+function decisionRoute(kind: VerificationTarget["kind"], action: ApprovalDecision) {
   return asyncHandler(async (req, res) => {
-    const organization = await Organization.findById(req.params.id);
-    if (!organization) return res.status(404).json({ error: "not_found" });
-
     const { note } = req.body as OrganizationApprovalActionRequest;
-    const previousStatus = organization.approvalStatus;
-    const newStatus = ACTION_TARGET_STATUS[action] as typeof organization.approvalStatus;
-
-    organization.approvalStatus = newStatus;
-    if (action === "approve") {
-      organization.approvedAt = new Date();
-      organization.approvedBy = req.admin!._id;
+    if (kind === "organization") {
+      const organization = await findOrganization(req.params.id);
+      if (!organization) return res.status(404).json({ error: "not_found" });
+      await applyDecision({ kind, doc: organization }, action, req.admin!._id, note);
+      return res.json({ organization: toOrganizationDto(organization) });
     }
-    await organization.save();
-
-    await ApprovalAuditLog.create({
-      organizationId: organization._id,
-      adminId: req.admin!._id,
-      action,
-      previousStatus,
-      newStatus,
-      note,
-    });
-
-    res.json({ organization: toOrganizationDto(organization) });
+    const account = await findIndividualAccount(req.params.id);
+    if (!account) return res.status(404).json({ error: "not_found" });
+    await applyDecision({ kind, doc: account }, action, req.admin!._id, note);
+    const [dto] = await withOwnerNames(await toAccountDtos([account]));
+    res.json({ account: dto });
   });
 }
 
-adminRouter.post(
-  "/organizations/:id/approve",
-  validateBody(organizationApprovalActionSchema),
-  approvalAction("approve"),
-);
-adminRouter.post(
-  "/organizations/:id/reject",
-  validateBody(organizationApprovalActionSchema),
-  approvalAction("reject"),
-);
-adminRouter.post(
-  "/organizations/:id/suspend",
-  validateBody(organizationApprovalActionSchema),
-  approvalAction("suspend"),
-);
-adminRouter.post(
-  "/organizations/:id/reinstate",
-  validateBody(organizationApprovalActionSchema),
-  approvalAction("reinstate"),
-);
+const DECISIONS: ApprovalDecision[] = ["approve", "reject", "suspend", "reinstate"];
+for (const action of DECISIONS) {
+  adminRouter.post(
+    `/organizations/:id/${action}`,
+    validateBody(organizationApprovalActionSchema),
+    decisionRoute("organization", action),
+  );
+  adminRouter.post(
+    `/accounts/:id/${action}`,
+    validateBody(organizationApprovalActionSchema),
+    decisionRoute("account", action),
+  );
+}

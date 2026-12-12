@@ -33,6 +33,10 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
     approvalStatus: doc.approvalStatus,
     approvedAt: doc.approvedAt?.toISOString(),
     approvedBy: doc.approvedBy ? id(doc.approvedBy as unknown as Types.ObjectId) : undefined,
+    verificationRequestedAt: doc.verificationRequestedAt?.toISOString(),
+    verificationNote: doc.verificationNote,
+    decisionNote: doc.decisionNote,
+    decidedAt: doc.decidedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -109,8 +113,10 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
 export function toAuditLogDto(doc: WithId<ApprovalAuditLogDoc>): ApprovalAuditLogEntry {
   return {
     id: id(doc._id),
-    organizationId: id(doc.organizationId as unknown as Types.ObjectId),
-    adminId: id(doc.adminId as unknown as Types.ObjectId),
+    organizationId: doc.organizationId ? id(doc.organizationId) : undefined,
+    accountId: doc.accountId ? id(doc.accountId) : undefined,
+    adminId: doc.adminId ? id(doc.adminId) : undefined,
+    requestedBy: doc.requestedBy ? id(doc.requestedBy) : undefined,
     action: doc.action,
     previousStatus: doc.previousStatus,
     newStatus: doc.newStatus,

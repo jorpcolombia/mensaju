@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
+import { VerificationCard } from "../../../../components/VerificationCard";
 import { apiFetch } from "../../../../lib/api";
 
 export default function OrganizationPanelPage() {
@@ -86,12 +87,32 @@ export default function OrganizationPanelPage() {
       <p className="muted">
         <span className={`badge ${organization.approvalStatus}`}>{organization.approvalStatus}</span>{" "}
         <span className="badge">you are {role}</span>
-        {organization.approvalStatus === "pending" &&
-          " — until an admin approves the organization, it can send up to 20 messages per hour."}
       </p>
       {message && (
         <p className={message.error ? "alert" : "ok"} role={message.error ? "alert" : "status"}>
           {message.text}
+        </p>
+      )}
+
+      {isAdmin ? (
+        <VerificationCard
+          subject="your organization"
+          status={organization.approvalStatus}
+          requestedAt={organization.verificationRequestedAt}
+          decisionNote={organization.decisionNote}
+          canRequest
+          onRequest={(note) =>
+            run(
+              () => call(`/organizations/${id}/verification`, "POST", note ? { note } : {}),
+              "Verification requested. We will email you when it is decided.",
+            )
+          }
+        />
+      ) : (
+        <p className="muted">
+          {organization.approvalStatus === "approved"
+            ? "This organization is verified."
+            : "This organization is not verified yet: it can send up to 20 messages per hour."}
         </p>
       )}
 
@@ -276,6 +297,9 @@ export default function OrganizationPanelPage() {
 function friendly(err: unknown): string {
   const text = String((err as Error).message ?? err);
   if (text.includes("last_admin")) return "An organization must keep at least one admin.";
+  if (text.includes("already_requested")) return "A verification request is already waiting for review.";
+  if (text.includes("already_approved")) return "This organization is already verified.";
+  if (text.includes("suspended")) return "This organization is suspended. Contact support to be reinstated.";
   if (text.includes("403")) return "You do not have permission to do that.";
   return text;
 }

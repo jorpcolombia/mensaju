@@ -12,6 +12,8 @@ import type {
   InviteMemberResponse,
   ListAccountsResponse,
   ListOrganizationMembersResponse,
+  RequestOrganizationVerificationResponse,
+  RequestVerificationRequest,
   UpdateOrganizationMemberRequest,
   UpdateOrganizationProfileRequest,
   UpdateOrganizationProfileResponse,
@@ -25,6 +27,7 @@ import { getVerifiedEmails } from "../lib/clerkUsers.js";
 import { listUserAccounts } from "../lib/accessControl.js";
 import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { toOrganizationDto } from "../lib/dto.js";
+import { requestVerification } from "../lib/verification.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -32,6 +35,7 @@ import {
   createAccountSchema,
   createOrganizationSchema,
   inviteMemberSchema,
+  requestVerificationSchema,
   updateOrganizationMemberSchema,
   updateOrganizationProfileSchema,
 } from "../lib/schemas.js";
@@ -138,6 +142,24 @@ organizationsRouter.patch(
       organization: toOrganizationDto(organization),
     };
     res.json(body);
+  }),
+);
+
+/**
+ * Asks the platform admins to verify the organization (which covers all its accounts).
+ * Until approved it is limited to 20 messages per hour.
+ */
+organizationsRouter.post(
+  "/:id/verification",
+  loadOrganization({ admin: true }),
+  validateBody(requestVerificationSchema),
+  asyncHandler(async (req, res) => {
+    const { note } = req.body as RequestVerificationRequest;
+    await requestVerification({ kind: "organization", doc: req.organization! }, req.user!._id, note);
+    const body: RequestOrganizationVerificationResponse = {
+      organization: toOrganizationDto(req.organization!),
+    };
+    res.status(201).json(body);
   }),
 );
 

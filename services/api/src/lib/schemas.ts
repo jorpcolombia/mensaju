@@ -129,6 +129,10 @@ export const startConversationSchema = z.object({
   accountId: objectId,
 });
 
+export const requestVerificationSchema = z.object({
+  note: z.string().trim().max(2000).optional(),
+});
+
 export const organizationApprovalActionSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 });

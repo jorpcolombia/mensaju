@@ -23,6 +23,13 @@ export const env = {
   clerkSecretKey: process.env.CLERK_SECRET_KEY,
   clerkWebhookSigningSecret: process.env.CLERK_WEBHOOK_SIGNING_SECRET,
 
+  // Extra addresses told about new verification requests. The platform admins listed in
+  // config/admins.ts are always notified too, at their verified Clerk email.
+  adminNotifyEmails: (process.env.ADMIN_NOTIFY_EMAILS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+
   ablyApiKey: process.env.ABLY_API_KEY,
 
   s3Bucket: process.env.S3_BUCKET,

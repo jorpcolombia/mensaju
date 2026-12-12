@@ -82,9 +82,34 @@ vi.mock("@clerk/backend", () => ({
   },
 }));
 
+// Outgoing emails are captured instead of sent (notifications are fire-and-forget, so tests
+// wait for them with vi.waitFor).
+const sentEmails = vi.hoisted(() => [] as { kind: string; to: string; [k: string]: unknown }[]);
+vi.mock("../lib/email.js", () => {
+  const capture = (kind: string) => async (p: { to: string }) => {
+    sentEmails.push({ ...p, kind });
+  };
+  return {
+    sendOrgInviteEmail: capture("invite"),
+    sendCustomerOutreachEmail: capture("outreach"),
+    sendVerificationRequestEmail: capture("verification_request"),
+    sendVerificationDecisionEmail: capture("verification_decision"),
+  };
+});
+
 const clerkEmails = vi.hoisted(() => new Map<string, string[]>());
-vi.mock("../lib/clerkUsers.js", () => ({
+const clerkProfiles = vi.hoisted(
+  () => new Map<string, { displayName: string; emails: string[] }>(),
+);
+vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/clerkUsers.js")>()),
   getVerifiedEmails: async (id: string) => clerkEmails.get(id) ?? [],
+  // A Clerk user that is not in the map does not exist (404), like the real API.
+  getClerkProfile: async (id: string) => {
+    const profile = clerkProfiles.get(id);
+    if (!profile) throw Object.assign(new Error("not found"), { status: 404 });
+    return profile;
+  },
 }));
 
 // ---- Test harness ---------------------------------------------------------
@@ -140,6 +165,8 @@ beforeEach(async () => {
   if (!mongo) return;
   store.clear();
   clerkEmails.clear();
+  clerkProfiles.clear();
+  sentEmails.length = 0;
   s3Sizes.clear();
   accountByToken.clear();
   published.length = 0;
@@ -1027,5 +1054,309 @@ describeDb("account directory", () => {
       .set(auth(customerToken))
       .send({ accountId: String(gone.account._id) });
     expect(blocked.status).toBe(403);
+  });
+});
+
+describeDb("Clerk users: lazy creation and webhooks", () => {
+  it("creates the local user on first request when the webhook never arrived", async () => {
+    clerkProfiles.set("user_fresh", { displayName: "Fresh Person", emails: ["fresh@example.com"] });
+    expect(await db.User.countDocuments()).toBe(0);
+
+    const me = await request(app).get("/users/me").set(auth("clerk:user_fresh"));
+    expect(me.status).toBe(200);
+    expect(me.body.user.displayName).toBe("Fresh Person");
+    expect(await db.User.countDocuments()).toBe(1);
+
+    // Works on the shared routes too, and does not duplicate the record.
+    const list = await request(app).get("/conversations").set(auth("clerk:user_fresh"));
+    expect(list.status).toBe(200);
+    expect(await db.User.countDocuments()).toBe(1);
+
+    // The organization flow works for a user created this way.
+    const org = await request(app)
+      .post("/organizations")
+      .set(auth("clerk:user_fresh"))
+      .send({ name: "Fresh Co" });
+    expect(org.status).toBe(201);
+  });
+
+  it("does not resurrect a user that no longer exists in Clerk", async () => {
+    const me = await request(app).get("/users/me").set(auth("clerk:user_ghost"));
+    expect(me.status).toBe(403);
+    expect(await db.User.countDocuments()).toBe(0);
+  });
+
+  it("keeps names in step with user.created / user.updated", async () => {
+    const { handleClerkEvent } = await import("../lib/clerkEvents.js");
+    await handleClerkEvent({
+      type: "user.created",
+      data: { id: "user_w", first_name: "Wendy", last_name: "Webhook" },
+    });
+    await handleClerkEvent({ type: "user.created", data: { id: "user_w", first_name: "Ignored" } });
+    expect((await db.User.findOne({ clerkUserId: "user_w" }))!.displayName).toBe("Wendy Webhook");
+
+    await handleClerkEvent({
+      type: "user.updated",
+      data: { id: "user_w", first_name: "Wendy", last_name: "Renamed" },
+    });
+    expect((await db.User.findOne({ clerkUserId: "user_w" }))!.displayName).toBe("Wendy Renamed");
+    expect(await db.User.countDocuments()).toBe(1);
+  });
+
+  it("on user.deleted removes memberships, promotes a successor admin and shuts the personal account", async () => {
+    const { handleClerkEvent } = await import("../lib/clerkEvents.js");
+    const { org, user, account, token } = await makeOrg("approved");
+    // "Earlier" joined first, so it is the one promoted.
+    const earlier = await makeMember(org._id, "Earlier");
+    const later = await makeMember(org._id, "Later");
+    await grant(account._id, user._id, ["messages:read"]);
+    await db.Device.create({ ownerType: "user", ownerId: user._id, platform: "ios", token: "dev1" });
+
+    const personal = await request(app).post("/accounts/individual").set(auth(token)).send({ name: "Mine" });
+    const apiToken = await request(app)
+      .post(`/accounts/${personal.body.account.id}/tokens`)
+      .set(auth(token))
+      .send({ name: "t", scopes: ["messages:send"] });
+
+    await handleClerkEvent({ type: "user.deleted", data: { id: "user_Acme" } });
+
+    expect(await db.User.findById(user._id)).toBeNull();
+    expect(await db.OrganizationMember.countDocuments({ userId: user._id })).toBe(0);
+    expect(await db.AccountAccess.countDocuments({ userId: user._id })).toBe(0);
+    expect(await db.Device.countDocuments({ ownerId: user._id })).toBe(0);
+    const promoted = await db.OrganizationMember.findOne({ userId: earlier.user._id });
+    expect(promoted!.role).toBe("admin");
+    expect((await db.OrganizationMember.findOne({ userId: later.user._id }))!.role).toBe("member");
+
+    const solo = await db.Account.findById(personal.body.account.id);
+    expect(solo!.approvalStatus).toBe("suspended");
+    const revoked = await db.ApiToken.findById(apiToken.body.token.id);
+    expect(revoked!.revokedAt).toBeTruthy();
+    const blocked = await request(app)
+      .post("/messages")
+      .set(auth(apiToken.body.secret))
+      .send({ customer: { type: "email", value: "x@example.com" }, text: "hi" });
+    expect(blocked.status).toBe(401);
+
+    // The organization lives on with its remaining members and accounts.
+    expect(await db.Account.findById(account._id)).toBeTruthy();
+    // Deleting an unknown user is a no-op.
+    await handleClerkEvent({ type: "user.deleted", data: { id: "user_nobody" } });
+  });
+});
+
+describeDb("verification requests", () => {
+  const adminToken = "clerk:admin_1";
+  const emailsOf = (kind: string) => sentEmails.filter((e) => e.kind === kind);
+
+  it("lets an organization admin request verification; reviewers see it first and the owners get the decision", async () => {
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    const first = await makeOrg("pending", "Older");
+    const second = await makeOrg("pending", "Newer");
+    clerkEmails.set("user_Newer", ["boss@newer.example"]);
+    await makeOrg("pending", "Quiet"); // never asks
+
+    // Plain members cannot ask on behalf of the organization.
+    const mia = await makeMember(second.org._id, "Mia");
+    const denied = await request(app)
+      .post(`/organizations/${second.org._id}/verification`)
+      .set(auth(mia.token))
+      .send({});
+    expect(denied.status).toBe(403);
+
+    // Newer asks before Older, so it is reviewed first.
+    const asked = await request(app)
+      .post(`/organizations/${second.org._id}/verification`)
+      .set(auth(second.token))
+      .send({ note: "We are a clinic, site is newer.example" });
+    expect(asked.status).toBe(201);
+    expect(asked.body.organization.approvalStatus).toBe("pending");
+    expect(asked.body.organization.verificationRequestedAt).toBeTruthy();
+    await request(app).post(`/organizations/${first.org._id}/verification`).set(auth(first.token)).send({});
+
+    await vi.waitFor(() => expect(emailsOf("verification_request")).toHaveLength(2));
+    const toReviewer = emailsOf("verification_request").find((e) => e.name === "Newer");
+    expect(toReviewer).toMatchObject({
+      to: "reviewer@example.com",
+      note: "We are a clinic, site is newer.example",
+    });
+    expect(String(toReviewer!.link)).toContain(`/admin/organizations/${second.org._id}`);
+
+    // A second request while one is open is refused.
+    const again = await request(app)
+      .post(`/organizations/${second.org._id}/verification`)
+      .set(auth(second.token))
+      .send({});
+    expect(again.status).toBe(409);
+    expect(again.body.error).toBe("already_requested");
+
+    // The reviewer queue: only asked-for ones, oldest request first.
+    const queue = await request(app).get("/admin/organizations?requested=true").set(auth(adminToken));
+    expect(queue.body.organizations.map((o: { name: string }) => o.name)).toEqual(["Newer", "Older"]);
+    const all = await request(app).get("/admin/organizations").set(auth(adminToken));
+    expect(all.body.organizations.map((o: { name: string }) => o.name).slice(0, 2)).toEqual(["Newer", "Older"]);
+    expect(all.body.organizations).toHaveLength(3);
+
+    // Rejecting closes the request, tells the owner why, and allows asking again.
+    const rejected = await request(app)
+      .post(`/admin/organizations/${second.org._id}/reject`)
+      .set(auth(adminToken))
+      .send({ note: "Website is empty" });
+    expect(rejected.body.organization.approvalStatus).toBe("rejected");
+    expect(rejected.body.organization.verificationRequestedAt).toBeUndefined();
+    await vi.waitFor(() => expect(emailsOf("verification_decision")).toHaveLength(1));
+    expect(emailsOf("verification_decision")[0]).toMatchObject({
+      to: "boss@newer.example",
+      action: "reject",
+      note: "Website is empty",
+    });
+
+    const mine = await request(app).get(`/organizations/${second.org._id}`).set(auth(second.token));
+    expect(mine.body.organization.decisionNote).toBe("Website is empty");
+
+    const retry = await request(app)
+      .post(`/organizations/${second.org._id}/verification`)
+      .set(auth(second.token))
+      .send({ note: "Site is live now" });
+    expect(retry.status).toBe(201);
+    expect(retry.body.organization.approvalStatus).toBe("pending");
+
+    // Approve: no more requests, full history in the audit log.
+    await request(app).post(`/admin/organizations/${second.org._id}/approve`).set(auth(adminToken)).send({});
+    const afterApproval = await request(app)
+      .post(`/organizations/${second.org._id}/verification`)
+      .set(auth(second.token))
+      .send({});
+    expect(afterApproval.body.error).toBe("already_approved");
+    const log = await request(app)
+      .get(`/admin/organizations/${second.org._id}/audit-log`)
+      .set(auth(adminToken));
+    expect(log.body.entries.map((e: { action: string }) => e.action).reverse()).toEqual([
+      "request",
+      "reject",
+      "request",
+      "approve",
+    ]);
+    expect(log.body.entries.find((e: { action: string }) => e.action === "request").requestedBy).toBeTruthy();
+
+    // Suspended organizations cannot ask; they need to be reinstated first.
+    await request(app).post(`/admin/organizations/${first.org._id}/suspend`).set(auth(adminToken)).send({});
+    const suspended = await request(app)
+      .post(`/organizations/${first.org._id}/verification`)
+      .set(auth(first.token))
+      .send({});
+    expect(suspended.body.error).toBe("suspended");
+  });
+
+  it("shows a reviewer the accounts an organization verification covers", async () => {
+    const { org } = await makeOrg("pending", "Acme");
+    const res = await request(app).get(`/admin/organizations/${org._id}/accounts`).set(auth(adminToken));
+    expect(res.status).toBe(200);
+    expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Acme support"]);
+    const outsider = await request(app)
+      .get(`/admin/organizations/${org._id}/accounts`)
+      .set(auth("clerk:user_Acme"));
+    expect(outsider.status).toBe(403);
+  });
+
+  it("verifies individual accounts the same way, and lifts their hourly cap", async () => {
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    clerkEmails.set("user_solo", ["solo@example.com"]);
+    await db.User.create({ clerkUserId: "user_solo", displayName: "Sol Owner" });
+    const solo = "clerk:user_solo";
+    const created = await request(app).post("/accounts/individual").set(auth(solo)).send({ name: "Sol Shop" });
+    const accountId = created.body.account.id;
+
+    // Organization accounts are verified through their organization, not here.
+    const { account: orgAccount, token: orgToken } = await makeOrg("pending", "Acme");
+    const viaOrg = await request(app)
+      .post(`/accounts/${orgAccount._id}/verification`)
+      .set(auth(orgToken))
+      .send({});
+    expect(viaOrg.status).toBe(400);
+    expect(viaOrg.body.error).toBe("verify_the_organization");
+    expect(
+      (await request(app).get(`/admin/accounts/${orgAccount._id}`).set(auth(adminToken))).status,
+    ).toBe(404);
+
+    // Only the owner can ask.
+    await db.User.create({ clerkUserId: "user_other", displayName: "Other" });
+    const stranger = await request(app)
+      .post(`/accounts/${accountId}/verification`)
+      .set(auth("clerk:user_other"))
+      .send({});
+    expect(stranger.status).toBe(404);
+
+    const asked = await request(app)
+      .post(`/accounts/${accountId}/verification`)
+      .set(auth(solo))
+      .send({ note: "Independent seller" });
+    expect(asked.status).toBe(201);
+    expect(asked.body.account.verificationRequestedAt).toBeTruthy();
+    await vi.waitFor(() => expect(emailsOf("verification_request")).toHaveLength(1));
+    expect(String(emailsOf("verification_request")[0]!.link)).toContain(`/admin/accounts/${accountId}`);
+    const dup = await request(app).post(`/accounts/${accountId}/verification`).set(auth(solo)).send({});
+    expect(dup.body.error).toBe("already_requested");
+
+    // The admin queue lists individual accounts only, with the owner name.
+    expect((await request(app).get("/admin/accounts").set(auth(solo))).status).toBe(403);
+    const queue = await request(app).get("/admin/accounts?requested=true").set(auth(adminToken));
+    expect(queue.body.accounts).toHaveLength(1);
+    expect(queue.body.accounts[0]).toMatchObject({ name: "Sol Shop", ownerName: "Sol Owner" });
+    const everything = await request(app).get("/admin/accounts").set(auth(adminToken));
+    expect(everything.body.accounts).toHaveLength(1);
+
+    // Capped at 20/hour until approved.
+    accountByToken.set(solo, accountId);
+    const first = await outreach(solo);
+    const conversationId = first.body.message.conversationId;
+    for (let i = 1; i < 20; i++) {
+      await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `m${i}` });
+    }
+    const capped = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: "21st" });
+    expect(capped.status).toBe(429);
+
+    const approved = await request(app)
+      .post(`/admin/accounts/${accountId}/approve`)
+      .set(auth(adminToken))
+      .send({ note: "Looks legit" });
+    expect(approved.body.account.approvalStatus).toBe("approved");
+    expect(approved.body.account.verificationRequestedAt).toBeUndefined();
+    await vi.waitFor(() => expect(emailsOf("verification_decision")).toHaveLength(1));
+    expect(emailsOf("verification_decision")[0]).toMatchObject({ to: "solo@example.com", action: "approve" });
+
+    // Approved: no more cap, even past the old counter.
+    for (let i = 0; i < 5; i++) {
+      const ok = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `free${i}` });
+      expect(ok.status).toBe(201);
+    }
+    const mine = await request(app).get(`/accounts/${accountId}`).set(auth(solo));
+    expect(mine.body.account.approvalStatus).toBe("approved");
+    expect(mine.body.account.decisionNote).toBe("Looks legit");
+
+    // It now shows up in the public directory; suspending removes it and blocks sending.
+    const directory = await request(app).get("/accounts/directory");
+    expect(directory.body.accounts.map((a: { name: string }) => a.name)).toContain("Sol Shop");
+    await request(app)
+      .post(`/admin/accounts/${accountId}/suspend`)
+      .set(auth(adminToken))
+      .send({ note: "Spam reports" });
+    expect((await request(app).get("/accounts/directory")).body.accounts).toHaveLength(0);
+    const blocked = await outreach(solo, "other@example.com");
+    expect(blocked.body.error).toBe("account_blocked");
+
+    const log = await request(app).get(`/admin/accounts/${accountId}/audit-log`).set(auth(adminToken));
+    expect(log.body.entries.map((e: { action: string }) => e.action).reverse()).toEqual([
+      "request",
+      "approve",
+      "suspend",
+    ]);
+  });
+
+  it("rejects malformed admin queries and unknown ids cleanly", async () => {
+    expect((await request(app).get("/admin/organizations?status=bogus").set(auth(adminToken))).status).toBe(400);
+    expect((await request(app).get("/admin/organizations/not-an-id").set(auth(adminToken))).status).toBe(404);
+    const bad = await request(app).post("/admin/accounts/not-an-id/approve").set(auth(adminToken)).send({});
+    expect(bad.status).toBe(404);
   });
 });

@@ -19,6 +19,8 @@ import type {
   ListApiTokensResponse,
   PresignAvatarRequest,
   PresignAvatarResponse,
+  RequestAccountVerificationResponse,
+  RequestVerificationRequest,
   SetAccountAccessRequest,
   UpdateAccountRequest,
   UpdateAccountResponse,
@@ -31,6 +33,7 @@ import { loadAccount } from "../middleware/accountContext.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto } from "../lib/dto.js";
+import { requestVerification } from "../lib/verification.js";
 import { avatarKeyPrefix, buildAvatarKey, getObjectSize, presignUpload } from "../lib/s3.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -38,6 +41,7 @@ import {
   createAccountSchema,
   createApiTokenSchema,
   presignAvatarSchema,
+  requestVerificationSchema,
   setAccountAccessSchema,
   updateAccountSchema,
   updateApiTokenSchema,
@@ -166,6 +170,27 @@ accountsRouter.post(
       expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
     };
     res.json(body);
+  }),
+);
+
+/**
+ * Asks the platform admins to verify a personal account. Organization accounts are
+ * verified through their organization instead.
+ */
+accountsRouter.post(
+  "/:id/verification",
+  loadAccount({ manage: true }),
+  validateBody(requestVerificationSchema),
+  asyncHandler(async (req, res) => {
+    const account = req.account!;
+    if (account.ownerType !== "individual") {
+      return res.status(400).json({ error: "verify_the_organization" });
+    }
+    const { note } = req.body as RequestVerificationRequest;
+    await requestVerification({ kind: "account", doc: account }, req.user!._id, note);
+    const [dto] = await toAccountDtos([account]);
+    const body: RequestAccountVerificationResponse = { account: { ...dto!, ...req.accountAccess! } };
+    res.status(201).json(body);
   }),
 );
 

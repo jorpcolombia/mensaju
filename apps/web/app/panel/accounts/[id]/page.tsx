@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
+import { VerificationCard } from "../../../../components/VerificationCard";
 import { apiFetch } from "../../../../lib/api";
 import { uploadAvatar } from "../../../../lib/upload";
 
@@ -135,6 +136,32 @@ export default function AccountPanelPage() {
         <p className={message.error ? "alert" : "ok"} role={message.error ? "alert" : "status"}>
           {message.text}
         </p>
+      )}
+
+      {isOrg ? (
+        <p className="muted">
+          Verification covers the whole organization.
+          {account.organizationId && (
+            <>
+              {" "}
+              <Link href={`/panel/organizations/${account.organizationId}`}>See the organization</Link>.
+            </>
+          )}
+        </p>
+      ) : (
+        <VerificationCard
+          subject="your account"
+          status={account.approvalStatus}
+          requestedAt={account.verificationRequestedAt}
+          decisionNote={account.decisionNote}
+          canRequest
+          onRequest={(note) =>
+            run(
+              () => call(`/accounts/${id}/verification`, "POST", note ? { note } : {}),
+              "Verification requested. We will email you when it is decided.",
+            )
+          }
+        />
       )}
 
       <h2>Profile</h2>
@@ -342,6 +369,8 @@ function friendly(err: unknown): string {
   const text = String((err as Error).message ?? err);
   if (text.includes("too_many_tokens")) return "This account has too many active tokens. Revoke some first.";
   if (text.includes("expiry_in_past")) return "The expiry date must be in the future.";
+  if (text.includes("already_requested")) return "A verification request is already waiting for review.";
+  if (text.includes("already_approved")) return "This account is already verified.";
   if (text.includes("avatar_too_large")) return "The photo must be 5 MB or smaller.";
   if (text.includes("403")) return "You do not have permission to do that.";
   return text;

@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import { User, Admin } from "@messages/db";
+import { Admin } from "@messages/db";
 import type { HydratedDocument } from "mongoose";
 import type { UserDoc, AdminDoc } from "@messages/db";
+import { ensureUser } from "../lib/users.js";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -13,10 +14,13 @@ declare global {
   }
 }
 
-/** Loads the `users` doc for the verified Clerk user. Call after requireOrgSession(). */
+/**
+ * Loads the `users` doc for the verified Clerk user, creating it on first use if the Clerk
+ * webhook has not delivered it yet. Call after requireOrgSession().
+ */
 export async function loadUser(req: Request, res: Response, next: NextFunction) {
   try {
-    const user = await User.findOne({ clerkUserId: req.clerkUserId });
+    const user = await ensureUser(req.clerkUserId!);
     if (!user) {
       return res.status(403).json({ error: "no_user_record" });
     }

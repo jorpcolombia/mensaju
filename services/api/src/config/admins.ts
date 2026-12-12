@@ -14,6 +14,10 @@ const fromEnv = (process.env.ADMIN_CLERK_USER_IDS ?? "")
   .map((s) => s.trim())
   .filter(Boolean);
 
+export function listAdminUserIds(): string[] {
+  return [...new Set([...ADMIN_CLERK_USER_IDS, ...fromEnv])];
+}
+
 export function isAdminUserId(clerkUserId: string | undefined): boolean {
   if (!clerkUserId) return false;
   return ADMIN_CLERK_USER_IDS.includes(clerkUserId) || fromEnv.includes(clerkUserId);

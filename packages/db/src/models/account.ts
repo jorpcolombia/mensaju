@@ -23,6 +23,13 @@ export interface AccountDoc {
    * through their organization, so this is ignored for them.
    */
   approvalStatus: ApprovalStatus;
+  /** Set while a verification request waits for a platform admin; cleared when decided. */
+  verificationRequestedAt?: Date;
+  /** What the requester told the reviewers. */
+  verificationNote?: string;
+  /** The reviewer note of the latest admin decision, shown back to the owner. */
+  decisionNote?: string;
+  decidedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +48,10 @@ const accountSchema = new Schema<AccountDoc>(
       default: "pending",
       required: true,
     },
+    verificationRequestedAt: { type: Date },
+    verificationNote: { type: String, maxlength: 2000 },
+    decisionNote: { type: String, maxlength: 2000 },
+    decidedAt: { type: Date },
   },
   { timestamps: true },
 );

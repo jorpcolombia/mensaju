@@ -9,6 +9,13 @@ export interface OrganizationDoc {
   approvalStatus: ApprovalStatus;
   approvedAt?: Date;
   approvedBy?: Types.ObjectId;
+  /** Set while a verification request waits for a platform admin; cleared when decided. */
+  verificationRequestedAt?: Date;
+  /** What the requester told the reviewers. */
+  verificationNote?: string;
+  /** The reviewer note of the latest admin decision, shown back to the owner. */
+  decisionNote?: string;
+  decidedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,10 +33,14 @@ const organizationSchema = new Schema<OrganizationDoc>(
     },
     approvedAt: { type: Date },
     approvedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+    verificationRequestedAt: { type: Date },
+    verificationNote: { type: String, maxlength: 2000 },
+    decisionNote: { type: String, maxlength: 2000 },
+    decidedAt: { type: Date },
   },
   { timestamps: true },
 );
 
-organizationSchema.index({ approvalStatus: 1 });
+organizationSchema.index({ approvalStatus: 1, verificationRequestedAt: -1 });
 
 export const Organization = model<OrganizationDoc>("Organization", organizationSchema);

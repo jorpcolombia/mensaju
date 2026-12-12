@@ -31,6 +31,10 @@ export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): P
     description: a.description,
     avatarUrl: avatars[i],
     approvalStatus: statuses[i]!,
+    verificationRequestedAt: a.verificationRequestedAt?.toISOString(),
+    verificationNote: a.verificationNote,
+    decisionNote: a.decisionNote,
+    decidedAt: a.decidedAt?.toISOString(),
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }));

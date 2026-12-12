@@ -1,4 +1,5 @@
 import type {
+  Account,
   AccountAccessEntry,
   AccountPermission,
   ApiToken,
@@ -22,6 +23,17 @@ export interface MeResponse {
   user: User;
   memberships: { organization: Organization; role: OrgRole }[];
   accounts: MyAccount[];
+}
+
+export interface RequestVerificationRequest {
+  /** What the reviewers should know: who you are, your website, what you will send. */
+  note?: string;
+}
+export interface RequestOrganizationVerificationResponse {
+  organization: Organization;
+}
+export interface RequestAccountVerificationResponse {
+  account: MyAccount;
 }
 
 export interface CreateOrganizationRequest {
@@ -249,6 +261,10 @@ export interface StartConversationResponse {
 
 export interface ListPendingOrganizationsResponse {
   organizations: Organization[];
+}
+
+export interface ListAdminAccountsResponse {
+  accounts: Account[];
 }
 
 export interface OrganizationApprovalActionRequest {

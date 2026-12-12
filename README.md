@@ -55,15 +55,17 @@ To prevent spam and abuse before an organization is verified:
 - **Unapproved organizations** are limited to sending **no more than 20 messages per hour** — in total, across all of their accounts and tokens. An unapproved individual account has its own 20/hour cap.
 - Once an **admin approves** the organization, this limit is lifted and the organization can message freely.
 - If an organization is later suspended or rejected, it reverts to the rate-limited (or blocked) state.
-- Individual accounts are not approved through the admin panel yet; they stay at the 20/hour cap.
+- Individual accounts are verified the same way, from the admin panel's "Personal accounts" queue.
+- **Asking for verification:** an organization admin (or the owner of a personal account) presses *Request verification* in `/panel`, with an optional note for the reviewers. The platform admins are emailed, the request shows first in their queue, and the owners are emailed the decision (with the reviewer's note). A rejected organization can ask again; a suspended one has to be reinstated first.
 
 ## Admin Panel
 
 A separate **admin session**, isolated from regular organization/customer accounts, provides oversight of the platform:
 
-- Review organizations that have registered and are pending approval.
-- Approve or reject an organization's verification request.
-- View and revoke the approval status of an already-approved organization.
+- Review organizations and personal accounts that asked to be verified (requests are listed first, oldest request first), including the accounts an organization verification covers.
+- Approve or reject a verification request, with a note that is emailed to the owners.
+- View and revoke (suspend) the approval status of an already-approved organization or personal account, and reinstate it later.
+- Every request and decision is kept in an audit trail.
 
 ## User Roles Summary
 

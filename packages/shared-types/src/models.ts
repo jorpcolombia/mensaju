@@ -10,6 +10,12 @@ export interface Organization {
   approvalStatus: ApprovalStatus;
   approvedAt?: string;
   approvedBy?: ObjectIdString;
+  /** Set while a verification request waits for a platform admin. */
+  verificationRequestedAt?: string;
+  verificationNote?: string;
+  /** The reviewer note of the latest admin decision. */
+  decisionNote?: string;
+  decidedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,8 +51,16 @@ export interface Account {
   description?: string;
   /** Short-lived presigned URL of the profile photo. */
   avatarUrl?: string;
+  /** Only in admin responses: the display name of an individual account's owner. */
+  ownerName?: string;
   /** Effective approval status: the organization's for organization accounts. */
   approvalStatus: ApprovalStatus;
+  /** Set while a verification request waits for a platform admin. */
+  verificationRequestedAt?: string;
+  verificationNote?: string;
+  /** The reviewer note of the latest admin decision. */
+  decisionNote?: string;
+  decidedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -164,12 +178,17 @@ export interface Admin {
   createdAt: string;
 }
 
-export type ApprovalAction = "approve" | "reject" | "suspend" | "reinstate";
+/** `request` comes from the organization / account owner; the rest are platform-admin decisions. */
+export type ApprovalAction = "request" | "approve" | "reject" | "suspend" | "reinstate";
+export type ApprovalDecision = Exclude<ApprovalAction, "request">;
 
 export interface ApprovalAuditLogEntry {
   id: ObjectIdString;
-  organizationId: ObjectIdString;
-  adminId: ObjectIdString;
+  /** Exactly one of organizationId / accountId is set. */
+  organizationId?: ObjectIdString;
+  accountId?: ObjectIdString;
+  adminId?: ObjectIdString;
+  requestedBy?: ObjectIdString;
   action: ApprovalAction;
   previousStatus: ApprovalStatus;
   newStatus: ApprovalStatus;
