@@ -149,6 +149,8 @@ pnpm dev:doppler                   # builds db/shared-types, then runs the monol
 ```
 
 Environments: create configs `dev`, `stg` and `prd` in the `mensaju` project.
+Dev and production share one MongoDB Atlas cluster but use different databases: set
+`MONGODB_DB_NAME` to `mensaju_dev` in `dev` and `mensaju_prod` in `prd`.
 `NODE_ENV=production`, the production Clerk keys, `WEB_BASE_URL` and a long random
 `CUSTOMER_JWT_SECRET` belong in `prd` only.
 
@@ -186,4 +188,4 @@ Single deployable: `services/api` runs the REST API (under `/api`) and serves th
 Next.js app from `apps/web` (org console, customer app at `/c`, admin panel at
 `/admin`) from one process on one port. Target is **Railway** (see
 `services/api/railway.json` / `Dockerfile`) with **MongoDB Atlas** (`MONGODB_URI`),
-Railway Redis, and S3 on AWS. Clerk webhook: `POST /api/webhooks/clerk`.
+Railway Redis, and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.

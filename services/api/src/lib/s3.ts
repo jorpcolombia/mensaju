@@ -5,9 +5,22 @@ import { required } from "../env.js";
 
 let client: S3Client | undefined;
 
+/**
+ * AWS S3 by default. Set `S3_ENDPOINT` to use any S3-compatible store instead, e.g.
+ * Cloudflare R2 (`https://<account_id>.r2.cloudflarestorage.com`, with `S3_REGION=auto`).
+ */
 function s3(): S3Client {
   if (!client) {
-    client = new S3Client({ region: required("S3_REGION") });
+    const endpoint = process.env.S3_ENDPOINT?.trim() || undefined;
+    client = new S3Client({
+      region: required("S3_REGION"),
+      endpoint,
+      // SDK >= 3.729 adds CRC32 checksums to every request by default. A presigned
+      // browser upload can't send a checksum the server computed, and R2 rejects
+      // some of these params, so only checksum when an operation requires it.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
+    });
   }
   return client;
 }

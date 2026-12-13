@@ -9,6 +9,8 @@ function required(name: string): string {
 export const env = {
   port: Number(process.env.PORT ?? 3000),
   mongoUri: process.env.MONGODB_URI ?? "mongodb://localhost:27017/messages",
+  // Database within the cluster (dev and production share one); unset = the URI's own.
+  mongoDbName: process.env.MONGODB_DB_NAME?.trim() || undefined,
   redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
 
   // Extra browser origins allowed to call the API cross-origin. The bundled web app is
@@ -34,6 +36,8 @@ export const env = {
 
   s3Bucket: process.env.S3_BUCKET,
   s3Region: process.env.S3_REGION,
+  // Optional S3-compatible endpoint (Cloudflare R2); unset = AWS S3.
+  s3Endpoint: process.env.S3_ENDPOINT,
 
   customerJwtSecret: process.env.CUSTOMER_JWT_SECRET,
 

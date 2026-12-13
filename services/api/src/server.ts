@@ -17,7 +17,7 @@ const dev = process.env.NODE_ENV !== "production";
 const webDir = fileURLToPath(new URL("../../../apps/web", import.meta.url));
 
 async function main() {
-  await connectDb(env.mongoUri);
+  await connectDb(env.mongoUri, env.mongoDbName);
 
   const pushTransport = createPushTransportFromEnv();
   if (pushTransport) setPushTransport(pushTransport);
