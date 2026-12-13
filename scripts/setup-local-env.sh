@@ -33,7 +33,7 @@ docker compose up -d mongo redis
 if [ "$USE_DOPPLER" = 1 ]; then
   cat <<'EOF'
 
-Mongo/Redis are running. Make sure the Doppler config (doppler.yaml → messages/dev) has
+Mongo/Redis are running. Make sure the Doppler config (doppler.yaml → mensaju/dev) has
 MONGODB_URI=mongodb://localhost:27017/messages and REDIS_URL=redis://localhost:6379,
 plus the Clerk, Ably, S3 and SMS/WhatsApp keys. Then:
   pnpm install

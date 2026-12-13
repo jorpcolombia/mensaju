@@ -3,5 +3,5 @@
 # The monolith is one process (API + Next.js), so one config holds every variable that
 # used to live in services/api/.env and apps/web/.env.local.
 setup:
-  - project: messages
+  - project: mensaju
     config: dev

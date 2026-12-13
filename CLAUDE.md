@@ -35,7 +35,7 @@ cp services/api/.env.example services/api/.env
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Alternatively, secrets come from Doppler: `doppler.yaml` links the repo to project `messages` / config `dev` (one config for the whole monolith); run `pnpm dev:doppler`. Production syncs the `prd` config into Railway variables via Doppler's Railway integration (see README).
+Alternatively, secrets come from Doppler: `doppler.yaml` links the repo to project `mensaju` / config `dev` (one config for the whole monolith); run `pnpm dev:doppler`. Production syncs the `prd` config into Railway variables via Doppler's Railway integration (see README).
 
 Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plus one Clerk app, Ably, S3, and SMS/WhatsApp Cloud API credentials to exercise auth/messaging end-to-end.
 
