@@ -102,7 +102,16 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
     senderId: id(doc.senderId as unknown as Types.ObjectId),
     viaApiToken: doc.viaApiToken || undefined,
     text: doc.text,
-    attachments: doc.attachments,
+    // Plain objects: these are Mongoose subdocuments, whose fields are lost when spread.
+    attachments: doc.attachments.map((a) => ({
+      type: a.type,
+      s3Key: a.s3Key,
+      mimeType: a.mimeType,
+      sizeBytes: a.sizeBytes,
+      durationMs: a.durationMs,
+      width: a.width,
+      height: a.height,
+    })),
     status: doc.status,
     deliveredAt: doc.deliveredAt?.toISOString(),
     readAt: doc.readAt?.toISOString(),

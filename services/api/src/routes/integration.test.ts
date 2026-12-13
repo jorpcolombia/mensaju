@@ -455,6 +455,7 @@ describeDb("attachments", () => {
     const withAttachment = list.body.messages.find(
       (m: { attachments: unknown[] }) => m.attachments.length,
     );
+    expect(withAttachment.attachments[0]).toMatchObject({ ...base, s3Key: goodKey });
     expect(withAttachment.attachments[0].url).toContain("https://s3.test/download/");
   });
 });
