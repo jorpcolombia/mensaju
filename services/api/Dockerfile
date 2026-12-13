@@ -15,6 +15,9 @@ COPY --from=pruner /app/out/full/ .
 # publishable key must be supplied via --build-arg for a production image.
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+# Public origin of the site, baked into the link-preview image URLs.
+ARG WEB_BASE_URL
+ENV WEB_BASE_URL=$WEB_BASE_URL
 RUN pnpm turbo run build --filter=@messages/api
 
 FROM base AS runner

@@ -11,6 +11,8 @@ const titular = Gabarito({ subsets: ["latin"], weight: ["700", "800"], variable:
 const texto = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-texto" });
 
 export const metadata: Metadata = {
+  // Link previews need absolute image URLs. Read at build time, since these pages are prerendered.
+  metadataBase: new URL(process.env.WEB_BASE_URL || "http://localhost:3000"),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Mensajes entre organizaciones verificadas y sus clientes.",
 };
