@@ -52,7 +52,13 @@ export default function ConversationThreadPage() {
           />
         )}
       </ThreadHeader>
-      <Thread key={conversationId} conversationId={conversationId} getToken={() => getToken()} viewer="agent" />
+      <Thread
+        key={conversationId}
+        conversationId={conversationId}
+        getToken={() => getToken()}
+        viewer="agent"
+        peerName={current ? customerLabel(current).title : "Cliente"}
+      />
     </>
   );
 }

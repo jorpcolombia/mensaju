@@ -32,6 +32,10 @@ export default tseslint.config(
     languageOptions: { globals: { process: "readonly" } },
   },
   {
+    files: ["services/api/scripts/*.mjs"],
+    languageOptions: { globals: { Buffer: "readonly", console: "readonly", URL: "readonly" } },
+  },
+  {
     files: ["apps/web/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: {

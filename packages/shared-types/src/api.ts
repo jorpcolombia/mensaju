@@ -9,10 +9,13 @@ import type {
   CustomerAuthProviderName,
   IdentifierType,
   Message,
+  MessageReactions,
   MyAccount,
   Organization,
   OrganizationMember,
   OrgRole,
+  Sticker,
+  StickerPack,
   User,
 } from "./models.js";
 
@@ -172,6 +175,12 @@ export interface SendMessageRequest {
   };
   text?: string;
   attachments?: Attachment[];
+  /** Sent alone, without text or attachments. */
+  stickerId?: string;
+  /** Message of the same conversation this one answers. */
+  replyToId?: string;
+  /** Any id unique to this message. Sending it again returns the first message instead of a copy. */
+  clientId?: string;
 }
 export interface SendMessageResponse {
   message: Message;
@@ -183,6 +192,34 @@ export interface UpdateMessageStatusRequest {
 
 export interface MarkConversationReadResponse {
   messageIds: string[];
+}
+
+/** Reported by a client once these conversations are on the device, read or not. */
+export interface MarkDeliveredRequest {
+  conversationIds: string[];
+}
+
+export interface ReactToMessageRequest {
+  /** null takes the reaction back. */
+  emoji: string | null;
+}
+export interface ReactToMessageResponse {
+  reactions: MessageReactions;
+}
+
+/** What can be sent in a conversation, plus the requester's own favorites. */
+export interface ListStickersResponse {
+  packs: StickerPack[];
+  favorites: Sticker[];
+}
+export interface ListStickerPacksResponse {
+  packs: StickerPack[];
+}
+export interface StickerPackResponse {
+  pack: StickerPack;
+}
+export interface StickerResponse {
+  sticker: Sticker;
 }
 
 export interface AttachmentUrlResponse {

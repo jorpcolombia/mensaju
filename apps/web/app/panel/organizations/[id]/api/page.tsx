@@ -11,6 +11,7 @@ const SECTIONS = [
   ["enviar", "Enviar mensajes"],
   ["conversaciones", "Conversaciones"],
   ["mensajes", "Leer mensajes"],
+  ["stickers", "Stickers"],
   ["archivos", "Fotos, videos y audios"],
   ["tiempo-real", "Tiempo real"],
   ["limites", "Límites"],
@@ -97,7 +98,7 @@ curl -X POST {API}/messages \\
           title="Permiso"
           rows={[
             ["messages:read", "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real."],
-            ["messages:send", "Enviar mensajes: escribir, subir archivos y ponerle nombre a un cliente."],
+            ["messages:send", "Enviar mensajes: escribir, reaccionar, subir archivos y ponerle nombre a un cliente."],
           ]}
         />
         <p className="nota">
@@ -121,6 +122,9 @@ curl -X POST {API}/messages \\
             ["conversationId", "Para responder en una conversación que ya existe."],
             ["text", "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos."],
             ["attachments", <>Hasta 10 archivos, solo con <code>conversationId</code>. Mira <a href="#archivos">Fotos, videos y audios</a>.</>],
+            ["stickerId", <>Un sticker. Va solo, sin <code>text</code> ni <code>attachments</code>. Mira <a href="#stickers">Stickers</a>.</>],
+            ["replyToId", "Opcional. El mensaje de esa conversación al que respondes; se muestra citado."],
+            ["clientId", "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado."],
           ]}
         />
         <CodeBlock label="Respuesta 201">{`
@@ -222,6 +226,50 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
           Marca un solo mensaje del cliente. Envía <code>{`{ "status": "delivered" }`}</code> o{" "}
           <code>{`{ "status": "read" }`}</code>.
         </p>
+
+        <Endpoint method="POST" path="/conversations/delivered" needs="messages:read" />
+        <p>
+          Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía{" "}
+          <code>conversationIds</code>. Responde <code>204</code>.
+        </p>
+
+        <Endpoint method="PUT" path="/messages/:id/reaction" needs="messages:send" />
+        <p>
+          Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y{" "}
+          <code>null</code> la quita. Los mensajes traen las de ambas partes en <code>reactions</code>.
+        </p>
+        <CodeBlock label="Petición">{`
+curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "emoji": "👍" }'`}</CodeBlock>
+      </section>
+
+      <section id="stickers">
+        <h2>Stickers</h2>
+        <Endpoint method="GET" path="/stickers?conversationId=…" needs="messages:read" />
+        <p>
+          Los paquetes que se pueden usar en una conversación: los de tu organización y los de Mensaju. Envía el{" "}
+          <code>id</code> de un sticker en <code>stickerId</code>.
+        </p>
+        <CodeBlock label="Respuesta 200">{`
+{
+  "packs": [
+    {
+      "id": "mensaju",
+      "name": "Mensaju",
+      "stickers": [
+        { "id": "mensaju:hola", "url": "/stickers/mensaju/hola.webp", "label": "¡Hola!", "animated": true }
+      ]
+    }
+  ],
+  "favorites": []
+}`}</CodeBlock>
+        <p>
+          <code>url</code> es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo
+          traen en <code>sticker</code>. Crea los tuyos en{" "}
+          <Link href={`/panel/organizations/${organization.id}/stickers`}>Stickers</Link>.
+        </p>
       </section>
 
       <section id="archivos">
@@ -285,7 +333,7 @@ curl -X POST {API}/messages \\
           title="Canal"
           rows={[
             ["account:ID:notifications", <>Avisa con <code>conversation.created</code> y <code>conversation.updated</code>, que traen <code>conversationId</code>.</>],
-            ["conversation:ID", <>Trae cada mensaje en <code>message.new</code>, y los cambios de estado en <code>message.status</code> y <code>messages.read</code>.</>],
+            ["conversation:ID", <>Trae cada mensaje en <code>message.new</code>, y los cambios de estado en <code>message.status</code>, <code>messages.delivered</code> y <code>messages.read</code>. Las reacciones llegan en <code>message.reaction</code>.</>],
           ]}
         />
         <p>
@@ -300,7 +348,7 @@ curl -X POST {API}/messages \\
         <ul>
           <li>Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.</li>
           <li>Con la verificación aprobada, sin límite de mensajes por hora.</li>
-          <li>120 peticiones por minuto desde una misma dirección IP, en cualquier caso.</li>
+          <li>600 peticiones por minuto desde una misma dirección IP, en cualquier caso.</li>
         </ul>
         <p>
           Al pasar un límite la respuesta es <code>429</code>. Espera antes de intentarlo otra vez.
@@ -320,6 +368,8 @@ curl -X POST {API}/messages \\
             ["400 invalid_request", <>Falta un dato o no es válido. <code>issues</code> dice cuál.</>],
             ["400 attachment_not_uploaded", "El archivo no se ha subido al enlace del paso 1."],
             ["400 attachments_require_conversation", <>Los archivos necesitan <code>conversationId</code>.</>],
+            ["400 sticker_not_available", "Ese sticker no existe, se quitó o es de otra organización."],
+            ["400 reply_not_found", <>El mensaje de <code>replyToId</code> no está en esa conversación.</>],
             ["401 invalid_api_token", "La clave no existe, venció o fue revocada."],
             ["403 forbidden", "La clave no tiene ese permiso, o la conversación es de otra cuenta."],
             ["403 account_blocked", "La cuenta está suspendida o no fue aprobada."],

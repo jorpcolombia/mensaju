@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
 import { apiFetch } from "../lib/api";
+import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { useMe } from "../lib/me";
 import { inScope, useScope } from "../lib/scope";
@@ -52,6 +53,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [composing, setComposing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ablyRef = useRef<AblyRealtimeInstance | null>(null);
+  // Realtime handlers outlive a render; they need the thread open now.
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
 
   const params = new URLSearchParams();
   if (scope) params.set(`${scope.type}Id`, scope.id);
@@ -63,7 +67,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
 
   async function refresh() {
     const wanted = filtersRef.current;
-    const page = await apiFetch<ListConversationsResponse>(`/conversations?${wanted}`, await getToken());
+    const token = await getToken();
+    const page = await apiFetch<ListConversationsResponse>(`/conversations?${wanted}`, token);
+    void reportDelivered(page.conversations, activeIdRef.current, token);
     // The filters changed while this was loading: a newer request has the right list.
     if (wanted !== filtersRef.current) return;
     setConversations(page.conversations);
@@ -114,6 +120,12 @@ export function StaffInbox({ children }: { children: ReactNode }) {
         return;
       }
       ablyRef.current = ably;
+      // Connected again: the list may have changed meanwhile.
+      let connected = false;
+      ably.connection.on("connected", () => {
+        if (connected) void refresh().catch(() => {});
+        connected = true;
+      });
       for (const accountId of readable.split(",")) {
         const channel = ably.channels.get(`account:${accountId}:notifications`);
         // New threads need a fresh token so the client may subscribe to their channel.

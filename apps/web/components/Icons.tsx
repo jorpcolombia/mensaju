@@ -59,6 +59,15 @@ const line = {
 
 export const BackIcon = () => <svg {...line}><path d="M15 5l-7 7 7 7" /></svg>;
 export const CloseIcon = () => <svg {...line}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const PlusIcon = () => <svg {...line}><path d="M12 5v14M5 12h14" /></svg>;
+export const ReplyIcon = () => <svg {...line}><path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6" /></svg>;
+export const ClockIcon = () => <svg {...line}><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></svg>;
+export const StarIcon = () => (
+  <svg {...line}><path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z" /></svg>
+);
+export const SmileIcon = () => (
+  <svg {...line}><circle cx="12" cy="12" r="9" /><path d="M8 14.500a4.800 4.800 0 0 0 8 0M9 9.500v.010M15 9.500v.010" /></svg>
+);
 export const SendIcon = () => <svg {...line}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const ChevronIcon = () => <svg {...line}><path d="M6 9l6 6 6-6" /></svg>;
 export const SearchIcon = () => <svg {...line}><circle cx="11" cy="11" r="6.500" /><path d="M16 16l4.500 4.500" /></svg>;

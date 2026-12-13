@@ -14,6 +14,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return res.status(err.status).json({ error: err.code });
   }
 
+  // Thrown by the body parsers.
+  if ((err as { type?: string }).type === "entity.too.large") {
+    return res.status(413).json({ error: "payload_too_large" });
+  }
+
   console.error(err);
   res.status(500).json({ error: "internal_error" });
 }

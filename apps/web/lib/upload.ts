@@ -13,6 +13,35 @@ export function attachmentTypeFor(file: File): AttachmentType | null {
   return null;
 }
 
+/** Size and length of a picture, video or audio, as far as this browser can read them. */
+async function measure(file: File, type: AttachmentType): Promise<Pick<Attachment, "width" | "height" | "durationMs">> {
+  const url = URL.createObjectURL(file);
+  const media = type === "image" ? new Image() : document.createElement(type);
+  try {
+    await new Promise((resolve, reject) => {
+      media.addEventListener(type === "image" ? "load" : "loadedmetadata", resolve);
+      media.addEventListener("error", reject);
+      setTimeout(reject, 5000);
+      media.src = url;
+    });
+  } catch {
+    // Only used to lay the thread out; the file is sent all the same.
+    return {};
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  const positive = (n: number) => (Number.isFinite(n) && n >= 1 ? Math.round(n) : undefined);
+  if (media instanceof HTMLImageElement) {
+    return { width: positive(media.naturalWidth), height: positive(media.naturalHeight) };
+  }
+  return {
+    durationMs: positive(media.duration * 1000),
+    ...(media instanceof HTMLVideoElement
+      ? { width: positive(media.videoWidth), height: positive(media.videoHeight) }
+      : {}),
+  };
+}
+
 /** Presigns, uploads straight to S3, and returns the attachment metadata to send with a message. */
 export async function uploadAttachment(
   file: File,
@@ -22,10 +51,13 @@ export async function uploadAttachment(
   const type = attachmentTypeFor(file);
   if (!type) throw new Error(`Unsupported file type: ${file.type || "unknown"}`);
 
-  const presign = await apiFetch<PresignAttachmentResponse>("/attachments/presign", token, {
-    method: "POST",
-    body: JSON.stringify({ mimeType: file.type, sizeBytes: file.size, type, conversationId }),
-  });
+  const [measures, presign] = await Promise.all([
+    measure(file, type),
+    apiFetch<PresignAttachmentResponse>("/attachments/presign", token, {
+      method: "POST",
+      body: JSON.stringify({ mimeType: file.type, sizeBytes: file.size, type, conversationId }),
+    }),
+  ]);
   const put = await fetch(presign.uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": file.type },
@@ -33,7 +65,7 @@ export async function uploadAttachment(
   });
   if (!put.ok) throw new Error(`Upload failed: ${put.status}`);
 
-  return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size };
+  return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size, ...measures };
 }
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;

@@ -14,6 +14,20 @@ export interface AttachmentDoc {
   height?: number;
 }
 
+/** The message being answered, copied so the quote survives without a lookup. */
+export interface MessageReplyDoc {
+  messageId: Types.ObjectId;
+  senderType: MessageSenderType;
+  preview: string;
+}
+
+export interface MessageStickerDoc {
+  /** A Sticker id, or the fixed id of one that ships with the app. */
+  stickerId: string;
+  label: string;
+  animated: boolean;
+}
+
 export interface MessageDoc {
   conversationId: Types.ObjectId;
   // Denormalized from the conversation.
@@ -24,6 +38,12 @@ export interface MessageDoc {
   viaApiToken: boolean;
   text?: string;
   attachments: AttachmentDoc[];
+  sticker?: MessageStickerDoc;
+  replyTo?: MessageReplyDoc;
+  /** One emoji per side: the whole team speaks as the account. */
+  reactions?: Partial<Record<MessageSenderType, string>>;
+  /** Chosen by the sender so that retrying a send never duplicates it. */
+  clientId?: string;
   status: MessageStatus;
   deliveredAt?: Date;
   readAt?: Date;
@@ -43,6 +63,26 @@ const attachmentSchema = new Schema<AttachmentDoc>(
   { _id: false },
 );
 
+const stickerSchema = new Schema<MessageStickerDoc>(
+  {
+    stickerId: { type: String, required: true },
+    label: { type: String, required: true },
+    animated: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+
+const replySchema = new Schema<MessageReplyDoc>(
+  {
+    messageId: { type: Schema.Types.ObjectId, ref: "Message", required: true },
+    senderType: { type: String, enum: ["agent", "customer"], required: true },
+    preview: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const reactionsSchema = new Schema({ agent: { type: String }, customer: { type: String } }, { _id: false });
+
 const messageSchema = new Schema<MessageDoc>(
   {
     conversationId: { type: Schema.Types.ObjectId, ref: "Conversation", required: true },
@@ -52,6 +92,10 @@ const messageSchema = new Schema<MessageDoc>(
     viaApiToken: { type: Boolean, default: false },
     text: { type: String },
     attachments: { type: [attachmentSchema], default: [] },
+    sticker: { type: stickerSchema },
+    replyTo: { type: replySchema },
+    reactions: { type: reactionsSchema },
+    clientId: { type: String },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },
     deliveredAt: { type: Date },
     readAt: { type: Date },
@@ -64,5 +108,10 @@ messageSchema.index({ conversationId: 1, createdAt: 1 });
 messageSchema.index({ conversationId: 1, senderType: 1, status: 1 });
 // Narrows the text search of an account's inbox, newest first.
 messageSchema.index({ accountId: 1, createdAt: -1 });
+
+messageSchema.index(
+  { senderId: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { clientId: { $exists: true } } },
+);
 
 export const Message = model<MessageDoc>("Message", messageSchema);

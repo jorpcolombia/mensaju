@@ -46,13 +46,14 @@ vi.mock("../lib/redis.js", () => ({
 vi.mock("../lib/httpRateLimit.js", () => ({
   authRateLimit: (_req: unknown, _res: unknown, next: () => void) => next(),
   generalRateLimit: (_req: unknown, _res: unknown, next: () => void) => next(),
+  imageRateLimit: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
-const published = vi.hoisted(() => [] as { channel: string; event: string }[]);
+const published = vi.hoisted(() => [] as { channel: string; event: string; data?: unknown }[]);
 vi.mock("../lib/ably.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/ably.js")>()),
-  publish: async (channel: string, event: string) => {
-    published.push({ channel, event });
+  publish: async (channel: string, event: string, data: unknown) => {
+    published.push({ channel, event, data });
   },
   createAblyTokenRequest: async (p: { clientId: string; capability: Record<string, string[]> }) => ({
     clientId: p.clientId,
@@ -61,6 +62,7 @@ vi.mock("../lib/ably.js", async (importOriginal) => ({
 }));
 
 const s3Sizes = vi.hoisted(() => new Map<string, number>());
+const s3Objects = vi.hoisted(() => new Map<string, Buffer>());
 vi.mock("../lib/s3.js", () => ({
   buildAttachmentKey: (p: { accountId: string; conversationId: string }) =>
     `accounts/${p.accountId}/conversations/${p.conversationId}/obj.png`,
@@ -69,6 +71,9 @@ vi.mock("../lib/s3.js", () => ({
   presignUpload: async () => "https://s3.test/upload",
   presignDownload: async (k: string) => `https://s3.test/download/${k}`,
   getObjectSize: async (k: string) => s3Sizes.get(k) ?? null,
+  buildStickerKey: (packId: string) => `stickers/${packId}/${s3Objects.size}.webp`,
+  putObject: async (k: string, body: Buffer) => void s3Objects.set(k, body),
+  getObject: async (k: string) => s3Objects.get(k) ?? null,
 }));
 
 // Tokens look like "clerk:<userId>" and are only valid when verified with the Clerk
@@ -148,6 +153,7 @@ beforeAll(async () => {
       db.Account,
       db.ApiToken,
       db.OrganizationMember,
+      db.StickerFavorite,
     ].map((m) => m.init()),
   );
   request = (await import("supertest")).default;
@@ -168,6 +174,7 @@ beforeEach(async () => {
   clerkProfiles.clear();
   sentEmails.length = 0;
   s3Sizes.clear();
+  s3Objects.clear();
   accountByToken.clear();
   published.length = 0;
   await Promise.all(
@@ -185,6 +192,9 @@ beforeEach(async () => {
       db.Message,
       db.Device,
       db.ApprovalAuditLog,
+      db.StickerPack,
+      db.Sticker,
+      db.StickerFavorite,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -1528,5 +1538,228 @@ describeDb("verification requests", () => {
     expect((await request(app).get("/admin/organizations/not-an-id").set(auth(adminToken))).status).toBe(404);
     const bad = await request(app).post("/admin/accounts/not-an-id/approve").set(auth(adminToken)).send({});
     expect(bad.status).toBe(404);
+  });
+});
+
+/** A conversation between an approved organization and a customer, with one message from the team. */
+async function makeThread(name = "Acme", email = "cust@example.com") {
+  const org = await makeOrg("approved", name);
+  const first = (await outreach(org.token, email)).body.message as { id: string; conversationId: string };
+  const customerToken = await customerTokenFor(email);
+  const send = (token: string, body: object) =>
+    request(app).post("/messages").set(auth(token)).send({ conversationId: first.conversationId, ...body });
+  const list = async (token: string) =>
+    (await request(app).get(`/conversations/${first.conversationId}/messages`).set(auth(token))).body.messages;
+  return { ...org, first, conversationId: first.conversationId, customerToken, send, list };
+}
+
+describeDb("sending reliably", () => {
+  it("stores a retried message once, even when both tries arrive together", async () => {
+    const { token, customerToken, send, list } = await makeThread();
+    const body = { text: "una vez", clientId: "abc" };
+    const tries = await Promise.all([send(customerToken, body), send(customerToken, body)]);
+    const again = await send(customerToken, body);
+    expect(tries.map((r) => r.status).sort()).toEqual([200, 201]);
+    expect(again.status).toBe(200);
+    expect(new Set([...tries, again].map((r) => r.body.message.id)).size).toBe(1);
+    expect(again.body.message.clientId).toBe("abc");
+
+    // Ids are only unique per sender.
+    expect((await send(token, { text: "otra", clientId: "abc" })).status).toBe(201);
+    expect(await list(token)).toHaveLength(3);
+  });
+
+  it("does not spend a pending organization's hourly message on a retry", async () => {
+    const { token } = await makeOrg("pending");
+    const { conversationId } = (await outreach(token)).body.message;
+    for (let i = 0; i < 25; i++) {
+      const res = await request(app)
+        .post("/messages")
+        .set(auth(token))
+        .send({ conversationId, text: "hola", clientId: "same" });
+      expect(res.status).toBe(i === 0 ? 201 : 200);
+    }
+  });
+
+  it("marks messages delivered for their recipient only, without touching read ones", async () => {
+    const { token, customerToken, conversationId, send, list } = await makeThread();
+    const other = await makeThread("Other", "other@example.com");
+    const deliver = (t: string, ids: string[]) =>
+      request(app).post("/conversations/delivered").set(auth(t)).send({ conversationIds: ids });
+    const statuses = async (t: string) => (await list(t)).map((m: { status: string }) => m.status);
+
+    // The sender's own inbox and a stranger's change nothing.
+    expect((await deliver(token, [conversationId])).status).toBe(204);
+    await deliver(other.customerToken, [conversationId]);
+    expect(await statuses(token)).toEqual(["sent"]);
+
+    published.length = 0;
+    await deliver(customerToken, [conversationId, other.conversationId]);
+    expect(await statuses(token)).toEqual(["delivered"]);
+    expect((await other.list(other.token))[0].status).toBe("sent");
+    expect(published.map((p) => p.event)).toEqual(["messages.delivered"]);
+
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+    await send(token, { text: "dos" });
+    await deliver(customerToken, [conversationId]);
+    expect(await statuses(token)).toEqual(["read", "delivered"]);
+  });
+});
+
+describeDb("replies and reactions", () => {
+  it("quotes a message of the same conversation only", async () => {
+    const { first, token, customerToken, send } = await makeThread();
+    const other = await makeThread("Other", "other@example.com");
+    const reply = await send(customerToken, { text: "respondo", replyToId: first.id });
+    expect(reply.body.message.replyTo).toEqual({
+      messageId: first.id,
+      senderType: "agent",
+      preview: "hello",
+    });
+    expect((await send(token, { text: "x", replyToId: other.first.id })).body.error).toBe("reply_not_found");
+  });
+
+  it("keeps one reaction per side and lets each take back only its own", async () => {
+    const { first, token, customerToken, list } = await makeThread();
+    const other = await makeThread("Other", "other@example.com");
+    const react = (t: string, emoji: unknown) =>
+      request(app).put(`/messages/${first.id}/reaction`).set(auth(t)).send({ emoji });
+
+    await react(customerToken, "👍");
+    await react(token, "❤️");
+    const changed = await react(customerToken, "👩🏽‍💻");
+    expect(changed.body.reactions).toEqual({ agent: "❤️", customer: "👩🏽‍💻" });
+    expect((await list(token))[0].reactions).toEqual({ agent: "❤️", customer: "👩🏽‍💻" });
+    expect((await react(customerToken, null)).body.reactions).toEqual({ agent: "❤️" });
+
+    for (const bad of ["hola", "👍👍", "", "1"]) expect((await react(token, bad)).status).toBe(400);
+    expect((await react(other.token, "👍")).status).toBe(403);
+    expect((await react(other.customerToken, "👍")).status).toBe(403);
+  });
+
+  it("needs permission to send, and an account that may", async () => {
+    const { org, account, first } = await makeThread();
+    const reader = await makeMember(org._id, "reader");
+    await grant(account._id, reader.user._id, ["messages:read"]);
+    const react = (t: string) =>
+      request(app).put(`/messages/${first.id}/reaction`).set(auth(t)).send({ emoji: "👍" });
+    expect((await react(reader.token)).status).toBe(403);
+    await db.Organization.updateOne({ _id: org._id }, { approvalStatus: "suspended" });
+    expect((await react("clerk:user_Acme")).body.error).toBe("account_blocked");
+  });
+});
+
+describeDb("stickers", () => {
+  const png = async (width = 300, height = 200) => {
+    const { default: sharp } = await import("sharp");
+    return sharp({ create: { width, height, channels: 4, background: "#ffb627" } }).png().toBuffer();
+  };
+  async function makePack(orgId: unknown, token: string) {
+    const path = `/organizations/${orgId}/sticker-packs`;
+    const pack = (await request(app).post(path).set(auth(token)).send({ name: "Propios" })).body.pack;
+    const upload = (body: Buffer, type = "image/png") =>
+      request(app)
+        .post(`${path}/${pack.id}/stickers?label=Bravo`)
+        .set(auth(token))
+        .set("Content-Type", type)
+        .send(body);
+    return { path: `${path}/${pack.id}`, upload };
+  }
+
+  it("sends a built-in sticker alone, and names it in the inbox", async () => {
+    const { token, customerToken, send } = await makeThread();
+    const sent = await send(customerToken, { stickerId: "mensaju:hola" });
+    expect(sent.body.message.sticker).toEqual({
+      id: "mensaju:hola",
+      url: "/stickers/mensaju/hola.webp",
+      label: "¡Hola!",
+      animated: true,
+    });
+    const inbox = await request(app).get("/conversations").set(auth(token));
+    expect(inbox.body.conversations[0].lastMessagePreview).toBe("Sticker: ¡Hola!");
+    expect((await send(customerToken, { stickerId: "mensaju:hola", text: "y texto" })).status).toBe(400);
+    expect((await send(customerToken, { stickerId: "mensaju:nada" })).body.error).toBe("sticker_not_available");
+  });
+
+  it("has a picture in the web app for every built-in sticker", async () => {
+    const { existsSync } = await import("node:fs");
+    const { customerToken, conversationId } = await makeThread();
+    const res = await request(app).get(`/stickers?conversationId=${conversationId}`).set(auth(customerToken));
+    const { stickers } = res.body.packs[0] as { stickers: { url: string }[] };
+    expect(stickers.length).toBeGreaterThan(10);
+    for (const { url } of stickers) {
+      expect(existsSync(new URL(`../../../../apps/web/public${url}`, import.meta.url)), url).toBe(true);
+    }
+  });
+
+  it("lets admins upload stickers, converted to WebP, for both sides of their conversations", async () => {
+    const { org, token, customerToken, conversationId, send } = await makeThread();
+    const { upload } = await makePack(org._id, token);
+    const uploaded = await upload(await png());
+    expect(uploaded.status).toBe(201);
+    const { sticker } = uploaded.body;
+    expect(sticker).toMatchObject({ label: "Bravo", animated: false });
+
+    const picture = await request(app).get(sticker.url.replace("/api", ""));
+    expect(picture.headers["content-type"]).toBe("image/webp");
+    expect(picture.headers["cache-control"]).toContain("immutable");
+    const { default: sharp } = await import("sharp");
+    expect(await sharp(picture.body).metadata()).toMatchObject({ format: "webp", width: 512, height: 512 });
+
+    const offered = await request(app).get(`/stickers?conversationId=${conversationId}`).set(auth(customerToken));
+    expect(offered.body.packs.map((p: { name: string }) => p.name)).toEqual(["Propios", "Mensaju"]);
+    expect((await send(customerToken, { stickerId: sticker.id })).status).toBe(201);
+  });
+
+  it("rejects files that are not pictures, and members who are not admins", async () => {
+    const { org, token } = await makeThread();
+    const { path, upload } = await makePack(org._id, token);
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>');
+    expect((await upload(Buffer.from("nope"))).body.error).toBe("sticker_not_an_image");
+    expect((await upload(svg, "image/svg+xml")).body.error).toBe("sticker_not_an_image");
+    expect((await upload(Buffer.alloc(6 * 1024 * 1024))).status).toBe(413);
+
+    const member = await makeMember(org._id, "member");
+    expect((await request(app).delete(path).set(auth(member.token))).status).toBe(403);
+    const stranger = await makeOrg("approved", "Other");
+    expect((await request(app).delete(path).set(auth(stranger.token))).status).toBe(404);
+  });
+
+  it("keeps removed stickers in old messages but stops offering them", async () => {
+    const { org, token, customerToken, conversationId, send, list } = await makeThread();
+    const { path, upload } = await makePack(org._id, token);
+    const { sticker } = (await upload(await png())).body;
+    await send(token, { stickerId: sticker.id });
+    await request(app).put(`/stickers/favorites/${sticker.id}`).set(auth(customerToken));
+    expect((await request(app).delete(`${path}/stickers/${sticker.id}`).set(auth(token))).status).toBe(204);
+
+    expect((await list(customerToken)).at(-1).sticker.url).toBe(sticker.url);
+    expect((await request(app).get(sticker.url.replace("/api", ""))).status).toBe(200);
+    const offered = await request(app).get(`/stickers?conversationId=${conversationId}`).set(auth(customerToken));
+    expect(offered.body.packs).toHaveLength(1);
+    expect(offered.body.favorites).toEqual([]);
+    expect((await send(customerToken, { stickerId: sticker.id })).status).toBe(400);
+  });
+
+  it("lets a customer send a favorite to another organization, which can't otherwise be done", async () => {
+    const acme = await makeThread();
+    const { upload } = await makePack(acme.org._id, acme.token);
+    const { sticker } = (await upload(await png())).body;
+    const other = await makeOrg("approved", "Other");
+    const { conversationId } = (await outreach(other.token)).body.message;
+    const send = () =>
+      request(app)
+        .post("/messages")
+        .set(auth(acme.customerToken))
+        .send({ conversationId, stickerId: sticker.id });
+
+    expect((await send()).body.error).toBe("sticker_not_available");
+    const favorite = `/stickers/favorites/${sticker.id}`;
+    await request(app).put(favorite).set(auth(acme.customerToken));
+    await request(app).put(favorite).set(auth(acme.customerToken));
+    expect(await db.StickerFavorite.countDocuments()).toBe(1);
+    expect((await send()).status).toBe(201);
+    await request(app).delete(favorite).set(auth(acme.customerToken));
+    expect((await send()).status).toBe(400);
   });
 });

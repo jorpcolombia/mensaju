@@ -14,9 +14,11 @@ import type {
   Conversation,
   Customer,
   Message,
+  MessageReactions,
   Organization,
   User,
 } from "@messages/shared-types";
+import { stickerUrl } from "./stickerUrl.js";
 
 type WithId<T> = T & { _id: Types.ObjectId };
 
@@ -88,10 +90,16 @@ export function toConversationDto(doc: WithId<ConversationDoc>, unreadCount?: nu
     accountId: id(doc.accountId as unknown as Types.ObjectId),
     customerId: id(doc.customerId as unknown as Types.ObjectId),
     lastMessageAt: doc.lastMessageAt?.toISOString(),
-    lastMessagePreview: doc.lastMessagePreview,
+    // "Attachment" is what messages with only files were saved as before previews named them.
+    lastMessagePreview: doc.lastMessagePreview === "Attachment" ? "📎 Archivo" : doc.lastMessagePreview,
     unreadCount,
     createdAt: doc.createdAt.toISOString(),
   };
+}
+
+export function toReactionsDto(reactions: MessageDoc["reactions"]): MessageReactions | undefined {
+  if (!reactions?.agent && !reactions?.customer) return undefined;
+  return { agent: reactions.agent, customer: reactions.customer };
 }
 
 export function toMessageDto(doc: WithId<MessageDoc>): Message {
@@ -113,6 +121,19 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
       width: a.width,
       height: a.height,
     })),
+    sticker: doc.sticker && {
+      id: doc.sticker.stickerId,
+      url: stickerUrl(doc.sticker.stickerId),
+      label: doc.sticker.label,
+      animated: doc.sticker.animated,
+    },
+    replyTo: doc.replyTo && {
+      messageId: id(doc.replyTo.messageId),
+      senderType: doc.replyTo.senderType,
+      preview: doc.replyTo.preview,
+    },
+    reactions: toReactionsDto(doc.reactions),
+    clientId: doc.clientId,
     status: doc.status,
     deliveredAt: doc.deliveredAt?.toISOString(),
     readAt: doc.readAt?.toISOString(),

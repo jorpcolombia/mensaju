@@ -22,7 +22,13 @@ export default function CustomerThreadPage() {
         verified={verified}
         subtitle={verified ? "Verificada" : undefined}
       />
-      <Thread key={conversationId} conversationId={conversationId} getToken={getToken} viewer="customer" />
+      <Thread
+        key={conversationId}
+        conversationId={conversationId}
+        getToken={getToken}
+        viewer="customer"
+        peerName={conversation?.accountName ?? "Organización"}
+      />
     </>
   );
 }

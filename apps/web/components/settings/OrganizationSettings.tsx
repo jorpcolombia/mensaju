@@ -55,6 +55,7 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
           ? [
               { href: `${base}/team`, label: "Equipo" },
               { href: `${base}/profile`, label: "Perfil" },
+              { href: `${base}/stickers`, label: "Stickers" },
               { href: `${base}/verification`, label: "Verificación" },
               { href: `${base}/api`, label: "Documentación de la API" },
             ]

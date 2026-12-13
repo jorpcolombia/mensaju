@@ -30,7 +30,7 @@ export function buildAttachmentKey(params: {
   conversationId: string;
   mimeType: string;
 }): string {
-  const ext = params.mimeType.split("/")[1] ?? "bin";
+  const ext = params.mimeType.split("/")[1]?.split(";")[0] ?? "bin";
   return `accounts/${params.accountId}/conversations/${params.conversationId}/${randomUUID()}.${ext}`;
 }
 
@@ -43,6 +43,10 @@ export function buildAvatarKey(params: { ownerId: string; mimeType: string }): s
   return `${avatarKeyPrefix(params.ownerId)}${randomUUID()}.${ext}`;
 }
 
+export function buildStickerKey(packId: string): string {
+  return `stickers/${packId}/${randomUUID()}.webp`;
+}
+
 export async function presignUpload(s3Key: string, mimeType: string) {
   const command = new PutObjectCommand({
     Bucket: required("S3_BUCKET"),
@@ -53,9 +57,37 @@ export async function presignUpload(s3Key: string, mimeType: string) {
   return uploadUrl;
 }
 
-export async function presignDownload(s3Key: string, expiresInSeconds = 300) {
-  const command = new GetObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key });
-  return getSignedUrl(s3(), command, { expiresIn: expiresInSeconds });
+/**
+ * A download link that lasts between half of `expiresInSeconds` and all of it. Links are signed
+ * as of fixed moments, so asking again soon after gives the same one and browsers can reuse the
+ * file they already have.
+ */
+export async function presignDownload(s3Key: string, expiresInSeconds = 60 * 60) {
+  const command = new GetObjectCommand({
+    Bucket: required("S3_BUCKET"),
+    Key: s3Key,
+    ResponseCacheControl: `private, max-age=${expiresInSeconds}`,
+  });
+  const step = (expiresInSeconds / 2) * 1000;
+  const signingDate = new Date(Math.floor(Date.now() / step) * step);
+  return getSignedUrl(s3(), command, { expiresIn: expiresInSeconds, signingDate });
+}
+
+export async function putObject(s3Key: string, body: Buffer, mimeType: string): Promise<void> {
+  await s3().send(
+    new PutObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key, Body: body, ContentType: mimeType }),
+  );
+}
+
+/** Returns the stored object, or null if it doesn't exist. */
+export async function getObject(s3Key: string): Promise<Buffer | null> {
+  try {
+    const object = await s3().send(new GetObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key }));
+    return object.Body ? Buffer.from(await object.Body.transformToByteArray()) : null;
+  } catch (err) {
+    if ((err as Error).name === "NoSuchKey") return null;
+    throw err;
+  }
 }
 
 /** Returns the stored object's size in bytes, or null if it doesn't exist. */

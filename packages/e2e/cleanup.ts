@@ -9,6 +9,9 @@ import {
   Message,
   Organization,
   OrganizationMember,
+  Sticker,
+  StickerFavorite,
+  StickerPack,
 } from "@messages/db";
 import { env } from "./env.js";
 
@@ -30,6 +33,9 @@ export async function cleanUp(): Promise<void> {
   await ApiToken.deleteMany({ accountId: { $in: accountId } });
   await AccountAccess.deleteMany({ accountId: { $in: accountId } });
   await Account.deleteMany({ _id: { $in: accountId } });
+  await Sticker.deleteMany({ organizationId: { $in: organizationId } });
+  await StickerPack.deleteMany({ organizationId: { $in: organizationId } });
+  await StickerFavorite.deleteMany({ ownerType: "customer", ownerId: { $in: customerId } });
   await OrganizationMember.deleteMany({ organizationId: { $in: organizationId } });
   await Organization.deleteMany({ _id: { $in: organizationId } });
   await CustomerIdentifier.deleteMany({ customerId: { $in: customerId } });

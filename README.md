@@ -46,6 +46,9 @@ Whichever identifier is used, the platform resolves it to a single customer prof
   - Images
   - Videos
   - Audio clips (e.g. voice notes)
+- **Stickers** — a built-in Mensaju pack, plus the packs each organization uploads; both sides can send them and keep favorites.
+- **Replies, emojis and reactions** — quote a message, pick emojis by name, and react with one emoji per side.
+- **Instant sending** — a message shows as soon as it is sent, and waits to be retried if there is no connection.
 - **Delivery status** — messages show basic sent / delivered / read status.
 
 ## Approval & Rate Limiting

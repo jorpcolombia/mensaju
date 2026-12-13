@@ -1,0 +1,143 @@
+"use client";
+
+import type {
+  Attachment,
+  Message,
+  MessageReply,
+  SendMessageRequest,
+  SendMessageResponse,
+  Sticker,
+} from "@messages/shared-types";
+import { useSyncExternalStore } from "react";
+import { apiFetch } from "./api";
+import { friendlyError } from "./errors";
+import { uploadAttachment } from "./upload";
+
+type GetToken = () => Promise<string | null>;
+
+/** A message on its way out, shown in its thread from the moment it is sent. */
+export interface OutgoingMessage {
+  clientId: string;
+  conversationId: string;
+  createdAt: string;
+  text?: string;
+  files: { file: File; url: string }[];
+  sticker?: Sticker;
+  replyTo?: MessageReply;
+  /** Why it did not go out; it waits for a retry. */
+  error?: string;
+  /** Set once the API stored it, until its thread takes it over. */
+  sent?: Message;
+}
+
+// Kept outside React so that a message keeps going out when its thread is closed.
+const EMPTY: OutgoingMessage[] = [];
+let outbox = new Map<string, OutgoingMessage[]>();
+const listeners = new Set<() => void>();
+const getTokens = new Map<string, GetToken>();
+/** Files already uploaded, by position, so a retry does not send them again. */
+const uploads = new Map<string, Attachment[]>();
+/** Each conversation sends one message at a time, to keep their order. */
+const queues = new Map<string, Promise<void>>();
+
+const localUrls = new Map<string, string>();
+/** The file as picked here, so what one just sent is not downloaded back. */
+export const localAttachmentUrl = (s3Key: string) => localUrls.get(s3Key);
+
+function change(conversationId: string, update: (list: OutgoingMessage[]) => OutgoingMessage[]) {
+  outbox = new Map(outbox).set(conversationId, update(outbox.get(conversationId) ?? EMPTY));
+  listeners.forEach((notify) => notify());
+}
+const patch = (item: OutgoingMessage, changes: Partial<OutgoingMessage>) =>
+  change(item.conversationId, (list) =>
+    list.map((m) => (m.clientId === item.clientId ? { ...m, ...changes } : m)),
+  );
+
+async function deliver(item: OutgoingMessage) {
+  const token = await getTokens.get(item.clientId)!();
+  const done = uploads.get(item.clientId) ?? [];
+  uploads.set(item.clientId, done);
+  await Promise.all(
+    item.files.map(async ({ file, url }, i) => {
+      if (done[i]) return;
+      const attachment = await uploadAttachment(file, item.conversationId, token);
+      localUrls.set(attachment.s3Key, url);
+      done[i] = attachment;
+    }),
+  );
+  const body: SendMessageRequest = {
+    conversationId: item.conversationId,
+    clientId: item.clientId,
+    text: item.text,
+    attachments: done.length ? done : undefined,
+    stickerId: item.sticker?.id,
+    replyToId: item.replyTo?.messageId,
+  };
+  const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  return message;
+}
+
+function queue(item: OutgoingMessage) {
+  const send = async () => {
+    try {
+      patch(item, { sent: await deliver(item) });
+      uploads.delete(item.clientId);
+      getTokens.delete(item.clientId);
+    } catch (err) {
+      patch(item, { error: friendlyError(err, "No se pudo enviar.") });
+    }
+  };
+  const last = queues.get(item.conversationId) ?? Promise.resolve();
+  queues.set(item.conversationId, last.then(send));
+}
+
+export function sendMessage(
+  conversationId: string,
+  content: { text?: string; files?: File[]; sticker?: Sticker; replyTo?: MessageReply },
+  getToken: GetToken,
+): void {
+  const item: OutgoingMessage = {
+    ...content,
+    conversationId,
+    clientId: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    files: (content.files ?? []).map((file) => ({ file, url: URL.createObjectURL(file) })),
+  };
+  getTokens.set(item.clientId, getToken);
+  change(conversationId, (list) => [...list, item]);
+  queue(item);
+}
+
+export function retryMessage(item: OutgoingMessage): void {
+  patch(item, { error: undefined });
+  queue(item);
+}
+
+/** Forgets a message: it was given up on, or its thread now shows the stored one. */
+export function dropMessage(item: OutgoingMessage): void {
+  change(item.conversationId, (list) => list.filter((m) => m.clientId !== item.clientId));
+  if (item.sent) return;
+  uploads.delete(item.clientId);
+  getTokens.delete(item.clientId);
+  item.files.forEach(({ url }) => URL.revokeObjectURL(url));
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    for (const item of [...outbox.values()].flat()) if (item.error) retryMessage(item);
+  });
+}
+
+export function useOutbox(conversationId: string): OutgoingMessage[] {
+  return useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => void listeners.delete(notify);
+    },
+    () => outbox.get(conversationId) ?? EMPTY,
+    () => EMPTY,
+  );
+}

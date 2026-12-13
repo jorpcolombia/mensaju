@@ -12,6 +12,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
 import { apiFetch } from "../lib/api";
 import { useCustomerSession } from "../lib/customerAuth";
+import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { Avatar } from "./Avatar";
 import { Brand } from "./Brand";
@@ -36,11 +37,15 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ablyRef = useRef<AblyRealtimeInstance | null>(null);
+  // Realtime handlers outlive a render; they need the thread open now.
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
 
   async function refresh() {
     const token = await getToken();
     const page = await apiFetch<ListConversationsResponse>("/conversations", token);
     setConversations(page.conversations);
+    void reportDelivered(page.conversations, activeIdRef.current, token);
   }
 
   // Also reloads when moving between threads, so the unread counts stay true.
@@ -78,6 +83,12 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
         return;
       }
       ablyRef.current = ably;
+      // Connected again: the list may have changed meanwhile.
+      let connected = false;
+      ably.connection.on("connected", () => {
+        if (connected) void refresh().catch(() => {});
+        connected = true;
+      });
       const channel = ably.channels.get(`customer:${session.customerId}:notifications`);
       // A brand-new thread (e.g. an organization messaging first) needs a fresh token
       // so this client may subscribe to its channel.

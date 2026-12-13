@@ -14,8 +14,6 @@ const PIXEL = Buffer.from(
 const bubble = (page: Page, text: string) => page.locator("li.burbuja").filter({ hasText: text });
 
 async function send(page: Page, text: string) {
-  // Enter does nothing while the previous message is going out (the button reads "Enviando").
-  await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: "Mensaje", exact: true }).fill(text);
   await page.getByRole("textbox", { name: "Mensaje", exact: true }).press("Enter");
 }
@@ -78,6 +76,21 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
       await sections.getByRole("link", { name: link }).click();
       await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
     }
+  });
+
+  await test.step("la organización sube sus propios stickers", async () => {
+    await page.getByRole("link", { name: /Volver a/ }).click();
+    const sections = page.getByRole("navigation", { name: "Configuración" });
+    await sections.getByRole("link", { name: "Stickers" }).click();
+    await page.getByLabel("Nombre del nuevo paquete").fill("Propios");
+    await page.getByRole("button", { name: "Crear paquete" }).click();
+    const pack = page.getByRole("region", { name: "Paquete Propios" });
+    await pack
+      .getByLabel("Agregar stickers")
+      .setInputFiles({ name: "muy-bien.png", mimeType: "image/png", buffer: PIXEL });
+    await expect(page.getByRole("status")).toHaveText("Sticker agregado.");
+    const sticker = pack.getByRole("img", { name: "muy bien" });
+    await expect.poll(() => sticker.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(512);
   });
 
   await test.step("desde la portada se cambia de cuenta y se llega a su configuración", async () => {
@@ -157,6 +170,16 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(bubble(page, "Hola, tu pedido ya salió.").locator(".pie")).toContainText("Leído");
   });
 
+  await test.step("un mensaje llega sin abrir la conversación: entregado, pero no leído", async () => {
+    await customer.goto("/c/conversations");
+    await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toBeVisible();
+    await send(page, "¿Sigues ahí?");
+    const status = bubble(page, "¿Sigues ahí?").locator(".pie");
+    await expect(status).toContainText("Entregado");
+    await customer.getByRole("link", { name: /Soporte E2E/ }).click();
+    await expect(status).toContainText("Leído");
+  });
+
   await test.step("la respuesta llega sin recargar", async () => {
     await send(customer, "¡Gracias! ¿A qué hora llega?");
     await expect(bubble(page, "¡Gracias! ¿A qué hora llega?")).toBeVisible();
@@ -164,9 +187,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(bubble(customer, "Entre 9 y 12.")).toBeVisible();
   });
 
-  await test.step("lo que se escribe mientras sale un mensaje no se pierde", async () => {
-    const box = page.getByRole("textbox", { name: "Mensaje", exact: true });
-    // Hold the send until the next message is being typed.
+  await test.step("los mensajes se ven al instante y salen en orden aunque el primero tarde", async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/api/messages", async (route) => {
@@ -174,12 +195,81 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
       await route.continue();
     });
     await send(page, "Ya casi llega.");
-    await box.fill("Ya casi llega. Te aviso.");
+    await send(page, "Te aviso al llegar.");
+    await expect(bubble(page, "Ya casi llega.").locator(".pie")).toContainText("Enviando");
+    await expect(bubble(page, "Te aviso al llegar.").locator(".pie")).toContainText("Enviando");
     release();
-    await expect(bubble(customer, "Ya casi llega.")).toBeVisible();
-    await expect(box).toHaveValue(" Te aviso.");
+    await expect(bubble(customer, "Te aviso al llegar.")).toBeVisible();
     await page.unroute("**/api/messages");
-    await box.fill("");
+    const texts = await customer.locator("li.burbuja p").allInnerTexts();
+    expect(texts.slice(-2)).toEqual(["Ya casi llega.", "Te aviso al llegar."]);
+  });
+
+  await test.step("un mensaje que falla se puede reintentar, sin duplicarse", async () => {
+    // The API stores it but the answer is lost: the retry must not create another.
+    await page.route("**/api/messages", async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await send(page, "Se cortó internet.");
+    const mine = bubble(page, "Se cortó internet.");
+    // Realtime may bring it back first, which settles it as well.
+    await expect(mine.getByRole("button", { name: "Reintentar" }).or(mine.getByTitle("Leído"))).toBeVisible();
+    await page.unroute("**/api/messages");
+    const retry = mine.getByRole("button", { name: "Reintentar" });
+    if (await retry.isVisible()) await retry.click();
+    await expect(mine.getByTitle("Leído")).toBeVisible();
+    await expect(mine).toHaveCount(1);
+    await expect(bubble(customer, "Se cortó internet.")).toHaveCount(1);
+  });
+
+  await test.step("el cliente responde citando y reacciona, y el equipo lo ve", async () => {
+    const options = async (text: string) => {
+      const target = bubble(customer, text);
+      await target.hover();
+      await target.getByRole("button", { name: "Opciones del mensaje" }).click();
+    };
+    await options("Te aviso al llegar.");
+    await customer.getByRole("button", { name: "Responder" }).click();
+    await customer.getByRole("textbox", { name: "Mensaje", exact: true }).pressSequentially("Perfecto, gracias");
+    await customer.keyboard.press("Enter");
+    const reply = page.locator("li.burbuja", { has: page.getByText("Perfecto, gracias", { exact: true }) });
+    await expect(reply.getByRole("button", { name: /En respuesta a .*Te aviso al llegar\./ })).toBeVisible();
+
+    await options("Ya casi llega.");
+    await customer.getByRole("button", { name: "Reaccionar con ❤️" }).click();
+    const reacted = bubble(page, "Ya casi llega.").getByRole("button", { name: "Reacciones: ❤️" });
+    await expect(reacted).toBeVisible();
+    await options("Ya casi llega.");
+    await customer.getByRole("button", { name: "Quitar reacción ❤️" }).click();
+    await expect(reacted).toHaveCount(0);
+  });
+
+  await test.step("se buscan emojis en español y se envían stickers de ambos paquetes", async () => {
+    await customer.getByRole("button", { name: "Emojis y stickers" }).click();
+    await customer.getByRole("searchbox", { name: "Buscar emoji" }).fill("corazon rojo");
+    await customer.getByRole("button", { name: "corazón rojo", exact: true }).click();
+    await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveValue("❤️");
+    await customer.keyboard.press("Enter");
+
+    await customer.getByRole("button", { name: "Stickers", exact: true }).click();
+    for (const label of ["¡Hola!", "muy bien"]) {
+      await customer.getByRole("button", { name: `Enviar sticker ${label}` }).first().click();
+      const received = page.locator("li.burbuja").getByRole("img", { name: `Sticker: ${label}` });
+      await expect(received).toBeVisible();
+      await expect.poll(() => received.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(512);
+    }
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    await expect(inbox.getByText("Sticker: muy bien")).toBeVisible();
+
+    const favorites = customer.getByRole("region", { name: "Favoritos" });
+    await expect(favorites).toHaveCount(0);
+    const sent = customer.locator("li.burbuja", { has: customer.getByRole("img", { name: "Sticker: ¡Hola!" }) });
+    await sent.hover();
+    await sent.getByRole("button", { name: "Opciones del mensaje" }).click();
+    await customer.getByRole("button", { name: "Agregar a favoritos" }).click();
+    await expect(favorites.getByRole("button", { name: "Enviar sticker ¡Hola!" })).toBeVisible();
+    await customer.getByRole("button", { name: "Emojis y stickers" }).click();
   });
 
   await test.step("una foto se sube y el cliente la ve", async () => {

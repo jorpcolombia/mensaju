@@ -1,5 +1,5 @@
 import type { HydratedDocument } from "mongoose";
-import { Account, AccountAccess, ApiToken, Device, OrganizationMember, User } from "@messages/db";
+import { Account, AccountAccess, ApiToken, Device, OrganizationMember, StickerFavorite, User } from "@messages/db";
 import type { UserDoc } from "@messages/db";
 import { getClerkProfile, type ClerkProfile } from "./clerkUsers.js";
 
@@ -74,6 +74,7 @@ export async function removeUser(clerkUserId: string): Promise<void> {
   await OrganizationMember.deleteMany({ userId: user._id });
   await AccountAccess.deleteMany({ userId: user._id });
   await Device.deleteMany({ ownerType: "user", ownerId: user._id });
+  await StickerFavorite.deleteMany({ ownerType: "user", ownerId: user._id });
 
   const own = await Account.findOne({ ownerType: "individual", ownerUserId: user._id });
   if (own) {

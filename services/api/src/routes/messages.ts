@@ -1,25 +1,32 @@
 import { Router, type Router as ExpressRouter } from "express";
-import type { HydratedDocument } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import { Account, Conversation, Message } from "@messages/db";
 import type { AccountDoc, ConversationDoc } from "@messages/db";
 import type {
   ListMessagesResponse,
   MarkConversationReadResponse,
+  MarkDeliveredRequest,
+  ReactToMessageRequest,
+  ReactToMessageResponse,
   SendMessageRequest,
   SendMessageResponse,
 } from "@messages/shared-types";
 import { isStaff, resolveRequester } from "../middleware/requester.js";
-import { loadAuthorizedConversation, staffHasPermission } from "../lib/conversationAccess.js";
+import { loadAuthorizedConversation, staffAccountIds, staffHasPermission } from "../lib/conversationAccess.js";
 import { getApprovalStatus, isBlockedStatus, rateLimitScope } from "../lib/accessControl.js";
 import { checkAndIncrementRateLimit, refundRateLimit } from "../lib/rateLimit.js";
 import { conversationChannelName, publish } from "../lib/ably.js";
 import { getObjectSize, presignDownload } from "../lib/s3.js";
 import { findAttachmentProblem } from "../lib/attachmentLimits.js";
-import { toMessageDto } from "../lib/dto.js";
+import { toMessageDto, toReactionsDto } from "../lib/dto.js";
+import { messagePreview } from "@messages/shared-types";
+import { favoriteOwner, findSendableSticker } from "../lib/stickers.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
   listMessagesQuerySchema,
+  markDeliveredSchema,
+  reactToMessageSchema,
   sendMessageSchema,
   updateMessageStatusSchema,
 } from "../lib/schemas.js";
@@ -81,9 +88,12 @@ messagesRouter.post(
   resolveRequester,
   validateBody(sendMessageSchema),
   asyncHandler(async (req, res) => {
-    const { conversationId, accountId, customer, text, attachments } =
+    const { conversationId, accountId, customer, text, attachments, stickerId, replyToId, clientId } =
       req.body as SendMessageRequest;
     const staff = isStaff(req);
+    const senderId = req.user?._id ?? req.apiToken?._id ?? req.customerId;
+    /** The message a previous try already stored, when the sender never heard back. */
+    const findEarlierTry = async () => (clientId ? Message.findOne({ senderId, clientId }) : null);
 
     let conversation: HydratedDocument<ConversationDoc> | null = null;
     let account: HydratedDocument<AccountDoc> | null = null;
@@ -117,6 +127,12 @@ messagesRouter.post(
     }
     if (!account) return res.status(404).json({ error: "account_not_found" });
 
+    const earlier = await findEarlierTry();
+    if (earlier) {
+      const body: SendMessageResponse = { message: toMessageDto(earlier) };
+      return res.json(body);
+    }
+
     // Approval checks run before anything is created, so a blocked/limited sender leaves no trace.
     // Customers replying inside an existing thread are never blocked by the account's status.
     const approvalStatus = await getApprovalStatus(account);
@@ -145,6 +161,15 @@ messagesRouter.post(
         }
       }
     }
+
+    const sticker = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
+    if (stickerId && !sticker) return res.status(400).json({ error: "sticker_not_available" });
+
+    const answered =
+      replyToId && conversation
+        ? await Message.findOne({ _id: replyToId, conversationId: conversation._id })
+        : null;
+    if (replyToId && !answered) return res.status(400).json({ error: "reply_not_found" });
 
     const limitScope = rateLimitScope(account);
     let rateLimited = false;
@@ -180,7 +205,6 @@ messagesRouter.post(
       }
 
       const senderType = staff ? "agent" : "customer";
-      const senderId = req.user?._id ?? req.apiToken?._id ?? req.customerId;
 
       const message = await Message.create({
         conversationId: conversation._id,
@@ -190,12 +214,23 @@ messagesRouter.post(
         viaApiToken: Boolean(req.apiToken),
         text,
         attachments: attachments ?? [],
+        sticker: sticker
+          ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
+          : undefined,
+        replyTo: answered
+          ? {
+              messageId: answered._id,
+              senderType: answered.senderType,
+              preview: messagePreview(answered),
+            }
+          : undefined,
+        clientId,
         status: "sent",
       });
 
       if (outreach?.name) conversation.customerName = outreach.name;
       conversation.lastMessageAt = message.createdAt;
-      conversation.lastMessagePreview = text?.slice(0, 140) ?? "Attachment";
+      conversation.lastMessagePreview = messagePreview(message);
       await conversation.save();
 
       await fanOutNewMessage(conversation, message, { conversationCreated });
@@ -213,6 +248,12 @@ messagesRouter.post(
     } catch (err) {
       // The send failed after a rate-limit slot was taken — give it back.
       if (rateLimited) await refundRateLimit(limitScope).catch(() => {});
+      // Two tries of the same message at once: the other one stored it.
+      const stored = (err as { code?: number }).code === 11000 ? await findEarlierTry() : null;
+      if (stored) {
+        const body: SendMessageResponse = { message: toMessageDto(stored) };
+        return res.json(body);
+      }
       throw err;
     }
   }),
@@ -257,6 +298,95 @@ messagesRouter.post(
     }
 
     res.json({ message: toMessageDto(message) });
+  }),
+);
+
+/** Adds, changes or takes back the requester's reaction. Each side has one per message. */
+messagesRouter.put(
+  "/messages/:id/reaction",
+  resolveRequester,
+  validateBody(reactToMessageSchema),
+  asyncHandler(async (req, res) => {
+    const { emoji } = req.body as ReactToMessageRequest;
+    const message = Types.ObjectId.isValid(req.params.id!) ? await Message.findById(req.params.id) : null;
+    if (!message) return res.status(404).json({ error: "not_found" });
+
+    const staff = isStaff(req);
+    const { conversation, forbidden } = await loadAuthorizedConversation(
+      req,
+      String(message.conversationId),
+      "messages:send",
+    );
+    if (forbidden || !conversation) return res.status(403).json({ error: "forbidden" });
+    const account = await Account.findById(conversation.accountId);
+    if (staff && (!account || isBlockedStatus(await getApprovalStatus(account)))) {
+      return res.status(403).json({ error: "account_blocked" });
+    }
+
+    const field = `reactions.${staff ? "agent" : "customer"}`;
+    // Only this side's field, so both can react at once.
+    const updated = await Message.findByIdAndUpdate(
+      message._id,
+      emoji ? { $set: { [field]: emoji } } : { $unset: { [field]: 1 } },
+      { new: true },
+    );
+    const reactions = toReactionsDto(updated?.reactions) ?? {};
+    await publish(conversationChannelName(String(conversation._id)), "message.reaction", {
+      messageId: String(message._id),
+      reactions,
+    }).catch(() => {});
+
+    const body: ReactToMessageResponse = { reactions };
+    res.json(body);
+  }),
+);
+
+/**
+ * Marks as delivered what the other party wrote in these conversations. Clients call it when an
+ * inbox receives them, even if nobody opens the thread. Conversations out of reach are ignored.
+ */
+messagesRouter.post(
+  "/conversations/delivered",
+  resolveRequester,
+  validateBody(markDeliveredSchema),
+  asyncHandler(async (req, res) => {
+    const { conversationIds } = req.body as MarkDeliveredRequest;
+    const staff = isStaff(req);
+    const mine = await Conversation.find({
+      _id: { $in: conversationIds },
+      ...(staff
+        ? { accountId: { $in: await staffAccountIds(req, "messages:read") } }
+        : { customerId: req.customerId }),
+    }).select("_id");
+
+    const waiting = await Message.find({
+      conversationId: { $in: mine.map((c) => c._id) },
+      senderType: staff ? "customer" : "agent",
+      status: "sent",
+    }).select("_id conversationId");
+    if (waiting.length) {
+      const now = new Date();
+      // By status again: some may have been read meanwhile.
+      await Message.updateMany(
+        { _id: { $in: waiting.map((m) => m._id) }, status: "sent" },
+        { status: "delivered", deliveredAt: now },
+      );
+      const byConversation = new Map<string, string[]>();
+      for (const m of waiting) {
+        const id = String(m.conversationId);
+        byConversation.set(id, [...(byConversation.get(id) ?? []), String(m._id)]);
+      }
+      await Promise.allSettled(
+        [...byConversation].map(([conversationId, messageIds]) =>
+          publish(conversationChannelName(conversationId), "messages.delivered", {
+            conversationId,
+            messageIds,
+            deliveredAt: now.toISOString(),
+          }),
+        ),
+      );
+    }
+    res.status(204).end();
   }),
 );
 

@@ -30,6 +30,7 @@ import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { requestVerification } from "../lib/verification.js";
+import { stickerPacksRouter } from "./stickerPacks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -49,6 +50,7 @@ export const organizationsRouter: ExpressRouter = Router();
 // only logs people in; membership, roles and account access are all stored here.
 
 organizationsRouter.use(requireOrgSession(), loadUser);
+organizationsRouter.use("/:id/sticker-packs", loadOrganization({ admin: true }), stickerPacksRouter);
 
 /** Creates an organization with a first account of the same name; the creator becomes its first admin. */
 organizationsRouter.post(

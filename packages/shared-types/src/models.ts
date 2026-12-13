@@ -162,8 +162,30 @@ export interface Attachment {
   url?: string;
 }
 
+export interface Sticker {
+  id: string;
+  /** Public and permanent. Relative to the site's origin. */
+  url: string;
+  label: string;
+  animated: boolean;
+}
+
+export interface StickerPack {
+  id: string;
+  name: string;
+  stickers: Sticker[];
+}
+
 export type MessageSenderType = "agent" | "customer";
 export type MessageStatus = "sent" | "delivered" | "read";
+
+export interface MessageReply {
+  messageId: ObjectIdString;
+  senderType: MessageSenderType;
+  preview: string;
+}
+
+export type MessageReactions = Partial<Record<MessageSenderType, string>>;
 
 export interface Message {
   id: ObjectIdString;
@@ -175,6 +197,13 @@ export interface Message {
   viaApiToken?: boolean;
   text?: string;
   attachments: Attachment[];
+  /** A sticker travels alone: such a message has no text or attachments. */
+  sticker?: Sticker;
+  replyTo?: MessageReply;
+  /** At most one emoji per side. */
+  reactions?: MessageReactions;
+  /** The id the sender gave the message, to match it with the copy they already show. */
+  clientId?: string;
   status: MessageStatus;
   deliveredAt?: string;
   readAt?: string;

@@ -89,13 +89,41 @@ export const sendMessageSchema = z
       .optional(),
     text: z.string().trim().min(1).max(4096).optional(),
     attachments: z.array(attachment).max(10).optional(),
+    stickerId: z.string().min(1).max(64).optional(),
+    replyToId: objectId.optional(),
+    clientId: z.string().min(1).max(64).optional(),
   })
   .refine((v) => v.conversationId ?? v.accountId ?? v.customer, {
     message: "conversationId_or_accountId_or_customer_required",
   })
-  .refine((v) => v.text || (v.attachments && v.attachments.length > 0), {
-    message: "text_or_attachments_required",
+  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+    message: "text_or_attachments_or_sticker_required",
+  })
+  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
+    message: "sticker_goes_alone",
   });
+
+export const markDeliveredSchema = z.object({
+  conversationIds: z.array(objectId).min(1).max(100),
+});
+
+// The "v" flag is newer than our compile target, hence the constructor.
+const oneEmoji = new RegExp("^\\p{RGI_Emoji}$", "v");
+export const reactToMessageSchema = z.object({
+  emoji: z.string().max(40).regex(oneEmoji, "not_an_emoji").nullable(),
+});
+
+export const listStickersQuerySchema = z.object({
+  conversationId: objectId,
+});
+
+export const stickerPackSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+});
+
+export const uploadStickerQuerySchema = z.object({
+  label: z.string().trim().min(1).max(60).default("Sticker"),
+});
 
 export const updateMessageStatusSchema = z.object({
   status: z.enum(["delivered", "read"]),

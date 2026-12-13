@@ -19,8 +19,11 @@ export interface AblyRealtimeInstance {
   channels: {
     get(name: string): {
       subscribe(event: string, callback: (message: { data: unknown }) => void): void;
+      /** `resumed` is false when messages may have been missed since the last time it was attached. */
+      on(event: "attached", callback: (change: { resumed: boolean }) => void): void;
     };
   };
+  connection: { on(event: "connected", callback: () => void): void };
   /** Re-runs token auth so new channel capabilities (e.g. a new conversation) take effect. */
   auth: { authorize(): Promise<unknown> };
   close(): void;

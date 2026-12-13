@@ -8,6 +8,7 @@ import {
   publish,
 } from "./ably.js";
 import { toMessageDto } from "./dto.js";
+import { messagePreview } from "@messages/shared-types";
 import { pushToCustomer, pushToAccountStaff } from "./push.js";
 
 /** Publishes a freshly stored message to realtime channels and fires push notifications. Best-effort. */
@@ -28,11 +29,11 @@ export async function fanOutNewMessage(
     }),
   ]);
 
-  const preview = message.text?.slice(0, 140) ?? "Sent an attachment";
+  const preview = messagePreview(message);
   if (message.senderType === "agent") {
     const account = await Account.findById(conversation.accountId).select("name");
     await pushToCustomer(conversation.customerId, {
-      title: account?.name ?? "New message",
+      title: account?.name ?? "Mensaje nuevo",
       body: preview,
       data: { conversationId },
     }).catch(() => {});
@@ -41,7 +42,7 @@ export async function fanOutNewMessage(
     const account = await Account.findById(conversation.accountId);
     if (account) {
       await pushToAccountStaff(account, {
-        title: conversation.customerName ?? customer?.displayName ?? "New customer message",
+        title: conversation.customerName ?? customer?.displayName ?? "Mensaje de un cliente",
         body: preview,
         data: { conversationId },
       }).catch(() => {});

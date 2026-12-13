@@ -14,6 +14,7 @@ import { messagesRouter } from "./routes/messages.js";
 import { ablyRouter } from "./routes/ably.js";
 import { attachmentsRouter } from "./routes/attachments.js";
 import { devicesRouter } from "./routes/devices.js";
+import { stickerImagesRouter, stickersRouter } from "./routes/stickers.js";
 import { adminRouter } from "./routes/admin.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
@@ -28,6 +29,9 @@ export function createApp(): Express {
   // Webhook routes need the raw body for signature verification, so they're
   // mounted before the global express.json() parser.
   app.use("/webhooks", webhooksRouter);
+
+  // Before the general rate limit: pictures have their own.
+  app.use("/stickers", stickerImagesRouter);
 
   app.use(express.json());
   app.use(generalRateLimit);
@@ -44,6 +48,7 @@ export function createApp(): Express {
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
   app.use("/ably", ablyRouter);
   app.use("/attachments", attachmentsRouter);
+  app.use("/stickers", stickersRouter);
   app.use("/devices", devicesRouter);
   app.use("/admin", adminRouter);
 
