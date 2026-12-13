@@ -6,6 +6,8 @@ export interface OrganizationDoc {
   name: string;
   description?: string;
   websiteUrl?: string;
+  /** S3 key of the photo; its accounts show it when they have none of their own. */
+  avatarKey?: string;
   approvalStatus: ApprovalStatus;
   approvedAt?: Date;
   approvedBy?: Types.ObjectId;
@@ -25,6 +27,7 @@ const organizationSchema = new Schema<OrganizationDoc>(
     name: { type: String, required: true },
     description: { type: String, maxlength: 1000 },
     websiteUrl: { type: String, maxlength: 2048 },
+    avatarKey: { type: String, maxlength: 1024 },
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],

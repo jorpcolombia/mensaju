@@ -7,6 +7,8 @@ export interface Organization {
   name: string;
   description?: string;
   websiteUrl?: string;
+  /** Short-lived presigned URL of the photo. */
+  avatarUrl?: string;
   approvalStatus: ApprovalStatus;
   approvedAt?: string;
   approvedBy?: ObjectIdString;
@@ -51,6 +53,8 @@ export interface Account {
   description?: string;
   /** Short-lived presigned URL of the profile photo. */
   avatarUrl?: string;
+  /** The photo is the organization's, because the account has none of its own. */
+  avatarInherited?: boolean;
   /** Only in admin responses: the display name of an individual account's owner. */
   ownerName?: string;
   /** Effective approval status: the organization's for organization accounts. */
@@ -131,8 +135,12 @@ export interface Conversation {
   accountName?: string;
   accountAvatarUrl?: string;
   customerId: ObjectIdString;
+  /** What the account's team calls this customer; only in staff responses. */
+  customerName?: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
+  /** In search results, the latest message that contains the search. */
+  matchedText?: string;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
   createdAt: string;

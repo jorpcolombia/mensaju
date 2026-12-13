@@ -18,7 +18,6 @@ import type {
   ListAccountDirectoryResponse,
   ListApiTokensResponse,
   PresignAvatarRequest,
-  PresignAvatarResponse,
   RequestAccountVerificationResponse,
   RequestVerificationRequest,
   SetAccountAccessRequest,
@@ -34,7 +33,7 @@ import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto } from "../lib/dto.js";
 import { requestVerification } from "../lib/verification.js";
-import { avatarKeyPrefix, buildAvatarKey, getObjectSize, presignUpload } from "../lib/s3.js";
+import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -49,7 +48,6 @@ import {
 
 export const accountsRouter: ExpressRouter = Router();
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const MAX_ACTIVE_TOKENS_PER_ACCOUNT = 50;
 
 /**
@@ -133,18 +131,7 @@ accountsRouter.patch(
     const { name, description, avatarKey } = req.body as UpdateAccountRequest;
     const account = req.account!;
 
-    if (avatarKey) {
-      // The photo must be an object uploaded through this account's presign, not an arbitrary key.
-      if (!avatarKey.startsWith(avatarKeyPrefix(String(account._id))) || avatarKey.includes("..")) {
-        return res.status(400).json({ error: "avatar_key_mismatch" });
-      }
-      if ((await getObjectSize(avatarKey)) === null) {
-        return res.status(400).json({ error: "avatar_not_uploaded" });
-      }
-      account.avatarKey = avatarKey;
-    } else if (avatarKey === null) {
-      account.avatarKey = undefined;
-    }
+    await applyAvatarKey(account, avatarKey);
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
     await account.save();
@@ -160,16 +147,7 @@ accountsRouter.post(
   loadAccount({ manage: true }),
   validateBody(presignAvatarSchema),
   asyncHandler(async (req, res) => {
-    const { mimeType, sizeBytes } = req.body as PresignAvatarRequest;
-    if (sizeBytes > MAX_AVATAR_BYTES) return res.status(413).json({ error: "avatar_too_large" });
-
-    const s3Key = buildAvatarKey({ accountId: String(req.account!._id), mimeType });
-    const body: PresignAvatarResponse = {
-      uploadUrl: await presignUpload(s3Key, mimeType),
-      s3Key,
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-    };
-    res.json(body);
+    res.json(await presignAvatar(String(req.account!._id), req.body as PresignAvatarRequest));
   }),
 );
 

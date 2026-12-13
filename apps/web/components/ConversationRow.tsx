@@ -38,7 +38,7 @@ export function ConversationRow({
             {c.lastMessageAt && <time dateTime={c.lastMessageAt}>{formatListTime(c.lastMessageAt)}</time>}
           </span>
           <span className="muted">
-            <span className="recorta">{c.lastMessagePreview ?? "Sin mensajes todavía"}</span>
+            <span className="recorta">{c.matchedText ?? c.lastMessagePreview ?? "Sin mensajes todavía"}</span>
             {unread > 0 && (
               <span className="cuenta">
                 {unread}

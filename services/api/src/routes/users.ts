@@ -5,7 +5,8 @@ import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { listUserAccounts } from "../lib/accessControl.js";
 import { toMyAccountDtos } from "../lib/accountPresenter.js";
-import { toOrganizationDto, toUserDto } from "../lib/dto.js";
+import { presentOrganization } from "../lib/organizationPresenter.js";
+import { toUserDto } from "../lib/dto.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 
 export const usersRouter: ExpressRouter = Router();
@@ -20,13 +21,14 @@ usersRouter.get(
     const organizations = await Organization.find({
       _id: { $in: memberships.map((m) => m.organizationId) },
     });
-    const orgById = new Map(organizations.map((o) => [String(o._id), o]));
+    const orgDtos = await Promise.all(organizations.map(presentOrganization));
+    const orgById = new Map(orgDtos.map((o) => [o.id, o]));
 
     const body: MeResponse = {
       user: toUserDto(req.user!),
       memberships: memberships.flatMap((m) => {
         const organization = orgById.get(String(m.organizationId));
-        return organization ? [{ organization: toOrganizationDto(organization), role: m.role }] : [];
+        return organization ? [{ organization, role: m.role }] : [];
       }),
       accounts: await toMyAccountDtos(await listUserAccounts(req.user!._id)),
     };

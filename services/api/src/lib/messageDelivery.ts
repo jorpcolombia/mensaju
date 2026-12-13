@@ -41,7 +41,7 @@ export async function fanOutNewMessage(
     const account = await Account.findById(conversation.accountId);
     if (account) {
       await pushToAccountStaff(account, {
-        title: customer?.displayName ?? "New customer message",
+        title: conversation.customerName ?? customer?.displayName ?? "New customer message",
         body: preview,
         data: { conversationId },
       }).catch(() => {});

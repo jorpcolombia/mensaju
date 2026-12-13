@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { Types } from "mongoose";
 import { Account, Conversation } from "@messages/db";
 import type { AccountPermission } from "@messages/shared-types";
 import { getUserAccountAccess, listUserAccounts } from "./accessControl.js";
@@ -48,7 +49,9 @@ export async function loadAuthorizedConversation(
   conversationId: string,
   permission: AccountPermission,
 ) {
-  const conversation = await Conversation.findById(conversationId);
+  const conversation = Types.ObjectId.isValid(conversationId)
+    ? await Conversation.findById(conversationId)
+    : null;
   if (!conversation) return { conversation: null, forbidden: false } as const;
 
   if (req.user || req.apiToken) {

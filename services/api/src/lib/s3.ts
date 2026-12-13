@@ -34,13 +34,13 @@ export function buildAttachmentKey(params: {
   return `accounts/${params.accountId}/conversations/${params.conversationId}/${randomUUID()}.${ext}`;
 }
 
-export function avatarKeyPrefix(accountId: string): string {
-  return `avatars/${accountId}/`;
+export function avatarKeyPrefix(ownerId: string): string {
+  return `avatars/${ownerId}/`;
 }
 
-export function buildAvatarKey(params: { accountId: string; mimeType: string }): string {
+export function buildAvatarKey(params: { ownerId: string; mimeType: string }): string {
   const ext = params.mimeType.split("/")[1] ?? "bin";
-  return `${avatarKeyPrefix(params.accountId)}${randomUUID()}.${ext}`;
+  return `${avatarKeyPrefix(params.ownerId)}${randomUUID()}.${ext}`;
 }
 
 export async function presignUpload(s3Key: string, mimeType: string) {

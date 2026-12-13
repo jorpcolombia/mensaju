@@ -60,6 +60,11 @@ const line = {
 export const BackIcon = () => <svg {...line}><path d="M15 5l-7 7 7 7" /></svg>;
 export const CloseIcon = () => <svg {...line}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const SendIcon = () => <svg {...line}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+export const ChevronIcon = () => <svg {...line}><path d="M6 9l6 6 6-6" /></svg>;
+export const SearchIcon = () => <svg {...line}><circle cx="11" cy="11" r="6.500" /><path d="M16 16l4.500 4.500" /></svg>;
+export const GearIcon = () => (
+  <svg {...line}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+);
 export const AttachIcon = () => (
   <svg {...line}><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700" /></svg>
 );

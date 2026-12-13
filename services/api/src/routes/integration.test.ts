@@ -64,8 +64,8 @@ const s3Sizes = vi.hoisted(() => new Map<string, number>());
 vi.mock("../lib/s3.js", () => ({
   buildAttachmentKey: (p: { accountId: string; conversationId: string }) =>
     `accounts/${p.accountId}/conversations/${p.conversationId}/obj.png`,
-  buildAvatarKey: (p: { accountId: string }) => `avatars/${p.accountId}/photo.png`,
-  avatarKeyPrefix: (accountId: string) => `avatars/${accountId}/`,
+  buildAvatarKey: (p: { ownerId: string }) => `avatars/${p.ownerId}/photo.png`,
+  avatarKeyPrefix: (ownerId: string) => `avatars/${ownerId}/`,
   presignUpload: async () => "https://s3.test/upload",
   presignDownload: async (k: string) => `https://s3.test/download/${k}`,
   getObjectSize: async (k: string) => s3Sizes.get(k) ?? null,
@@ -379,6 +379,86 @@ describeDb("access control", () => {
   it("rejects unauthenticated requests", async () => {
     const res = await request(app).get("/conversations");
     expect(res.status).toBe(401);
+  });
+});
+
+describeDb("finding conversations", () => {
+  async function writeTo(token: string, phone: string, text: string, name?: string) {
+    const res = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ accountId: accountByToken.get(token), customer: { type: "phone", value: phone, name }, text });
+    expect(res.status).toBe(201);
+    return res.body.message.conversationId as string;
+  }
+  async function find(token: string, query: Record<string, string>) {
+    const res = await request(app).get("/conversations").query(query).set(auth(token));
+    expect(res.status).toBe(200);
+    return res.body.conversations as { id: string; matchedText?: string; customerName?: string }[];
+  }
+  const ids = (list: { id: string }[]) => list.map((c) => c.id);
+
+  it("searches by customer name, phone and message text, only in readable accounts", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const jose = await writeTo(a.token, "+573001234567", "Tu pedido salió", "José Peña");
+    const ana = await writeTo(a.token, "+573009998877", "La FACTURA está lista", "Ana");
+    await writeTo(b.token, "+573001234567", "factura de otra organización", "Jose de Beta");
+
+    expect(ids(await find(a.token, { q: "jose pena" }))).toEqual([jose]);
+    const byText = await find(a.token, { q: "factura" });
+    expect(ids(byText)).toEqual([ana]);
+    expect(byText[0]!.matchedText).toBe("La FACTURA está lista");
+
+    expect(ids(await find(a.token, { q: "300 123 4567" }))).toEqual([jose]);
+    expect(ids(await find(a.token, { q: "+57 (300) 123-4567" }))).toEqual([jose]);
+    // Too short to be a phone search, so a number cannot be guessed digit by digit.
+    expect(await find(a.token, { q: "4567" })).toEqual([]);
+    expect(await find(a.token, { q: ".*" })).toEqual([]);
+    expect((await request(app).get("/conversations?q=a").set(auth(a.token))).status).toBe(400);
+  });
+
+  it("filters by organization", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const personal = await request(app).post("/accounts/individual").set(auth(a.token)).send({ name: "Mine" });
+    const inOrg = await outreach(a.token);
+    const own = await outreach(a.token, "x@example.com", "hi", personal.body.account.id);
+    expect(ids(await find(a.token, {}))).toHaveLength(2);
+    expect(ids(await find(a.token, { organizationId: String(a.org._id) }))).toEqual([
+      inOrg.body.message.conversationId,
+    ]);
+    expect(ids(await find(a.token, { accountId: personal.body.account.id }))).toEqual([
+      own.body.message.conversationId,
+    ]);
+    const b = await makeOrg("approved", "Beta");
+    expect(await find(b.token, { organizationId: String(a.org._id) })).toEqual([]);
+  });
+
+  it("lets staff who can send name a customer, without the customer seeing it", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const id = (await outreach(a.token)).body.message.conversationId as string;
+    const rename = (token: string, customerName: string | null) =>
+      request(app).patch(`/conversations/${id}`).set(auth(token)).send({ customerName });
+
+    expect((await rename(a.token, "  Laura  ")).body.conversation.customerName).toBe("Laura");
+    expect((await rename(b.token, "Nope")).status).toBe(403);
+    const reader = await makeMember(a.org._id, "Reader");
+    await grant(a.account._id, reader.user._id, ["messages:read"]);
+    expect((await rename(reader.token, "Nope")).status).toBe(403);
+    const seen = await request(app).get(`/conversations/${id}`).set(auth(reader.token));
+    expect(seen.body.conversation).toMatchObject({ customerName: "Laura", accountName: "Alpha support" });
+
+    const customer = await customerTokenFor("cust@example.com");
+    expect((await rename(customer, "Me")).status).toBe(403);
+    const own = await request(app).get(`/conversations/${id}`).set(auth(customer));
+    expect(own.status).toBe(200);
+    expect(own.body.conversation.customerName).toBeUndefined();
+    const list = await request(app).get("/conversations").set(auth(customer));
+    expect(list.body.conversations[0].customerName).toBeUndefined();
+
+    expect((await rename(a.token, null)).body.conversation.customerName).toBeUndefined();
+    expect((await request(app).get("/conversations/nope").set(auth(a.token))).status).toBe(404);
   });
 });
 
@@ -741,6 +821,60 @@ describeDb("organization panel: accounts and who can read them", () => {
       .set(auth(token))
       .send({ avatarKey: null });
     expect(removed.body.account.avatarUrl).toBeUndefined();
+  });
+
+  it("lets admins set the organization photo, which its accounts show until they have their own", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const member = await makeMember(org._id, "Pat");
+    await db.AccountAccess.create({ accountId: account._id, userId: member.user._id, permissions: ["messages:read"] });
+    const photo = { mimeType: "image/png", sizeBytes: 1000 };
+
+    const denied = await request(app)
+      .post(`/organizations/${org._id}/avatar/presign`)
+      .set(auth(member.token))
+      .send(photo);
+    expect(denied.status).toBe(403);
+    const tooBig = await request(app)
+      .post(`/organizations/${org._id}/avatar/presign`)
+      .set(auth(token))
+      .send({ ...photo, sizeBytes: 6 * 1024 * 1024 });
+    expect(tooBig.body.error).toBe("avatar_too_large");
+
+    const presign = await request(app)
+      .post(`/organizations/${org._id}/avatar/presign`)
+      .set(auth(token))
+      .send(photo);
+    const { s3Key } = presign.body;
+    const patchOrg = (avatarKey: string | null) =>
+      request(app).patch(`/organizations/${org._id}`).set(auth(token)).send({ avatarKey });
+
+    // Another owner's key, and an object bigger than declared, are both refused.
+    expect((await patchOrg(`avatars/${account._id}/photo.png`)).body.error).toBe("avatar_key_mismatch");
+    s3Sizes.set(s3Key, 6 * 1024 * 1024);
+    expect((await patchOrg(s3Key)).body.error).toBe("avatar_too_large");
+
+    s3Sizes.set(s3Key, 1000);
+    const set = await patchOrg(s3Key);
+    expect(set.status).toBe(200);
+    expect(set.body.organization.avatarUrl).toContain(s3Key);
+    expect(set.body.organization.name).toBe("Acme");
+
+    const getAccount = async () =>
+      (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
+    expect(await getAccount()).toMatchObject({ avatarInherited: true, avatarUrl: expect.stringContaining(s3Key) });
+    const directory = await request(app).get("/accounts/directory");
+    expect(directory.body.accounts[0].avatarUrl).toContain(s3Key);
+    const me = await request(app).get("/users/me").set(auth(member.token));
+    expect(me.body.memberships[0].organization.avatarUrl).toContain(s3Key);
+
+    const ownKey = `avatars/${account._id}/photo.png`;
+    s3Sizes.set(ownKey, 1000);
+    await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ avatarKey: ownKey });
+    const own = await getAccount();
+    expect(own.avatarUrl).toContain(ownKey);
+    expect(own.avatarInherited).toBeUndefined();
+
+    expect((await patchOrg(null)).body.organization.avatarUrl).toBeUndefined();
   });
 
   it("supports several admins but never lets the last one go", async () => {

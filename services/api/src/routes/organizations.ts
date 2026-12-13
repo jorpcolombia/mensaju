@@ -12,6 +12,7 @@ import type {
   InviteMemberResponse,
   ListAccountsResponse,
   ListOrganizationMembersResponse,
+  PresignAvatarRequest,
   RequestOrganizationVerificationResponse,
   RequestVerificationRequest,
   UpdateOrganizationMemberRequest,
@@ -26,7 +27,8 @@ import { sendOrgInviteEmail } from "../lib/email.js";
 import { getVerifiedEmails } from "../lib/clerkUsers.js";
 import { listUserAccounts } from "../lib/accessControl.js";
 import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
-import { toOrganizationDto } from "../lib/dto.js";
+import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
+import { presentOrganization } from "../lib/organizationPresenter.js";
 import { requestVerification } from "../lib/verification.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -35,6 +37,7 @@ import {
   createAccountSchema,
   createOrganizationSchema,
   inviteMemberSchema,
+  presignAvatarSchema,
   requestVerificationSchema,
   updateOrganizationMemberSchema,
   updateOrganizationProfileSchema,
@@ -66,7 +69,7 @@ organizationsRouter.post(
       role: "admin",
     });
 
-    const body: CreateOrganizationResponse = { organization: toOrganizationDto(organization) };
+    const body: CreateOrganizationResponse = { organization: await presentOrganization(organization) };
     res.status(201).json(body);
   }),
 );
@@ -109,7 +112,7 @@ organizationsRouter.post(
     });
 
     const body: AcceptInviteResponse = {
-      organization: toOrganizationDto(organization),
+      organization: await presentOrganization(organization),
       role: invite.role,
     };
     res.json(body);
@@ -120,7 +123,7 @@ organizationsRouter.get(
   "/:id",
   loadOrganization(),
   asyncHandler(async (req, res) => {
-    res.json({ organization: toOrganizationDto(req.organization!), role: req.orgRole });
+    res.json({ organization: await presentOrganization(req.organization!), role: req.orgRole });
   }),
 );
 
@@ -130,18 +133,29 @@ organizationsRouter.patch(
   loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websiteUrl } = req.body as UpdateOrganizationProfileRequest;
+    const { name, description, websiteUrl, avatarKey } = req.body as UpdateOrganizationProfileRequest;
     const organization = req.organization!;
 
+    await applyAvatarKey(organization, avatarKey);
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
     if (websiteUrl !== undefined) organization.websiteUrl = websiteUrl;
     await organization.save();
 
     const body: UpdateOrganizationProfileResponse = {
-      organization: toOrganizationDto(organization),
+      organization: await presentOrganization(organization),
     };
     res.json(body);
+  }),
+);
+
+/** Upload URL for the organization's photo; save the returned key with PATCH /:id. */
+organizationsRouter.post(
+  "/:id/avatar/presign",
+  loadOrganization({ admin: true }),
+  validateBody(presignAvatarSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await presignAvatar(String(req.organization!._id), req.body as PresignAvatarRequest));
   }),
 );
 
@@ -157,7 +171,7 @@ organizationsRouter.post(
     const { note } = req.body as RequestVerificationRequest;
     await requestVerification({ kind: "organization", doc: req.organization! }, req.user!._id, note);
     const body: RequestOrganizationVerificationResponse = {
-      organization: toOrganizationDto(req.organization!),
+      organization: await presentOrganization(req.organization!),
     };
     res.status(201).json(body);
   }),

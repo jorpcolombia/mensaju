@@ -193,6 +193,7 @@ messagesRouter.post(
         status: "sent",
       });
 
+      if (outreach?.name) conversation.customerName = outreach.name;
       conversation.lastMessageAt = message.createdAt;
       conversation.lastMessagePreview = text?.slice(0, 140) ?? "Attachment";
       await conversation.save();

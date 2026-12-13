@@ -44,7 +44,55 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
 
     await page.getByLabel("Nombre de la nueva cuenta").fill("Soporte E2E");
     await page.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(page.getByRole("link", { name: "Administrar Soporte E2E" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Configuración de Soporte E2E" })).toBeVisible();
+  });
+
+  await test.step("la foto de la organización la usan sus cuentas hasta que tengan una propia", async () => {
+    const photo = { name: "logo.png", mimeType: "image/png", buffer: PIXEL };
+    const shown = page.locator(".foto img");
+    const loaded = () => shown.evaluate((img: HTMLImageElement) => img.naturalWidth);
+    const sections = page.getByRole("navigation", { name: "Configuración" });
+    await sections.getByRole("link", { name: "Perfil" }).click();
+    // Unsaved edits must survive the upload.
+    await page.getByLabel("Descripción").fill("Sin guardar");
+    await page.getByLabel("Subir foto").setInputFiles(photo);
+    await expect(page.getByRole("status")).toHaveText("Foto actualizada.");
+    await expect.poll(loaded).toBe(1);
+    await expect(page.getByLabel("Descripción")).toHaveValue("Sin guardar");
+
+    await sections.getByRole("link", { name: "Cuentas" }).click();
+    await page.getByRole("link", { name: "Configuración de Soporte E2E" }).click();
+    await expect(page.getByText("Usa la foto de la organización.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(0);
+    await page.getByLabel("Subir foto").setInputFiles(photo);
+    await expect(page.getByRole("button", { name: "Quitar foto" })).toBeVisible();
+    await expect.poll(loaded).toBe(1);
+
+    for (const [link, heading] of [
+      ["Verificación", "Verificación"],
+      ["Quién la usa", "Quién puede usar esta cuenta"],
+      ["Claves de API", "Claves de API"],
+    ] as const) {
+      await sections.getByRole("link", { name: link }).click();
+      await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+    }
+  });
+
+  await test.step("desde la portada se cambia de cuenta y se llega a su configuración", async () => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: /^Cambiar de cuenta/ });
+    await menu.click();
+    await page.getByRole("link", { name: "Configuración de Soporte E2E" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Soporte E2E");
+    // From one settings page to another: the second one must load its own data.
+    await menu.click();
+    await page.getByRole("link", { name: `Configuración de ${orgName}` }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(orgName);
+
+    await menu.click();
+    await page.getByRole("button", { name: /^Soporte E2E/ }).click();
+    await page.waitForURL("**/conversations");
+    await expect(menu).toContainText("Soporte E2E");
   });
 
   const customerId = await test.step("el equipo le escribe a un cliente nuevo", async () => {
@@ -53,6 +101,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByLabel("Desde la cuenta").selectOption({ label: "Soporte E2E" });
     await page.getByLabel("Buscar al cliente por").selectOption("govId");
     await page.getByLabel("Documento del cliente").fill(`${E2E_PREFIX}${runId}`);
+    await page.getByLabel("Nombre (opcional)").fill("José Peña");
     await page.locator("form.nuevo").getByLabel("Mensaje").fill("Hola, tu pedido ya salió.");
     await page.getByRole("button", { name: "Enviar mensaje" }).click();
     await page.waitForURL(/\/conversations\/[0-9a-f]{24}$/);
@@ -108,6 +157,26 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     const photo = customer.getByRole("img", { name: /Imagen adjunta/ });
     await expect(photo).toBeAttached();
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  });
+
+  await test.step("el equipo busca la conversación por nombre y por mensaje, y cambia el nombre", async () => {
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    const search = page.getByRole("searchbox", { name: "Buscar conversaciones" });
+    await search.fill("jose pena");
+    await expect(inbox.getByRole("link", { name: /José Peña/ })).toBeVisible();
+    await search.fill("ENTRE 9 Y 12");
+    await expect(inbox.getByRole("link", { name: /Entre 9 y 12\./ })).toBeVisible();
+    await search.fill("zzz nada");
+    await expect(inbox.getByText("No hay conversaciones con «zzz nada».")).toBeVisible();
+    // The open thread keeps its name although the search left it out of the list.
+    await expect(page.getByRole("heading", { level: 2, name: "José Peña" })).toBeVisible();
+
+    await search.fill("");
+    await page.getByRole("button", { name: "Cambiar nombre" }).click();
+    await page.getByLabel("Nombre del cliente, solo lo ve tu equipo").fill("Laura Gómez");
+    await page.getByRole("button", { name: "Guardar nombre" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Laura Gómez" })).toBeVisible();
+    await expect(inbox.getByRole("link", { name: /Laura Gómez/ })).toBeVisible();
   });
 
   await customer.context().close();

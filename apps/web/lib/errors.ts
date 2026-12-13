@@ -8,6 +8,7 @@ const MESSAGES: [code: string, text: string][] = [
   ["attachment_not_uploaded", "El archivo no terminó de subir. Adjúntalo de nuevo."],
   ["Upload failed", "El archivo no se pudo subir. Inténtalo de nuevo."],
   ["avatar_too_large", "La foto debe pesar 5 MB o menos."],
+  ["avatar_not_uploaded", "La foto no terminó de subir. Inténtalo de nuevo."],
   ["photo must be an image", "La foto debe ser una imagen."],
   ["last_admin", "La organización necesita al menos una persona que la administre."],
   ["already_requested", "Ya hay una solicitud de verificación en revisión."],

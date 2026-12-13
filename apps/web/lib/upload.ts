@@ -36,15 +36,18 @@ export async function uploadAttachment(
   return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size };
 }
 
-/** Uploads a profile photo for an account and returns the S3 key to save with PATCH /accounts/:id. */
+/**
+ * Uploads a profile photo and returns the S3 key to save with PATCH on the same `ownerPath`
+ * (`/accounts/:id` or `/organizations/:id`).
+ */
 export async function uploadAvatar(
   file: File,
-  accountId: string,
+  ownerPath: string,
   token: string | null,
 ): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("The photo must be an image.");
   const presign = await apiFetch<PresignAvatarResponse>(
-    `/accounts/${accountId}/avatar/presign`,
+    `${ownerPath}/avatar/presign`,
     token,
     { method: "POST", body: JSON.stringify({ mimeType: file.type, sizeBytes: file.size }) },
   );

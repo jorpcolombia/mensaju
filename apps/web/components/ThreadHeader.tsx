@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Avatar } from "./Avatar";
 import { BackIcon, Seal } from "./Icons";
 
@@ -9,6 +10,7 @@ export function ThreadHeader({
   avatarName = title,
   avatarUrl,
   verified,
+  children,
 }: {
   backHref: string;
   title: string;
@@ -17,6 +19,8 @@ export function ThreadHeader({
   avatarName?: string;
   avatarUrl?: string;
   verified?: boolean;
+  /** Actions on the thread. */
+  children?: ReactNode;
 }) {
   return (
     <header className="hilo-cabeza">
@@ -30,6 +34,7 @@ export function ThreadHeader({
         </h2>
         {subtitle && <div className="muted">{subtitle}</div>}
       </div>
+      {children}
     </header>
   );
 }

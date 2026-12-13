@@ -30,7 +30,7 @@ function auditTarget(target: VerificationTarget) {
 }
 
 function panelLink(target: VerificationTarget): string {
-  return `${env.webBaseUrl}/panel/${target.kind === "organization" ? "organizations" : "accounts"}/${target.doc._id}`;
+  return `${env.webBaseUrl}/panel/${target.kind === "organization" ? "organizations" : "accounts"}/${target.doc._id}/verification`;
 }
 
 function adminLink(target: VerificationTarget): string {

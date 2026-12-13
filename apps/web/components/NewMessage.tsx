@@ -20,6 +20,7 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
   const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? "");
   const [idType, setIdType] = useState<IdentifierType>("phone");
   const [idValue, setIdValue] = useState("");
+  const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +32,11 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
     try {
       const { message } = await apiFetch<SendMessageResponse>("/messages", await getToken(), {
         method: "POST",
-        body: JSON.stringify({ accountId: fromAccountId, customer: { type: idType, value: idValue.trim() }, text }),
+        body: JSON.stringify({
+          accountId: fromAccountId,
+          customer: { type: idType, value: idValue.trim(), name: name.trim() || undefined },
+          text,
+        }),
       });
       onSent();
       router.push(`/conversations/${message.conversationId}`);
@@ -73,6 +78,11 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
         <span>{selected.label} del cliente</span>
         <input type={selected.inputType} value={idValue} onChange={(e) => setIdValue(e.target.value)} />
         <small>{selected.example}</small>
+      </label>
+      <label className="field">
+        <span>Nombre (opcional)</span>
+        <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        <small>Solo lo ve tu equipo. Sirve para encontrar la conversación.</small>
       </label>
       <label className="field">
         <span>Mensaje</span>

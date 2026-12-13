@@ -3,11 +3,13 @@
 import { Show, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountSwitcher } from "./AccountSwitcher";
 import { Brand } from "./Brand";
 
 const STAFF_LINKS = [
   { href: "/conversations", label: "Mensajes" },
   { href: "/panel", label: "Organizaciones" },
+  { href: "/docs", label: "API" },
 ];
 const ADMIN_LINKS = [
   { href: "/admin/organizations", label: "Organizaciones" },
@@ -29,6 +31,7 @@ export function StaffBar({ admin }: { admin?: boolean }) {
           ))}
         </nav>
         <div className="fin">
+          {!admin && <AccountSwitcher />}
           <UserButton />
         </div>
       </Show>

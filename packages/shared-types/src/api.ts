@@ -49,6 +49,8 @@ export interface UpdateOrganizationProfileRequest {
   name?: string;
   description?: string;
   websiteUrl?: string;
+  /** S3 key from a previous avatar presign; null removes the photo. */
+  avatarKey?: string | null;
 }
 export interface UpdateOrganizationProfileResponse {
   organization: Organization;
@@ -140,6 +142,13 @@ export interface ListConversationsResponse {
   conversations: Conversation[];
   nextCursor?: string;
 }
+export interface GetConversationResponse {
+  conversation: Conversation;
+}
+export interface UpdateConversationRequest {
+  /** null removes the name. */
+  customerName: string | null;
+}
 
 export interface ListMessagesResponse {
   messages: Message[];
@@ -154,7 +163,10 @@ export interface SendMessageRequest {
    */
   accountId?: string;
   /** Staff only: message a customer by identifier, creating the thread if needed. */
-  customer?: ResolveCustomerRequest;
+  customer?: ResolveCustomerRequest & {
+    /** Saved as the conversation's `customerName`. */
+    name?: string;
+  };
   text?: string;
   attachments?: Attachment[];
 }

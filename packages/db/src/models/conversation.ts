@@ -3,6 +3,8 @@ import { Schema, model, Types } from "mongoose";
 export interface ConversationDoc {
   accountId: Types.ObjectId;
   customerId: Types.ObjectId;
+  /** What the account's team calls this customer. Never shown to the customer. */
+  customerName?: string;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
   createdAt: Date;
@@ -12,6 +14,7 @@ const conversationSchema = new Schema<ConversationDoc>(
   {
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
+    customerName: { type: String, maxlength: 120 },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
   },

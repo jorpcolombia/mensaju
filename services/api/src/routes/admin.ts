@@ -11,7 +11,8 @@ import type {
 import { requireAdminSession } from "../middleware/auth.js";
 import { loadAdmin } from "../middleware/userContext.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
-import { toAuditLogDto, toOrganizationDto } from "../lib/dto.js";
+import { toAuditLogDto } from "../lib/dto.js";
+import { presentOrganization } from "../lib/organizationPresenter.js";
 import { applyDecision, type VerificationTarget } from "../lib/verification.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -68,7 +69,7 @@ adminRouter.get(
   asyncHandler(async (req, res) => {
     const organizations = sortRequestsFirst(await Organization.find(listFilter(req.query)));
     const body: ListPendingOrganizationsResponse = {
-      organizations: organizations.map(toOrganizationDto),
+      organizations: await Promise.all(organizations.map(presentOrganization)),
     };
     res.json(body);
   }),
@@ -79,7 +80,7 @@ adminRouter.get(
   asyncHandler(async (req, res) => {
     const organization = await findOrganization(req.params.id);
     if (!organization) return res.status(404).json({ error: "not_found" });
-    res.json({ organization: toOrganizationDto(organization) });
+    res.json({ organization: await presentOrganization(organization) });
   }),
 );
 
@@ -157,7 +158,7 @@ function decisionRoute(kind: VerificationTarget["kind"], action: ApprovalDecisio
       const organization = await findOrganization(req.params.id);
       if (!organization) return res.status(404).json({ error: "not_found" });
       await applyDecision({ kind, doc: organization }, action, req.admin!._id, note);
-      return res.json({ organization: toOrganizationDto(organization) });
+      return res.json({ organization: await presentOrganization(organization) });
     }
     const account = await findIndividualAccount(req.params.id);
     if (!account) return res.status(404).json({ error: "not_found" });

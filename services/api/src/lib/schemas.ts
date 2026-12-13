@@ -25,6 +25,7 @@ export const updateOrganizationProfileSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(1000).optional(),
   websiteUrl: z.string().trim().url().max(2048).optional(),
+  avatarKey: z.string().min(1).max(1024).nullable().optional(),
 });
 
 export const inviteMemberSchema = z.object({
@@ -83,6 +84,7 @@ export const sendMessageSchema = z
       .object({
         type: z.enum(["phone", "email", "govId"]),
         value: z.string().trim().min(1).max(320),
+        name: z.string().trim().min(1).max(120).optional(),
       })
       .optional(),
     text: z.string().trim().min(1).max(4096).optional(),
@@ -151,6 +153,12 @@ export const listConversationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   before: z.string().datetime().optional(),
   accountId: objectId.optional(),
+  organizationId: objectId.optional(),
+  q: z.string().trim().min(2).max(100).optional(),
+});
+
+export const updateConversationSchema = z.object({
+  customerName: z.string().trim().min(1).max(120).nullable(),
 });
 
 export const attachmentUrlQuerySchema = z.object({

@@ -1,36 +1,23 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import type { MeResponse } from "@messages/shared-types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { StatusBadge } from "../../components/StatusBadge";
 import { apiFetch } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
+import { useMe } from "../../lib/me";
 import { permissionsText, ROLE_LABELS } from "../../lib/labels";
 
 export default function PanelHomePage() {
   const { getToken } = useAuth();
   const router = useRouter();
-  const [me, setMe] = useState<MeResponse | null>(null);
+  const { me, error: loadError, reload } = useMe();
   const [error, setError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState("");
   const [personalName, setPersonalName] = useState("");
-
-  async function load() {
-    try {
-      setMe(await apiFetch<MeResponse>("/users/me", await getToken()));
-    } catch (err) {
-      setError(friendlyError(err, "No pudimos cargar tus organizaciones. Recarga la página."));
-    }
-  }
-
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function createOrganization() {
     setError(null);
@@ -40,6 +27,7 @@ export default function PanelHomePage() {
         await getToken(),
         { method: "POST", body: JSON.stringify({ name: orgName }) },
       );
+      void reload();
       router.push(`/panel/organizations/${organization.id}`);
     } catch (err) {
       setError(friendlyError(err, "No pudimos crear la organización. Inténtalo de nuevo."));
@@ -54,6 +42,7 @@ export default function PanelHomePage() {
         await getToken(),
         { method: "POST", body: JSON.stringify({ name: personalName }) },
       );
+      void reload();
       router.push(`/panel/accounts/${account.id}`);
     } catch (err) {
       setError(friendlyError(err, "No pudimos crear la cuenta. Inténtalo de nuevo."));
@@ -61,9 +50,9 @@ export default function PanelHomePage() {
   }
 
   if (!me) {
-    return error ? (
+    return loadError ? (
       <p className="alert" role="alert">
-        {error}
+        {friendlyError(loadError, "No pudimos cargar tus organizaciones. Recarga la página.")}
       </p>
     ) : (
       <p className="muted">Cargando…</p>
@@ -93,14 +82,15 @@ export default function PanelHomePage() {
           <ul className="lista">
             {me.memberships.map(({ organization, role }) => (
               <li key={organization.id}>
-                <Avatar name={organization.name} />
+                <Avatar name={organization.name} url={organization.avatarUrl} />
                 <div className="crece">
-                  <Link href={`/panel/organizations/${organization.id}`}>
-                    <strong>{organization.name}</strong>
-                  </Link>
+                  <strong>{organization.name}</strong>
                   <div className="muted">{ROLE_LABELS[role]}</div>
                 </div>
                 <StatusBadge status={organization.approvalStatus} />
+                <Link className="btn small" href={`/panel/organizations/${organization.id}`} aria-label={`Configuración de ${organization.name}`}>
+                  Configuración
+                </Link>
               </li>
             ))}
           </ul>
@@ -134,8 +124,8 @@ export default function PanelHomePage() {
                   <div className="muted">{permissionsText(a.permissions)}</div>
                 </div>
                 {a.canManage && (
-                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Administrar ${a.name}`}>
-                    Administrar
+                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de ${a.name}`}>
+                    Configuración
                   </Link>
                 )}
               </li>
@@ -152,11 +142,12 @@ export default function PanelHomePage() {
             <li>
               <Avatar name={personal.name} url={personal.avatarUrl} />
               <div className="crece">
-                <Link href={`/panel/accounts/${personal.id}`}>
-                  <strong>{personal.name}</strong>
-                </Link>
+                <strong>{personal.name}</strong>
               </div>
               <StatusBadge status={personal.approvalStatus} />
+              <Link className="btn small" href={`/panel/accounts/${personal.id}`} aria-label={`Configuración de ${personal.name}`}>
+                Configuración
+              </Link>
             </li>
           </ul>
         ) : (

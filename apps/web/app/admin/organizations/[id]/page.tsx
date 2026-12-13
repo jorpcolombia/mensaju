@@ -45,6 +45,7 @@ export default function OrganizationDetailPage() {
     <main>
       <Link href="/admin/organizations">Volver a organizaciones</Link>
       <div className="cabeza">
+        <Avatar name={organization.name} url={organization.avatarUrl} />
         <h1>{organization.name}</h1>
       </div>
       {organization.websiteUrl && (
