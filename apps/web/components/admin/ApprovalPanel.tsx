@@ -8,13 +8,24 @@ import type {
 } from "@messages/shared-types";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
+import { friendlyError } from "../../lib/errors";
+import { formatDateTime } from "../../lib/labels";
+import { STATUS_LABELS, StatusBadge } from "../StatusBadge";
 
 const ACTIONS: { action: ApprovalDecision; label: string; allowedFrom: ApprovalStatus[] }[] = [
-  { action: "approve", label: "Approve", allowedFrom: ["pending", "rejected", "suspended"] },
-  { action: "reject", label: "Reject", allowedFrom: ["pending", "approved", "suspended"] },
-  { action: "suspend", label: "Suspend", allowedFrom: ["pending", "approved", "rejected"] },
-  { action: "reinstate", label: "Reinstate (back to pending)", allowedFrom: ["rejected", "suspended"] },
+  { action: "approve", label: "Verificar", allowedFrom: ["pending", "rejected", "suspended"] },
+  { action: "reject", label: "No aprobar", allowedFrom: ["pending", "approved", "suspended"] },
+  { action: "suspend", label: "Suspender", allowedFrom: ["pending", "approved", "rejected"] },
+  { action: "reinstate", label: "Volver a «Sin verificar»", allowedFrom: ["rejected", "suspended"] },
 ];
+
+const ACTION_LABELS: Record<ApprovalAuditLogEntry["action"], string> = {
+  request: "Pidió verificación",
+  approve: "Verificada",
+  reject: "No aprobada",
+  suspend: "Suspendida",
+  reinstate: "Reactivada sin verificar",
+};
 
 /**
  * The reviewer's side of verification, shared by organizations and individual accounts:
@@ -51,7 +62,7 @@ export function ApprovalPanel({
   }, [basePath, getToken]);
 
   useEffect(() => {
-    loadLog().catch((err) => setError(String(err)));
+    loadLog().catch((err) => setError(friendlyError(err)));
   }, [loadLog, status, requestedAt]);
 
   async function act(action: ApprovalDecision) {
@@ -66,61 +77,74 @@ export function ApprovalPanel({
       await onDecided();
       await loadLog();
     } catch (err) {
-      setError(String((err as Error).message));
+      setError(friendlyError(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section>
-      <p>
-        Status: <span className={`badge ${status}`}>{status}</span>
-      </p>
-      {status === "pending" && requestedAt && (
-        <div className="card" style={{ display: "block" }}>
-          <strong>Verification requested {new Date(requestedAt).toLocaleString()}</strong>
-          <p style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>
-            {requestNote || <span className="muted">(no note)</span>}
+    <>
+      <section>
+        <h2>Solicitud</h2>
+        <p className="insignias">
+          <StatusBadge status={status} />
+          {status === "pending" && requestedAt && (
+            <span className="badge">Pidió verificación el {formatDateTime(requestedAt)}</span>
+          )}
+        </p>
+        {status === "pending" && requestedAt && <p className="nota">{requestNote || "No dejó ninguna nota."}</p>}
+        {decisionNote && <p className="muted">Nota de la última decisión: {decisionNote}</p>}
+
+        <h3>Decisión</h3>
+        <div className="stack">
+          <label className="field">
+            <span>Nota para quien pidió la verificación (opcional)</span>
+            <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+            <small>La recibe en el correo con la decisión.</small>
+          </label>
+          <div className="row">
+            {ACTIONS.filter((a) => a.allowedFrom.includes(status)).map(({ action, label }) => (
+              <button
+                key={action}
+                className={action === "approve" ? "btn primary" : action === "reinstate" ? "btn" : "btn danger"}
+                disabled={busy}
+                onClick={() => void act(action)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {error && (
+          <p className="alert" role="alert" style={{ marginTop: 16 }}>
+            {error}
           </p>
-        </div>
-      )}
-      {decisionNote && <p className="muted">Last decision note: {decisionNote}</p>}
+        )}
+      </section>
 
-      <h2>Decision</h2>
-      <div className="stack">
-        <textarea
-          placeholder="Note for the owner (optional, included in the email they receive)"
-          value={note}
-          maxLength={2000}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <div className="row">
-          {ACTIONS.map(({ action, label, allowedFrom }) => (
-            <button key={action} disabled={busy || !allowedFrom.includes(status)} onClick={() => void act(action)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {error && <p className="alert" role="alert">{error}</p>}
-
-      <h2>History</h2>
-      {entries.length === 0 && <p className="muted">Nothing yet.</p>}
-      <table>
-        <tbody>
-          {entries.map((e) => (
-            <tr key={e.id}>
-              <td className="muted">{new Date(e.createdAt).toLocaleString()}</td>
-              <td>
-                <strong>{e.action}</strong> {e.previousStatus} → {e.newStatus}
-                <div className="muted">{e.action === "request" ? "by the owner" : "by a reviewer"}</div>
-              </td>
-              <td>{e.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+      <section>
+        <h2>Historial</h2>
+        {entries.length === 0 && <p className="muted">Todavía no hay solicitudes ni decisiones.</p>}
+        {entries.length > 0 && (
+          <ul className="lista">
+            {entries.map((e) => (
+              <li key={e.id}>
+                <div className="crece">
+                  <strong>{ACTION_LABELS[e.action]}</strong>
+                  {e.previousStatus !== e.newStatus && (
+                    <span className="muted"> · antes: {STATUS_LABELS[e.previousStatus]}</span>
+                  )}
+                  {e.note && <div>{e.note}</div>}
+                </div>
+                <time className="muted" dateTime={e.createdAt}>
+                  {formatDateTime(e.createdAt)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }

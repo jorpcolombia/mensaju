@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
 import { ApprovalPanel } from "../../../../components/admin/ApprovalPanel";
 import { apiFetch } from "../../../../lib/api";
+import { friendlyError } from "../../../../lib/errors";
 
 export default function AdminAccountDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,24 +22,30 @@ export default function AdminAccountDetailPage() {
   }, [getToken, id]);
 
   useEffect(() => {
-    refresh().catch((err) => setError(String(err)));
+    refresh().catch((err) => setError(friendlyError(err)));
   }, [refresh]);
 
-  if (!account) return <main>{error ?? "Loading…"}</main>;
+  if (!account) {
+    return error ? (
+      <p className="alert" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p className="muted">Cargando…</p>
+    );
+  }
 
   return (
     <main>
-      <p>
-        <Link href="/admin/accounts">← Personal accounts</Link>
-      </p>
-      <div className="row">
+      <Link href="/admin/accounts">Volver a cuentas personales</Link>
+      <div className="cabeza">
         <Avatar name={account.name} url={account.avatarUrl} large />
         <div>
-          <h1 style={{ margin: 0 }}>{account.name}</h1>
-          <div className="muted">Owner: {account.ownerName ?? account.ownerUserId}</div>
+          <h1>{account.name}</h1>
+          <p className="muted">De {account.ownerName ?? account.ownerUserId}</p>
         </div>
       </div>
-      {account.description && <p>{account.description}</p>}
+      {account.description && <p className="nota">{account.description}</p>}
 
       <ApprovalPanel
         basePath={`/admin/accounts/${id}`}

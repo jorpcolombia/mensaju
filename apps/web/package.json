@@ -10,6 +10,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@clerk/localizations": "^3.37.11",
     "@clerk/nextjs": "^6.5.0",
     "@messages/shared-types": "workspace:*",
     "next": "^14.2.15",

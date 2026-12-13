@@ -6,7 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../components/Avatar";
+import { StatusBadge } from "../../components/StatusBadge";
 import { apiFetch } from "../../lib/api";
+import { friendlyError } from "../../lib/errors";
+import { permissionsText, ROLE_LABELS } from "../../lib/labels";
 
 export default function PanelHomePage() {
   const { getToken } = useAuth();
@@ -20,7 +23,7 @@ export default function PanelHomePage() {
     try {
       setMe(await apiFetch<MeResponse>("/users/me", await getToken()));
     } catch (err) {
-      setError((err as Error).message);
+      setError(friendlyError(err, "No pudimos cargar tus organizaciones. Recarga la página."));
     }
   }
 
@@ -39,7 +42,7 @@ export default function PanelHomePage() {
       );
       router.push(`/panel/organizations/${organization.id}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError(friendlyError(err, "No pudimos crear la organización. Inténtalo de nuevo."));
     }
   }
 
@@ -53,11 +56,19 @@ export default function PanelHomePage() {
       );
       router.push(`/panel/accounts/${account.id}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError(friendlyError(err, "No pudimos crear la cuenta. Inténtalo de nuevo."));
     }
   }
 
-  if (!me) return <p>{error ?? "Loading…"}</p>;
+  if (!me) {
+    return error ? (
+      <p className="alert" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p className="muted">Cargando…</p>
+    );
+  }
 
   const personal = me.accounts.find((a) => a.ownerType === "individual");
   // Accounts a member can use without belonging to the admin side of their organization.
@@ -65,75 +76,107 @@ export default function PanelHomePage() {
 
   return (
     <main>
-      <h1>My panel</h1>
-      <p className="muted">Signed in as {me.user.displayName}</p>
-      {error && <p className="alert" role="alert">{error}</p>}
-
-      <h2>Organizations</h2>
-      {me.memberships.length === 0 && <p className="muted">You do not belong to any organization yet.</p>}
-      {me.memberships.map(({ organization, role }) => (
-        <div className="card" key={organization.id}>
-          <Avatar name={organization.name} />
-          <div>
-            <Link href={`/panel/organizations/${organization.id}`}>
-              <strong>{organization.name}</strong>
-            </Link>{" "}
-            <span className={`badge ${organization.approvalStatus}`}>{organization.approvalStatus}</span>{" "}
-            <span className="badge">{role}</span>
-          </div>
-        </div>
-      ))}
-      <div className="row">
-        <input
-          placeholder="New organization name"
-          value={orgName}
-          onChange={(e) => setOrgName(e.target.value)}
-        />
-        <button disabled={!orgName.trim()} onClick={() => void createOrganization()}>
-          Create organization
-        </button>
-      </div>
-
-      <h2>Personal account</h2>
-      {personal ? (
-        <div className="card">
-          <Avatar name={personal.name} url={personal.avatarUrl} />
-          <Link href={`/panel/accounts/${personal.id}`}>
-            <strong>{personal.name}</strong>
-          </Link>
-          <span className={`badge ${personal.approvalStatus}`}>{personal.approvalStatus}</span>
-        </div>
-      ) : (
-        <>
-          <p className="muted">
-            A personal account belongs only to you; nobody else can access it.
-          </p>
-          <div className="row">
-            <input
-              placeholder="Account name"
-              value={personalName}
-              onChange={(e) => setPersonalName(e.target.value)}
-            />
-            <button disabled={!personalName.trim()} onClick={() => void createPersonalAccount()}>
-              Create personal account
-            </button>
-          </div>
-        </>
+      <h1>Organizaciones y cuentas</h1>
+      <p className="muted">Entraste como {me.user.displayName}</p>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
       )}
 
-      <h2>Accounts I can use</h2>
-      {orgAccounts.length === 0 && <p className="muted">None yet.</p>}
-      {orgAccounts.map((a) => (
-        <div className="card" key={a.id}>
-          <Avatar name={a.name} url={a.avatarUrl} />
-          <div>
-            <strong>{a.name}</strong>
-            <div className="muted">{a.permissions.join(", ")}</div>
-          </div>
-          <span className="spacer" />
-          {a.canManage && <Link href={`/panel/accounts/${a.id}`}>Manage</Link>}
-        </div>
-      ))}
+      <section>
+        <h2>Tus organizaciones</h2>
+        {me.memberships.length === 0 && (
+          <p className="muted">Aún no perteneces a ninguna. Crea la tuya o pide que te inviten por correo.</p>
+        )}
+        {me.memberships.length > 0 && (
+          <ul className="lista">
+            {me.memberships.map(({ organization, role }) => (
+              <li key={organization.id}>
+                <Avatar name={organization.name} />
+                <div className="crece">
+                  <Link href={`/panel/organizations/${organization.id}`}>
+                    <strong>{organization.name}</strong>
+                  </Link>
+                  <div className="muted">{ROLE_LABELS[role]}</div>
+                </div>
+                <StatusBadge status={organization.approvalStatus} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void createOrganization();
+          }}
+        >
+          <label className="field">
+            <span>Nombre de la nueva organización</span>
+            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+          </label>
+          <button className="btn primary" disabled={!orgName.trim()}>
+            Crear organización
+          </button>
+        </form>
+      </section>
+
+      {orgAccounts.length > 0 && (
+        <section>
+          <h2>Cuentas que puedes usar</h2>
+          <ul className="lista">
+            {orgAccounts.map((a) => (
+              <li key={a.id}>
+                <Avatar name={a.name} url={a.avatarUrl} />
+                <div className="crece">
+                  <strong>{a.name}</strong>
+                  <div className="muted">{permissionsText(a.permissions)}</div>
+                </div>
+                {a.canManage && (
+                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Administrar ${a.name}`}>
+                    Administrar
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2>Cuenta personal</h2>
+        <p className="muted">Es solo tuya: nadie más puede leerla ni usarla.</p>
+        {personal ? (
+          <ul className="lista">
+            <li>
+              <Avatar name={personal.name} url={personal.avatarUrl} />
+              <div className="crece">
+                <Link href={`/panel/accounts/${personal.id}`}>
+                  <strong>{personal.name}</strong>
+                </Link>
+              </div>
+              <StatusBadge status={personal.approvalStatus} />
+            </li>
+          </ul>
+        ) : (
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void createPersonalAccount();
+            }}
+          >
+            <label className="field">
+              <span>Nombre que verán tus clientes</span>
+              <input value={personalName} onChange={(e) => setPersonalName(e.target.value)} />
+            </label>
+            <button className="btn" disabled={!personalName.trim()}>
+              Crear cuenta personal
+            </button>
+          </form>
+        )}
+      </section>
     </main>
   );
 }

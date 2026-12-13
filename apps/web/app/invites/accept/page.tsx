@@ -1,20 +1,25 @@
 "use client";
 
-import { SignedIn, SignedOut, SignInButton, useAuth } from "@clerk/nextjs";
+import { SignedIn, SignedOut, useAuth } from "@clerk/nextjs";
 import type { AcceptInviteResponse } from "@messages/shared-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Brand } from "../../../components/Brand";
+import { SignIn } from "../../../components/SignIn";
 import { apiFetch } from "../../../lib/api";
+import { friendlyError } from "../../../lib/errors";
 
 function AcceptInvite() {
   const { getToken } = useAuth();
   const router = useRouter();
   const inviteId = useSearchParams().get("invite");
-  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function accept() {
     if (!inviteId) return;
-    setStatus("Accepting…");
+    setBusy(true);
+    setError(null);
     try {
       const token = await getToken();
       const res = await apiFetch<AcceptInviteResponse>("/organizations/invites/accept", token, {
@@ -23,37 +28,47 @@ function AcceptInvite() {
       });
       router.push(`/panel/organizations/${res.organization.id}`);
     } catch (err) {
-      const text = String((err as Error).message);
-      if (text.includes("already_member")) setStatus("You already belong to this organization.");
-      else if (text.includes("invite_email_mismatch"))
-        setStatus("This invite was sent to a different email address. Sign in with that address.");
-      else setStatus("This invite is invalid or has expired.");
+      setError(friendlyError(err, "Esta invitación no es válida o ya venció. Pide que te envíen otra."));
+      setBusy(false);
     }
   }
 
-  if (!inviteId) return <p>Missing invite link.</p>;
+  if (!inviteId) {
+    return <p className="alert">A este enlace le falta la invitación. Ábrelo de nuevo desde el correo que recibiste.</p>;
+  }
 
   return (
-    <>
+    <div className="pila">
       <SignedOut>
-        <p>Sign in or create an account to accept your invite.</p>
-        <SignInButton />
+        <p>Entra o crea un usuario con el mismo correo donde recibiste la invitación.</p>
+        <SignIn label="Entrar o crear usuario" />
       </SignedOut>
       <SignedIn>
-        <button onClick={() => void accept()}>Accept invite</button>
+        <button className="btn primary" disabled={busy} onClick={() => void accept()}>
+          {busy ? "Aceptando…" : "Aceptar invitación"}
+        </button>
       </SignedIn>
-      {status && <p role="status">{status}</p>}
-    </>
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
 export default function AcceptInvitePage() {
   return (
-    <main>
-      <h1>Join an organization</h1>
-      <Suspense>
-        <AcceptInvite />
-      </Suspense>
-    </main>
+    <div className="umbral">
+      <header className="barra">
+        <Brand />
+      </header>
+      <main>
+        <h1>Te invitaron a una organización</h1>
+        <Suspense>
+          <AcceptInvite />
+        </Suspense>
+      </main>
+    </div>
   );
 }

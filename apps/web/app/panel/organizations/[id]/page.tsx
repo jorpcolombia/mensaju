@@ -14,7 +14,10 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
 import { VerificationCard } from "../../../../components/VerificationCard";
+import { StatusBadge } from "../../../../components/StatusBadge";
 import { apiFetch } from "../../../../lib/api";
+import { friendlyError } from "../../../../lib/errors";
+import { permissionsText, ROLE_LABELS } from "../../../../lib/labels";
 
 export default function OrganizationPanelPage() {
   const { id } = useParams<{ id: string }>();
@@ -35,7 +38,7 @@ export default function OrganizationPanelPage() {
   const isAdmin = role === "admin";
 
   function fail(err: unknown) {
-    setMessage({ text: friendly(err), error: true });
+    setMessage({ text: friendlyError(err), error: true });
   }
 
   async function load() {
@@ -77,17 +80,29 @@ export default function OrganizationPanelPage() {
   const call = async (path: string, method: string, body?: unknown) =>
     apiFetch(path, await getToken(), { method, body: body ? JSON.stringify(body) : undefined });
 
-  if (!organization) return <p className={message?.error ? "alert" : undefined}>{message?.text ?? "Loading…"}</p>;
+  if (!organization) {
+    return message?.error ? (
+      <p className="alert" role="alert">
+        {message.text}
+      </p>
+    ) : (
+      <p className="muted">Cargando…</p>
+    );
+  }
 
   const adminCount = members.filter((m) => m.role === "admin").length;
 
   return (
     <main>
-      <h1>{organization.name}</h1>
-      <p className="muted">
-        <span className={`badge ${organization.approvalStatus}`}>{organization.approvalStatus}</span>{" "}
-        <span className="badge">you are {role}</span>
-      </p>
+      <Link href="/panel">Volver a organizaciones y cuentas</Link>
+      <div className="cabeza">
+        <Avatar name={organization.name} />
+        <h1>{organization.name}</h1>
+        <div className="insignias">
+          <StatusBadge status={organization.approvalStatus} />
+          {role && <span className="badge">{ROLE_LABELS[role]}</span>}
+        </div>
+      </div>
       {message && (
         <p className={message.error ? "alert" : "ok"} role={message.error ? "alert" : "status"}>
           {message.text}
@@ -96,7 +111,7 @@ export default function OrganizationPanelPage() {
 
       {isAdmin ? (
         <VerificationCard
-          subject="your organization"
+          subject="tu organización"
           status={organization.approvalStatus}
           requestedAt={organization.verificationRequestedAt}
           decisionNote={organization.decisionNote}
@@ -104,202 +119,206 @@ export default function OrganizationPanelPage() {
           onRequest={(note) =>
             run(
               () => call(`/organizations/${id}/verification`, "POST", note ? { note } : {}),
-              "Verification requested. We will email you when it is decided.",
+              "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.",
             )
           }
         />
       ) : (
-        <p className="muted">
-          {organization.approvalStatus === "approved"
-            ? "This organization is verified."
-            : "This organization is not verified yet: it can send up to 20 messages per hour."}
-        </p>
+        organization.approvalStatus === "pending" && (
+          <p className="nota">Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.</p>
+        )
       )}
 
-      <h2>Accounts</h2>
-      {accounts.length === 0 && (
+      <section>
+        <h2>Cuentas</h2>
         <p className="muted">
-          {isAdmin ? "No accounts yet. Create the first one below." : "You have not been given access to any account."}
+          {accounts.length > 0
+            ? "Cada cuenta es un contacto distinto para tus clientes."
+            : isAdmin
+              ? "Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes."
+              : "Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización."}
         </p>
-      )}
-      {accounts.map((a) => (
-        <div className="card" key={a.id}>
-          <Avatar name={a.name} url={a.avatarUrl} />
-          <div>
-            <strong>{a.name}</strong>
-            {a.description && <div className="muted">{a.description}</div>}
-            <div className="muted">{a.permissions.join(", ")}</div>
-          </div>
-          <span className="spacer" />
-          {a.canManage && <Link href={`/panel/accounts/${a.id}`}>Manage</Link>}
-        </div>
-      ))}
-      {isAdmin && (
-        <div className="row">
-          <input
-            placeholder="New account name"
-            value={newAccountName}
-            onChange={(e) => setNewAccountName(e.target.value)}
-          />
-          <button
-            disabled={!newAccountName.trim()}
-            onClick={() =>
+        {accounts.length > 0 && (
+          <ul className="lista">
+            {accounts.map((a) => (
+              <li key={a.id}>
+                <Avatar name={a.name} url={a.avatarUrl} />
+                <div className="crece">
+                  <strong>{a.name}</strong>
+                  <div className="muted">{a.description || permissionsText(a.permissions)}</div>
+                </div>
+                {a.canManage && (
+                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Administrar ${a.name}`}>
+                    Administrar
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {isAdmin && (
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
               void run(async () => {
                 await call(`/organizations/${id}/accounts`, "POST", { name: newAccountName });
                 setNewAccountName("");
-              }, "Account created.")
-            }
+              }, "Cuenta creada.");
+            }}
           >
-            Create account
-          </button>
-        </div>
-      )}
+            <label className="field">
+              <span>Nombre de la nueva cuenta</span>
+              <input value={newAccountName} onChange={(e) => setNewAccountName(e.target.value)} />
+            </label>
+            <button className="btn primary" disabled={!newAccountName.trim()}>
+              Crear cuenta
+            </button>
+          </form>
+        )}
+      </section>
 
       {isAdmin && (
         <>
-          <h2>Organization profile</h2>
-          <div className="stack">
-            <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <textarea
-              placeholder="Description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-            <input
-              placeholder="Website URL"
-              value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-            />
-            <div>
-              <button
-                disabled={!name.trim()}
-                onClick={() =>
-                  void run(
-                    () =>
-                      call(`/organizations/${id}`, "PATCH", {
-                        name,
-                        description,
-                        ...(websiteUrl.trim() ? { websiteUrl: websiteUrl.trim() } : {}),
-                      }),
-                    "Profile saved.",
-                  )
-                }
-              >
-                Save profile
-              </button>
-            </div>
-          </div>
-
-          <h2>Members</h2>
-          <p className="muted">
-            Admins can manage every account of the organization. Other members only see the accounts
-            an admin gives them access to — set that on each account&apos;s page.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <section>
+            <h2>Equipo</h2>
+            <p className="muted">
+              Quien administra controla todas las cuentas. Los miembros solo ven las cuentas a las que les des acceso.
+            </p>
+            <ul className="lista">
               {members.map((m) => {
                 const lastAdmin = m.role === "admin" && adminCount === 1;
                 return (
-                  <tr key={m.userId}>
-                    <td>{m.displayName}</td>
-                    <td>
+                  <li key={m.userId}>
+                    <div className="crece">
+                      <strong>{m.displayName}</strong>
+                      {lastAdmin && <div className="muted">Es la única persona que administra</div>}
+                    </div>
+                    <label className="field corto">
+                      <span className="visually-hidden">Rol de {m.displayName}</span>
                       <select
                         value={m.role}
                         disabled={lastAdmin}
-                        title={lastAdmin ? "An organization needs at least one admin" : undefined}
                         onChange={(e) =>
                           void run(
                             () => call(`/organizations/${id}/members/${m.userId}`, "PATCH", { role: e.target.value }),
-                            "Role updated.",
+                            "Rol actualizado.",
                           )
                         }
                       >
-                        <option value="admin">Admin</option>
-                        <option value="member">Member</option>
+                        <option value="admin">{ROLE_LABELS.admin}</option>
+                        <option value="member">{ROLE_LABELS.member}</option>
                       </select>
-                    </td>
-                    <td>
-                      <button
-                        disabled={lastAdmin}
-                        onClick={() => {
-                          if (window.confirm(`Remove ${m.displayName} from ${organization.name}?`)) {
-                            void run(() => call(`/organizations/${id}/members/${m.userId}`, "DELETE"), "Member removed.");
-                          }
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
+                    </label>
+                    <button
+                      className="btn small danger"
+                      disabled={lastAdmin}
+                      aria-label={`Quitar a ${m.displayName}`}
+                      onClick={() => {
+                        if (window.confirm(`¿Quitar a ${m.displayName} de ${organization.name}?`)) {
+                          void run(
+                            () => call(`/organizations/${id}/members/${m.userId}`, "DELETE"),
+                            `${m.displayName} ya no está en la organización.`,
+                          );
+                        }
+                      }}
+                    >
+                      Quitar
+                    </button>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
+            </ul>
 
-          <h3>Invite someone</h3>
-          <div className="row">
-            <input
-              type="email"
-              placeholder="email@example.com"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-            />
-            <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)}>
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
-            </select>
-            <button
-              disabled={!inviteEmail.trim()}
-              onClick={() =>
+            <h3>Invitar a alguien</h3>
+            <form
+              className="row"
+              onSubmit={(e) => {
+                e.preventDefault();
                 void run(async () => {
                   await call(`/organizations/${id}/members/invite`, "POST", {
                     email: inviteEmail.trim(),
                     role: inviteRole,
                   });
                   setInviteEmail("");
-                }, "Invite sent. It expires in 7 days.")
-              }
+                }, "Invitación enviada. Vence en 7 días.");
+              }}
             >
-              Send invite
-            </button>
-          </div>
+              <label className="field">
+                <span>Correo</span>
+                <input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
+              </label>
+              <label className="field corto">
+                <span>Rol</span>
+                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)}>
+                  <option value="member">{ROLE_LABELS.member}</option>
+                  <option value="admin">{ROLE_LABELS.admin}</option>
+                </select>
+              </label>
+              <button className="btn primary" disabled={!inviteEmail.trim()}>
+                Enviar invitación
+              </button>
+            </form>
+          </section>
+
+          <section>
+            <h2>Perfil de la organización</h2>
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run(
+                  () =>
+                    call(`/organizations/${id}`, "PATCH", {
+                      name,
+                      description,
+                      ...(websiteUrl.trim() ? { websiteUrl: websiteUrl.trim() } : {}),
+                    }),
+                  "Perfil guardado.",
+                );
+              }}
+            >
+              <label className="field">
+                <span>Nombre</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Descripción</span>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Sitio web</span>
+                <input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} />
+                <small>Con https://, por ejemplo https://miempresa.com</small>
+              </label>
+              <div>
+                <button className="btn primary" disabled={!name.trim()}>
+                  Guardar perfil
+                </button>
+              </div>
+            </form>
+          </section>
         </>
       )}
 
       {!isAdmin && (
-        <p>
+        <p className="salir">
           <button
+            className="btn danger"
             onClick={() => {
-              if (window.confirm(`Leave ${organization.name}?`)) {
+              if (window.confirm(`¿Salir de ${organization.name}? Perderás el acceso a sus cuentas.`)) {
                 void run(async () => {
                   const me = await apiFetch<{ user: { id: string } }>("/users/me", await getToken());
                   await call(`/organizations/${id}/members/${me.user.id}`, "DELETE");
                   window.location.href = "/panel";
-                }, "You left the organization.");
+                }, "Saliste de la organización.");
               }
             }}
           >
-            Leave organization
+            Salir de la organización
           </button>
         </p>
       )}
     </main>
   );
-}
-
-function friendly(err: unknown): string {
-  const text = String((err as Error).message ?? err);
-  if (text.includes("last_admin")) return "An organization must keep at least one admin.";
-  if (text.includes("already_requested")) return "A verification request is already waiting for review.";
-  if (text.includes("already_approved")) return "This organization is already verified.";
-  if (text.includes("suspended")) return "This organization is suspended. Contact support to be reinstated.";
-  if (text.includes("403")) return "You do not have permission to do that.";
-  return text;
 }

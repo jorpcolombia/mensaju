@@ -44,7 +44,7 @@ Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plu
 ### Workspaces
 
 - `services/api` — the deployable **monolith**: one Node process (`src/server.ts`) that serves the Express REST API under `/api` (`src/app.ts` builds it; routes in this doc are relative to `/api`) and hands every other request to the Next.js app in `apps/web` (`next({ dir: apps/web })`). `/health` is at the root.
-- `apps/web` — Next.js app: staff console (`/conversations`) and the organization/account panel (`/panel`), the customer web app under `/c` (phone OTP login → backend-issued JWT in localStorage, org directory, threads; shares `components/Thread.tsx`), and the admin panel under `/admin`. It calls the API same-origin at `/api`.
+- `apps/web` — Next.js app: staff console (`/conversations`) and the organization/account panel (`/panel`), the customer web app under `/c` (phone OTP login → backend-issued JWT in localStorage, org directory, threads; shares `components/Thread.tsx`), and the admin panel under `/admin`. It calls the API same-origin at `/api`. UI copy is Spanish; design tokens and all styles live in `app/globals.css`, API error codes are turned into user-facing text in `lib/errors.ts`, and dates/permission/role labels in `lib/labels.ts`. Both messengers keep their inbox in the route layout (`StaffInbox`, `CustomerInbox`) with the open thread beside it.
 - `apps/ios` / `apps/android` — native Swift/Kotlin app skeletons (no React Native).
 - `packages/shared-types` — API contract + domain types shared by web/admin/api (`api.ts`, `app.ts`, `models.ts`).
 - `packages/db` — Mongoose models and connection, shared by services/apps that talk to MongoDB directly (e.g. `services/api`).

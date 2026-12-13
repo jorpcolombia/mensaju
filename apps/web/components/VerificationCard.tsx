@@ -2,13 +2,14 @@
 
 import type { ApprovalStatus } from "@messages/shared-types";
 import { useState } from "react";
+import { formatDate } from "../lib/labels";
 
 const EXPLANATION: Record<ApprovalStatus, string> = {
   pending:
-    "Not verified yet. Until a platform reviewer approves it, it can send up to 20 messages per hour and is not listed in the directory customers browse.",
-  approved: "Verified. No hourly limit, and listed in the directory customers browse.",
-  rejected: "The reviewers did not approve it. Fix what they mention below and ask again.",
-  suspended: "Suspended by the reviewers: it cannot send messages. Contact support to be reinstated.",
+    "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.",
+  approved: "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.",
+  rejected: "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.",
+  suspended: "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.",
 };
 
 /**
@@ -23,7 +24,7 @@ export function VerificationCard({
   canRequest,
   onRequest,
 }: {
-  /** What is being verified, e.g. "this organization". */
+  /** What is being verified, e.g. "tu organización". */
   subject: string;
   status: ApprovalStatus;
   requestedAt?: string;
@@ -38,43 +39,43 @@ export function VerificationCard({
 
   return (
     <section>
-      <h2>Verification</h2>
-      <p>
-        <span className={`badge ${status}`}>{status}</span>{" "}
-        {waiting && <span className="badge">review requested {new Date(requestedAt!).toLocaleDateString()}</span>}
-      </p>
-      <p className="muted">{EXPLANATION[status]}</p>
-      {decisionNote && (status === "rejected" || status === "suspended" || status === "approved") && (
-        <p>
-          <strong>Note from the reviewers:</strong> {decisionNote}
+      <h2>Verificación</h2>
+      <p>{EXPLANATION[status]}</p>
+      {decisionNote && status !== "pending" && (
+        <p className="nota">
+          <strong>Nota de la revisión:</strong> {decisionNote}
         </p>
       )}
-      {waiting && <p>Your request is in the queue. We will email you when it is decided.</p>}
+      {waiting && (
+        <p className="nota">
+          En revisión desde el {formatDate(requestedAt!)}. Te avisaremos por correo cuando haya una decisión.
+        </p>
+      )}
       {canAsk && (
-        <div className="stack">
-          <textarea
-            placeholder={`Tell the reviewers about ${subject}: who you are, your website, what you will send.`}
-            value={note}
-            maxLength={2000}
-            onChange={(e) => setNote(e.target.value)}
-          />
+        <form
+          className="stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            try {
+              await onRequest(note.trim());
+              setNote("");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label className="field">
+            <span>Cuéntanos sobre {subject}</span>
+            <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+            <small>A qué se dedica, su sitio web y qué mensajes va a enviar.</small>
+          </label>
           <div>
-            <button
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await onRequest(note.trim());
-                  setNote("");
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {status === "rejected" ? "Ask for another review" : "Request verification"}
+            <button className="btn primary" disabled={busy}>
+              {status === "rejected" ? "Pedir otra revisión" : "Pedir verificación"}
             </button>
           </div>
-        </div>
+        </form>
       )}
     </section>
   );

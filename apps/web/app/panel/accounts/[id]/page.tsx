@@ -17,13 +17,11 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
 import { VerificationCard } from "../../../../components/VerificationCard";
+import { StatusBadge } from "../../../../components/StatusBadge";
 import { apiFetch } from "../../../../lib/api";
+import { friendlyError } from "../../../../lib/errors";
+import { formatDate, formatDateTime, PERMISSION_LABELS, permissionsText, ROLE_LABELS } from "../../../../lib/labels";
 import { uploadAvatar } from "../../../../lib/upload";
-
-const PERMISSION_LABELS: Record<AccountPermission, string> = {
-  "messages:read": "Read messages",
-  "messages:send": "Send messages",
-};
 
 function PermissionBoxes({
   value,
@@ -67,7 +65,7 @@ export default function AccountPanelPage() {
   const [tokenExpiry, setTokenExpiry] = useState("");
   const [newSecret, setNewSecret] = useState<{ name: string; secret: string } | null>(null);
 
-  const fail = (err: unknown) => setMessage({ text: friendly(err), error: true });
+  const fail = (err: unknown) => setMessage({ text: friendlyError(err), error: true });
 
   async function load() {
     const token = await getToken();
@@ -104,14 +102,30 @@ export default function AccountPanelPage() {
   const call = async <T,>(path: string, method: string, body?: unknown) =>
     apiFetch<T>(path, await getToken(), { method, body: body ? JSON.stringify(body) : undefined });
 
-  if (!account) return <p className={message?.error ? "alert" : undefined}>{message?.text ?? "Loading…"}</p>;
+  if (!account) {
+    return message?.error ? (
+      <p className="alert" role="alert">
+        {message.text}
+      </p>
+    ) : (
+      <p className="muted">Cargando…</p>
+    );
+  }
+
+  const orgHref = account.organizationId ? `/panel/organizations/${account.organizationId}` : "/panel";
 
   if (!account.canManage) {
     return (
       <main>
-        <h1>{account.name}</h1>
-        <p>You can use this account ({account.permissions.join(", ")}), but only an organization admin can change it.</p>
-        {account.organizationId && <Link href={`/panel/organizations/${account.organizationId}`}>Back to organization</Link>}
+        <Link href={orgHref}>Volver a la organización</Link>
+        <div className="cabeza">
+          <Avatar name={account.name} url={account.avatarUrl} />
+          <h1>{account.name}</h1>
+        </div>
+        <p className="nota">
+          Puedes usar esta cuenta ({permissionsText(account.permissions).toLowerCase()}), pero solo quien administra la
+          organización puede cambiarla.
+        </p>
       </main>
     );
   }
@@ -120,18 +134,17 @@ export default function AccountPanelPage() {
 
   return (
     <main>
-      <p className="muted">
-        {isOrg && account.organizationId ? (
-          <Link href={`/panel/organizations/${account.organizationId}`}>← Organization</Link>
-        ) : (
-          <Link href="/panel">← My panel</Link>
-        )}
-      </p>
-      <h1>{account.name}</h1>
-      <p className="muted">
-        {isOrg ? "Organization account" : "Personal account — only you can access it"}{" "}
-        <span className={`badge ${account.approvalStatus}`}>{account.approvalStatus}</span>
-      </p>
+      <Link href={isOrg ? orgHref : "/panel"}>
+        {isOrg ? "Volver a la organización" : "Volver a organizaciones y cuentas"}
+      </Link>
+      <div className="cabeza">
+        <Avatar name={account.name} url={account.avatarUrl} />
+        <h1>{account.name}</h1>
+        <div className="insignias">
+          <StatusBadge status={account.approvalStatus} />
+          <span className="badge">{isOrg ? "De una organización" : "Personal"}</span>
+        </div>
+      </div>
       {message && (
         <p className={message.error ? "alert" : "ok"} role={message.error ? "alert" : "status"}>
           {message.text}
@@ -139,18 +152,14 @@ export default function AccountPanelPage() {
       )}
 
       {isOrg ? (
-        <p className="muted">
-          Verification covers the whole organization.
-          {account.organizationId && (
-            <>
-              {" "}
-              <Link href={`/panel/organizations/${account.organizationId}`}>See the organization</Link>.
-            </>
-          )}
-        </p>
+        account.approvalStatus !== "approved" && (
+          <p className="nota">
+            Las cuentas se verifican junto con su organización. <Link href={orgHref}>Ver la verificación</Link>
+          </p>
+        )
       ) : (
         <VerificationCard
-          subject="your account"
+          subject="tu cuenta"
           status={account.approvalStatus}
           requestedAt={account.verificationRequestedAt}
           decisionNote={account.decisionNote}
@@ -158,220 +167,222 @@ export default function AccountPanelPage() {
           onRequest={(note) =>
             run(
               () => call(`/accounts/${id}/verification`, "POST", note ? { note } : {}),
-              "Verification requested. We will email you when it is decided.",
+              "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.",
             )
           }
         />
       )}
 
-      <h2>Profile</h2>
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        <div className="stack" style={{ justifyItems: "start" }}>
-          <Avatar name={account.name} url={account.avatarUrl} large />
-          <label>
-            <span className="muted">Change photo</span>
-            <br />
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                void run(async () => {
-                  const token = await getToken();
-                  const avatarKey = await uploadAvatar(file, id, token);
-                  await call(`/accounts/${id}`, "PATCH", { avatarKey });
-                }, "Photo updated.");
-              }}
-            />
-          </label>
-          {account.avatarUrl && (
-            <button onClick={() => void run(() => call(`/accounts/${id}`, "PATCH", { avatarKey: null }), "Photo removed.")}>
-              Remove photo
-            </button>
-          )}
-        </div>
-        <div className="stack" style={{ flex: 1 }}>
-          <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <textarea
-            placeholder="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-          <div>
-            <button
-              disabled={!name.trim()}
-              onClick={() => void run(() => call(`/accounts/${id}`, "PATCH", { name, description }), "Profile saved.")}
-            >
-              Save profile
-            </button>
+      <section>
+        <h2>Perfil</h2>
+        <p className="muted">Es lo que ven tus clientes cuando les escribes.</p>
+        <div className="perfil">
+          <div className="foto">
+            <Avatar name={account.name} url={account.avatarUrl} large />
+            <label className="btn small">
+              {account.avatarUrl ? "Cambiar foto" : "Subir foto"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  void run(async () => {
+                    const token = await getToken();
+                    const avatarKey = await uploadAvatar(file, id, token);
+                    await call(`/accounts/${id}`, "PATCH", { avatarKey });
+                  }, "Foto actualizada.");
+                }}
+              />
+            </label>
+            {account.avatarUrl && (
+              <button
+                className="link-btn"
+                onClick={() => void run(() => call(`/accounts/${id}`, "PATCH", { avatarKey: null }), "Foto quitada.")}
+              >
+                Quitar foto
+              </button>
+            )}
           </div>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => call(`/accounts/${id}`, "PATCH", { name, description }), "Perfil guardado.");
+            }}
+          >
+            <label className="field">
+              <span>Nombre</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Descripción</span>
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+            </label>
+            <div>
+              <button className="btn primary" disabled={!name.trim()}>
+                Guardar perfil
+              </button>
+            </div>
+          </form>
         </div>
-      </div>
+      </section>
 
       {isOrg && (
-        <>
-          <h2>Who can use this account</h2>
+        <section>
+          <h2>Quién puede usar esta cuenta</h2>
           <p className="muted">
-            Organization admins always have full access. Give other members access to read the
-            account&apos;s messages (and optionally reply). Members without any permission cannot see the
-            account at all.
+            Quien administra la organización siempre tiene acceso. Un miembro sin permisos no ve la cuenta.
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Permissions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {access.map((e) => (
-                <tr key={e.userId}>
-                  <td>
-                    {e.displayName} <span className="badge">{e.orgRole}</span>
-                  </td>
-                  <td>
-                    {e.implicit ? (
-                      <span className="muted">Full access (organization admin)</span>
-                    ) : (
-                      <PermissionBoxes
-                        value={e.permissions}
-                        onChange={(permissions) =>
-                          void run(() => call(`/accounts/${id}/access/${e.userId}`, "PUT", { permissions }))
-                        }
-                      />
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-
-      <h2>API tokens</h2>
-      <p className="muted">
-        Use a token to send or read messages for this account from your own server:{" "}
-        <code>Authorization: Bearer snd_…</code>. Each token has its own permissions.
-      </p>
-      {newSecret && (
-        <div role="status">
-          <p>
-            Token <strong>{newSecret.name}</strong> created. Copy it now — it will not be shown again.
-          </p>
-          <p className="secret">{newSecret.secret}</p>
-          <button onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}>Copy</button>{" "}
-          <button onClick={() => setNewSecret(null)}>I have saved it</button>
-        </div>
-      )}
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Permissions</th>
-            <th>Last used</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {tokens.length === 0 && (
-            <tr>
-              <td colSpan={4} className="muted">
-                No tokens yet.
-              </td>
-            </tr>
-          )}
-          {tokens.map((t) => {
-            const expired = t.expiresAt && new Date(t.expiresAt).getTime() <= Date.now();
-            const inactive = Boolean(t.revokedAt) || Boolean(expired);
-            return (
-              <tr key={t.id} style={inactive ? { opacity: 0.55 } : undefined}>
-                <td>
-                  {t.name}
-                  <div className="muted">
-                    <code>{t.prefix}…</code>
-                    {t.revokedAt && " · revoked"}
-                    {!t.revokedAt && expired && " · expired"}
-                    {!inactive && t.expiresAt && ` · expires ${new Date(t.expiresAt).toLocaleDateString()}`}
+          <ul className="lista">
+            {access.map((e) => (
+              <li key={e.userId}>
+                <div className="crece">
+                  <strong>{e.displayName}</strong>
+                  <div className="muted">{ROLE_LABELS[e.orgRole]}</div>
+                </div>
+                {e.implicit ? (
+                  <span className="muted">Acceso completo</span>
+                ) : (
+                  <div>
+                    <PermissionBoxes
+                      value={e.permissions}
+                      onChange={(permissions) =>
+                        void run(() => call(`/accounts/${id}/access/${e.userId}`, "PUT", { permissions }))
+                      }
+                    />
                   </div>
-                </td>
-                <td>
-                  <PermissionBoxes
-                    value={t.scopes}
-                    disabled={inactive}
-                    onChange={(scopes) => {
-                      if (scopes.length === 0) return setMessage({ text: "A token needs at least one permission.", error: true });
-                      void run(() => call(`/accounts/${id}/tokens/${t.id}`, "PATCH", { scopes }));
-                    }}
-                  />
-                </td>
-                <td className="muted">{t.lastUsedAt ? new Date(t.lastUsedAt).toLocaleString() : "never"}</td>
-                <td>
-                  {!t.revokedAt && (
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Revoke "${t.name}"? Anything using it will stop working immediately.`)) {
-                          void run(() => call(`/accounts/${id}/tokens/${t.id}`, "DELETE"), "Token revoked.");
-                        }
-                      }}
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <h3>Create a token</h3>
-      <div className="stack">
-        <input
-          placeholder="Name, e.g. “billing server”"
-          value={tokenName}
-          onChange={(e) => setTokenName(e.target.value)}
-        />
-        <div>
-          <PermissionBoxes value={tokenScopes} onChange={setTokenScopes} />
-        </div>
-        <label>
-          <span className="muted">Expires (optional)</span>{" "}
-          <input type="date" value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} />
-        </label>
-        <div>
-          <button
-            disabled={!tokenName.trim() || tokenScopes.length === 0}
-            onClick={() =>
-              void run(async () => {
-                const created = await call<CreateApiTokenResponse>(`/accounts/${id}/tokens`, "POST", {
-                  name: tokenName.trim(),
-                  scopes: tokenScopes,
-                  // End of the chosen day, in the viewer's time zone.
-                  ...(tokenExpiry ? { expiresAt: new Date(`${tokenExpiry}T23:59:59`).toISOString() } : {}),
-                });
-                setNewSecret({ name: created.token.name, secret: created.secret });
-                setTokenName("");
-                setTokenExpiry("");
-              })
-            }
-          >
-            Create token
-          </button>
-        </div>
-      </div>
+      <section>
+        <h2>Claves de API</h2>
+        <p className="muted">
+          Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado{" "}
+          <code>Authorization: Bearer snd_…</code>
+        </p>
+        {newSecret && (
+          <div className="secreto" role="status">
+            <strong>Copia ahora la clave «{newSecret.name}». No la volveremos a mostrar.</strong>
+            <code>{newSecret.secret}</code>
+            <div className="row">
+              <button
+                className="btn small primary"
+                onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}
+              >
+                Copiar clave
+              </button>
+              <button className="btn small" onClick={() => setNewSecret(null)}>
+                Ya la guardé
+              </button>
+            </div>
+          </div>
+        )}
+        {tokens.length > 0 && (
+          <div className="tabla">
+            <table>
+              <thead>
+                <tr>
+                  <th>Clave</th>
+                  <th>Permisos</th>
+                  <th>Último uso</th>
+                  <th>
+                    <span className="visually-hidden">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {tokens.map((t) => {
+                  const expired = Boolean(t.expiresAt && new Date(t.expiresAt).getTime() <= Date.now());
+                  const inactive = Boolean(t.revokedAt) || expired;
+                  return (
+                    <tr key={t.id}>
+                      <td>
+                        <span className={inactive ? "inactivo" : undefined}>{t.name}</span>
+                        <div className="muted">
+                          <code>{t.prefix}…</code>
+                          {t.revokedAt && " · revocada"}
+                          {!t.revokedAt && expired && " · vencida"}
+                          {!inactive && t.expiresAt && ` · vence el ${formatDate(t.expiresAt)}`}
+                        </div>
+                      </td>
+                      <td>
+                        <PermissionBoxes
+                          value={t.scopes}
+                          disabled={inactive}
+                          onChange={(scopes) => {
+                            if (scopes.length === 0) {
+                              return setMessage({ text: "La clave necesita al menos un permiso.", error: true });
+                            }
+                            void run(() => call(`/accounts/${id}/tokens/${t.id}`, "PATCH", { scopes }));
+                          }}
+                        />
+                      </td>
+                      <td className="muted">{t.lastUsedAt ? formatDateTime(t.lastUsedAt) : "Nunca usada"}</td>
+                      <td>
+                        {!t.revokedAt && (
+                          <button
+                            className="btn small danger"
+                            onClick={() => {
+                              if (window.confirm(`¿Revocar «${t.name}»? Lo que la use dejará de funcionar de inmediato.`)) {
+                                void run(() => call(`/accounts/${id}/tokens/${t.id}`, "DELETE"), "Clave revocada.");
+                              }
+                            }}
+                          >
+                            Revocar
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <h3>Crear una clave</h3>
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const created = await call<CreateApiTokenResponse>(`/accounts/${id}/tokens`, "POST", {
+                name: tokenName.trim(),
+                scopes: tokenScopes,
+                // End of the chosen day, in the viewer's time zone.
+                ...(tokenExpiry ? { expiresAt: new Date(`${tokenExpiry}T23:59:59`).toISOString() } : {}),
+              });
+              setNewSecret({ name: created.token.name, secret: created.secret });
+              setTokenName("");
+              setTokenExpiry("");
+            });
+          }}
+        >
+          <label className="field">
+            <span>Nombre</span>
+            <input value={tokenName} onChange={(e) => setTokenName(e.target.value)} />
+            <small>Para reconocerla después, por ejemplo: servidor de facturación</small>
+          </label>
+          <div role="group" aria-label="Permisos de la clave">
+            <PermissionBoxes value={tokenScopes} onChange={setTokenScopes} />
+          </div>
+          <label className="field">
+            <span>Vence el (opcional)</span>
+            <input type="date" value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} />
+          </label>
+          <div>
+            <button className="btn primary" disabled={!tokenName.trim() || tokenScopes.length === 0}>
+              Crear clave
+            </button>
+          </div>
+        </form>
+      </section>
     </main>
   );
-}
-
-function friendly(err: unknown): string {
-  const text = String((err as Error).message ?? err);
-  if (text.includes("too_many_tokens")) return "This account has too many active tokens. Revoke some first.";
-  if (text.includes("expiry_in_past")) return "The expiry date must be in the future.";
-  if (text.includes("already_requested")) return "A verification request is already waiting for review.";
-  if (text.includes("already_approved")) return "This account is already verified.";
-  if (text.includes("avatar_too_large")) return "The photo must be 5 MB or smaller.";
-  if (text.includes("403")) return "You do not have permission to do that.";
-  return text;
 }

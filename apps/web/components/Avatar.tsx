@@ -10,5 +10,9 @@ export function Avatar({
 }) {
   const className = large ? "avatar large" : "avatar";
   if (url) return <img className={className} src={url} alt="" />;
-  return <span className={className}>{name.trim().charAt(0).toUpperCase() || "?"}</span>;
+  return (
+    <span className={className} aria-hidden="true">
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
 }

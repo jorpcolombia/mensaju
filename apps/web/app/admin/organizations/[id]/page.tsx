@@ -5,8 +5,10 @@ import type { Account, ListAdminAccountsResponse, Organization } from "@messages
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Avatar } from "../../../../components/Avatar";
 import { ApprovalPanel } from "../../../../components/admin/ApprovalPanel";
 import { apiFetch } from "../../../../lib/api";
+import { friendlyError } from "../../../../lib/errors";
 
 export default function OrganizationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -26,25 +28,31 @@ export default function OrganizationDetailPage() {
   }, [getToken, id]);
 
   useEffect(() => {
-    refresh().catch((err) => setError(String(err)));
+    refresh().catch((err) => setError(friendlyError(err)));
   }, [refresh]);
 
-  if (!organization) return <main>{error ?? "Loading…"}</main>;
+  if (!organization) {
+    return error ? (
+      <p className="alert" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p className="muted">Cargando…</p>
+    );
+  }
 
   return (
     <main>
-      <p>
-        <Link href="/admin/organizations">← Organizations</Link>
-      </p>
-      <h1>{organization.name}</h1>
-      {organization.description && <p>{organization.description}</p>}
+      <Link href="/admin/organizations">Volver a organizaciones</Link>
+      <div className="cabeza">
+        <h1>{organization.name}</h1>
+      </div>
       {organization.websiteUrl && (
-        <p>
-          <a href={organization.websiteUrl} target="_blank" rel="noopener noreferrer">
-            {organization.websiteUrl}
-          </a>
-        </p>
+        <a href={organization.websiteUrl} target="_blank" rel="noopener noreferrer">
+          {organization.websiteUrl}
+        </a>
       )}
+      {organization.description && <p className="nota">{organization.description}</p>}
 
       <ApprovalPanel
         basePath={`/admin/organizations/${id}`}
@@ -55,16 +63,23 @@ export default function OrganizationDetailPage() {
         onDecided={refresh}
       />
 
-      <h2>Accounts covered by this verification</h2>
-      {accounts.length === 0 && <p className="muted">No accounts yet.</p>}
-      <ul>
-        {accounts.map((a) => (
-          <li key={a.id}>
-            <strong>{a.name}</strong>
-            {a.description ? ` — ${a.description}` : ""}
-          </li>
-        ))}
-      </ul>
+      <section>
+        <h2>Cuentas que quedan verificadas con ella</h2>
+        {accounts.length === 0 && <p className="muted">Aún no tiene cuentas.</p>}
+        {accounts.length > 0 && (
+          <ul className="lista">
+            {accounts.map((a) => (
+              <li key={a.id}>
+                <Avatar name={a.name} url={a.avatarUrl} />
+                <div className="crece">
+                  <strong>{a.name}</strong>
+                  {a.description && <div className="muted">{a.description}</div>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

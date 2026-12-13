@@ -1,20 +1,29 @@
 "use client";
 
 import type { Attachment, ListMessagesResponse, Message } from "@messages/shared-types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
+import { friendlyError } from "../lib/errors";
+import { formatDay, formatTime } from "../lib/labels";
 import { uploadAttachment } from "../lib/upload";
+import { AttachIcon, CloseIcon, SendIcon, Ticks } from "./Icons";
+
+const ATTACHMENT_LABELS: Record<Attachment["type"], string> = { image: "Imagen", video: "Video", audio: "Audio" };
+const STATUS_LABELS: Record<Message["status"], string> = { sent: "Enviado", delivered: "Entregado", read: "Leído" };
 
 function AttachmentView({ attachment }: { attachment: Attachment }) {
-  if (!attachment.url) return <em>[{attachment.type}]</em>;
+  const label = ATTACHMENT_LABELS[attachment.type];
+  if (!attachment.url) return <p className="muted">{label}</p>;
   if (attachment.type === "image") {
-    return <img src={attachment.url} alt="" style={{ maxWidth: 240, display: "block" }} />;
+    return (
+      <a href={attachment.url} target="_blank" rel="noopener noreferrer">
+        <img src={attachment.url} alt="Imagen adjunta, ábrela para verla completa" />
+      </a>
+    );
   }
-  if (attachment.type === "video") {
-    return <video src={attachment.url} controls style={{ maxWidth: 320, display: "block" }} />;
-  }
-  return <audio src={attachment.url} controls style={{ display: "block" }} />;
+  if (attachment.type === "video") return <video src={attachment.url} controls />;
+  return <audio src={attachment.url} controls />;
 }
 
 /**
@@ -37,7 +46,25 @@ export function Thread({
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const ablyRef = useRef<AblyRealtimeInstance | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  /** Distance from the bottom before the last render: 0 keeps the newest message in view. */
+  const fromBottomRef = useRef(0);
+
+  // Stick to the newest message, and hold the position when older ones are prepended.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight - el.clientHeight - fromBottomRef.current;
+  }, [messages]);
+
+  function rememberScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.clientHeight - el.scrollTop;
+    fromBottomRef.current = distance < 60 ? 0 : distance;
+  }
 
   const markRead = useCallback(async () => {
     const token = await getToken();
@@ -62,7 +89,9 @@ export function Thread({
         await reloadLatest();
         await markRead();
       } catch (err) {
-        setError((err as Error).message);
+        setError(friendlyError(err, "No pudimos cargar la conversación. Recarga la página."));
+      } finally {
+        setLoaded(true);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,13 +99,17 @@ export function Thread({
 
   async function loadOlder() {
     if (!olderCursor) return;
-    const token = await getToken();
-    const page = await apiFetch<ListMessagesResponse>(
-      `/conversations/${conversationId}/messages?before=${olderCursor}`,
-      token,
-    );
-    setMessages((prev) => [...page.messages, ...prev]);
-    setOlderCursor(page.nextCursor);
+    try {
+      const token = await getToken();
+      const page = await apiFetch<ListMessagesResponse>(
+        `/conversations/${conversationId}/messages?before=${olderCursor}`,
+        token,
+      );
+      setMessages((prev) => [...page.messages, ...prev]);
+      setOlderCursor(page.nextCursor);
+    } catch (err) {
+      setError(friendlyError(err));
+    }
   }
 
   useEffect(() => {
@@ -142,43 +175,126 @@ export function Thread({
       });
       setDraft("");
       setFiles([]);
+      fromBottomRef.current = 0;
       await reloadLatest();
     } catch (err) {
-      setError((err as Error).message);
+      setError(friendlyError(err, "No pudimos enviar el mensaje. Inténtalo de nuevo."));
     } finally {
       setSending(false);
     }
   }
 
+  const canSend = !sending && (draft.trim() !== "" || files.length > 0);
+
   return (
-    <div>
-      {olderCursor && <button onClick={() => void loadOlder()}>Load older messages</button>}
-      <ul>
-        {messages.map((m) => (
-          <li key={m.id}>
-            <strong>{m.senderType === viewer ? "you" : m.senderType}</strong>: {m.text}{" "}
-            {m.senderType === viewer && <em>({m.status})</em>}
-            {m.attachments.map((a) => (
-              <AttachmentView key={a.s3Key} attachment={a} />
-            ))}
-          </li>
-        ))}
-      </ul>
-      <input
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && void sendMessage()}
-      />
-      <input
-        type="file"
-        multiple
-        accept="image/*,video/*,audio/*"
-        onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-      />
-      <button disabled={sending} onClick={() => void sendMessage()}>
-        {sending ? "Sending…" : "Send"}
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <div className="hilo">
+      <div className="hilo-mensajes" ref={scrollRef} onScroll={rememberScroll}>
+        {olderCursor && (
+          <button className="btn small anteriores" onClick={() => void loadOlder()}>
+            Ver mensajes anteriores
+          </button>
+        )}
+        {messages.length === 0 && !error && (
+          <p className="hilo-vacio">{loaded ? "Escribe el primer mensaje de esta conversación." : "Cargando…"}</p>
+        )}
+        <ol aria-live="polite">
+          {messages.map((m, i) => {
+            const prev = messages[i - 1];
+            const newDay = !prev || formatDay(prev.createdAt) !== formatDay(m.createdAt);
+            const mine = m.senderType === viewer;
+            const changes = prev && prev.senderType !== m.senderType && !newDay;
+            return (
+              <Fragment key={m.id}>
+                {newDay && <li className="dia">{formatDay(m.createdAt)}</li>}
+                <li className={`burbuja${mine ? " mia" : ""}${changes ? " cambia" : ""}`}>
+                  <span className="visually-hidden">{mine ? "Tú: " : "Respuesta: "}</span>
+                  {m.attachments.map((a) => (
+                    <AttachmentView key={a.s3Key} attachment={a} />
+                  ))}
+                  {m.text && <p>{m.text}</p>}
+                  <div className="pie">
+                    <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
+                    {mine && (
+                      <span className={m.status === "read" ? "leido" : undefined} title={STATUS_LABELS[m.status]}>
+                        <Ticks double={m.status !== "sent"} />
+                        <span className="visually-hidden">{STATUS_LABELS[m.status]}</span>
+                      </span>
+                    )}
+                  </div>
+                </li>
+              </Fragment>
+            );
+          })}
+        </ol>
+      </div>
+
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+      {files.length > 0 && (
+        <ul className="adjuntos" aria-label="Archivos por enviar">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              <span>{f.name}</span>
+              <button
+                type="button"
+                className="redondo"
+                aria-label={`Quitar ${f.name}`}
+                onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+              >
+                <CloseIcon />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="redactar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendMessage();
+        }}
+      >
+        <input
+          ref={fileRef}
+          hidden
+          type="file"
+          multiple
+          accept="image/*,video/*,audio/*"
+          onChange={(e) => {
+            const picked = Array.from(e.target.files ?? []);
+            setFiles((prev) => [...prev, ...picked]);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          className="redondo"
+          aria-label="Adjuntar fotos, videos o audios"
+          onClick={() => fileRef.current?.click()}
+        >
+          <AttachIcon />
+        </button>
+        <textarea
+          rows={1}
+          aria-label="Mensaje"
+          placeholder="Escribe un mensaje"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends; Shift+Enter adds a line. Ignore the Enter that confirms an IME suggestion.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void sendMessage();
+            }
+          }}
+        />
+        <button className="redondo enviar" disabled={!canSend} aria-label={sending ? "Enviando" : "Enviar"}>
+          <SendIcon />
+        </button>
+      </form>
     </div>
   );
 }

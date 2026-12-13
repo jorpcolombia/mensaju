@@ -1,15 +1,28 @@
+import { esMX } from "@clerk/localizations";
 import { ClerkProvider } from "@clerk/nextjs";
 import { APP_NAME } from "@messages/shared-types";
+import type { Metadata, Viewport } from "next";
+import { Atkinson_Hyperlegible, Gabarito } from "next/font/google";
 import type { ReactNode } from "react";
+import "./globals.css";
 
-export const metadata = {
-  title: APP_NAME,
+const titular = Gabarito({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-titular" });
+// Customers of any age and eyesight read messages here, hence a typeface built for legibility.
+const texto = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-texto" });
+
+export const metadata: Metadata = {
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+  description: "Mensajes entre organizaciones verificadas y sus clientes.",
 };
+export const viewport: Viewport = { themeColor: "#0f3d3e" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <ClerkProvider>
-      <html lang="en">
+    <ClerkProvider
+      localization={esMX}
+      appearance={{ variables: { colorPrimary: "#0f3d3e", colorText: "#12282a", borderRadius: "12px", fontFamily: "var(--font-texto), sans-serif" } }}
+    >
+      <html lang="es" className={`${titular.variable} ${texto.variable}`}>
         <body>{children}</body>
       </html>
     </ClerkProvider>

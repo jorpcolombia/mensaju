@@ -1,25 +1,24 @@
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
-import Link from "next/link";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "./panel.css";
+import { SignInGate } from "../../components/SignInGate";
+import { StaffBar } from "../../components/StaffBar";
+
+export const metadata: Metadata = { title: "Organizaciones y cuentas" };
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="panel">
+    <>
       <SignedOut>
-        <p>Sign in to manage your organizations and accounts.</p>
-        <SignInButton />
+        <SignInGate
+          title="Entra para administrar tus cuentas"
+          text="Aquí creas organizaciones, invitas a tu equipo y pides la verificación."
+        />
       </SignedOut>
       <SignedIn>
-        <div className="row">
-          <Link href="/">Home</Link>
-          <Link href="/panel">My panel</Link>
-          <Link href="/conversations">Conversations</Link>
-          <span className="spacer" />
-          <UserButton />
-        </div>
-        {children}
+        <StaffBar />
+        <div className="panel">{children}</div>
       </SignedIn>
-    </div>
+    </>
   );
 }
