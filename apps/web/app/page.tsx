@@ -13,7 +13,6 @@ export default function HomePage() {
         <header className="barra">
           <Brand />
           <div className="fin">
-            <Link href="/docs">API</Link>
             <Show when="signed-in">
               <AccountSwitcher />
               <UserButton />

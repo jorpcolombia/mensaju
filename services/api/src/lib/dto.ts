@@ -47,6 +47,7 @@ export function toUserDto(doc: WithId<UserDoc>): User {
     id: id(doc._id),
     clerkUserId: doc.clerkUserId,
     displayName: doc.displayName,
+    imageUrl: doc.imageUrl,
     createdAt: doc.createdAt.toISOString(),
   };
 }

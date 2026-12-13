@@ -20,7 +20,9 @@ export async function cleanUp(): Promise<void> {
   await connectDb(env.mongoUri, env.mongoDbName);
   const prefix = new RegExp(`^${E2E_PREFIX}`);
   const organizationId = await Organization.find({ name: prefix }).distinct("_id");
-  const accountId = await Account.find({ organizationId: { $in: organizationId } }).distinct("_id");
+  const accountId = await Account.find({
+    $or: [{ organizationId: { $in: organizationId } }, { ownerType: "individual", name: prefix }],
+  }).distinct("_id");
   const customerId = await CustomerIdentifier.find({ type: "govId", value: prefix }).distinct("customerId");
 
   await Message.deleteMany({ accountId: { $in: accountId } });

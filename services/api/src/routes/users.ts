@@ -7,6 +7,7 @@ import { listUserAccounts } from "../lib/accessControl.js";
 import { toMyAccountDtos } from "../lib/accountPresenter.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { toUserDto } from "../lib/dto.js";
+import { syncUser } from "../lib/users.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 
 export const usersRouter: ExpressRouter = Router();
@@ -33,5 +34,16 @@ usersRouter.get(
       accounts: await toMyAccountDtos(await listUserAccounts(req.user!._id)),
     };
     res.json(body);
+  }),
+);
+
+/** Re-reads the caller's name and photo from Clerk, right after they change them there. */
+usersRouter.post(
+  "/me/sync",
+  requireOrgSession(),
+  loadUser,
+  asyncHandler(async (req, res) => {
+    await syncUser(req.user!);
+    res.json({ user: toUserDto(req.user!) });
   }),
 );

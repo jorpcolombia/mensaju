@@ -36,6 +36,13 @@ export async function uploadAttachment(
   return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size };
 }
 
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+export function assertPhoto(file: File): void {
+  if (!file.type.startsWith("image/")) throw new Error("The photo must be an image.");
+  if (file.size > MAX_PHOTO_BYTES) throw new Error("avatar_too_large");
+}
+
 /**
  * Uploads a profile photo and returns the S3 key to save with PATCH on the same `ownerPath`
  * (`/accounts/:id` or `/organizations/:id`).
@@ -45,7 +52,7 @@ export async function uploadAvatar(
   ownerPath: string,
   token: string | null,
 ): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("The photo must be an image.");
+  assertPhoto(file);
   const presign = await apiFetch<PresignAvatarResponse>(
     `${ownerPath}/avatar/presign`,
     token,

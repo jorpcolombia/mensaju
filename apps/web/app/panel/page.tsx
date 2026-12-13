@@ -88,7 +88,7 @@ export default function PanelHomePage() {
                   <div className="muted">{ROLE_LABELS[role]}</div>
                 </div>
                 <StatusBadge status={organization.approvalStatus} />
-                <Link className="btn small" href={`/panel/organizations/${organization.id}`} aria-label={`Configuración de ${organization.name}`}>
+                <Link className="btn small" href={`/panel/organizations/${organization.id}`} aria-label={`Configuración de la organización ${organization.name}`}>
                   Configuración
                 </Link>
               </li>
@@ -124,7 +124,7 @@ export default function PanelHomePage() {
                   <div className="muted">{permissionsText(a.permissions)}</div>
                 </div>
                 {a.canManage && (
-                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de ${a.name}`}>
+                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de la cuenta ${a.name}`}>
                     Configuración
                   </Link>
                 )}
@@ -145,7 +145,7 @@ export default function PanelHomePage() {
                 <strong>{personal.name}</strong>
               </div>
               <StatusBadge status={personal.approvalStatus} />
-              <Link className="btn small" href={`/panel/accounts/${personal.id}`} aria-label={`Configuración de ${personal.name}`}>
+              <Link className="btn small" href={`/panel/accounts/${personal.id}`} aria-label={`Configuración de la cuenta ${personal.name}`}>
                 Configuración
               </Link>
             </li>

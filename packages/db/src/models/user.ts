@@ -8,6 +8,8 @@ import { Schema, model } from "mongoose";
 export interface UserDoc {
   clerkUserId: string;
   displayName: string;
+  /** Their Clerk profile photo (unset when they have none); also the photo of their personal account. */
+  imageUrl?: string;
   createdAt: Date;
 }
 
@@ -15,6 +17,7 @@ const userSchema = new Schema<UserDoc>(
   {
     clerkUserId: { type: String, required: true, unique: true },
     displayName: { type: String, required: true },
+    imageUrl: { type: String, maxlength: 2048 },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

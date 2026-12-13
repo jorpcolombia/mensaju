@@ -50,7 +50,7 @@ export const organizationsRouter: ExpressRouter = Router();
 
 organizationsRouter.use(requireOrgSession(), loadUser);
 
-/** Creates an organization; the creator becomes its first admin. */
+/** Creates an organization with a first account of the same name; the creator becomes its first admin. */
 organizationsRouter.post(
   "/",
   validateBody(createOrganizationSchema),
@@ -68,6 +68,7 @@ organizationsRouter.post(
       userId: req.user!._id,
       role: "admin",
     });
+    await Account.create({ ownerType: "organization", organizationId: organization._id, name });
 
     const body: CreateOrganizationResponse = { organization: await presentOrganization(organization) };
     res.status(201).json(body);

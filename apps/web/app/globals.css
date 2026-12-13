@@ -72,7 +72,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .barra nav a:hover { background: rgb(255 255 255 / .12); }
 .barra nav a[aria-current] { background: #fff; color: var(--petroleo); font-weight: 700; }
 .barra .fin { margin-left: auto; display: flex; align-items: center; gap: 12px; min-height: 28px; }
-.barra .fin > a { color: #fff; }
 .recorta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Account menu. Anchored to the bar, so it stays on screen on a phone. */
@@ -247,7 +246,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panel .filtros button[aria-pressed="true"] { border-color: var(--petroleo); background: var(--petroleo); color: #fff; font-weight: 700; }
 .panel .salir { margin-top: 28px; }
 
-/* Settings and docs: sections on the left */
+/* Settings: sections on the left */
 .panel:has(.ajustes) { max-width: 1120px; }
 .ajustes { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 28px; }
 .ajustes > div > :first-child { margin-top: 0; }
@@ -257,6 +256,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lateral a:hover { background: #dfeae7; }
 .lateral a[aria-current] { background: var(--petroleo); color: #fff; font-weight: 700; }
 .docs section { scroll-margin-top: 16px; }
+.docs > :first-child { margin-top: 0; }
+.indice { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
+.indice a { padding: 4px 0; }
 .docs section > * + p, .docs section > ul { margin-top: 12px; }
 .docs section > ul { padding-left: 20px; }
 .docs section > p, .docs section > ul { max-width: 68ch; }
@@ -292,8 +294,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .barra .marca svg { height: 28px; }
   .barra .fin { gap: 8px; }
   .selector-boton { max-width: 180px; gap: 4px; padding-inline: 12px 8px; font-size: .92rem; }
-  /* Signed-in people have it in the navigation of every other page. */
-  .barra .fin > a:has(~ .selector) { display: none; }
   .barra nav a { flex: 1; text-align: center; padding-inline: 8px; }
   .explica { grid-template-columns: minmax(0, 1fr); }
   .portada .acciones .btn { width: 100%; }

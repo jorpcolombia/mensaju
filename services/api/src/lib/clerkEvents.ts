@@ -8,6 +8,9 @@ export interface ClerkUserEventData {
   first_name?: string | null;
   last_name?: string | null;
   username?: string | null;
+  image_url?: string | null;
+  /** False when `image_url` is the one Clerk generates for people without a photo. */
+  has_image?: boolean;
   email_addresses?: { email_address: string }[];
 }
 
@@ -21,6 +24,8 @@ function displayNameOf(data: ClerkUserEventData): string {
   });
 }
 
+const imageUrlOf = (data: ClerkUserEventData) => (data.has_image && data.image_url) || undefined;
+
 /** Applies a verified Clerk webhook event to our own records. Unknown event types are ignored. */
 export async function handleClerkEvent(event: {
   type: string;
@@ -31,17 +36,29 @@ export async function handleClerkEvent(event: {
     case "user.created":
       await User.findOneAndUpdate(
         { clerkUserId: data.id },
-        { $setOnInsert: { clerkUserId: data.id, displayName: displayNameOf(data) } },
+        {
+          $setOnInsert: {
+            clerkUserId: data.id,
+            displayName: displayNameOf(data),
+            imageUrl: imageUrlOf(data),
+          },
+        },
         { upsert: true },
       );
       break;
-    case "user.updated":
+    case "user.updated": {
+      const imageUrl = imageUrlOf(data);
       await User.findOneAndUpdate(
         { clerkUserId: data.id },
-        { $set: { displayName: displayNameOf(data) }, $setOnInsert: { clerkUserId: data.id } },
+        {
+          $set: { displayName: displayNameOf(data), ...(imageUrl ? { imageUrl } : {}) },
+          ...(imageUrl ? {} : { $unset: { imageUrl: 1 } }),
+          $setOnInsert: { clerkUserId: data.id },
+        },
         { upsert: true },
       );
       break;
+    }
     case "user.deleted":
       await removeUser(data.id);
       break;

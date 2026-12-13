@@ -99,7 +99,7 @@ vi.mock("../lib/email.js", () => {
 
 const clerkEmails = vi.hoisted(() => new Map<string, string[]>());
 const clerkProfiles = vi.hoisted(
-  () => new Map<string, { displayName: string; emails: string[] }>(),
+  () => new Map<string, { displayName: string; emails: string[]; imageUrl?: string }>(),
 );
 vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/clerkUsers.js")>()),
@@ -681,7 +681,7 @@ describeDb("organization panel: accounts and who can read them", () => {
     const me = await request(app).get("/users/me").set(auth(token));
     expect(me.body.memberships).toHaveLength(1);
     expect(me.body.memberships[0].role).toBe("admin");
-    expect(me.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Sales", "Support"]);
+    expect(me.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Globex", "Sales", "Support"]);
   });
 
   it("hides accounts from members until access is granted, and enforces read vs send", async () => {
@@ -1236,6 +1236,41 @@ describeDb("Clerk users: lazy creation and webhooks", () => {
     });
     expect((await db.User.findOne({ clerkUserId: "user_w" }))!.displayName).toBe("Wendy Renamed");
     expect(await db.User.countDocuments()).toBe(1);
+  });
+
+  it("shows the owner's Clerk photo on their personal account", async () => {
+    const { handleClerkEvent } = await import("../lib/clerkEvents.js");
+    const signedIn = auth("clerk:user_pic");
+    const profile = { displayName: "Pic", emails: [] };
+    clerkProfiles.set("user_pic", { ...profile, imageUrl: "https://img.clerk.com/one" });
+    const created = await request(app).post("/accounts/individual").set(signedIn).send({ name: "Pic Shop" });
+    const id = created.body.account.id as string;
+    expect(created.body.account.avatarUrl).toBe("https://img.clerk.com/one");
+    const photo = async () => (await request(app).get(`/accounts/${id}`).set(signedIn)).body.account.avatarUrl;
+
+    clerkProfiles.set("user_pic", { ...profile, imageUrl: "https://img.clerk.com/two" });
+    const synced = await request(app).post("/users/me/sync").set(signedIn);
+    expect(synced.body.user.imageUrl).toBe("https://img.clerk.com/two");
+    expect(await photo()).toBe("https://img.clerk.com/two");
+
+    const update = (has_image: boolean) =>
+      handleClerkEvent({
+        type: "user.updated",
+        data: { id: "user_pic", first_name: "Pic", image_url: "https://img.clerk.com/three", has_image },
+      });
+    await update(true);
+    expect(await photo()).toBe("https://img.clerk.com/three");
+    // Clerk still sends a generated image_url for people without a photo.
+    await update(false);
+    expect(await photo()).toBeUndefined();
+
+    const edit = await request(app).patch(`/accounts/${id}`).set(signedIn).send({ avatarKey: null });
+    expect(edit.body.error).toBe("photo_managed_in_clerk");
+    const presign = await request(app)
+      .post(`/accounts/${id}/avatar/presign`)
+      .set(signedIn)
+      .send({ mimeType: "image/png", sizeBytes: 10 });
+    expect(presign.body.error).toBe("photo_managed_in_clerk");
   });
 
   it("on user.deleted removes memberships, promotes a successor admin and shuts the personal account", async () => {

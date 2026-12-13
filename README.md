@@ -16,9 +16,9 @@ All three platforms share the same conversations, message history, and account i
 
 Customers talk to **accounts**: a name, photo and description, like a WhatsApp business profile. An account belongs either to an organization or to a single individual.
 
-- An **organization** (a company) can have **many accounts** — e.g. "Sales", "Support", "Billing".
+- An **organization** (a company) starts with one account of its own name and can have **many accounts** — e.g. "Sales", "Support", "Billing".
 - An organization has **one or more organization admins** and any number of plain members. Admins use the organization panel (`/panel`) to manage every account of the organization: change its photo, name and description, choose **which members may read (and optionally send) its messages**, and manage its API tokens. Plain members see only the accounts they were granted access to; members without a grant can't see the account at all.
-- An **individual** has a single personal account that only that one user can access (no sharing).
+- An **individual** has a single personal account that only that one user can access (no sharing). Its photo is the user's own profile photo in Clerk.
 - Each account can have **many API tokens** (`Authorization: Bearer snd_…`) for server-to-server use. Every token has its own permissions (`messages:read`, `messages:send`), can expire and can be revoked; the secret is shown once at creation.
 - Login is Clerk, but **Clerk Organizations are not used**: every user signs in independently and all organization / membership / account access control lives in this application.
 - A newly registered organization starts **unapproved**.

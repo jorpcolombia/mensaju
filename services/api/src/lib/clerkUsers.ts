@@ -7,6 +7,8 @@ function clerk() {
 
 export interface ClerkProfile {
   displayName: string;
+  /** Unset when they never chose a photo (Clerk then serves a generated one). */
+  imageUrl?: string;
   /** Lower-cased, *verified* email addresses. */
   emails: string[];
 }
@@ -46,6 +48,7 @@ export async function getClerkProfile(clerkUserId: string): Promise<ClerkProfile
       email: user.emailAddresses[0]?.emailAddress,
       fallback: clerkUserId,
     }),
+    imageUrl: user.hasImage ? user.imageUrl : undefined,
     emails,
   };
 }

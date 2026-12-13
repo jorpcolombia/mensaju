@@ -95,7 +95,10 @@ export interface GetAccountResponse {
 export interface UpdateAccountRequest {
   name?: string;
   description?: string;
-  /** S3 key from a previous avatar presign; null removes the photo. */
+  /**
+   * S3 key from a previous avatar presign; null removes the photo. Organization accounts
+   * only: a personal account shows its owner's Clerk photo.
+   */
   avatarKey?: string | null;
 }
 export interface UpdateAccountResponse {

@@ -13,7 +13,7 @@ import { PermissionBoxes } from "../../../../../components/settings/PermissionBo
 import { formatDate, formatDateTime } from "../../../../../lib/labels";
 
 export default function AccountTokensPage() {
-  const { path, call, run, fail, setMessage } = useAccountSettings();
+  const { account, path, call, run, fail, setMessage } = useAccountSettings();
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenName, setTokenName] = useState("");
   const [tokenScopes, setTokenScopes] = useState<AccountPermission[]>(["messages:send"]);
@@ -33,7 +33,10 @@ export default function AccountTokensPage() {
       <h2>Claves de API</h2>
       <p className="muted">
         Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado{" "}
-        <code>Authorization: Bearer snd_…</code>. <Link href="/docs">Ver la documentación</Link>
+        <code>Authorization: Bearer snd_…</code>.{" "}
+        {account.organizationId && (
+          <Link href={`/panel/organizations/${account.organizationId}/api`}>Ver la documentación</Link>
+        )}
       </p>
       {newSecret && (
         <div className="secreto" role="status">

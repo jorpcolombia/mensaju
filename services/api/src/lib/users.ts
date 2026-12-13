@@ -1,7 +1,7 @@
 import type { HydratedDocument } from "mongoose";
 import { Account, AccountAccess, ApiToken, Device, OrganizationMember, User } from "@messages/db";
 import type { UserDoc } from "@messages/db";
-import { getClerkProfile } from "./clerkUsers.js";
+import { getClerkProfile, type ClerkProfile } from "./clerkUsers.js";
 
 /**
  * Returns the local `users` doc for a Clerk user, creating it on first sight. The Clerk
@@ -14,9 +14,9 @@ export async function ensureUser(clerkUserId: string): Promise<HydratedDocument<
   const existing = await User.findOne({ clerkUserId });
   if (existing) return existing;
 
-  let displayName = clerkUserId;
+  let profile: Pick<ClerkProfile, "displayName" | "imageUrl"> = { displayName: clerkUserId };
   try {
-    displayName = (await getClerkProfile(clerkUserId)).displayName;
+    profile = await getClerkProfile(clerkUserId);
   } catch (err) {
     if ((err as { status?: number }).status === 404) return null;
     // Clerk unreachable: create the record with a placeholder name; user.updated fixes it later.
@@ -25,7 +25,7 @@ export async function ensureUser(clerkUserId: string): Promise<HydratedDocument<
   try {
     return await User.findOneAndUpdate(
       { clerkUserId },
-      { $setOnInsert: { clerkUserId, displayName } },
+      { $setOnInsert: { clerkUserId, displayName: profile.displayName, imageUrl: profile.imageUrl } },
       { upsert: true, new: true },
     );
   } catch (err) {
@@ -33,6 +33,14 @@ export async function ensureUser(clerkUserId: string): Promise<HydratedDocument<
     if ((err as { code?: number }).code === 11000) return User.findOne({ clerkUserId });
     throw err;
   }
+}
+
+/** Copies the name and photo Clerk has now. `user.updated` does the same, but arrives later or not at all. */
+export async function syncUser(user: HydratedDocument<UserDoc>): Promise<void> {
+  const { displayName, imageUrl } = await getClerkProfile(user.clerkUserId);
+  user.displayName = displayName;
+  user.imageUrl = imageUrl;
+  await user.save();
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 import type { MeResponse } from "@messages/shared-types";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
@@ -58,4 +58,34 @@ export function useMe() {
 
   const mine = current.userId === userId;
   return { me: mine ? current.me : null, error: mine ? current.error : null, reload };
+}
+
+/** Copies the signed-in user's Clerk name and photo to our API. */
+export const syncProfile = (token: string | null) => apiFetch("/users/me/sync", token, { method: "POST" });
+
+/** The Clerk photo last sent, so a failed or still running sync is not repeated. */
+let syncedPhoto: string | undefined;
+
+/**
+ * Keeps our copy of the photo in step when it is changed from Clerk's own user menu. The
+ * webhook does the same for everyone else, only later.
+ */
+export function useClerkPhoto() {
+  const { user } = useUser();
+  const { getToken } = useAuth();
+  const { me, reload } = useMe();
+  const photo = user?.hasImage ? user.imageUrl : "";
+  const ours = me?.user.imageUrl ?? "";
+  const known = Boolean(user && me);
+
+  useEffect(() => {
+    if (!known || photo === ours || syncedPhoto === photo) return;
+    syncedPhoto = photo;
+    void (async () => {
+      await syncProfile(await getToken());
+      await reload();
+    })().catch(() => {});
+    // `ours` is left out: only a change made in Clerk should start a sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [known, photo]);
 }

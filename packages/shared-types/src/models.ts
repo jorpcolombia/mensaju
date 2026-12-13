@@ -28,6 +28,8 @@ export interface User {
   id: ObjectIdString;
   clerkUserId: string;
   displayName: string;
+  /** Clerk profile photo; also the photo of their personal account. */
+  imageUrl?: string;
   createdAt: string;
 }
 

@@ -1,14 +1,30 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
 import { PhotoField } from "../../../../components/PhotoField";
 import { useAccountSettings } from "../../../../components/settings/AccountSettings";
-import { uploadAvatar } from "../../../../lib/upload";
+import { syncProfile } from "../../../../lib/me";
+import { assertPhoto, uploadAvatar } from "../../../../lib/upload";
 
 export default function AccountProfilePage() {
   const { account, path, call, run, getToken } = useAccountSettings();
+  const { user } = useUser();
+  const personal = account.ownerType === "individual";
   const [name, setName] = useState(account.name);
   const [description, setDescription] = useState(account.description ?? "");
+
+  // A personal account shows the photo of its owner's user, which lives in Clerk.
+  async function savePhoto(file: File | null) {
+    if (personal) {
+      if (file) assertPhoto(file);
+      await user!.setProfileImage({ file });
+      await syncProfile(await getToken());
+    } else {
+      const avatarKey = file && (await uploadAvatar(file, path, await getToken()));
+      await call(path, "PATCH", { avatarKey });
+    }
+  }
 
   return (
     <section>
@@ -19,19 +35,15 @@ export default function AccountProfilePage() {
           name={account.name}
           url={account.avatarUrl}
           inherited={account.avatarInherited}
-          hint={account.avatarInherited ? "Usa la foto de la organización." : "Hasta 5 MB."}
-          onUpload={(file) =>
-            run(
-              async () => {
-                const avatarKey = await uploadAvatar(file, path, await getToken());
-                await call(path, "PATCH", { avatarKey });
-              },
-              "Foto actualizada.",
-            )
+          hint={
+            personal
+              ? "Es la misma foto de tu usuario. Hasta 5 MB."
+              : account.avatarInherited
+                ? "Usa la foto de la organización."
+                : "Hasta 5 MB."
           }
-          onRemove={() =>
-            run(() => call(path, "PATCH", { avatarKey: null }), "Foto quitada.")
-          }
+          onUpload={(file) => run(() => savePhoto(file), "Foto actualizada.")}
+          onRemove={() => run(() => savePhoto(null), "Foto quitada.")}
         />
         <form
           className="stack"

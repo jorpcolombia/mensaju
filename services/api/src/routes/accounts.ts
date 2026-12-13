@@ -33,7 +33,7 @@ import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto } from "../lib/dto.js";
 import { requestVerification } from "../lib/verification.js";
-import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
+import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -131,6 +131,7 @@ accountsRouter.patch(
     const { name, description, avatarKey } = req.body as UpdateAccountRequest;
     const account = req.account!;
 
+    if (avatarKey !== undefined) assertUploadsPhoto(account);
     await applyAvatarKey(account, avatarKey);
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
@@ -147,6 +148,7 @@ accountsRouter.post(
   loadAccount({ manage: true }),
   validateBody(presignAvatarSchema),
   asyncHandler(async (req, res) => {
+    assertUploadsPhoto(req.account!);
     res.json(await presignAvatar(String(req.account!._id), req.body as PresignAvatarRequest));
   }),
 );

@@ -41,10 +41,12 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByLabel("Nombre de la nueva organización").fill(orgName);
     await page.getByRole("button", { name: "Crear organización" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(orgName);
+    // It starts with an account of its own name.
+    await expect(page.getByRole("link", { name: `Configuración de la cuenta ${orgName}` })).toBeVisible();
 
     await page.getByLabel("Nombre de la nueva cuenta").fill("Soporte E2E");
     await page.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(page.getByRole("link", { name: "Configuración de Soporte E2E" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" })).toBeVisible();
   });
 
   await test.step("la foto de la organización la usan sus cuentas hasta que tengan una propia", async () => {
@@ -61,7 +63,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(page.getByLabel("Descripción")).toHaveValue("Sin guardar");
 
     await sections.getByRole("link", { name: "Cuentas" }).click();
-    await page.getByRole("link", { name: "Configuración de Soporte E2E" }).click();
+    await page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" }).click();
     await expect(page.getByText("Usa la foto de la organización.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(0);
     await page.getByLabel("Subir foto").setInputFiles(photo);
@@ -82,17 +84,47 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.goto("/");
     const menu = page.getByRole("button", { name: /^Cambiar de cuenta/ });
     await menu.click();
-    await page.getByRole("link", { name: "Configuración de Soporte E2E" }).click();
+    await page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Soporte E2E");
     // From one settings page to another: the second one must load its own data.
     await menu.click();
-    await page.getByRole("link", { name: `Configuración de ${orgName}` }).click();
+    await page.getByRole("link", { name: `Configuración de la organización ${orgName}` }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(orgName);
+    await page.getByRole("link", { name: "Documentación de la API" }).click();
+    await expect(page.locator("pre").first()).toContainText(`${new URL(page.url()).origin}/api/messages`);
 
     await menu.click();
     await page.getByRole("button", { name: /^Soporte E2E/ }).click();
     await page.waitForURL("**/conversations");
     await expect(menu).toContainText("Soporte E2E");
+  });
+
+  await test.step("la foto de la cuenta personal es la del usuario en Clerk", async () => {
+    await page.goto("/panel");
+    await expect(page.getByRole("heading", { name: "Cuenta personal" })).toBeVisible();
+    const hasPhoto = await page.evaluate(() => window.Clerk.user?.hasImage);
+    const create = page.getByRole("button", { name: "Crear cuenta personal" });
+    // Never touch a photo or an account that this suite did not create.
+    if (hasPhoto || !(await create.isVisible())) return;
+
+    await page.getByLabel("Nombre que verán tus clientes").fill(`${E2E_PREFIX}Personal`);
+    await create.click();
+    await page
+      .getByLabel("Subir foto")
+      .setInputFiles({ name: "yo.png", mimeType: "image/png", buffer: PIXEL });
+    await expect(page.getByRole("status")).toHaveText("Foto actualizada.");
+    const shown = page.locator(".foto img");
+    expect(await shown.getAttribute("src")).toBe(await page.evaluate(() => window.Clerk.user?.imageUrl));
+
+    // Changed from Clerk's own menu: the account follows without a reload of the session.
+    await page.evaluate(() => window.Clerk.user?.setProfileImage({ file: null }));
+    const ours = () =>
+      page.evaluate(async () => {
+        const token = await window.Clerk.session?.getToken();
+        const res = await fetch("/api/users/me", { headers: { Authorization: `Bearer ${token}` } });
+        return ((await res.json()) as { user: { imageUrl?: string } }).user.imageUrl ?? null;
+      });
+    await expect.poll(ours).toBeNull();
   });
 
   const customerId = await test.step("el equipo le escribe a un cliente nuevo", async () => {

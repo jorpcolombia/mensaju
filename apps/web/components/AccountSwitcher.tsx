@@ -4,7 +4,7 @@ import type { MyAccount } from "@messages/shared-types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useMe } from "../lib/me";
+import { useClerkPhoto, useMe } from "../lib/me";
 import { setScope, useScope, type Scope } from "../lib/scope";
 import { Avatar } from "./Avatar";
 import { ChevronIcon, GearIcon } from "./Icons";
@@ -13,6 +13,7 @@ import { ChevronIcon, GearIcon } from "./Icons";
 export function AccountSwitcher() {
   const router = useRouter();
   const { me } = useMe();
+  useClerkPhoto();
   const scope = useScope(me);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -64,15 +65,16 @@ export function AccountSwitcher() {
       </span>
     </button>
   );
-  const settings = (href: string, name: string) => (
-    <Link className="selector-ajustes" href={href} aria-label={`Configuración de ${name}`} onClick={() => setOpen(false)}>
+  /** `subject` says whether it is the organization or the account: they often share the name. */
+  const settings = (href: string, subject: string) => (
+    <Link className="selector-ajustes" href={href} aria-label={`Configuración de ${subject}`} onClick={() => setOpen(false)}>
       <GearIcon />
     </Link>
   );
   const accountRow = (a: MyAccount, detail: string) => (
     <li key={a.id}>
       {option({ type: "account", id: a.id }, a.name, detail, a.avatarUrl)}
-      {a.canManage && settings(`/panel/accounts/${a.id}`, a.name)}
+      {a.canManage && settings(`/panel/accounts/${a.id}`, `la cuenta ${a.name}`)}
     </li>
   );
 
@@ -103,7 +105,7 @@ export function AccountSwitcher() {
             <ul key={o.id} aria-label={o.name}>
               <li>
                 {option({ type: "organization", id: o.id }, o.name, "Organización", o.avatarUrl)}
-                {settings(`/panel/organizations/${o.id}`, o.name)}
+                {settings(`/panel/organizations/${o.id}`, `la organización ${o.name}`)}
               </li>
               {me.accounts.filter((a) => a.organizationId === o.id).map((a) => accountRow(a, `Cuenta de ${o.name}`))}
             </ul>

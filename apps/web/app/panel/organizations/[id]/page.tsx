@@ -44,7 +44,7 @@ export default function OrganizationAccountsPage() {
                   <div className="muted">{a.description || permissionsText(a.permissions)}</div>
                 </div>
                 {a.canManage && (
-                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de ${a.name}`}>
+                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de la cuenta ${a.name}`}>
                     Configuración
                   </Link>
                 )}
