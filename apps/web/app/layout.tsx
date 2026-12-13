@@ -20,13 +20,15 @@ export const viewport: Viewport = { themeColor: "#0f3d3e" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <ClerkProvider
-      localization={esMX}
-      appearance={{ variables: { colorPrimary: "#0f3d3e", colorText: "#12282a", borderRadius: "12px", fontFamily: "var(--font-texto), sans-serif" } }}
-    >
-      <html lang="es" className={`${titular.variable} ${texto.variable}`}>
-        <body>{children}</body>
-      </html>
-    </ClerkProvider>
+    <html lang="es" className={`${titular.variable} ${texto.variable}`}>
+      <body>
+        <ClerkProvider
+          localization={esMX}
+          appearance={{ variables: { colorPrimary: "#0f3d3e", colorForeground: "#12282a", borderRadius: "12px", fontFamily: "var(--font-texto), sans-serif" } }}
+        >
+          {children}
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }

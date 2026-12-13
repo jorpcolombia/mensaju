@@ -1,0 +1,40 @@
+import {
+  Account,
+  AccountAccess,
+  ApiToken,
+  connectDb,
+  Conversation,
+  Customer,
+  CustomerIdentifier,
+  Message,
+  Organization,
+  OrganizationMember,
+} from "@messages/db";
+import { env } from "./env.js";
+
+/** Marks everything the suite creates; `cleanUp` deletes only what carries it. */
+export const E2E_PREFIX = "E2E-";
+
+/** Removes the suite's organizations and customers, including leftovers of interrupted runs. */
+export async function cleanUp(): Promise<void> {
+  await connectDb(env.mongoUri, env.mongoDbName);
+  const prefix = new RegExp(`^${E2E_PREFIX}`);
+  const organizationId = await Organization.find({ name: prefix }).distinct("_id");
+  const accountId = await Account.find({ organizationId: { $in: organizationId } }).distinct("_id");
+  const customerId = await CustomerIdentifier.find({ type: "govId", value: prefix }).distinct("customerId");
+
+  await Message.deleteMany({ accountId: { $in: accountId } });
+  await Conversation.deleteMany({ accountId: { $in: accountId } });
+  await ApiToken.deleteMany({ accountId: { $in: accountId } });
+  await AccountAccess.deleteMany({ accountId: { $in: accountId } });
+  await Account.deleteMany({ _id: { $in: accountId } });
+  await OrganizationMember.deleteMany({ organizationId: { $in: organizationId } });
+  await Organization.deleteMany({ _id: { $in: organizationId } });
+  await CustomerIdentifier.deleteMany({ customerId: { $in: customerId } });
+  await Customer.deleteMany({ _id: { $in: customerId } });
+}
+
+/** `connectDb` connects once per process, so only disconnect when the suite is over. */
+export async function disconnect(): Promise<void> {
+  await (await connectDb(env.mongoUri, env.mongoDbName)).disconnect();
+}

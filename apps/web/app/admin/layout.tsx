@@ -1,4 +1,4 @@
-import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SignInGate } from "../../components/SignInGate";
@@ -9,13 +9,13 @@ export const metadata: Metadata = { title: "Revisión" };
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <SignedOut>
+      <Show when="signed-out">
         <SignInGate title="Revisión de organizaciones" text="Solo para el equipo que verifica organizaciones y cuentas." />
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when="signed-in">
         <StaffBar admin />
         <div className="panel">{children}</div>
-      </SignedIn>
+      </Show>
     </>
   );
 }

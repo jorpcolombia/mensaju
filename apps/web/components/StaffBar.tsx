@@ -1,6 +1,6 @@
 "use client";
 
-import { SignedIn, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "./Brand";
@@ -20,7 +20,7 @@ export function StaffBar({ admin }: { admin?: boolean }) {
   return (
     <header className="barra">
       <Brand href={admin ? "/admin" : "/"} />
-      <SignedIn>
+      <Show when="signed-in">
         <nav aria-label="Principal">
           {(admin ? ADMIN_LINKS : STAFF_LINKS).map(({ href, label }) => (
             <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>
@@ -31,7 +31,7 @@ export function StaffBar({ admin }: { admin?: boolean }) {
         <div className="fin">
           <UserButton />
         </div>
-      </SignedIn>
+      </Show>
     </header>
   );
 }

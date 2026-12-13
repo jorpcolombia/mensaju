@@ -67,10 +67,11 @@ export function Thread({
   }
 
   const markRead = useCallback(async () => {
-    const token = await getToken();
-    await apiFetch(`/conversations/${conversationId}/read`, token, { method: "POST" }).catch(
-      () => {},
-    );
+    try {
+      await apiFetch(`/conversations/${conversationId}/read`, await getToken(), { method: "POST" });
+    } catch {
+      // Best effort (e.g. offline): the next message or visit marks them again.
+    }
   }, [conversationId, getToken]);
 
   const reloadLatest = useCallback(async () => {
@@ -173,8 +174,9 @@ export function Thread({
           attachments: attachments.length ? attachments : undefined,
         }),
       });
-      setDraft("");
-      setFiles([]);
+      // Drop only what was sent: the reader may have kept typing or attached more meanwhile.
+      setDraft((current) => (current.startsWith(draft) ? current.slice(draft.length) : current));
+      setFiles((current) => current.filter((f) => !files.includes(f)));
       fromBottomRef.current = 0;
       await reloadLatest();
     } catch (err) {

@@ -1,4 +1,4 @@
-import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import { APP_NAME } from "@messages/shared-types";
 import Link from "next/link";
 import { Brand } from "../components/Brand";
@@ -12,9 +12,9 @@ export default function HomePage() {
         <header className="barra">
           <Brand />
           <div className="fin">
-            <SignedIn>
+            <Show when="signed-in">
               <UserButton />
-            </SignedIn>
+            </Show>
           </div>
         </header>
         <main className="portada-cuerpo">
@@ -25,20 +25,20 @@ export default function HomePage() {
               audios. El sello muestra cuáles ya verificamos.
             </p>
             <div className="acciones">
-              <SignedOut>
+              <Show when="signed-out">
                 <SignIn label="Entrar como organización" className="btn mango" />
                 <Link className="btn on-dark" href="/c">
                   Ver mis mensajes como cliente
                 </Link>
-              </SignedOut>
-              <SignedIn>
+              </Show>
+              <Show when="signed-in">
                 <Link className="btn mango" href="/conversations">
                   Abrir mensajes
                 </Link>
                 <Link className="btn on-dark" href="/panel">
                   Organizaciones y cuentas
                 </Link>
-              </SignedIn>
+              </Show>
             </div>
           </div>
 

@@ -101,7 +101,7 @@ packages/
 
 ## Development
 
-Requires `pnpm` (`pnpm@11.20.0`) and Node `>=20`. Requires local MongoDB
+Requires `pnpm` (`pnpm@11.20.0`) and Node `>=22`. Requires local MongoDB
 and Redis (or point `MONGODB_URI`/`REDIS_URL` at hosted instances), plus
 Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, and the custom SMS/WhatsApp Cloud
 API credentials to exercise auth/messaging end-to-end.

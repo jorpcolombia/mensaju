@@ -1,11 +1,13 @@
-import Ably from "ably";
+// Ably bills this account by active user, so it only accepts SDKs that declare their side:
+// this one is "server"; the web app loads the device build (apps/web/lib/ably.ts).
+import { createHttpClient, type PubSubHttpClient } from "@ably/pubsub-server";
 import { required } from "../env.js";
 
-let restClient: Ably.Rest | undefined;
+let restClient: PubSubHttpClient | undefined;
 
-function client(): Ably.Rest {
+function client(): PubSubHttpClient {
   if (!restClient) {
-    restClient = new Ably.Rest({ key: required("ABLY_API_KEY") });
+    restClient = createHttpClient({ key: required("ABLY_API_KEY") });
   }
   return restClient;
 }

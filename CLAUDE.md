@@ -8,7 +8,7 @@ A WhatsApp-style messaging platform: approved organizations send real-time messa
 
 ## Commands
 
-This is a pnpm/Turborepo monorepo (`pnpm@11.20.0`, Node `>=20`). Run commands from the repo root unless noted.
+This is a pnpm/Turborepo monorepo (`pnpm@11.20.0`, Node `>=22`). Run commands from the repo root unless noted.
 
 ```bash
 pnpm install
@@ -27,6 +27,8 @@ pnpm --filter @messages/api build      # tsc -p tsconfig.json
 ```
 
 Tests run with vitest in `services/api` (`pnpm --filter @messages/api test`). Most are unit tests with a mocked Redis; `src/routes/integration.test.ts` drives the real Express app with supertest against an in-memory MongoDB (`mongodb-memory-server`, which downloads a `mongod` binary on first run — if that is impossible the suite skips locally, and CI sets `REQUIRE_MONGO_TESTS=1` so it must run). Redis, Ably, S3 and Clerk are faked in that suite. ESLint is wired up via the root `eslint.config.mjs` and `pnpm lint`; CI (`.github/workflows/ci.yml`) runs lint, typecheck, build and test. On Windows, `pnpm build` of the Next.js apps needs `NEXT_DISABLE_STANDALONE=1` (standalone output needs symlink privileges); Docker/Railway builds keep standalone.
+
+End-to-end tests live in `packages/e2e` (Playwright with the installed Chrome) and run with `pnpm test:e2e`, which takes its secrets from the Doppler `dev` config and reuses a server already running on :3000. They are not part of `pnpm test` or CI. The staff user is the Clerk development user in `E2E_CLERK_USER_EMAIL` (signed in by ticket, no password); the customer gets a locally signed JWT. The suite refuses to run unless the target is localhost, the Clerk keys are test keys and the database is `mensaju_dev`, and it only deletes data whose name starts with `E2E-`.
 
 Local env setup (the API/server and the web app each need their own env file):
 
@@ -86,7 +88,7 @@ Routes live in `services/api/src/routes/*` and are mounted in [app.ts](services/
 - Staff (a user with `messages:send` on an account, or an API token) can start a thread with any customer via `POST /messages` with `accountId` (implied for tokens) and `customer: { type, value }` (resolves/creates the customer, find-or-creates the conversation). A customer who has never signed in (`Customer.lastLoginAt` unset) gets an email/SMS heads-up (`lib/customerNotify.ts`).
 - Attachments are validated against the conversation's S3 key prefix, MIME/type match, and the *stored* object size; they can only be sent into an existing thread. Message list responses embed short-lived presigned `url`s.
 - Delivery status is recipient-only and monotonic (`sent` → `delivered` → `read`); `POST /conversations/:id/read` bulk-marks read.
-- Ably: clients only get `subscribe`/`presence` on channels (publishing goes through the API). Each side also subscribes to a notifications channel (`account:<id>:notifications` per readable account, `customer:<id>:notifications`); on `conversation.created` the client must call `auth.authorize()` to pick up the new conversation channel.
+- Ably: the account uses per-active-user (MAU) pricing, which rejects the plain `ably` package; the API uses `@ably/pubsub-server` and the browser loads the v3 device build from Ably's CDN. Clients only get `subscribe`/`presence` on channels (publishing goes through the API). Each side also subscribes to a notifications channel (`account:<id>:notifications` per readable account, `customer:<id>:notifications`); on `conversation.created` the client must call `auth.authorize()` to pick up the new conversation channel.
 - Push: `/devices/register` stores tokens; `lib/push.ts` fans out through a `PushTransport`. `lib/pushTransports.ts` implements FCM (HTTP v1) and APNs (HTTP/2) from `FCM_SERVICE_ACCOUNT_JSON` / `APNS_*` env; with neither set it only logs. Dead tokens are deleted on provider rejection.
 - Organization invites (`POST /organizations/:id/members/invite`, accepted at `/organizations/invites/accept`) are bound to the invitee's verified Clerk email (`lib/clerkUsers.ts`); `messagesRouter` is mounted at `/`, so it attaches `resolveRequester` per route rather than router-wide (a router-wide guard would reject admin-only routes).
 

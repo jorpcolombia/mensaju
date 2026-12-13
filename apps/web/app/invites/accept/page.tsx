@@ -1,6 +1,6 @@
 "use client";
 
-import { SignedIn, SignedOut, useAuth } from "@clerk/nextjs";
+import { Show, useAuth } from "@clerk/nextjs";
 import type { AcceptInviteResponse } from "@messages/shared-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -39,15 +39,15 @@ function AcceptInvite() {
 
   return (
     <div className="pila">
-      <SignedOut>
+      <Show when="signed-out">
         <p>Entra o crea un usuario con el mismo correo donde recibiste la invitación.</p>
         <SignIn label="Entrar o crear usuario" />
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when="signed-in">
         <button className="btn primary" disabled={busy} onClick={() => void accept()}>
           {busy ? "Aceptando…" : "Aceptar invitación"}
         </button>
-      </SignedIn>
+      </Show>
       {error && (
         <p className="alert" role="alert">
           {error}

@@ -5,12 +5,12 @@ import { API_BASE_URL } from "./api";
 // releases), so we load it from Ably's CDN at runtime instead of bundling
 // the npm package — this is also Ably's own documented approach for plain
 // browser usage.
-const ABLY_CDN_URL = "https://cdn.ably.com/lib/ably.min-2.js";
+const ABLY_CDN_URL = "https://cdn.ably.com/lib/ably.min-3.js";
 
 declare global {
   interface Window {
-    Ably?: {
-      Realtime: new (options: unknown) => AblyRealtimeInstance;
+    AblyPubSub?: {
+      createClient(options: unknown): AblyRealtimeInstance;
     };
   }
 }
@@ -32,7 +32,7 @@ function loadAblySdk(): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Ably SDK can only load in the browser"));
   }
-  if (window.Ably) return Promise.resolve();
+  if (window.AblyPubSub) return Promise.resolve();
   if (!sdkPromise) {
     sdkPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -54,7 +54,7 @@ export async function createAblyClient(
   getClerkToken: () => Promise<string | null>,
 ): Promise<AblyRealtimeInstance> {
   await loadAblySdk();
-  return new window.Ably!.Realtime({
+  return window.AblyPubSub!.createClient({
     authCallback: async (_params: unknown, callback: (err: unknown, token: unknown) => void) => {
       try {
         const token = await getClerkToken();
