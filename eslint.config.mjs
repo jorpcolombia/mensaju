@@ -32,6 +32,10 @@ export default tseslint.config(
     languageOptions: { globals: { process: "readonly" } },
   },
   {
+    files: ["apps/web/public/sw.js"],
+    languageOptions: { globals: { self: "readonly", URL: "readonly" } },
+  },
+  {
     files: ["services/api/scripts/*.mjs"],
     languageOptions: { globals: { Buffer: "readonly", console: "readonly", URL: "readonly" } },
   },

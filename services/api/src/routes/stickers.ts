@@ -21,9 +21,10 @@ stickerImagesRouter.get(
   imageRateLimit,
   asyncHandler(async (req, res) => {
     const sticker = Types.ObjectId.isValid(req.params.id!) ? await Sticker.findById(req.params.id) : null;
-    const image = sticker && (await getObject(sticker.s3Key));
+    const image = sticker && !sticker.blockedAt && (await getObject(sticker.s3Key));
     if (!image) return res.status(404).json({ error: "not_found" });
-    res.set("Cache-Control", "public, max-age=31536000, immutable").type("image/webp").send(image);
+    // The image never changes, but it can be taken down.
+    res.set("Cache-Control", "public, max-age=86400").type("image/webp").send(image);
   }),
 );
 

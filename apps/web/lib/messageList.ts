@@ -1,4 +1,4 @@
-import type { ListMessagesResponse, Message, MessageStatus } from "@messages/shared-types";
+import { messagePreview, type ListMessagesResponse, type Message, type MessageStatus } from "@messages/shared-types";
 
 const RANK: Record<MessageStatus, number> = { sent: 0, delivered: 1, read: 2 };
 
@@ -50,6 +50,25 @@ export function withOlder(list: MessageList, page: ListMessagesResponse): Messag
 
 export function withChange(list: MessageList, id: string, change: Partial<Message>): MessageList {
   return { ...list, messages: list.messages.map((m) => (m.id === id ? { ...m, ...change } : m)) };
+}
+
+/** Its sender edited or deleted it. Realtime events carry no download links, so the known ones stay. */
+export function withUpdated(list: MessageList, message: Message): MessageList {
+  const preview = messagePreview(message);
+  return {
+    ...list,
+    messages: list.messages.map((m) => {
+      if (m.id === message.id) {
+        const urls = new Map(m.attachments.map((a) => [a.s3Key, a.url]));
+        const attachments = message.attachments.map((a) => ({ ...a, url: a.url ?? urls.get(a.s3Key) }));
+        return withStatus({ ...message, attachments }, m.status, m);
+      }
+      // What was deleted can't live on in quotes of it.
+      return message.deletedAt && m.replyTo?.messageId === message.id
+        ? { ...m, replyTo: { ...m.replyTo, preview } }
+        : m;
+    }),
+  };
 }
 
 export function withStatuses(

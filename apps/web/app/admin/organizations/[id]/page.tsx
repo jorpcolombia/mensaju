@@ -1,7 +1,14 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import type { Account, ListAdminAccountsResponse, Organization } from "@messages/shared-types";
+import type {
+  Account,
+  ListAdminAccountsResponse,
+  ListStickerPacksResponse,
+  Organization,
+  Sticker,
+  StickerPack,
+} from "@messages/shared-types";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -15,21 +22,38 @@ export default function OrganizationDetailPage() {
   const { getToken } = useAuth();
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [packs, setPacks] = useState<StickerPack[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const token = await getToken();
-    const [{ organization }, { accounts }] = await Promise.all([
+    const [{ organization }, { accounts }, { packs }] = await Promise.all([
       apiFetch<{ organization: Organization }>(`/admin/organizations/${id}`, token),
       apiFetch<ListAdminAccountsResponse>(`/admin/organizations/${id}/accounts`, token),
+      apiFetch<ListStickerPacksResponse>(`/admin/organizations/${id}/sticker-packs`, token),
     ]);
     setOrganization(organization);
     setAccounts(accounts);
+    setPacks(packs);
   }, [getToken, id]);
 
   useEffect(() => {
     refresh().catch((err) => setError(friendlyError(err)));
   }, [refresh]);
+
+  async function takeDown(sticker: Sticker) {
+    if (!window.confirm(`¿Retirar el sticker «${sticker.label}»? Dejará de verse también en los mensajes ya enviados.`)) {
+      return;
+    }
+    setError(null);
+    try {
+      await apiFetch(`/admin/stickers/${sticker.id}`, await getToken(), { method: "DELETE" });
+      await refresh();
+    } catch (err) {
+      setError(friendlyError(err, "No pudimos retirar el sticker. Inténtalo de nuevo."));
+    }
+  }
+  const stickers = packs.flatMap((pack) => pack.stickers);
 
   if (!organization) {
     return error ? (
@@ -76,6 +100,32 @@ export default function OrganizationDetailPage() {
                   <strong>{a.name}</strong>
                   {a.description && <div className="muted">{a.description}</div>}
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2>Stickers</h2>
+        <p className="muted">
+          {stickers.length > 0
+            ? "Los que subió la organización. Retira los que incumplan las reglas."
+            : "No ha subido stickers."}
+        </p>
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+        {stickers.length > 0 && (
+          <ul className="stickers-paquete">
+            {stickers.map((sticker) => (
+              <li key={sticker.id}>
+                <img src={sticker.url} alt={sticker.label} width={96} height={96} loading="lazy" />
+                <button type="button" className="link-btn" onClick={() => void takeDown(sticker)}>
+                  Retirar<span className="visually-hidden"> {sticker.label}</span>
+                </button>
               </li>
             ))}
           </ul>

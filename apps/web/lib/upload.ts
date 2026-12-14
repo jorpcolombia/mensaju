@@ -1,20 +1,61 @@
-import type {
-  Attachment,
-  AttachmentType,
-  PresignAttachmentResponse,
-  PresignAvatarResponse,
+import {
+  documentMimeType,
+  type Attachment,
+  type AttachmentType,
+  type PresignAttachmentRequest,
+  type PresignAttachmentResponse,
+  type PresignAvatarResponse,
 } from "@messages/shared-types";
 import { apiFetch } from "./api";
 
+/** Pictures every browser can show. The rest are converted here or go as documents. */
+const PICTURES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+
+/** How a file would be sent; null when it can't be. */
 export function attachmentTypeFor(file: File): AttachmentType | null {
-  if (file.type.startsWith("image/")) return "image";
+  if (PICTURES.includes(file.type)) return "image";
   if (file.type.startsWith("video/")) return "video";
   if (file.type.startsWith("audio/")) return "audio";
-  return null;
+  return documentMimeType(file.name) ? "document" : null;
+}
+
+const MAX_SIDE = 2048;
+const LIGHT_BYTES = 500 * 1024;
+
+/**
+ * Makes photos lighter before they are sent. It also leaves out what cameras write inside them,
+ * such as the place they were taken in. Other files come back as they are.
+ */
+export async function preparePhoto(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || ["image/gif", "image/svg+xml"].includes(file.type)) return file;
+  let picture: ImageBitmap;
+  try {
+    picture = await createImageBitmap(file);
+  } catch {
+    // This browser can't read it (e.g. an iPhone's HEIC): it goes as a document.
+    return file;
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(picture.width, picture.height));
+  const isPhoto = file.type !== "image/png" && file.type !== "image/webp";
+  if (!isPhoto && scale === 1 && file.size <= LIGHT_BYTES) return file;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  const context = canvas.getContext("2d")!;
+  // JPEG has no transparency, which would come out black.
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  picture.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  if (!blob || (!isPhoto && blob.size > file.size)) return file;
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
 /** Size and length of a picture, video or audio, as far as this browser can read them. */
 async function measure(file: File, type: AttachmentType): Promise<Pick<Attachment, "width" | "height" | "durationMs">> {
+  if (type === "document") return {};
   const url = URL.createObjectURL(file);
   const media = type === "image" ? new Image() : document.createElement(type);
   try {
@@ -42,30 +83,54 @@ async function measure(file: File, type: AttachmentType): Promise<Pick<Attachmen
   };
 }
 
+/** `fetch` can't tell how much has been sent. */
+function put(url: string, file: File, mimeType: string, signal: AbortSignal, onProgress: (sent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    request.setRequestHeader("Content-Type", mimeType);
+    request.upload.onprogress = (e) => onProgress(e.loaded);
+    request.onload = () =>
+      request.status < 300 ? resolve() : reject(new Error(`Upload failed: ${request.status}`));
+    request.onerror = () => reject(new Error("Failed to fetch"));
+    request.onabort = () => reject(new Error("Upload cancelled"));
+    signal.addEventListener("abort", () => request.abort());
+    request.send(file);
+  });
+}
+
+export interface VoiceInfo {
+  durationMs: number;
+  waveform: number[];
+}
+
 /** Presigns, uploads straight to S3, and returns the attachment metadata to send with a message. */
 export async function uploadAttachment(
   file: File,
   conversationId: string,
   token: string | null,
+  { voice, signal, onProgress }: { voice?: VoiceInfo; signal: AbortSignal; onProgress: (sent: number) => void },
 ): Promise<Attachment> {
   const type = attachmentTypeFor(file);
   if (!type) throw new Error(`Unsupported file type: ${file.type || "unknown"}`);
-
+  const isDocument = type === "document";
+  const described = {
+    type,
+    mimeType: isDocument ? documentMimeType(file.name)! : file.type,
+    sizeBytes: file.size,
+    fileName: isDocument ? file.name.slice(-255) : undefined,
+  };
+  const body: PresignAttachmentRequest = { ...described, conversationId };
   const [measures, presign] = await Promise.all([
-    measure(file, type),
+    voice ?? measure(file, type),
     apiFetch<PresignAttachmentResponse>("/attachments/presign", token, {
       method: "POST",
-      body: JSON.stringify({ mimeType: file.type, sizeBytes: file.size, type, conversationId }),
+      body: JSON.stringify(body),
+      signal,
     }),
   ]);
-  const put = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": file.type },
-    body: file,
-  });
-  if (!put.ok) throw new Error(`Upload failed: ${put.status}`);
-
-  return { type, s3Key: presign.s3Key, mimeType: file.type, sizeBytes: file.size, ...measures };
+  await put(presign.uploadUrl, file, described.mimeType, signal, onProgress);
+  return { ...described, s3Key: presign.s3Key, ...measures };
 }
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;

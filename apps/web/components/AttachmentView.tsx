@@ -1,22 +1,18 @@
 "use client";
 
-import type { Attachment, AttachmentUrlResponse } from "@messages/shared-types";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { apiFetch } from "../lib/api";
-import { localAttachmentUrl } from "../lib/outbox";
+import type { Attachment } from "@messages/shared-types";
+import type { MouseEvent } from "react";
+import { hasExpired, useAttachmentUrl, type AttachmentSource } from "../lib/attachmentUrl";
+import { AudioPlayer } from "./AudioPlayer";
+import { DownloadIcon, FileIcon, PlayIcon } from "./Icons";
 
-const LABELS: Record<Attachment["type"], string> = { image: "Imagen", video: "Video", audio: "Audio" };
+const LABELS: Record<Attachment["type"], string> = {
+  image: "Imagen",
+  video: "Video",
+  audio: "Audio",
+  document: "Documento",
+};
 const MAX_HEIGHT = 340;
-
-/** Download links are temporary and say in their query when they end. */
-function hasExpired(url: string): boolean {
-  if (url.startsWith("blob:")) return false;
-  const params = new URL(url, window.location.href).searchParams;
-  const signed = params.get("X-Amz-Date")?.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/);
-  if (!signed) return false;
-  const [, y, mo, d, h, mi, s] = signed.map(Number);
-  return Date.UTC(y!, mo! - 1, d, h, mi, s) + Number(params.get("X-Amz-Expires")) * 1000 < Date.now();
-}
 
 /** Space the picture will take, so the thread does not jump when it loads. */
 function boxFor({ width, height }: Attachment) {
@@ -24,119 +20,83 @@ function boxFor({ width, height }: Attachment) {
   return { width: Math.round(width * Math.min(1, MAX_HEIGHT / height)), aspectRatio: `${width} / ${height}` };
 }
 
-export function AttachmentView({
-  attachment,
-  conversationId,
-  getToken,
-}: {
-  attachment: Attachment;
-  conversationId: string;
-  getToken: () => Promise<string | null>;
-}) {
-  const { type, s3Key } = attachment;
-  const [renewed, setRenewed] = useState<string>();
-  const [failed, setFailed] = useState(false);
-  const renewedAt = useRef(0);
-  const renewing = useRef<Promise<string | undefined> | null>(null);
-  const mediaRef = useRef<HTMLVideoElement & HTMLAudioElement>(null);
-  const wantsPlay = useRef(false);
-  const url = localAttachmentUrl(s3Key) ?? renewed ?? attachment.url;
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
+}
 
-  async function fetchLink(): Promise<string | undefined> {
-    try {
-      const query = new URLSearchParams({ conversationId, s3Key });
-      const { url } = await apiFetch<AttachmentUrlResponse>(`/attachments/url?${query}`, await getToken());
-      renewedAt.current = Date.now();
-      setRenewed(url);
-      return url;
-    } catch {
-      setFailed(true);
-    }
-  }
-  /** One request at a time, whoever asks for it. */
-  function renew() {
-    renewing.current ??= fetchLink().finally(() => (renewing.current = null));
-    return renewing.current;
-  }
-  function onError() {
-    // A new link that does not work either means the file is the problem.
-    if (Date.now() - renewedAt.current < 10_000) setFailed(true);
-    else void renew();
-  }
+/** A document's name, kind and size, whether it was sent or is about to be. */
+export function FileCard({ name, size }: { name: string; size: number }) {
+  return (
+    <>
+      <FileIcon />
+      <span>
+        <strong className="recorta">{name}</strong>
+        <small>
+          {name.split(".").pop()!.toUpperCase()} · {formatSize(size)}
+        </small>
+      </span>
+    </>
+  );
+}
 
-  // Messages that arrive in real time carry no link.
-  useEffect(() => {
-    if (!url) void renew();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
+export function AttachmentView({ onOpen, ...source }: AttachmentSource & { onOpen: () => void }) {
+  const { attachment } = source;
+  const { type } = attachment;
+  const { url, failed, retry, renew, onError } = useAttachmentUrl(source);
 
-  // Playing a link that had expired renews it; carry on without another press.
-  useEffect(() => {
-    if (renewed && wantsPlay.current) mediaRef.current?.play().catch(() => {});
-  }, [renewed]);
-
-  function openRenewed(e: MouseEvent) {
+  function download(e: MouseEvent) {
     if (!url || !hasExpired(url)) return;
     e.preventDefault();
-    // Opened before waiting, or the browser would take it for a pop-up.
-    const tab = window.open("", "_blank");
-    if (!tab) return;
-    tab.opener = null;
-    void renew().then((fresh) => (fresh ? (tab.location.href = fresh) : tab.close()));
+    void renew().then((fresh) => fresh && window.location.assign(fresh));
   }
 
   if (failed) {
     return (
       <p className="muted">
         {LABELS[type]} no disponible.{" "}
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            renewedAt.current = 0;
-            setFailed(false);
-            void renew();
-          }}
-        >
+        <button type="button" className="link-btn" onClick={retry}>
           Reintentar
         </button>
       </p>
     );
   }
-  if (type === "audio") {
+  if (type === "document") {
+    const name = attachment.fileName ?? "Documento";
     return (
-      <audio
-        ref={mediaRef}
-        src={url}
-        controls
-        onPlay={() => (wantsPlay.current = true)}
-        onPause={() => (wantsPlay.current = false)}
-        onError={onError}
-      />
+      // The storage answers with the file's name and as a download, so this page stays open.
+      <a className="documento" href={url} download={name} onClick={download}>
+        <FileCard name={name} size={attachment.sizeBytes} />
+        <DownloadIcon />
+      </a>
     );
   }
-  if (type === "video") {
+  if (type === "audio") {
     return (
-      <video
-        ref={mediaRef}
-        src={url}
-        controls
-        preload="metadata"
-        style={boxFor(attachment)}
-        onPlay={() => (wantsPlay.current = true)}
-        onPause={() => (wantsPlay.current = false)}
+      <AudioPlayer
+        url={url}
+        durationMs={attachment.durationMs}
+        waveform={attachment.waveform}
         onError={onError}
+        hasExpired={hasExpired}
+        renew={renew}
       />
     );
   }
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" onClick={openRenewed}>
-      <img
-        src={url}
-        alt="Imagen adjunta, ábrela para verla completa"
-        style={boxFor(attachment)}
-        onError={onError}
-      />
-    </a>
+    <button type="button" className="medio" style={boxFor(attachment)} onClick={onOpen}>
+      {type === "video" ? (
+        <>
+          {/* Safari only shows the first frame when asked for a moment. */}
+          <video src={url && !url.startsWith("blob:") ? `${url}#t=0.1` : url} preload="metadata" muted playsInline onError={onError} />
+          <span className="reproducir">
+            <PlayIcon />
+          </span>
+          <span className="visually-hidden">Ver el video</span>
+        </>
+      ) : (
+        <img src={url} alt="Imagen adjunta, ábrela para verla completa" onError={onError} />
+      )}
+    </button>
   );
 }

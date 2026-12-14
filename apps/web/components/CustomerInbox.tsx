@@ -6,18 +6,20 @@ import type {
   ListAccountDirectoryResponse,
   ListConversationsResponse,
   StartConversationResponse,
+  UpdateConversationPreferencesRequest,
 } from "@messages/shared-types";
 import { useParams, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
 import { apiFetch } from "../lib/api";
 import { useCustomerSession } from "../lib/customerAuth";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
+import { useInboxEvents } from "../lib/inboxEvents";
 import { Avatar } from "./Avatar";
 import { Brand } from "./Brand";
-import { ConversationRow } from "./ConversationRow";
+import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { Seal } from "./Icons";
+import { NotificationPrompt } from "./NotificationPrompt";
 
 interface CustomerInboxState {
   conversations: Conversation[];
@@ -34,18 +36,24 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const { session, ready, getToken, signOut } = useCustomerSession();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [directory, setDirectory] = useState<AccountDirectoryEntry[]>([]);
+  const [archived, setArchived] = useState(false);
+  const [archivedCount, setArchivedCount] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ablyRef = useRef<AblyRealtimeInstance | null>(null);
   // Realtime handlers outlive a render; they need the thread open now.
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
+  const archivedRef = useRef(archived);
+  archivedRef.current = archived;
 
   async function refresh() {
     const token = await getToken();
-    const page = await apiFetch<ListConversationsResponse>("/conversations", token);
-    setConversations(page.conversations);
+    const wanted = archivedRef.current;
+    const page = await apiFetch<ListConversationsResponse>(`/conversations${wanted ? "?archived=true" : ""}`, token);
     void reportDelivered(page.conversations, activeIdRef.current, token);
+    if (wanted !== archivedRef.current) return;
+    setConversations(page.conversations);
+    if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
   }
 
   // Also reloads when moving between threads, so the unread counts stay true.
@@ -72,41 +80,31 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, session?.customerId, activeId]);
+  }, [ready, session?.customerId, activeId, archived]);
 
-  useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    void createAblyClient(getToken).then((ably) => {
-      if (cancelled) {
-        ably.close();
-        return;
-      }
-      ablyRef.current = ably;
-      // Connected again: the list may have changed meanwhile.
-      let connected = false;
-      ably.connection.on("connected", () => {
-        if (connected) void refresh().catch(() => {});
-        connected = true;
+  useInboxEvents({
+    channels: session ? `customer:${session.customerId}:notifications` : "",
+    viewer: "customer",
+    activeId,
+    conversations,
+    complete: !archived,
+    setConversations,
+    getToken,
+    refresh,
+  });
+
+  async function changePreference(conversationId: string, change: UpdateConversationPreferencesRequest) {
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${conversationId}/preferences`, await getToken(), {
+        method: "PUT",
+        body: JSON.stringify(change),
       });
-      const channel = ably.channels.get(`customer:${session.customerId}:notifications`);
-      // A brand-new thread (e.g. an organization messaging first) needs a fresh token
-      // so this client may subscribe to its channel.
-      channel.subscribe("conversation.created", () => {
-        void ably.auth.authorize().catch(() => {});
-        void refresh().catch(() => {});
-      });
-      channel.subscribe("conversation.updated", () => {
-        void refresh().catch(() => {});
-      });
-    });
-    return () => {
-      cancelled = true;
-      ablyRef.current?.close();
-      ablyRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.customerId]);
+      await refresh();
+    } catch (err) {
+      setError(friendlyError(err, "No pudimos guardar el cambio. Inténtalo de nuevo."));
+    }
+  }
 
   async function startConversation(accountId: string) {
     setError(null);
@@ -126,7 +124,8 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const verifiedIds = new Set(directory.map((a) => a.id));
   const isVerified = (accountId: string) => verifiedIds.has(accountId);
   const talkingTo = new Set(conversations.map((c) => c.accountId));
-  const others = directory.filter((a) => !talkingTo.has(a.id));
+  // With the archived ones on screen it is not known who else they talk to.
+  const others = archived ? [] : directory.filter((a) => !talkingTo.has(a.id));
 
   return (
     <div className="mensajero" data-hilo={Boolean(activeId)}>
@@ -147,19 +146,23 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label="Conversaciones">
           <div className="bandeja-cabeza">
-            <h1>Mis mensajes</h1>
+            <h1>{archived ? "Archivados" : "Mis mensajes"}</h1>
           </div>
           {error && (
             <p className="alert" role="alert">
               {error}
             </p>
           )}
+          <NotificationPrompt owner="customer" getToken={getToken} />
+          <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />
           {!loaded && !error && <p className="muted">Cargando…</p>}
           {loaded && conversations.length === 0 && (
             <p className="muted">
-              {others.length > 0
-                ? "Aún no tienes conversaciones. Elige abajo a quién escribirle."
-                : "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí."}
+              {archived
+                ? "No hay conversaciones archivadas."
+                : others.length > 0
+                  ? "Aún no tienes conversaciones. Elige abajo a quién escribirle."
+                  : "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí."}
             </p>
           )}
           <ul>
@@ -167,11 +170,13 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
               <ConversationRow
                 key={c.id}
                 conversation={c}
+                viewer="customer"
                 href={`/c/conversations/${c.id}`}
                 title={c.accountName ?? "Organización"}
                 avatarUrl={c.accountAvatarUrl}
                 verified={isVerified(c.accountId)}
                 active={c.id === activeId}
+                onPreference={(change) => void changePreference(c.id, change)}
               />
             ))}
           </ul>

@@ -143,12 +143,18 @@ export interface Conversation {
   lastMessagePreview?: string;
   /** In search results, the latest message that contains the search. */
   matchedText?: string;
+  /** Who wrote last and how far it got, to show its ticks in the list. */
+  lastMessage?: { senderType: MessageSenderType; status: MessageStatus };
+  /** The requester's own preferences; nobody else sees them. */
+  pinned?: boolean;
+  archived?: boolean;
+  muted?: boolean;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
   createdAt: string;
 }
 
-export type AttachmentType = "image" | "video" | "audio";
+export type AttachmentType = "image" | "video" | "audio" | "document";
 
 export interface Attachment {
   type: AttachmentType;
@@ -158,6 +164,10 @@ export interface Attachment {
   durationMs?: number;
   width?: number;
   height?: number;
+  /** Documents only. */
+  fileName?: string;
+  /** Loudness over time, 0 to 100. Only voice notes have it: it is what tells them from other audio. */
+  waveform?: number[];
   /** Short-lived presigned download URL; only populated on message list responses. */
   url?: string;
 }
@@ -207,6 +217,10 @@ export interface Message {
   status: MessageStatus;
   deliveredAt?: string;
   readAt?: string;
+  forwarded?: boolean;
+  editedAt?: string;
+  /** Its sender took it back: there is no text, attachment or sticker left. */
+  deletedAt?: string;
   createdAt: string;
 }
 

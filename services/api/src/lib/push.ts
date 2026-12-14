@@ -1,28 +1,35 @@
-import { Device } from "@messages/db";
+import { ConversationPreference, Device } from "@messages/db";
 import type { HydratedDocument } from "mongoose";
 import type { AccountDoc } from "@messages/db";
 import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
-import { InvalidPushTokenError } from "./pushTransports.js";
+import { InvalidPushTokenError } from "./pushErrors.js";
 
 export interface PushPayload {
   title: string;
   body: string;
-  data: { conversationId: string };
+  data: {
+    conversationId: string;
+    /** Where the conversation is in the web app. */
+    url: string;
+  };
 }
 
-/**
- * Delivery transport for FCM (Android) / APNs (iOS). Swap the default for a
- * real implementation once the Firebase / Apple credentials exist; callers
- * only depend on this interface.
- */
+export interface PushDevice {
+  platform: "ios" | "android" | "web";
+  token: string;
+  keys?: { p256dh: string; auth: string };
+}
+
+/** How a notification reaches a device; see `createPushTransport`. */
 export interface PushTransport {
-  send(device: { platform: "ios" | "android"; token: string }, payload: PushPayload): Promise<void>;
+  send(device: PushDevice, payload: PushPayload): Promise<void>;
 }
 
-class LoggingPushTransport implements PushTransport {
-  async send(device: { platform: string; token: string }, payload: PushPayload) {
-    console.log(`[push:${device.platform}] ${device.token.slice(0, 8)}… ${payload.title}: ${payload.body}`);
+/** Stands in for a provider with no credentials. The content of messages stays out of the logs. */
+export class LoggingPushTransport implements PushTransport {
+  async send(device: PushDevice) {
+    console.log(`[push:${device.platform}] ${device.token.slice(0, 8)}…`);
   }
 }
 
@@ -40,7 +47,7 @@ async function sendToDevices(
   await Promise.allSettled(
     devices.map(async (d) => {
       try {
-        await transport.send({ platform: d.platform, token: d.token }, payload);
+        await transport.send({ platform: d.platform, token: d.token, keys: d.keys }, payload);
       } catch (err) {
         if (err instanceof InvalidPushTokenError) {
           // The provider says this token is dead (app uninstalled or token rotated).
@@ -53,8 +60,18 @@ async function sendToDevices(
   );
 }
 
-export function pushToCustomer(customerId: Types.ObjectId | string, payload: PushPayload) {
-  return sendToDevices({ ownerType: "customer", ownerId: customerId }, payload);
+/** Those who muted or archived this conversation. */
+async function mutedBy(conversationId: string): Promise<Set<string>> {
+  const muted = await ConversationPreference.find({
+    conversationId,
+    $or: [{ muted: true }, { archived: true }],
+  }).select("ownerId");
+  return new Set(muted.map((p) => String(p.ownerId)));
+}
+
+export async function pushToCustomer(customerId: Types.ObjectId | string, payload: PushPayload) {
+  if ((await mutedBy(payload.data.conversationId)).has(String(customerId))) return;
+  await sendToDevices({ ownerType: "customer", ownerId: customerId }, payload);
 }
 
 /** Notifies every user who may read the account's messages. */
@@ -62,7 +79,8 @@ export async function pushToAccountStaff(
   account: HydratedDocument<AccountDoc>,
   payload: PushPayload,
 ) {
-  const userIds = await listUserIdsWithReadAccess(account);
+  const muted = await mutedBy(payload.data.conversationId);
+  const userIds = (await listUserIdsWithReadAccess(account)).filter((id) => !muted.has(id));
   if (userIds.length === 0) return;
   await sendToDevices({ ownerType: "user", ownerId: { $in: userIds } }, payload);
 }

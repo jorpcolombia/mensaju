@@ -1,14 +1,18 @@
-import type { Attachment, AttachmentType } from "@messages/shared-types";
-
-/** Confirmed defaults, plan §6/§11. */
-export const MAX_ATTACHMENT_BYTES: Record<AttachmentType, number> = {
-  image: 15 * 1024 * 1024,
-  video: 100 * 1024 * 1024,
-  audio: 25 * 1024 * 1024,
-};
+import {
+  documentMimeType,
+  MAX_ATTACHMENT_BYTES,
+  type Attachment,
+  type AttachmentType,
+} from "@messages/shared-types";
 
 export function isWithinLimit(type: AttachmentType, sizeBytes: number): boolean {
   return sizeBytes > 0 && sizeBytes <= MAX_ATTACHMENT_BYTES[type];
+}
+
+/** A document is recognised by its name, since browsers disagree on MIME types; the rest, by MIME type. */
+export function matchesType({ type, mimeType, fileName }: Pick<Attachment, "type" | "mimeType" | "fileName">): boolean {
+  if (type === "document") return Boolean(fileName) && documentMimeType(fileName!) === mimeType;
+  return mimeType.startsWith(`${type}/`);
 }
 
 export function attachmentKeyPrefix(accountId: string, conversationId: string): string {
@@ -27,7 +31,7 @@ export type AttachmentProblem =
  * media type, and the declared size must be within the per-type limit.
  */
 export function findAttachmentProblem(
-  attachment: Pick<Attachment, "type" | "s3Key" | "mimeType" | "sizeBytes">,
+  attachment: Pick<Attachment, "type" | "s3Key" | "mimeType" | "sizeBytes" | "fileName">,
   accountId: string,
   conversationId: string,
 ): AttachmentProblem | null {
@@ -35,7 +39,7 @@ export function findAttachmentProblem(
   if (!attachment.s3Key.startsWith(prefix) || attachment.s3Key.includes("..")) {
     return "attachment_key_mismatch";
   }
-  if (!attachment.mimeType.startsWith(`${attachment.type}/`)) {
+  if (!matchesType(attachment)) {
     return "attachment_type_mismatch";
   }
   if (!isWithinLimit(attachment.type, attachment.sizeBytes)) {

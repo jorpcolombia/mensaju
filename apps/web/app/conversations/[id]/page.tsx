@@ -5,10 +5,11 @@ import type { Conversation, GetConversationResponse } from "@messages/shared-typ
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CustomerName } from "../../../components/CustomerName";
-import { customerLabel, useInbox } from "../../../components/StaffInbox";
+import { useInbox } from "../../../components/StaffInbox";
 import { Thread } from "../../../components/Thread";
 import { ThreadHeader } from "../../../components/ThreadHeader";
 import { apiFetch } from "../../../lib/api";
+import { customerLabel } from "../../../lib/labels";
 import { useMe } from "../../../lib/me";
 
 export default function ConversationThreadPage() {
@@ -18,6 +19,7 @@ export default function ConversationThreadPage() {
   const { refresh } = useInbox();
   // Not taken from the inbox: a search or another account's filter may leave this thread out of it.
   const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [searching, setSearching] = useState(false);
 
   async function load() {
     const { conversation } = await apiFetch<GetConversationResponse>(
@@ -27,22 +29,27 @@ export default function ConversationThreadPage() {
     setConversation(conversation);
   }
   useEffect(() => {
+    setSearching(false);
     // The thread below reports its own loading errors; without this the header stays generic.
     load().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
   const current = conversation?.id === conversationId ? conversation : null;
-  const canName = me?.accounts.find((a) => a.id === current?.accountId)?.permissions.includes("messages:send");
+  const sendable = me?.accounts.filter((a) => a.permissions.includes("messages:send")).map((a) => a.id) ?? [];
+  const canName = current && sendable.includes(current.accountId);
 
   return (
     <>
       <ThreadHeader
+        conversationId={conversationId}
         backHref="/conversations"
+        searching={searching}
+        onSearch={() => setSearching(!searching)}
         {...(current ? customerLabel(current) : { title: "Conversación" })}
         subtitle={current?.accountName ? `Respondes como ${current.accountName}` : undefined}
       >
-        {current && canName && (
+        {canName && (
           <CustomerName
             key={conversationId}
             conversation={current}
@@ -58,6 +65,9 @@ export default function ConversationThreadPage() {
         getToken={() => getToken()}
         viewer="agent"
         peerName={current ? customerLabel(current).title : "Cliente"}
+        sendableAccounts={sendable}
+        searching={searching}
+        onSearchEnd={() => setSearching(false)}
       />
     </>
   );

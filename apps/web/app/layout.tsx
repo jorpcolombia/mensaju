@@ -4,6 +4,7 @@ import { APP_NAME } from "@messages/shared-types";
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible, Gabarito } from "next/font/google";
 import type { ReactNode } from "react";
+import { StaffSignOut } from "../components/StaffSignOut";
 import "./globals.css";
 
 const titular = Gabarito({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-titular" });
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.WEB_BASE_URL || "http://localhost:3000"),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Mensajes entre organizaciones verificadas y sus clientes.",
+  // Phones can install the web app. Each side has its own, which opens its own inbox.
+  manifest: "/equipo.webmanifest",
 };
 export const viewport: Viewport = { themeColor: "#0f3d3e" };
 
@@ -26,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           localization={esMX}
           appearance={{ variables: { colorPrimary: "#0f3d3e", colorForeground: "#12282a", borderRadius: "12px", fontFamily: "var(--font-texto), sans-serif" } }}
         >
+          <StaffSignOut />
           {children}
         </ClerkProvider>
       </body>

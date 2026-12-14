@@ -6,7 +6,7 @@ import { createApp } from "./app.js";
 import { env } from "./env.js";
 import "./lib/redis.js";
 import { setPushTransport } from "./lib/push.js";
-import { createPushTransportFromEnv } from "./lib/pushTransports.js";
+import { createPushTransport } from "./lib/pushTransports.js";
 
 // next ships CJS typings; under NodeNext the default import is the module namespace.
 const next = nextImport as unknown as typeof nextImport.default;
@@ -19,9 +19,7 @@ const webDir = fileURLToPath(new URL("../../../apps/web", import.meta.url));
 async function main() {
   await connectDb(env.mongoUri, env.mongoDbName);
 
-  const pushTransport = createPushTransportFromEnv();
-  if (pushTransport) setPushTransport(pushTransport);
-  else console.warn("Push: no FCM/APNs credentials configured; notifications are only logged");
+  setPushTransport(createPushTransport());
 
   const web = next({ dev, dir: webDir });
   const handleWeb = web.getRequestHandler();

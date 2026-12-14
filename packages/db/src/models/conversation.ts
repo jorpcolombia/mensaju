@@ -7,6 +7,7 @@ export interface ConversationDoc {
   customerName?: string;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
+  lastMessageId?: Types.ObjectId;
   createdAt: Date;
 }
 
@@ -17,6 +18,7 @@ const conversationSchema = new Schema<ConversationDoc>(
     customerName: { type: String, maxlength: 120 },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
+    lastMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
@@ -33,3 +35,31 @@ conversationSchema.index({ accountId: 1, lastMessageAt: -1 });
 conversationSchema.index({ customerId: 1, lastMessageAt: -1 });
 
 export const Conversation = model<ConversationDoc>("Conversation", conversationSchema);
+
+/** How one person (not their whole team) keeps a conversation in their own list. */
+export interface ConversationPreferenceDoc {
+  ownerType: "user" | "customer";
+  ownerId: Types.ObjectId;
+  conversationId: Types.ObjectId;
+  pinnedAt?: Date;
+  archived: boolean;
+  /** No notifications. */
+  muted: boolean;
+}
+
+const conversationPreferenceSchema = new Schema<ConversationPreferenceDoc>({
+  ownerType: { type: String, enum: ["user", "customer"], required: true },
+  ownerId: { type: Schema.Types.ObjectId, required: true },
+  conversationId: { type: Schema.Types.ObjectId, ref: "Conversation", required: true },
+  pinnedAt: { type: Date },
+  archived: { type: Boolean, default: false },
+  muted: { type: Boolean, default: false },
+});
+conversationPreferenceSchema.index({ ownerId: 1, ownerType: 1, conversationId: 1 }, { unique: true });
+// Serves "who muted this conversation" when a message arrives.
+conversationPreferenceSchema.index({ conversationId: 1, muted: 1 });
+
+export const ConversationPreference = model<ConversationPreferenceDoc>(
+  "ConversationPreference",
+  conversationPreferenceSchema,
+);

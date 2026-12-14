@@ -1,10 +1,14 @@
 "use client";
 
 import {
+  DELETE_WINDOW_MS,
+  EDIT_WINDOW_MS,
   messagePreview,
+  type EditMessageRequest,
   type ListMessagesResponse,
   type Message,
   type MessageReactions,
+  type MessageResponse,
   type ReactToMessageRequest,
   type ReactToMessageResponse,
 } from "@messages/shared-types";
@@ -18,9 +22,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { apiFetch } from "../lib/api";
-import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
+import { createAblyClient, type AblyChannel, type AblyRealtimeInstance } from "../lib/ably";
 import { friendlyError } from "../lib/errors";
 import { formatDay } from "../lib/labels";
+import { showOnline } from "../lib/live";
 import {
   EMPTY_LIST,
   withChange,
@@ -28,21 +33,18 @@ import {
   withMessage,
   withOlder,
   withStatuses,
+  withUpdated,
   type MessageList,
 } from "../lib/messageList";
 import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
-import { attachmentTypeFor } from "../lib/upload";
-import { EmojiPicker } from "./EmojiPicker";
-import { AttachIcon, ChevronIcon, CloseIcon, SendIcon, SmileIcon } from "./Icons";
+import { Composer, type ComposerHandle, type Panel } from "./Composer";
+import { ForwardDialog } from "./ForwardDialog";
+import { ChevronIcon } from "./Icons";
+import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
-import { StickerPicker } from "./StickerPicker";
-
-const MAX_FILES = 10;
-const MAX_TEXT = 4096;
-/** Pages to go back looking for a quoted message before giving up. */
-const MAX_PAGES_BACK = 10;
+import { ThreadSearch } from "./ThreadSearch";
 
 /** Whether someone can be looking at the page. */
 function useVisible() {
@@ -56,8 +58,6 @@ function useVisible() {
   );
 }
 
-const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
-
 /**
  * One conversation thread, shared by the org console (agent session) and the
  * customer app (customer JWT). `getToken` supplies whichever credential applies,
@@ -69,33 +69,45 @@ export function Thread({
   getToken: currentGetToken,
   viewer,
   peerName,
+  sendableAccounts,
+  searching,
+  onSearchEnd,
 }: {
   conversationId: string;
   getToken: () => Promise<string | null>;
   viewer: "agent" | "customer";
   peerName: string;
+  /** For staff, the accounts they may forward messages from. */
+  sendableAccounts?: string[];
+  searching: boolean;
+  onSearchEnd: () => void;
 }) {
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
   const { messages, olderCursor, loaded } = list;
   const outgoing = useOutbox(conversationId);
-  const [draft, setDraft] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [panel, setPanel] = useState<"emojis" | "stickers" | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const [forwarding, setForwarding] = useState<Message | null>(null);
+  /** The s3Key of the photo or video on the whole screen. */
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [target, setTarget] = useState<string | null>(null);
+  /** The first message that had not been read on arriving here, and how many there were. */
+  const [unread, setUnread] = useState<{ id: string; count: number } | null>(null);
   const [away, setAway] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const visible = useVisible();
 
-  const ablyRef = useRef<AblyRealtimeInstance | null>(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const channelRef = useRef<AblyChannel | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  /** Where an emoji goes in the draft, also when the text box is not focused. */
-  const caretRef = useRef(0);
-  const placeCaret = useRef(false);
+  const olderRef = useRef<HTMLButtonElement>(null);
+  const composerRef = useRef<ComposerHandle>(null);
 
   const tokenRef = useRef(currentGetToken);
   tokenRef.current = currentGetToken;
@@ -115,6 +127,16 @@ export function Thread({
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight - el.clientHeight - distance;
   }, []);
+
+  // Starts where the reader had left off.
+  const unreadId = unread?.id;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const divider = document.getElementById("sin-leer");
+    if (!unreadId || !el || !divider) return;
+    el.scrollTop = divider.offsetTop - 24;
+    rememberScroll();
+  }, [unreadId]);
 
   useLayoutEffect(() => {
     // Older messages on top push the rest down; new ones below do not move the reader.
@@ -143,17 +165,22 @@ export function Thread({
   // ---- Loading ----
 
   const fetchPage = useCallback(
-    async (before?: string) =>
+    async (query: Record<string, string> = {}) =>
       apiFetch<ListMessagesResponse>(
-        `/conversations/${conversationId}/messages${before ? `?before=${before}` : ""}`,
+        `/conversations/${conversationId}/messages?${new URLSearchParams(query)}`,
         await getToken(),
       ),
     [conversationId, getToken],
   );
+  const arrived = useRef(false);
   const loadLatest = useCallback(async () => {
     const page = await fetchPage();
     setList((current) => withLatest(current, page));
-  }, [fetchPage]);
+    if (arrived.current) return;
+    arrived.current = true;
+    const waiting = page.messages.filter((m) => m.senderType !== viewer && m.status !== "read" && !m.deletedAt);
+    if (waiting[0]) setUnread({ id: waiting[0].id, count: waiting.length });
+  }, [fetchPage, viewer]);
 
   useEffect(() => {
     loadLatest().catch((err) =>
@@ -161,28 +188,40 @@ export function Thread({
     );
   }, [loadLatest]);
 
-  async function loadOlder() {
-    if (!olderCursor) return;
+  const loadingOlder = useRef(false);
+  const loadOlder = useCallback(async () => {
+    if (!olderCursor || loadingOlder.current) return;
+    loadingOlder.current = true;
     try {
-      const page = await fetchPage(olderCursor);
+      const page = await fetchPage({ before: olderCursor });
       setList((current) => withOlder(current, page));
     } catch (err) {
       setError(friendlyError(err));
+    } finally {
+      loadingOlder.current = false;
     }
-  }
+  }, [olderCursor, fetchPage]);
 
-  /** Goes to a quoted message, bringing older ones until it shows up. */
+  // They load before the reader gets to the top. The button stays for when that fails.
+  useEffect(() => {
+    if (!olderCursor) return;
+    const observer = new IntersectionObserver(([entry]) => entry!.isIntersecting && void loadOlder(), {
+      root: scrollRef.current,
+      rootMargin: "800px 0px 0px 0px",
+    });
+    observer.observe(olderRef.current!);
+    return () => observer.disconnect();
+  }, [olderCursor, loadOlder]);
+
+  /** Goes to a message, bringing it and everything after it if it is not here yet. */
   async function goTo(messageId: string) {
     try {
-      let found = messages.some((m) => m.id === messageId);
-      let cursor = olderCursor;
-      for (let i = 0; !found && cursor && i < MAX_PAGES_BACK; i++) {
-        const page = await fetchPage(cursor);
+      if (!messages.some((m) => m.id === messageId)) {
+        if (!olderCursor) return;
+        const page = await fetchPage({ before: olderCursor, until: messageId });
         setList((current) => withOlder(current, page));
-        found = page.messages.some((m) => m.id === messageId);
-        cursor = page.nextCursor;
       }
-      if (found) setTarget(messageId);
+      setTarget(messageId);
     } catch (err) {
       setError(friendlyError(err));
     }
@@ -197,17 +236,19 @@ export function Thread({
   // ---- Realtime ----
 
   useEffect(() => {
-    let cancelled = false;
+    let closed = false;
+    let ably: AblyRealtimeInstance | undefined;
+    const isPeer = ({ clientId }: { clientId: string }) =>
+      clientId.startsWith("customer:") === (viewer === "agent");
     const connect = async () => {
-      const ably = await createAblyClient(getToken);
-      if (cancelled) {
-        ably.close();
-        return;
-      }
-      ablyRef.current = ably;
+      const client = await createAblyClient(getToken, conversationId);
+      if (closed) return client.close();
+      ably = client;
       const channel = ably.channels.get(`conversation:${conversationId}`);
+      channelRef.current = channel;
 
       channel.subscribe("message.new", (msg) => setList((current) => withMessage(current, msg.data as Message)));
+      channel.subscribe("message.updated", (msg) => setList((current) => withUpdated(current, msg.data as Message)));
       channel.subscribe("message.status", (msg) => {
         const { id, status, deliveredAt, readAt } = msg.data as Message;
         setList((current) => withStatuses(current, [id], status, { deliveredAt, readAt }));
@@ -229,16 +270,31 @@ export function Thread({
       channel.on("attached", ({ resumed }) => {
         if (!resumed) loadLatest().catch(() => {});
       });
+
+      const checkPeer = async () => {
+        const present = await channel.presence.get();
+        if (!closed) showOnline(conversationId, present.some(isPeer));
+      };
+      await channel.presence.subscribe(() => void checkPeer().catch(() => {}));
+      if (visibleRef.current) await channel.presence.enter();
+      await checkPeer();
     };
     // Without realtime the thread still works; messages show up on the next visit.
     connect().catch(() => {});
 
     return () => {
-      cancelled = true;
-      ablyRef.current?.close();
-      ablyRef.current = null;
+      closed = true;
+      channelRef.current = null;
+      ably?.close();
+      showOnline(conversationId, false);
     };
-  }, [conversationId, getToken, loadLatest]);
+  }, [conversationId, getToken, loadLatest, viewer]);
+
+  // "En línea" means looking at the conversation.
+  useEffect(() => {
+    const presence = channelRef.current?.presence;
+    void (visible ? presence?.enter() : presence?.leave())?.catch(() => {});
+  }, [visible]);
 
   // Read means seen: not while the tab is in the background.
   const lastUnread = messages.findLast((m) => m.senderType !== viewer && m.status !== "read")?.id;
@@ -269,6 +325,7 @@ export function Thread({
 
   function send(content: Parameters<typeof sendMessage>[1]) {
     setError(null);
+    setUnread(null);
     fromBottomRef.current = 0;
     sendMessage(
       conversationId,
@@ -283,43 +340,43 @@ export function Thread({
     setReplyTo(null);
   }
 
-  const canSend = draft.trim() !== "" || files.length > 0;
-  function sendDraft() {
-    if (!canSend) return;
-    send({ text: draft.trim() || undefined, files });
-    setDraft("");
-    setFiles([]);
-    caretRef.current = 0;
+  /** Shows a change at once and takes it back if the API does not accept it. */
+  async function change(message: Message, shown: Partial<Message>, request: RequestInit, problem: string) {
+    setError(null);
+    setList((current) => withChange(current, message.id, shown));
+    try {
+      const { message: saved } = await apiFetch<MessageResponse>(`/messages/${message.id}`, await getToken(), request);
+      setList((current) => withUpdated(current, saved));
+    } catch (err) {
+      setList((current) => withChange(current, message.id, message));
+      setError(friendlyError(err, problem));
+    }
   }
-
-  function attach(picked: File[]) {
-    const supported = picked.filter(attachmentTypeFor);
-    const next = [...files, ...supported].slice(0, MAX_FILES);
-    setFiles(next);
-    setError(
-      supported.length < picked.length
-        ? "Solo se pueden enviar imágenes, videos y audios."
-        : files.length + supported.length > MAX_FILES
-          ? `Puedes enviar hasta ${MAX_FILES} archivos por mensaje.`
-          : null,
+  function saveEdit(text: string) {
+    const message = editing!;
+    setEditing(null);
+    if (text === message.text) return;
+    const body: EditMessageRequest = { text };
+    void change(
+      message,
+      { text, editedAt: new Date().toISOString() },
+      { method: "PATCH", body: JSON.stringify(body) },
+      "No pudimos cambiar el mensaje. Inténtalo de nuevo.",
     );
   }
+  const remove = (message: Message) =>
+    void change(
+      message,
+      { deletedAt: new Date().toISOString() },
+      { method: "DELETE" },
+      "No pudimos eliminar el mensaje. Inténtalo de nuevo.",
+    );
 
-  function insertEmoji(emoji: string) {
-    const at = Math.min(caretRef.current, draft.length);
-    const next = draft.slice(0, at) + emoji + draft.slice(at);
-    if (next.length > MAX_TEXT) return;
-    caretRef.current = at + emoji.length;
-    setDraft(next);
-    // On a phone, focusing the text would bring the keyboard up over the emojis.
-    placeCaret.current = !hasTouch();
-  }
-  useLayoutEffect(() => {
-    if (!placeCaret.current) return;
-    placeCaret.current = false;
-    textRef.current?.focus();
-    textRef.current?.setSelectionRange(caretRef.current, caretRef.current);
-  }, [draft]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   async function react(message: Message, emoji: string | null) {
     const before = message.reactions;
@@ -340,17 +397,45 @@ export function Thread({
     }
   }
 
+  const closeViewer = useCallback(() => setViewing(null), []);
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? "Tú" : peerName);
+  const menuIsMine = menuMessage?.senderType === viewer;
+  const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
   const rows = [
     ...messages.map((message) => ({ key: message.id, message, pending: null })),
     ...pending.map((item) => ({ key: item.clientId, message: null, pending: item })),
   ];
 
   return (
-    <div className="hilo">
+    <div
+      className={dropping ? "hilo soltando" : "hilo"}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!dropping) return;
+        e.preventDefault();
+        setDropping(false);
+        composerRef.current?.attach(Array.from(e.dataTransfer.files));
+      }}
+    >
+      {dropping && <p className="soltar">Suelta aquí los archivos para enviarlos</p>}
+      {searching && (
+        <ThreadSearch
+          conversationId={conversationId}
+          getToken={getToken}
+          onGo={(id) => void goTo(id)}
+          onClose={onSearchEnd}
+        />
+      )}
       <div className="hilo-mensajes" ref={scrollRef} onScroll={rememberScroll}>
         {olderCursor && (
-          <button className="btn small anteriores" onClick={() => void loadOlder()}>
+          <button type="button" ref={olderRef} className="btn small anteriores" onClick={() => void loadOlder()}>
             Ver mensajes anteriores
           </button>
         )}
@@ -368,6 +453,11 @@ export function Thread({
             return (
               <Fragment key={key}>
                 {newDay && <li className="dia">{formatDay(createdAt)}</li>}
+                {message && message.id === unread?.id && (
+                  <li id="sin-leer" className="dia sin-leer-aviso">
+                    {unread.count === 1 ? "1 mensaje sin leer" : `${unread.count} mensajes sin leer`}
+                  </li>
+                )}
                 {message ? (
                   <MessageBubble
                     message={message}
@@ -378,6 +468,7 @@ export function Thread({
                     getToken={getToken}
                     onMenu={(anchor) => setMenu({ id: message.id, anchor })}
                     onQuote={(id) => void goTo(id)}
+                    onOpenMedia={setViewing}
                   />
                 ) : (
                   <OutgoingBubble message={item} changes={changes} authorOf={authorOf} />
@@ -392,18 +483,29 @@ export function Thread({
           <ChevronIcon />
         </button>
       )}
-      {menu && menuMessage && (
+      {menu && menuMessage && !menuMessage.deletedAt && (
         <MessageMenu
           message={menuMessage}
           anchor={menu.anchor}
-          mine={menuMessage.senderType === viewer}
+          mine={menuIsMine}
           reaction={menuMessage.reactions?.[viewer]}
           favorite={stickers.data?.favorites.some((s) => s.id === menuMessage.sticker?.id)}
           onReact={(emoji) => void react(menuMessage, emoji)}
           onReply={() => {
+            setEditing(null);
             setReplyTo(menuMessage);
-            textRef.current?.focus();
+            composerRef.current?.focus();
           }}
+          onForward={() => setForwarding(menuMessage)}
+          onEdit={
+            menuIsMine && menuMessage.text && menuAge < EDIT_WINDOW_MS
+              ? () => {
+                  setReplyTo(null);
+                  setEditing(menuMessage);
+                }
+              : undefined
+          }
+          onDelete={menuIsMine && menuAge < DELETE_WINDOW_MS ? () => remove(menuMessage) : undefined}
           onFavorite={(favorite) =>
             void stickers
               .setFavorite(menuMessage.sticker!, favorite)
@@ -418,115 +520,52 @@ export function Thread({
           {error}
         </p>
       )}
-      {files.length > 0 && (
-        <ul className="adjuntos" aria-label="Archivos por enviar">
-          {files.map((f, i) => (
-            <li key={`${f.name}-${i}`}>
-              <span>{f.name}</span>
-              <button
-                type="button"
-                className="redondo"
-                aria-label={`Quitar ${f.name}`}
-                onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
-              >
-                <CloseIcon />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {replyTo && (
-        <div className="respondiendo">
-          <div className="cita">
-            <Quote author={authorOf(replyTo.senderType)} reply={{ preview: messagePreview(replyTo) }} />
-          </div>
-          <button type="button" className="redondo" aria-label="Cancelar respuesta" onClick={() => setReplyTo(null)}>
-            <CloseIcon />
-          </button>
-        </div>
-      )}
-      <form
-        className="redactar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          sendDraft();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setPanel(null);
-        }}
-      >
-        <input
-          ref={fileRef}
-          hidden
-          type="file"
-          multiple
-          accept="image/*,video/*,audio/*"
-          onChange={(e) => {
-            attach(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          className="redondo"
-          aria-label="Emojis y stickers"
-          aria-expanded={panel !== null}
-          onClick={() => setPanel(panel ? null : "emojis")}
-        >
-          <SmileIcon />
-        </button>
-        <button
-          type="button"
-          className="redondo"
-          aria-label="Adjuntar fotos, videos o audios"
-          onClick={() => fileRef.current?.click()}
-        >
-          <AttachIcon />
-        </button>
-        <textarea
-          ref={textRef}
-          rows={1}
-          maxLength={MAX_TEXT}
-          aria-label="Mensaje"
-          placeholder="Escribe un mensaje"
-          value={draft}
-          onChange={(e) => {
-            caretRef.current = e.target.selectionEnd;
-            setDraft(e.target.value);
-          }}
-          onSelect={(e) => (caretRef.current = e.currentTarget.selectionEnd)}
-          // The keyboard takes the place of the panel.
-          onFocus={() => {
-            if (hasTouch()) setPanel(null);
-          }}
-          onKeyDown={(e) => {
-            // Enter sends; Shift+Enter adds a line. Ignore the Enter that confirms an IME suggestion.
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              sendDraft();
-            }
-          }}
-        />
-        <button className="redondo enviar" disabled={!canSend} aria-label="Enviar">
-          <SendIcon />
-        </button>
-      </form>
-      {panel && (
-        <div className="expresiones">
-          <div className="filtros" role="group" aria-label="Qué mostrar">
-            <button type="button" aria-pressed={panel === "emojis"} onClick={() => setPanel("emojis")}>
-              Emojis
-            </button>
-            <button type="button" aria-pressed={panel === "stickers"} onClick={() => setPanel("stickers")}>
-              Stickers
-            </button>
-          </div>
-          {panel === "emojis" ? (
-            <EmojiPicker onPick={insertEmoji} />
+      <p className="anuncio" role="status">
+        {notice}
+      </p>
+      <Composer
+        ref={composerRef}
+        conversationId={conversationId}
+        getToken={getToken}
+        stickers={stickers}
+        panel={panel}
+        onPanel={setPanel}
+        context={
+          editing ? (
+            <Quote author="Editar mensaje" reply={{ preview: messagePreview(editing) }} />
           ) : (
-            <StickerPicker stickers={stickers} onPick={(sticker) => send({ sticker })} />
-          )}
-        </div>
+            replyTo && (
+              <Quote author={authorOf(replyTo.senderType)} reply={{ preview: messagePreview(replyTo) }} />
+            )
+          )
+        }
+        editing={editing}
+        onCancelContext={() => {
+          setReplyTo(null);
+          setEditing(null);
+        }}
+        onSend={send}
+        onEdit={saveEdit}
+        onProblem={setError}
+      />
+      {viewing && (
+        <MediaViewer
+          messages={messages}
+          start={viewing}
+          authorOf={authorOf}
+          getToken={getToken}
+          onClose={closeViewer}
+        />
+      )}
+      {forwarding && (
+        <ForwardDialog
+          message={forwarding}
+          viewer={viewer}
+          sendableAccounts={sendableAccounts}
+          getToken={getToken}
+          onSent={() => setNotice("Mensaje reenviado.")}
+          onClose={() => setForwarding(null)}
+        />
       )}
     </div>
   );

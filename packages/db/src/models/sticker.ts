@@ -27,6 +27,9 @@ export interface StickerDoc {
   animated: boolean;
   /** No longer offered. The image is kept for the messages that already carry it. */
   removedAt?: Date;
+  /** Taken down by a platform admin: its image is not shown anywhere any more. */
+  blockedAt?: Date;
+  blockedBy?: Types.ObjectId;
   createdAt: Date;
 }
 
@@ -38,6 +41,8 @@ const stickerSchema = new Schema<StickerDoc>(
     label: { type: String, required: true, maxlength: 60 },
     animated: { type: Boolean, default: false },
     removedAt: { type: Date },
+    blockedAt: { type: Date },
+    blockedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

@@ -1,14 +1,17 @@
 "use client";
 
 import type { Message, MessageReply, Sticker } from "@messages/shared-types";
-import { useRef, type ReactNode } from "react";
+import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
 import { formatTime } from "../lib/labels";
+import { useLongPress } from "../lib/longPress";
 import { dropMessage, retryMessage, type OutgoingMessage } from "../lib/outbox";
-import { AttachmentView } from "./AttachmentView";
-import { ChevronIcon, ClockIcon, Ticks } from "./Icons";
+import { attachmentTypeFor } from "../lib/upload";
+import { AttachmentView, FileCard } from "./AttachmentView";
+import { AudioPlayer } from "./AudioPlayer";
+import { ChevronIcon, ClockIcon, ForwardIcon, Ticks } from "./Icons";
+import { RichText } from "./RichText";
 
 const STATUS_LABELS: Record<Message["status"], string> = { sent: "Enviado", delivered: "Entregado", read: "Leído" };
-const LONG_PRESS_MS = 450;
 
 export function Quote({ author, reply }: { author: string; reply: Pick<MessageReply, "preview"> }) {
   return (
@@ -25,6 +28,7 @@ function Bubble({
   changes,
   text,
   sticker,
+  forwarded,
   quote,
   files,
   footer,
@@ -36,20 +40,29 @@ function Bubble({
   changes: boolean;
   text?: string;
   sticker?: Sticker;
+  forwarded?: boolean;
   quote?: ReactNode;
-  files: ReactNode;
+  /** Photos and videos first, then the rest. */
+  files: { visual: boolean; view: ReactNode }[];
   footer: ReactNode;
   className?: string;
   children?: ReactNode;
-} & Omit<React.LiHTMLAttributes<HTMLLIElement>, "className">) {
+} & Omit<LiHTMLAttributes<HTMLLIElement>, "className">) {
+  const visual = files.filter((f) => f.visual).map((f) => f.view);
   const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && "pegatina", className];
   return (
     <li className={classes.filter(Boolean).join(" ")} {...rest}>
       <span className="visually-hidden">{mine ? "Tú: " : "Respuesta: "}</span>
+      {forwarded && (
+        <small className="reenviado">
+          <ForwardIcon /> Reenviado
+        </small>
+      )}
       {quote}
       {sticker && <img className="sticker" src={sticker.url} alt={`Sticker: ${sticker.label}`} width={168} height={168} />}
-      {files}
-      {text && <p>{text}</p>}
+      {visual.length > 1 ? <div className="album">{visual}</div> : visual}
+      {files.filter((f) => !f.visual).map((f) => f.view)}
+      {text && <RichText text={text} />}
       <div className="pie">{footer}</div>
       {children}
     </li>
@@ -65,6 +78,7 @@ export function MessageBubble({
   getToken,
   onMenu,
   onQuote,
+  onOpenMedia,
 }: {
   message: Message;
   mine: boolean;
@@ -75,12 +89,26 @@ export function MessageBubble({
   getToken: () => Promise<string | null>;
   onMenu: (anchor: HTMLElement) => void;
   onQuote: (messageId: string) => void;
+  /** With the s3Key of the photo or video. */
+  onOpenMedia: (s3Key: string) => void;
 }) {
-  const press = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const touching = useRef(false);
+  const press: HTMLAttributes<HTMLElement> = useLongPress(onMenu);
   const reactions = [...new Set([m.reactions?.agent, m.reactions?.customer].filter((e) => e !== undefined))];
   const both = m.reactions?.agent && m.reactions.customer;
 
+  if (m.deletedAt) {
+    return (
+      <li
+        id={`mensaje-${m.id}`}
+        className={["burbuja eliminada", mine && "mia", changes && "cambia"].filter(Boolean).join(" ")}
+      >
+        <p>{mine ? "Eliminaste este mensaje" : "Se eliminó este mensaje"}</p>
+        <div className="pie">
+          <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
+        </div>
+      </li>
+    );
+  }
   return (
     <Bubble
       id={`mensaje-${m.id}`}
@@ -89,6 +117,7 @@ export function MessageBubble({
       changes={changes}
       text={m.text}
       sticker={m.sticker}
+      forwarded={m.forwarded}
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>
@@ -97,11 +126,21 @@ export function MessageBubble({
           </button>
         )
       }
-      files={m.attachments.map((a) => (
-        <AttachmentView key={a.s3Key} attachment={a} conversationId={m.conversationId} getToken={getToken} />
-      ))}
+      files={m.attachments.map((a) => ({
+        visual: a.type === "image" || a.type === "video",
+        view: (
+          <AttachmentView
+            key={a.s3Key}
+            attachment={a}
+            conversationId={m.conversationId}
+            getToken={getToken}
+            onOpen={() => onOpenMedia(a.s3Key)}
+          />
+        ),
+      }))}
       footer={
         <>
+          {m.editedAt && <span>Editado</span>}
           <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
           {mine && (
             <span className={m.status === "read" ? "leido" : undefined} title={STATUS_LABELS[m.status]}>
@@ -111,19 +150,7 @@ export function MessageBubble({
           )}
         </>
       }
-      // With a finger the options open by holding the message, as there is no pointer to hover it.
-      onPointerDown={(e) => {
-        touching.current = e.pointerType !== "mouse";
-        clearTimeout(press.current);
-        const bubble = e.currentTarget;
-        if (touching.current) press.current = setTimeout(() => onMenu(bubble), LONG_PRESS_MS);
-      }}
-      onPointerUp={() => clearTimeout(press.current)}
-      onPointerCancel={() => clearTimeout(press.current)}
-      onPointerLeave={() => clearTimeout(press.current)}
-      onContextMenu={(e) => {
-        if (touching.current) e.preventDefault();
-      }}
+      {...press}
     >
       <button
         type="button"
@@ -171,15 +198,24 @@ export function OutgoingBubble({
           </div>
         )
       }
-      files={m.files.map(({ file, url }) =>
-        file.type.startsWith("image/") ? (
-          <img key={url} src={url} alt={file.name} />
-        ) : file.type.startsWith("video/") ? (
-          <video key={url} src={url} controls preload="metadata" />
-        ) : (
-          <audio key={url} src={url} controls />
-        ),
-      )}
+      files={m.files.map(({ file, url }) => {
+        const type = attachmentTypeFor(file);
+        return {
+          visual: type === "image" || type === "video",
+          view:
+            type === "image" ? (
+              <img key={url} src={url} alt={file.name} />
+            ) : type === "video" ? (
+              <video key={url} src={url} controls playsInline preload="metadata" />
+            ) : type === "audio" ? (
+              <AudioPlayer key={url} url={url} durationMs={m.voice?.durationMs} waveform={m.voice?.waveform} />
+            ) : (
+              <span key={url} className="documento">
+                <FileCard name={file.name} size={file.size} />
+              </span>
+            ),
+        };
+      })}
       footer={
         m.error ? (
           <span role="alert">
@@ -193,6 +229,14 @@ export function OutgoingBubble({
           </span>
         ) : (
           <>
+            {m.files.length > 0 && (
+              <>
+                <progress aria-label="Subiendo" max={1} value={m.progress ?? 0} />
+                <button type="button" className="link-btn" onClick={() => dropMessage(m)}>
+                  Cancelar
+                </button>
+              </>
+            )}
             <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
             <span title="Enviando">
               <ClockIcon />

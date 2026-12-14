@@ -162,6 +162,11 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   const customer = await openAsCustomer(browser, customerId);
+  const options = async (on: Page, text: string) => {
+    const target = bubble(on, text);
+    await target.hover();
+    await target.getByRole("button", { name: "Opciones del mensaje" }).click();
+  };
 
   await test.step("el cliente lo recibe y el equipo lo ve leído", async () => {
     await customer.goto("/c/conversations");
@@ -223,24 +228,30 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(bubble(customer, "Se cortó internet.")).toHaveCount(1);
   });
 
+  await test.step("cada uno ve que el otro está en línea y escribiendo", async () => {
+    const header = page.locator(".hilo-cabeza");
+    await expect(header.getByText("En línea")).toBeVisible();
+    await customer.getByRole("textbox", { name: "Mensaje", exact: true }).pressSequentially("Un momento");
+    await expect(header.getByText("escribiendo…")).toBeVisible();
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    await expect(inbox.getByText("escribiendo…")).toBeVisible();
+    await customer.getByRole("textbox", { name: "Mensaje", exact: true }).fill("");
+    await expect(header.getByText("En línea")).toBeVisible();
+  });
+
   await test.step("el cliente responde citando y reacciona, y el equipo lo ve", async () => {
-    const options = async (text: string) => {
-      const target = bubble(customer, text);
-      await target.hover();
-      await target.getByRole("button", { name: "Opciones del mensaje" }).click();
-    };
-    await options("Te aviso al llegar.");
+    await options(customer, "Te aviso al llegar.");
     await customer.getByRole("button", { name: "Responder" }).click();
     await customer.getByRole("textbox", { name: "Mensaje", exact: true }).pressSequentially("Perfecto, gracias");
     await customer.keyboard.press("Enter");
     const reply = page.locator("li.burbuja", { has: page.getByText("Perfecto, gracias", { exact: true }) });
     await expect(reply.getByRole("button", { name: /En respuesta a .*Te aviso al llegar\./ })).toBeVisible();
 
-    await options("Ya casi llega.");
+    await options(customer, "Ya casi llega.");
     await customer.getByRole("button", { name: "Reaccionar con ❤️" }).click();
     const reacted = bubble(page, "Ya casi llega.").getByRole("button", { name: "Reacciones: ❤️" });
     await expect(reacted).toBeVisible();
-    await options("Ya casi llega.");
+    await options(customer, "Ya casi llega.");
     await customer.getByRole("button", { name: "Quitar reacción ❤️" }).click();
     await expect(reacted).toHaveCount(0);
   });
@@ -279,6 +290,116 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     const photo = customer.getByRole("img", { name: /Imagen adjunta/ });
     await expect(photo).toBeAttached();
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+
+    await photo.click();
+    const viewer = customer.getByRole("dialog", { name: "Fotos y videos" });
+    await expect(viewer.getByRole("img")).toBeVisible();
+    await customer.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+  });
+
+  await test.step("una nota de voz se graba, se envía y se escucha", async () => {
+    await customer.getByRole("button", { name: "Grabar nota de voz" }).click();
+    await expect(page.locator(".hilo-cabeza").getByText("grabando audio…")).toBeVisible();
+    await expect(customer.getByRole("timer")).toHaveText("0:02");
+    await customer.getByRole("button", { name: "Enviar nota de voz" }).click();
+    const note = page.locator("li.burbuja", { has: page.locator(".con-onda") });
+    await expect(note.getByText(/^0:0[23]$/)).toBeVisible();
+    await note.getByRole("button", { name: "Reproducir" }).click();
+    await expect(note.getByRole("button", { name: "Pausar" })).toBeVisible();
+    await expect
+      .poll(() => note.locator("audio").evaluate((audio: HTMLAudioElement) => audio.currentTime))
+      .toBeGreaterThan(0);
+  });
+
+  await test.step("un documento llega con su nombre y se descarga", async () => {
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: "Factura 001.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 prueba") },
+      { name: "programa.exe", mimeType: "application/x-msdownload", buffer: Buffer.from("no") },
+    ]);
+    await expect(page.getByRole("alert").filter({ hasText: "programa.exe" })).toBeVisible();
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    const link = customer.locator("li.burbuja").getByRole("link", { name: /Factura 001\.pdf/ });
+    await expect(link).toBeVisible();
+    const [download] = await Promise.all([customer.waitForEvent("download"), link.click()]);
+    expect(download.suggestedFilename()).toBe("Factura 001.pdf");
+  });
+
+  await test.step("los enlaces se abren y el formato se ve", async () => {
+    await send(page, "Mira *esto*: https://example.com/a_b.");
+    const received = bubble(customer, "Mira esto");
+    await expect(received.locator("strong")).toHaveText("esto");
+    await expect(received.getByRole("link")).toHaveAttribute("href", "https://example.com/a_b");
+  });
+
+  await test.step("un mensaje se edita, se reenvía y se elimina, y el otro lado lo ve", async () => {
+    await send(page, "Llega el martez");
+    await expect(bubble(page, "Llega el martez").getByTitle("Leído")).toBeVisible();
+    await options(page, "Llega el martez");
+    await page.getByRole("button", { name: "Editar", exact: true }).click();
+    const box = page.getByRole("textbox", { name: "Mensaje", exact: true });
+    await expect(box).toHaveValue("Llega el martez");
+    await box.fill("Llega el martes");
+    await page.getByRole("button", { name: "Guardar cambio" }).click();
+    await expect(bubble(customer, "Llega el martes")).toContainText("Editado");
+    await expect(box).toHaveValue("");
+
+    await options(page, "Llega el martes");
+    await page.getByRole("button", { name: "Reenviar", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Reenviar a…" });
+    await dialog.getByRole("checkbox", { name: /José Peña/ }).check();
+    await dialog.getByRole("button", { name: "Reenviar a 1" }).click();
+    await expect(page.getByText("Mensaje reenviado.")).toBeVisible();
+    const forwarded = bubble(customer, "Reenviado");
+    await expect(forwarded).toContainText("Llega el martes");
+
+    await options(page, "Reenviado");
+    await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await page.getByRole("button", { name: "Eliminar para todos" }).click();
+    await expect(bubble(page, "Eliminaste este mensaje")).toBeVisible();
+    await expect(bubble(customer, "Se eliminó este mensaje")).toBeVisible();
+    await expect(forwarded).toHaveCount(0);
+  });
+
+  await test.step("se busca dentro de la conversación", async () => {
+    await customer.getByRole("button", { name: "Buscar en esta conversación" }).click();
+    await customer.getByRole("searchbox", { name: "Buscar en esta conversación" }).fill("LLEGA");
+    const status = customer.getByRole("search").getByRole("status");
+    await expect(status).toHaveText(/^1 de \d+$/);
+    await customer.getByRole("button", { name: "Resultado más antiguo" }).click();
+    await expect(status).toHaveText(/^2 de \d+$/);
+    await customer.getByRole("button", { name: "Cerrar la búsqueda" }).click();
+  });
+
+  await test.step("una conversación se fija, se silencia y se archiva", async () => {
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    const row = inbox.getByRole("link", { name: /José Peña/ });
+    const choose = async (option: string) => {
+      await row.hover();
+      await inbox.getByRole("button", { name: "Opciones de José Peña" }).click();
+      await page.getByRole("button", { name: option, exact: true }).click();
+    };
+    await choose("Fijar");
+    await expect(row.getByTitle("Fijada")).toBeVisible();
+    await choose("Silenciar");
+    await expect(row.getByTitle("Silenciada")).toBeVisible();
+    await choose("Archivar");
+    await expect(row).toHaveCount(0);
+    await inbox.getByRole("button", { name: /^Archivados/ }).click();
+    await choose("Desarchivar");
+    await inbox.getByRole("button", { name: "Volver a los mensajes" }).click();
+    await expect(row).toBeVisible();
+  });
+
+  await test.step("al volver se ve desde dónde falta leer", async () => {
+    await customer.goto("/c/conversations");
+    await send(page, "Primero pendiente");
+    await send(page, "Segundo pendiente");
+    await expect(bubble(page, "Segundo pendiente").locator(".pie")).toContainText("Entregado");
+    await expect(customer).toHaveTitle(/^\(2\) /);
+    await customer.getByRole("link", { name: /Soporte E2E/ }).click();
+    await expect(customer.getByText("2 mensajes sin leer")).toBeVisible();
+    await expect(customer).not.toHaveTitle(/^\(/);
   });
 
   await test.step("el equipo busca la conversación por nombre y por mensaje, y cambia el nombre", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { turnOffNotifications } from "./notifications";
 
 const STORAGE_KEY = "messages.customerSession";
 
@@ -51,6 +52,7 @@ export function useCustomerSession() {
   const getToken = useCallback(async () => read()?.token ?? null, []);
 
   const signOut = useCallback(() => {
+    void turnOffNotifications("customer");
     clearCustomerSession();
     setSession(null);
   }, []);

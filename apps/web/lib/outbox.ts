@@ -11,7 +11,7 @@ import type {
 import { useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
 import { friendlyError } from "./errors";
-import { uploadAttachment } from "./upload";
+import { uploadAttachment, type VoiceInfo } from "./upload";
 
 type GetToken = () => Promise<string | null>;
 
@@ -22,6 +22,10 @@ export interface OutgoingMessage {
   createdAt: string;
   text?: string;
   files: { file: File; url: string }[];
+  /** The only file is a voice note. */
+  voice?: VoiceInfo;
+  /** How much of the files is up, from 0 to 1. */
+  progress?: number;
   sticker?: Sticker;
   replyTo?: MessageReply;
   /** Why it did not go out; it waits for a retry. */
@@ -37,6 +41,7 @@ const listeners = new Set<() => void>();
 const getTokens = new Map<string, GetToken>();
 /** Files already uploaded, by position, so a retry does not send them again. */
 const uploads = new Map<string, Attachment[]>();
+const aborts = new Map<string, AbortController>();
 /** Each conversation sends one message at a time, to keep their order. */
 const queues = new Map<string, Promise<void>>();
 
@@ -55,12 +60,25 @@ const patch = (item: OutgoingMessage, changes: Partial<OutgoingMessage>) =>
 
 async function deliver(item: OutgoingMessage) {
   const token = await getTokens.get(item.clientId)!();
+  const abort = new AbortController();
+  aborts.set(item.clientId, abort);
+  const total = item.files.reduce((sum, { file }) => sum + file.size, 0);
+  const sent: number[] = [];
+  const onProgress = (i: number, bytes: number) => {
+    sent[i] = bytes;
+    const progress = Math.min(1, sent.reduce((sum, n = 0) => sum + n, 0) / total);
+    patch(item, { progress });
+  };
   const done = uploads.get(item.clientId) ?? [];
   uploads.set(item.clientId, done);
   await Promise.all(
     item.files.map(async ({ file, url }, i) => {
-      if (done[i]) return;
-      const attachment = await uploadAttachment(file, item.conversationId, token);
+      if (done[i]) return onProgress(i, file.size);
+      const attachment = await uploadAttachment(file, item.conversationId, token, {
+        voice: item.voice,
+        signal: abort.signal,
+        onProgress: (bytes) => onProgress(i, bytes),
+      });
       localUrls.set(attachment.s3Key, url);
       done[i] = attachment;
     }),
@@ -82,12 +100,15 @@ async function deliver(item: OutgoingMessage) {
 
 function queue(item: OutgoingMessage) {
   const send = async () => {
+    // Given up on while it waited for its turn.
+    if (!getTokens.has(item.clientId)) return;
     try {
       patch(item, { sent: await deliver(item) });
       uploads.delete(item.clientId);
       getTokens.delete(item.clientId);
     } catch (err) {
-      patch(item, { error: friendlyError(err, "No se pudo enviar.") });
+      // If it was cancelled, it is no longer in the list and this changes nothing.
+      patch(item, { error: friendlyError(err, "No se pudo enviar."), progress: undefined });
     }
   };
   const last = queues.get(item.conversationId) ?? Promise.resolve();
@@ -96,7 +117,7 @@ function queue(item: OutgoingMessage) {
 
 export function sendMessage(
   conversationId: string,
-  content: { text?: string; files?: File[]; sticker?: Sticker; replyTo?: MessageReply },
+  content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker; replyTo?: MessageReply },
   getToken: GetToken,
 ): void {
   const item: OutgoingMessage = {
@@ -116,10 +137,15 @@ export function retryMessage(item: OutgoingMessage): void {
   queue(item);
 }
 
-/** Forgets a message: it was given up on, or its thread now shows the stored one. */
+/** Forgets a message: it was given up on, even halfway, or its thread now shows the stored one. */
 export function dropMessage(item: OutgoingMessage): void {
   change(item.conversationId, (list) => list.filter((m) => m.clientId !== item.clientId));
-  if (item.sent) return;
+  if (item.sent) {
+    aborts.delete(item.clientId);
+    return;
+  }
+  aborts.get(item.clientId)?.abort();
+  aborts.delete(item.clientId);
   uploads.delete(item.clientId);
   getTokens.delete(item.clientId);
   item.files.forEach(({ url }) => URL.revokeObjectURL(url));

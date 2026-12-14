@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { S3Client, HeadObjectCommand, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { required } from "../env.js";
 
@@ -24,6 +31,10 @@ function s3(): S3Client {
   }
   return client;
 }
+
+/** encodeURIComponent leaves out a few characters that a header value can't carry. */
+const encodeRfc5987 = (text: string) =>
+  encodeURIComponent(text).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 export function buildAttachmentKey(params: {
   accountId: string;
@@ -57,16 +68,22 @@ export async function presignUpload(s3Key: string, mimeType: string) {
   return uploadUrl;
 }
 
+interface DownloadOptions {
+  fileName?: string;
+  expiresInSeconds?: number;
+}
+
 /**
  * A download link that lasts between half of `expiresInSeconds` and all of it. Links are signed
  * as of fixed moments, so asking again soon after gives the same one and browsers can reuse the
- * file they already have.
+ * file they already have. With `fileName` the browser saves the file under that name.
  */
-export async function presignDownload(s3Key: string, expiresInSeconds = 60 * 60) {
+export async function presignDownload(s3Key: string, { fileName, expiresInSeconds = 60 * 60 }: DownloadOptions = {}) {
   const command = new GetObjectCommand({
     Bucket: required("S3_BUCKET"),
     Key: s3Key,
     ResponseCacheControl: `private, max-age=${expiresInSeconds}`,
+    ResponseContentDisposition: fileName && `attachment; filename*=UTF-8''${encodeRfc5987(fileName)}`,
   });
   const step = (expiresInSeconds / 2) * 1000;
   const signingDate = new Date(Math.floor(Date.now() / step) * step);
@@ -77,6 +94,15 @@ export async function putObject(s3Key: string, body: Buffer, mimeType: string): 
   await s3().send(
     new PutObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key, Body: body, ContentType: mimeType }),
   );
+}
+
+export async function copyObject(from: string, to: string): Promise<void> {
+  const bucket = required("S3_BUCKET");
+  await s3().send(new CopyObjectCommand({ Bucket: bucket, Key: to, CopySource: `${bucket}/${encodeURI(from)}` }));
+}
+
+export async function deleteObject(s3Key: string): Promise<void> {
+  await s3().send(new DeleteObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key }));
 }
 
 /** Returns the stored object, or null if it doesn't exist. */

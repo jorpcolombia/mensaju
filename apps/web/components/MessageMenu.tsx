@@ -3,12 +3,12 @@
 import type { Message } from "@messages/shared-types";
 import { useState } from "react";
 import { EmojiPicker } from "./EmojiPicker";
-import { PlusIcon, ReplyIcon, StarIcon } from "./Icons";
+import { CopyIcon, EditIcon, ForwardIcon, PlusIcon, ReplyIcon, StarIcon, TrashIcon } from "./Icons";
 import { Popover } from "./Popover";
 
 const QUICK = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
-/** What can be done with a message: react, answer and, for a sticker, keep it. */
+/** What can be done with a message. `onEdit` and `onDelete` are missing when it is too late for them. */
 export function MessageMenu({
   message,
   anchor,
@@ -17,6 +17,9 @@ export function MessageMenu({
   favorite,
   onReact,
   onReply,
+  onForward,
+  onEdit,
+  onDelete,
   onFavorite,
   onClose,
 }: {
@@ -29,10 +32,13 @@ export function MessageMenu({
   favorite?: boolean;
   onReact: (emoji: string | null) => void;
   onReply: () => void;
+  onForward: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onFavorite: (favorite: boolean) => void;
   onClose: () => void;
 }) {
-  const [picking, setPicking] = useState(false);
+  const [step, setStep] = useState<"options" | "emojis" | "delete">("options");
 
   function act(action: () => void) {
     onClose();
@@ -42,9 +48,19 @@ export function MessageMenu({
 
   return (
     <Popover anchor={anchor} align={mine ? "right" : "left"} label="Opciones del mensaje" onClose={onClose}>
-      {picking ? (
-        <EmojiPicker onPick={(emoji) => act(() => onReact(emoji))} />
-      ) : (
+      {step === "emojis" && <EmojiPicker onPick={(emoji) => act(() => onReact(emoji))} />}
+      {step === "delete" && (
+        <div className="confirmar">
+          <p>¿Eliminar este mensaje para todos?</p>
+          <button type="button" className="btn small" autoFocus onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className="btn small danger" onClick={() => act(onDelete!)}>
+            Eliminar para todos
+          </button>
+        </div>
+      )}
+      {step === "options" && (
         <>
           <div className="reaccionar" role="group" aria-label="Reaccionar">
             {quick.map((emoji) => (
@@ -58,7 +74,7 @@ export function MessageMenu({
                 {emoji}
               </button>
             ))}
-            <button type="button" aria-label="Más emojis" onClick={() => setPicking(true)}>
+            <button type="button" aria-label="Más emojis" onClick={() => setStep("emojis")}>
               <PlusIcon />
             </button>
           </div>
@@ -66,9 +82,27 @@ export function MessageMenu({
             <button type="button" onClick={() => act(onReply)}>
               <ReplyIcon /> Responder
             </button>
+            {message.text && (
+              <button type="button" onClick={() => act(() => void navigator.clipboard?.writeText(message.text!))}>
+                <CopyIcon /> Copiar
+              </button>
+            )}
+            <button type="button" onClick={() => act(onForward)}>
+              <ForwardIcon /> Reenviar
+            </button>
             {message.sticker && (
               <button type="button" disabled={favorite === undefined} onClick={() => act(() => onFavorite(!favorite))}>
                 <StarIcon /> {favorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+              </button>
+            )}
+            {onEdit && (
+              <button type="button" onClick={() => act(onEdit)}>
+                <EditIcon /> Editar
+              </button>
+            )}
+            {onDelete && (
+              <button type="button" onClick={() => setStep("delete")}>
+                <TrashIcon /> Eliminar
               </button>
             )}
           </div>

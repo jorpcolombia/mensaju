@@ -12,7 +12,7 @@ const SECTIONS = [
   ["conversaciones", "Conversaciones"],
   ["mensajes", "Leer mensajes"],
   ["stickers", "Stickers"],
-  ["archivos", "Fotos, videos y audios"],
+  ["archivos", "Archivos"],
   ["tiempo-real", "Tiempo real"],
   ["limites", "Límites"],
   ["errores", "Errores"],
@@ -98,7 +98,7 @@ curl -X POST {API}/messages \\
           title="Permiso"
           rows={[
             ["messages:read", "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real."],
-            ["messages:send", "Enviar mensajes: escribir, reaccionar, subir archivos y ponerle nombre a un cliente."],
+            ["messages:send", "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente."],
           ]}
         />
         <p className="nota">
@@ -121,7 +121,7 @@ curl -X POST {API}/messages \\
             ["customer.name", "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior."],
             ["conversationId", "Para responder en una conversación que ya existe."],
             ["text", "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos."],
-            ["attachments", <>Hasta 10 archivos, solo con <code>conversationId</code>. Mira <a href="#archivos">Fotos, videos y audios</a>.</>],
+            ["attachments", <>Hasta 10 archivos, solo con <code>conversationId</code>. Mira <a href="#archivos">Archivos</a>.</>],
             ["stickerId", <>Un sticker. Va solo, sin <code>text</code> ni <code>attachments</code>. Mira <a href="#stickers">Stickers</a>.</>],
             ["replyToId", "Opcional. El mensaje de esa conversación al que respondes; se muestra citado."],
             ["clientId", "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado."],
@@ -176,6 +176,7 @@ curl -G {API}/conversations \\
       "lastMessageAt": "2026-01-15T14:05:10.000Z",
       "lastMessagePreview": "¡Gracias!",
       "matchedText": "¿Me envías la factura?",
+      "lastMessage": { "senderType": "customer", "status": "delivered" },
       "unreadCount": 1,
       "createdAt": "2026-01-15T14:03:22.000Z"
     }
@@ -184,7 +185,8 @@ curl -G {API}/conversations \\
 }`}</CodeBlock>
         <p>
           <code>matchedText</code> solo viene cuando la búsqueda coincide con un mensaje, y{" "}
-          <code>nextCursor</code> solo cuando hay más resultados.
+          <code>nextCursor</code> solo cuando hay más resultados. <code>lastMessage</code> dice quién escribió de último y
+          si ya se leyó.
         </p>
 
         <Endpoint method="GET" path="/conversations/:id" needs="messages:read" />
@@ -209,11 +211,19 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
         <p>
           Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta <code>limit</code>{" "}
           (de 1 a 100) y <code>before</code>, con el <code>nextCursor</code> de la respuesta anterior. Los que
-          escribió el cliente tienen <code>senderType: "customer"</code>.
+          escribió el cliente tienen <code>senderType: "customer"</code>. Un mensaje puede traer también{" "}
+          <code>editedAt</code>, <code>forwarded</code> o <code>deletedAt</code>; uno eliminado ya no trae su contenido.
         </p>
         <CodeBlock label="Petición">{`
 curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
   -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
+
+        <Endpoint method="GET" path="/conversations/:id/messages/search?q=…" needs="messages:read" />
+        <p>
+          Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con <code>matches</code>, del
+          más reciente al más antiguo: <code>id</code>, <code>text</code>, <code>senderType</code> y{" "}
+          <code>createdAt</code>.
+        </p>
 
         <Endpoint method="POST" path="/conversations/:id/read" needs="messages:read" />
         <p>
@@ -231,6 +241,27 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
         <p>
           Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía{" "}
           <code>conversationIds</code>. Responde <code>204</code>.
+        </p>
+
+        <Endpoint method="PATCH" path="/messages/:id" needs="messages:send" />
+        <p>
+          Cambia el texto de un mensaje de tu cuenta, con <code>{`{ "text": "…" }`}</code>, hasta 15 minutos después de
+          enviarlo.
+        </p>
+
+        <Endpoint method="DELETE" path="/messages/:id" needs="messages:send" />
+        <p>Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.</p>
+
+        <Endpoint method="POST" path="/messages/:id/forward" needs="messages:send" />
+        <p>
+          Reenvía un mensaje a entre 1 y 5 conversaciones. Envía <code>conversationIds</code>. Cada copia cuenta como un
+          mensaje enviado.
+        </p>
+
+        <Endpoint method="POST" path="/conversations/:id/typing" needs="messages:send" />
+        <p>
+          Le muestra al cliente «escribiendo…» durante unos segundos. Envía <code>{`{ "kind": "text" }`}</code>, o{" "}
+          <code>{`{ "kind": "audio" }`}</code> para «grabando audio…».
         </p>
 
         <Endpoint method="PUT" path="/messages/:id/reaction" needs="messages:send" />
@@ -273,7 +304,7 @@ curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
       </section>
 
       <section id="archivos">
-        <h2>Fotos, videos y audios</h2>
+        <h2>Archivos</h2>
         <p>
           Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y
           envías el mensaje.
@@ -314,8 +345,13 @@ curl -X POST {API}/messages \\
             ["image", "Hasta 15 MB"],
             ["video", "Hasta 100 MB"],
             ["audio", "Hasta 25 MB"],
+            ["document", "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC."],
           ]}
         />
+        <p>
+          Un documento necesita también <code>fileName</code>, con su extensión, tanto al pedir el enlace como al enviar
+          el mensaje. Su <code>mimeType</code> debe ser el de esa extensión.
+        </p>
         <p>
           Al leer mensajes, cada archivo trae una <code>url</code> temporal para descargarlo. Si venció, pide
           otra con <code>GET /attachments/url?conversationId=…&amp;s3Key=…</code>.
@@ -332,13 +368,14 @@ curl -X POST {API}/messages \\
         <Fields
           title="Canal"
           rows={[
-            ["account:ID:notifications", <>Avisa con <code>conversation.created</code> y <code>conversation.updated</code>, que traen <code>conversationId</code>.</>],
-            ["conversation:ID", <>Trae cada mensaje en <code>message.new</code>, y los cambios de estado en <code>message.status</code>, <code>messages.delivered</code> y <code>messages.read</code>. Las reacciones llegan en <code>message.reaction</code>.</>],
+            ["account:ID:notifications", <>Avisa con <code>conversation.created</code> y <code>conversation.updated</code>, que traen <code>conversationId</code>. Cuando el cliente recibe o lee el último mensaje llega <code>conversation.status</code>, y cuando está escribiendo, <code>typing</code>.</>],
+            ["conversation:ID", <>Trae cada mensaje en <code>message.new</code>, y los cambios de estado en <code>message.status</code>, <code>messages.delivered</code> y <code>messages.read</code>. Las reacciones llegan en <code>message.reaction</code>, y los mensajes editados o eliminados en <code>message.updated</code>.</>],
           ]}
         />
         <p>
-          Cuando llegue <code>conversation.created</code>, renueva el permiso con{" "}
-          <code>auth.authorize()</code> para poder escuchar esa conversación. Todavía no enviamos webhooks: si
+          El permiso incluye las 200 conversaciones más recientes. Cuando llegue <code>conversation.created</code>,
+          renuévalo con <code>auth.authorize()</code> para poder escuchar esa conversación. Para escuchar solo una, envía{" "}
+          <code>conversationId</code> al pedirlo. Todavía no enviamos webhooks: si
           no usas Ably, consulta <code>GET /conversations</code> cada cierto tiempo.
         </p>
       </section>
@@ -367,13 +404,17 @@ curl -X POST {API}/messages \\
           rows={[
             ["400 invalid_request", <>Falta un dato o no es válido. <code>issues</code> dice cuál.</>],
             ["400 attachment_not_uploaded", "El archivo no se ha subido al enlace del paso 1."],
+            ["400 attachment_type_mismatch", <>El <code>mimeType</code> no corresponde al <code>type</code>, o ese documento no se permite.</>],
+            ["400 only_text_can_be_edited", "El mensaje no tiene texto que cambiar."],
             ["400 attachments_require_conversation", <>Los archivos necesitan <code>conversationId</code>.</>],
             ["400 sticker_not_available", "Ese sticker no existe, se quitó o es de otra organización."],
             ["400 reply_not_found", <>El mensaje de <code>replyToId</code> no está en esa conversación.</>],
             ["401 invalid_api_token", "La clave no existe, venció o fue revocada."],
             ["403 forbidden", "La clave no tiene ese permiso, o la conversación es de otra cuenta."],
+            ["403 not_your_message", "Solo puedes cambiar los mensajes que escribió tu cuenta."],
             ["403 account_blocked", "La cuenta está suspendida o no fue aprobada."],
             ["404 not_found", "No existe."],
+            ["409 too_late", "Ya pasó el tiempo para editar o eliminar ese mensaje."],
             ["413 attachment_too_large", "El archivo pasa del tamaño permitido."],
             ["429 rate_limit_exceeded", "Llegaste a los 20 mensajes por hora de una cuenta sin verificar."],
           ]}

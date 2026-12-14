@@ -45,10 +45,15 @@ Whichever identifier is used, the platform resolves it to a single customer prof
 - **Rich media attachments** — a single message can include multiple attachments at once, in any combination of:
   - Images
   - Videos
-  - Audio clips (e.g. voice notes)
+  - Audio clips, and voice notes recorded in the chat
+  - Documents (PDF, Office, ZIP…)
 - **Stickers** — a built-in Mensaju pack, plus the packs each organization uploads; both sides can send them and keep favorites.
 - **Replies, emojis and reactions** — quote a message, pick emojis by name, and react with one emoji per side.
 - **Instant sending** — a message shows as soon as it is sent, and waits to be retried if there is no connection.
+- **Edit, delete and forward** — text can be edited for 15 minutes and any message deleted for everyone for 48 hours.
+- **Presence** — each side sees when the other is online, writing or recording.
+- **Notifications** — web push, sound and an unread count in the tab's title and the installed app's icon. The web app can be installed on phones, separately for customers and for staff.
+- **Organizing** — each person can pin, mute and archive their conversations, and search inside one.
 - **Delivery status** — messages show basic sent / delivered / read status.
 
 ## Approval & Rate Limiting
@@ -179,8 +184,8 @@ Not done / not verifiable without more tooling:
 - **iOS and Android apps** are source only. There is no Xcode project, the Gradle
   setup has never been built, and the Google/Apple/Facebook sign-in SDKs are stubs.
   Building them needs Xcode and the Android SDK.
-- **Push** is implemented server-side but has not been exercised against real
-  Firebase/Apple credentials.
+- **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
+  implemented server-side but has not been exercised against real Firebase/Apple credentials.
 - **Real-service paths** (Clerk, Ably, S3, SMS/WhatsApp, Resend) are only exercised
   through fakes in tests; the in-house SMS API contract for outreach notifications
   (`POST {CUSTOM_SMS_API_URL}/sms/send`) is an assumption.

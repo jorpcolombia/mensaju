@@ -1,15 +1,22 @@
+import { MAX_FORWARD_TARGETS } from "@messages/shared-types";
 import { z } from "zod";
+import { isPushServiceUrl } from "./webPush.js";
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
 
+const attachmentType = z.enum(["image", "video", "audio", "document"]);
+const fileName = z.string().trim().min(1).max(255);
+
 const attachment = z.object({
-  type: z.enum(["image", "video", "audio"]),
+  type: attachmentType,
   s3Key: z.string().min(1),
   mimeType: z.string().min(1),
   sizeBytes: z.number().int().positive(),
   durationMs: z.number().int().positive().optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  fileName: fileName.optional(),
+  waveform: z.array(z.number().int().min(0).max(100)).min(1).max(64).optional(),
 });
 
 const accountPermission = z.enum(["messages:read", "messages:send"]);
@@ -132,7 +139,8 @@ export const updateMessageStatusSchema = z.object({
 export const presignAttachmentSchema = z.object({
   mimeType: z.string().min(1),
   sizeBytes: z.number().int().positive(),
-  type: z.enum(["image", "video", "audio"]),
+  type: attachmentType,
+  fileName: fileName.optional(),
   conversationId: objectId,
 });
 
@@ -167,14 +175,43 @@ export const organizationApprovalActionSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 });
 
-export const registerDeviceSchema = z.object({
-  platform: z.enum(["ios", "android"]),
-  token: z.string().trim().min(1).max(4096),
+export const registerDeviceSchema = z
+  .object({
+    platform: z.enum(["ios", "android", "web"]),
+    token: z.string().trim().min(1).max(4096),
+    keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }).optional(),
+  })
+  .refine((v) => v.platform !== "web" || (v.keys && isPushServiceUrl(v.token)), {
+    message: "invalid_push_subscription",
+  });
+
+export const unregisterDeviceSchema = z.object({ token: z.string().trim().min(1).max(4096) });
+
+export const ablyTokenSchema = z.object({ conversationId: objectId.nullable().optional() });
+
+export const typingSchema = z.object({ kind: z.enum(["text", "audio"]) });
+
+export const editMessageSchema = z.object({ text: z.string().trim().min(1).max(4096) });
+
+export const forwardMessageSchema = z.object({
+  conversationIds: z
+    .array(objectId)
+    .min(1)
+    .max(MAX_FORWARD_TARGETS)
+    .transform((ids) => [...new Set(ids)]),
 });
+
+export const searchMessagesQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
+
+export const conversationPreferencesSchema = z
+  .object({ pinned: z.boolean().optional(), archived: z.boolean().optional(), muted: z.boolean().optional() })
+  .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
 
 export const listMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   before: objectId.optional(),
+  /** With `before`: everything back to this message (and a little more), however many there are. */
+  until: objectId.optional(),
 });
 
 export const listConversationsQuerySchema = z.object({
@@ -183,6 +220,7 @@ export const listConversationsQuerySchema = z.object({
   accountId: objectId.optional(),
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),
+  archived: z.enum(["true"]).optional(),
 });
 
 export const updateConversationSchema = z.object({

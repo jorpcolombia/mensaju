@@ -120,6 +120,8 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
       durationMs: a.durationMs,
       width: a.width,
       height: a.height,
+      fileName: a.fileName,
+      waveform: a.waveform?.length ? [...a.waveform] : undefined,
     })),
     sticker: doc.sticker && {
       id: doc.sticker.stickerId,
@@ -137,6 +139,9 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
     status: doc.status,
     deliveredAt: doc.deliveredAt?.toISOString(),
     readAt: doc.readAt?.toISOString(),
+    forwarded: doc.forwarded || undefined,
+    editedAt: doc.editedAt?.toISOString(),
+    deletedAt: doc.deletedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),
   };
 }

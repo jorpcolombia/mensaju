@@ -15,17 +15,22 @@ declare global {
   }
 }
 
-export interface AblyRealtimeInstance {
-  channels: {
-    get(name: string): {
-      subscribe(event: string, callback: (message: { data: unknown }) => void): void;
-      /** `resumed` is false when messages may have been missed since the last time it was attached. */
-      on(event: "attached", callback: (change: { resumed: boolean }) => void): void;
-    };
+export interface AblyChannel {
+  subscribe(event: string, callback: (message: { data: unknown }) => void): void;
+  /** `resumed` is false when messages may have been missed since the last time it was attached. */
+  on(event: "attached", callback: (change: { resumed: boolean }) => void): void;
+  /** Who has the conversation open. */
+  presence: {
+    enter(): Promise<void>;
+    leave(): Promise<void>;
+    get(): Promise<{ clientId: string }[]>;
+    subscribe(callback: () => void): Promise<void>;
   };
+}
+
+export interface AblyRealtimeInstance {
+  channels: { get(name: string): AblyChannel };
   connection: { on(event: "connected", callback: () => void): void };
-  /** Re-runs token auth so new channel capabilities (e.g. a new conversation) take effect. */
-  auth: { authorize(): Promise<unknown> };
   close(): void;
 }
 
@@ -51,22 +56,25 @@ function loadAblySdk(): Promise<void> {
 
 /**
  * Creates an Ably Realtime client that authenticates via our backend's
- * POST /ably/token (plan §4) instead of holding an API key client-side.
+ * POST /ably/token (plan §4) instead of holding an API key client-side. It can only listen to
+ * `conversationId` or, when null, to the notifications of every conversation.
  */
 export async function createAblyClient(
-  getClerkToken: () => Promise<string | null>,
+  getToken: () => Promise<string | null>,
+  conversationId: string | null,
 ): Promise<AblyRealtimeInstance> {
   await loadAblySdk();
   return window.AblyPubSub!.createClient({
     authCallback: async (_params: unknown, callback: (err: unknown, token: unknown) => void) => {
       try {
-        const token = await getClerkToken();
+        const token = await getToken();
         const res = await fetch(`${API_BASE_URL}/ably/token`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
+          body: JSON.stringify({ conversationId }),
         });
         if (!res.ok) throw new Error(`Ably token request failed: ${res.status}`);
         const tokenRequest = await res.json();

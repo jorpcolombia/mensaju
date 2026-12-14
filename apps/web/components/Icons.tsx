@@ -74,6 +74,31 @@ export const SearchIcon = () => <svg {...line}><circle cx="11" cy="11" r="6.500"
 export const GearIcon = () => (
   <svg {...line}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
 );
+export const CheckIcon = () => <svg {...line}><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>;
+export const CopyIcon = () => (
+  <svg {...line}><rect x="8.500" y="8.500" width="11" height="11" rx="2.500" /><path d="M15.500 8.500V7A2.500 2.500 0 0 0 13 4.500H7A2.500 2.500 0 0 0 4.500 7v6A2.500 2.500 0 0 0 7 15.500h1.500" /></svg>
+);
+export const ForwardIcon = () => <svg {...line}><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6" /></svg>;
+export const EditIcon = () => <svg {...line}><path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500" /></svg>;
+export const TrashIcon = () => (
+  <svg {...line}><path d="M4.500 7h15M9 7V4.500h6V7M6.500 7l1 12.500h9l1-12.500M10.500 11v5M13.500 11v5" /></svg>
+);
+export const MicIcon = () => (
+  <svg {...line}><rect x="9" y="3.500" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500" /></svg>
+);
+export const PlayIcon = () => <svg {...line} fill="currentColor"><path d="M8 5.500v13l10.500-6.500z" /></svg>;
+export const PauseIcon = () => <svg {...line} strokeWidth={4}><path d="M8.500 6.500v11M15.500 6.500v11" /></svg>;
+export const FileIcon = () => (
+  <svg {...line}><path d="M13.500 3.500h-6A2 2 0 0 0 5.500 5.500v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.500zM13.500 3.500v5h5M9 13h6M9 16.500h4" /></svg>
+);
+export const DownloadIcon = () => <svg {...line}><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14" /></svg>;
+export const PinIcon = () => <svg {...line}><path d="M9 4h6M10 4v5.500L7 13v1.500h10V13l-3-3.500V4M12 14.500V20" /></svg>;
+export const BellOffIcon = () => (
+  <svg {...line}><path d="M6 16.500V11a6 6 0 0 1 9.500-4.900M18 10v6.500M4.500 16.500h15M10 19.500a2 2 0 0 0 4 0M4 4l16 16" /></svg>
+);
+export const ArchiveIcon = () => (
+  <svg {...line}><path d="M3.500 5h17v4h-17zM5 9v8.500A1.500 1.500 0 0 0 6.500 19h11a1.500 1.500 0 0 0 1.500-1.500V9M10 13h4" /></svg>
+);
 export const AttachIcon = () => (
   <svg {...line}><path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700" /></svg>
 );

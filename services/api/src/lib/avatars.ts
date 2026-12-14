@@ -49,7 +49,7 @@ export async function applyAvatarKey(
 export async function avatarUrlFor(owner: { avatarKey?: string }): Promise<string | undefined> {
   if (!owner.avatarKey) return undefined;
   try {
-    return await presignDownload(owner.avatarKey, AVATAR_URL_TTL_SECONDS);
+    return await presignDownload(owner.avatarKey, { expiresInSeconds: AVATAR_URL_TTL_SECONDS });
   } catch {
     // A storage hiccup must not break listings; the photo just won't show.
     return undefined;

@@ -1,38 +1,50 @@
-import { Router, type Router as ExpressRouter } from "express";
+import { Router, type Request, type Router as ExpressRouter } from "express";
 import { Types, type HydratedDocument } from "mongoose";
 import { Account, Conversation, Message } from "@messages/db";
-import type { AccountDoc, ConversationDoc } from "@messages/db";
+import type { AccountDoc, AttachmentDoc, ConversationDoc, MessageDoc } from "@messages/db";
+import { DELETE_WINDOW_MS, EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
 import type {
+  EditMessageRequest,
+  ForwardMessageRequest,
+  ForwardMessageResponse,
   ListMessagesResponse,
   MarkConversationReadResponse,
   MarkDeliveredRequest,
+  MessageResponse,
   ReactToMessageRequest,
   ReactToMessageResponse,
+  SearchMessagesResponse,
   SendMessageRequest,
   SendMessageResponse,
+  TypingRequest,
 } from "@messages/shared-types";
 import { isStaff, resolveRequester } from "../middleware/requester.js";
 import { loadAuthorizedConversation, staffAccountIds, staffHasPermission } from "../lib/conversationAccess.js";
 import { getApprovalStatus, isBlockedStatus, rateLimitScope } from "../lib/accessControl.js";
 import { checkAndIncrementRateLimit, refundRateLimit } from "../lib/rateLimit.js";
-import { conversationChannelName, publish } from "../lib/ably.js";
-import { getObjectSize, presignDownload } from "../lib/s3.js";
+import { conversationChannelName, notificationsChannelName, publish } from "../lib/ably.js";
+import { buildAttachmentKey, copyObject, deleteObject, getObjectSize, presignDownload } from "../lib/s3.js";
 import { findAttachmentProblem } from "../lib/attachmentLimits.js";
 import { toMessageDto, toReactionsDto } from "../lib/dto.js";
-import { messagePreview } from "@messages/shared-types";
+import { searchPattern, snippet } from "../lib/conversationSearch.js";
 import { favoriteOwner, findSendableSticker } from "../lib/stickers.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
+import { HttpError } from "../lib/httpError.js";
 import { validateBody } from "../lib/validate.js";
 import {
+  editMessageSchema,
+  forwardMessageSchema,
   listMessagesQuerySchema,
   markDeliveredSchema,
   reactToMessageSchema,
+  searchMessagesQuerySchema,
   sendMessageSchema,
+  typingSchema,
   updateMessageStatusSchema,
 } from "../lib/schemas.js";
 import { resolveOrCreateCustomer } from "../lib/identity.js";
 import { notifyUnregisteredCustomer } from "../lib/customerNotify.js";
-import { fanOutNewMessage } from "../lib/messageDelivery.js";
+import { announceStatus, saveChangedMessage, storeMessage } from "../lib/messageDelivery.js";
 
 export const messagesRouter: ExpressRouter = Router();
 
@@ -41,6 +53,19 @@ export const messagesRouter: ExpressRouter = Router();
 // different Clerk app) and reject their tokens.
 
 const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
+
+/** A jump to an old message brings this many more before it, and never more than the maximum. */
+const CONTEXT_MESSAGES = 20;
+const MAX_JUMP_MESSAGES = 2000;
+const MAX_SEARCH_MATCHES = 100;
+
+function senderOf(req: Request): Pick<MessageDoc, "senderType" | "senderId" | "viaApiToken"> {
+  return {
+    senderType: isStaff(req) ? "agent" : "customer",
+    senderId: req.user?._id ?? req.apiToken?._id ?? new Types.ObjectId(req.customerId),
+    viaApiToken: Boolean(req.apiToken),
+  };
+}
 
 messagesRouter.get(
   "/conversations/:id/messages",
@@ -54,9 +79,17 @@ messagesRouter.get(
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const { limit, before } = listMessagesQuerySchema.parse(req.query);
+    const { limit: pageSize, before, until } = listMessagesQuerySchema.parse(req.query);
     const filter: Record<string, unknown> = { conversationId: conversation._id };
     if (before) filter._id = { $lt: before };
+    let limit = pageSize;
+    if (before && until) {
+      const between = await Message.countDocuments({
+        conversationId: conversation._id,
+        _id: { $gte: until, $lt: before },
+      });
+      limit = Math.min(Math.max(pageSize, between + CONTEXT_MESSAGES), MAX_JUMP_MESSAGES);
+    }
 
     // Newest page first from the DB, returned oldest-first for display.
     const page = await Message.find(filter)
@@ -69,7 +102,7 @@ messagesRouter.get(
       messages.map(async (m) => {
         const dto = toMessageDto(m);
         dto.attachments = await Promise.all(
-          dto.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key) })),
+          dto.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key, { fileName: a.fileName }) })),
         );
         return dto;
       }),
@@ -83,6 +116,35 @@ messagesRouter.get(
   }),
 );
 
+/** Finds text in one conversation. */
+messagesRouter.get(
+  "/conversations/:id/messages/search",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const { conversation, forbidden } = await loadAuthorizedConversation(req, req.params.id!, "messages:read");
+    if (forbidden) return res.status(403).json({ error: "forbidden" });
+    if (!conversation) return res.status(404).json({ error: "not_found" });
+
+    const pattern = searchPattern(searchMessagesQuerySchema.parse(req.query).q);
+    const found = await Message.find({
+      conversationId: conversation._id,
+      text: { $regex: pattern, $options: "i" },
+    })
+      .sort({ _id: -1 })
+      .limit(MAX_SEARCH_MATCHES)
+      .select("senderType text createdAt");
+    const body: SearchMessagesResponse = {
+      matches: found.map((m) => ({
+        id: String(m._id),
+        senderType: m.senderType,
+        text: snippet(m.text!, pattern),
+        createdAt: m.createdAt.toISOString(),
+      })),
+    };
+    res.json(body);
+  }),
+);
+
 messagesRouter.post(
   "/messages",
   resolveRequester,
@@ -91,7 +153,7 @@ messagesRouter.post(
     const { conversationId, accountId, customer, text, attachments, stickerId, replyToId, clientId } =
       req.body as SendMessageRequest;
     const staff = isStaff(req);
-    const senderId = req.user?._id ?? req.apiToken?._id ?? req.customerId;
+    const { senderId } = senderOf(req);
     /** The message a previous try already stored, when the sender never heard back. */
     const findEarlierTry = async () => (clientId ? Message.findOne({ senderId, clientId }) : null);
 
@@ -204,36 +266,27 @@ messagesRouter.post(
         if (!conversation) throw new Error("conversation_create_failed");
       }
 
-      const senderType = staff ? "agent" : "customer";
-
-      const message = await Message.create({
-        conversationId: conversation._id,
-        accountId: conversation.accountId,
-        senderType,
-        senderId,
-        viaApiToken: Boolean(req.apiToken),
-        text,
-        attachments: attachments ?? [],
-        sticker: sticker
-          ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
-          : undefined,
-        replyTo: answered
-          ? {
-              messageId: answered._id,
-              senderType: answered.senderType,
-              preview: messagePreview(answered),
-            }
-          : undefined,
-        clientId,
-        status: "sent",
-      });
-
       if (outreach?.name) conversation.customerName = outreach.name;
-      conversation.lastMessageAt = message.createdAt;
-      conversation.lastMessagePreview = messagePreview(message);
-      await conversation.save();
-
-      await fanOutNewMessage(conversation, message, { conversationCreated });
+      const message = await storeMessage(
+        conversation,
+        {
+          ...senderOf(req),
+          text,
+          attachments: attachments ?? [],
+          sticker: sticker
+            ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
+            : undefined,
+          replyTo: answered
+            ? {
+                messageId: answered._id,
+                senderType: answered.senderType,
+                preview: messagePreview(answered),
+              }
+            : undefined,
+          clientId,
+        },
+        { conversationCreated },
+      );
 
       if (outreach && conversationCreated && !customerRegistered) {
         void notifyUnregisteredCustomer({
@@ -269,12 +322,12 @@ messagesRouter.post(
     const message = await Message.findById(req.params.id);
     if (!message) return res.status(404).json({ error: "not_found" });
 
-    const { forbidden } = await loadAuthorizedConversation(
+    const { conversation, forbidden } = await loadAuthorizedConversation(
       req,
       String(message.conversationId),
       "messages:read",
     );
-    if (forbidden) return res.status(403).json({ error: "forbidden" });
+    if (forbidden || !conversation) return res.status(403).json({ error: "forbidden" });
 
     const requesterIsSender = isStaff(req)
       ? message.senderType === "agent"
@@ -295,9 +348,144 @@ messagesRouter.post(
         "message.status",
         toMessageDto(message),
       ).catch(() => {});
+      await announceStatus(conversation, message.senderType, status).catch(() => {});
     }
 
     res.json({ message: toMessageDto(message) });
+  }),
+);
+
+/** A message in a conversation where the requester may write, unless it was deleted. */
+async function loadMessageToChange(req: Request) {
+  const id = req.params.id!;
+  const message = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
+  if (!message || message.deletedAt) throw new HttpError(404, "not_found");
+  const { conversation, forbidden } = await loadAuthorizedConversation(
+    req,
+    String(message.conversationId),
+    "messages:send",
+  );
+  if (forbidden || !conversation) throw new HttpError(403, "forbidden");
+  const account = await Account.findById(conversation.accountId);
+  if (isStaff(req) && (!account || isBlockedStatus(await getApprovalStatus(account)))) {
+    throw new HttpError(403, "account_blocked");
+  }
+  return { message, conversation };
+}
+
+/** The same, sent by the requester's side (a whole team speaks as the account) within `windowMs`. */
+async function loadOwnMessage(req: Request, windowMs: number) {
+  const loaded = await loadMessageToChange(req);
+  if (loaded.message.senderType !== senderOf(req).senderType) throw new HttpError(403, "not_your_message");
+  if (Date.now() - loaded.message.createdAt.getTime() > windowMs) throw new HttpError(409, "too_late");
+  return loaded;
+}
+
+messagesRouter.patch(
+  "/messages/:id",
+  resolveRequester,
+  validateBody(editMessageSchema),
+  asyncHandler(async (req, res) => {
+    const { text } = req.body as EditMessageRequest;
+    const { message, conversation } = await loadOwnMessage(req, EDIT_WINDOW_MS);
+    if (!message.text) return res.status(400).json({ error: "only_text_can_be_edited" });
+    if (message.text !== text) {
+      message.text = text;
+      message.editedAt = new Date();
+      await saveChangedMessage(conversation, message);
+    }
+    const body: MessageResponse = { message: toMessageDto(message) };
+    res.json(body);
+  }),
+);
+
+/** Takes a message back for both sides. Its content is erased, quotes of it and files included. */
+messagesRouter.delete(
+  "/messages/:id",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const { message, conversation } = await loadOwnMessage(req, DELETE_WINDOW_MS);
+    const files = message.attachments.map((a) => a.s3Key);
+    message.deletedAt = new Date();
+    message.text = undefined;
+    message.attachments = [];
+    message.sticker = undefined;
+    message.replyTo = undefined;
+    message.reactions = undefined;
+    await Message.updateMany(
+      { conversationId: conversation._id, "replyTo.messageId": message._id },
+      { "replyTo.preview": messagePreview(message) },
+    );
+    await saveChangedMessage(conversation, message);
+    for (const result of await Promise.allSettled(files.map((key) => deleteObject(key)))) {
+      if (result.status === "rejected") req.log.error(result.reason, "could not delete an attachment");
+    }
+    const body: MessageResponse = { message: toMessageDto(message) };
+    res.json(body);
+  }),
+);
+
+/** Each conversation keeps its own files: their key tells who may read them. */
+function copyAttachments(attachments: AttachmentDoc[], to: HydratedDocument<ConversationDoc>) {
+  return Promise.all(
+    attachments.map(async (a) => {
+      const s3Key = buildAttachmentKey({
+        accountId: String(to.accountId),
+        conversationId: String(to._id),
+        mimeType: a.mimeType,
+      });
+      await copyObject(a.s3Key, s3Key);
+      return { ...a, s3Key };
+    }),
+  );
+}
+
+/** Copies a message into other conversations of the requester, marked as forwarded. */
+messagesRouter.post(
+  "/messages/:id/forward",
+  resolveRequester,
+  validateBody(forwardMessageSchema),
+  asyncHandler(async (req, res) => {
+    const { conversationIds } = req.body as ForwardMessageRequest;
+    const id = req.params.id!;
+    const original = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
+    if (!original || original.deletedAt) return res.status(404).json({ error: "not_found" });
+    const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
+    if (!source.conversation) return res.status(403).json({ error: "forbidden" });
+
+    const staff = isStaff(req);
+    // Every check goes first, so that it reaches all the conversations or none.
+    const targets: { conversation: HydratedDocument<ConversationDoc>; limitScope: string | null }[] = [];
+    for (const conversationId of conversationIds) {
+      const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId, "messages:send");
+      if (forbidden) return res.status(403).json({ error: "forbidden" });
+      const account = conversation && (await Account.findById(conversation.accountId));
+      if (!account) return res.status(404).json({ error: "not_found" });
+      const approvalStatus = await getApprovalStatus(account);
+      if (staff && isBlockedStatus(approvalStatus)) return res.status(403).json({ error: "account_blocked" });
+      const limited = staff && approvalStatus === "pending";
+      targets.push({ conversation, limitScope: limited ? rateLimitScope(account) : null });
+    }
+    const spent: string[] = [];
+    for (const { limitScope } of targets) {
+      if (!limitScope) continue;
+      if (!(await checkAndIncrementRateLimit(limitScope))) {
+        await Promise.all(spent.map((scope) => refundRateLimit(scope)));
+        return res.status(429).json({ error: "rate_limit_exceeded" });
+      }
+      spent.push(limitScope);
+    }
+
+    const { text, attachments, sticker } = original.toObject();
+    const messages = [];
+    for (const { conversation } of targets) {
+      const copies = await copyAttachments(attachments, conversation);
+      messages.push(
+        await storeMessage(conversation, { ...senderOf(req), text, sticker, attachments: copies, forwarded: true }),
+      );
+    }
+    const body: ForwardMessageResponse = { messages: messages.map(toMessageDto) };
+    res.status(201).json(body);
   }),
 );
 
@@ -308,22 +496,8 @@ messagesRouter.put(
   validateBody(reactToMessageSchema),
   asyncHandler(async (req, res) => {
     const { emoji } = req.body as ReactToMessageRequest;
-    const message = Types.ObjectId.isValid(req.params.id!) ? await Message.findById(req.params.id) : null;
-    if (!message) return res.status(404).json({ error: "not_found" });
-
-    const staff = isStaff(req);
-    const { conversation, forbidden } = await loadAuthorizedConversation(
-      req,
-      String(message.conversationId),
-      "messages:send",
-    );
-    if (forbidden || !conversation) return res.status(403).json({ error: "forbidden" });
-    const account = await Account.findById(conversation.accountId);
-    if (staff && (!account || isBlockedStatus(await getApprovalStatus(account)))) {
-      return res.status(403).json({ error: "account_blocked" });
-    }
-
-    const field = `reactions.${staff ? "agent" : "customer"}`;
+    const { message, conversation } = await loadMessageToChange(req);
+    const field = `reactions.${senderOf(req).senderType}`;
     // Only this side's field, so both can react at once.
     const updated = await Message.findByIdAndUpdate(
       message._id,
@@ -357,7 +531,7 @@ messagesRouter.post(
       ...(staff
         ? { accountId: { $in: await staffAccountIds(req, "messages:read") } }
         : { customerId: req.customerId }),
-    }).select("_id");
+    }).select("_id accountId customerId");
 
     const waiting = await Message.find({
       conversationId: { $in: mine.map((c) => c._id) },
@@ -377,13 +551,19 @@ messagesRouter.post(
         byConversation.set(id, [...(byConversation.get(id) ?? []), String(m._id)]);
       }
       await Promise.allSettled(
-        [...byConversation].map(([conversationId, messageIds]) =>
-          publish(conversationChannelName(conversationId), "messages.delivered", {
-            conversationId,
-            messageIds,
-            deliveredAt: now.toISOString(),
-          }),
-        ),
+        mine.flatMap((c) => {
+          const conversationId = String(c._id);
+          const messageIds = byConversation.get(conversationId);
+          if (!messageIds) return [];
+          return [
+            publish(conversationChannelName(conversationId), "messages.delivered", {
+              conversationId,
+              messageIds,
+              deliveredAt: now.toISOString(),
+            }),
+            announceStatus(c, staff ? "customer" : "agent", "delivered"),
+          ];
+        }),
       );
     }
     res.status(204).end();
@@ -421,9 +601,28 @@ messagesRouter.post(
         messageIds: ids.map(String),
         readAt: now.toISOString(),
       }).catch(() => {});
+      await announceStatus(conversation, otherParty, "read").catch(() => {});
     }
 
     const body: MarkConversationReadResponse = { messageIds: ids.map(String) };
     res.json(body);
+  }),
+);
+
+/** Shows the other side that the requester is writing. Nothing is stored. */
+messagesRouter.post(
+  "/conversations/:id/typing",
+  resolveRequester,
+  validateBody(typingSchema),
+  asyncHandler(async (req, res) => {
+    const { conversation, forbidden } = await loadAuthorizedConversation(req, req.params.id!, "messages:send");
+    if (forbidden) return res.status(403).json({ error: "forbidden" });
+    if (!conversation) return res.status(404).json({ error: "not_found" });
+    const { kind } = req.body as TypingRequest;
+    await publish(notificationsChannelName(conversation, isStaff(req) ? "customer" : "agent"), "typing", {
+      conversationId: String(conversation._id),
+      kind,
+    }).catch(() => {});
+    res.status(204).end();
   }),
 );

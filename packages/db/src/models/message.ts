@@ -1,6 +1,6 @@
 import { Schema, model, Types } from "mongoose";
 
-export type AttachmentType = "image" | "video" | "audio";
+export type AttachmentType = "image" | "video" | "audio" | "document";
 export type MessageSenderType = "agent" | "customer";
 export type MessageStatus = "sent" | "delivered" | "read";
 
@@ -12,6 +12,8 @@ export interface AttachmentDoc {
   durationMs?: number;
   width?: number;
   height?: number;
+  fileName?: string;
+  waveform?: number[];
 }
 
 /** The message being answered, copied so the quote survives without a lookup. */
@@ -47,18 +49,24 @@ export interface MessageDoc {
   status: MessageStatus;
   deliveredAt?: Date;
   readAt?: Date;
+  forwarded?: boolean;
+  editedAt?: Date;
+  /** Taken back by its sender: the content is gone, only the place it had remains. */
+  deletedAt?: Date;
   createdAt: Date;
 }
 
 const attachmentSchema = new Schema<AttachmentDoc>(
   {
-    type: { type: String, enum: ["image", "video", "audio"], required: true },
+    type: { type: String, enum: ["image", "video", "audio", "document"], required: true },
     s3Key: { type: String, required: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true },
     durationMs: { type: Number },
     width: { type: Number },
     height: { type: Number },
+    fileName: { type: String },
+    waveform: { type: [Number], default: undefined },
   },
   { _id: false },
 );
@@ -99,6 +107,9 @@ const messageSchema = new Schema<MessageDoc>(
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },
     deliveredAt: { type: Date },
     readAt: { type: Date },
+    forwarded: { type: Boolean },
+    editedAt: { type: Date },
+    deletedAt: { type: Date },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

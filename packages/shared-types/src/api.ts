@@ -10,6 +10,7 @@ import type {
   IdentifierType,
   Message,
   MessageReactions,
+  MessageSenderType,
   MyAccount,
   Organization,
   OrganizationMember,
@@ -147,6 +148,8 @@ export interface ListApiTokensResponse {
 export interface ListConversationsResponse {
   conversations: Conversation[];
   nextCursor?: string;
+  /** How many the requester archived; they are left out unless asked for. */
+  archivedCount?: number;
 }
 export interface GetConversationResponse {
   conversation: Conversation;
@@ -155,10 +158,46 @@ export interface UpdateConversationRequest {
   /** null removes the name. */
   customerName: string | null;
 }
+export interface UpdateConversationPreferencesRequest {
+  pinned?: boolean;
+  archived?: boolean;
+  muted?: boolean;
+}
+
+/** Sent every few seconds while someone writes or records, so the other side can see it. */
+export interface TypingRequest {
+  kind: TypingKind;
+}
+export type TypingKind = "text" | "audio";
 
 export interface ListMessagesResponse {
   messages: Message[];
   nextCursor?: string;
+}
+
+export interface MessageMatch {
+  id: string;
+  senderType: MessageSenderType;
+  /** The text around the match. */
+  text: string;
+  createdAt: string;
+}
+export interface SearchMessagesResponse {
+  /** Newest first. */
+  matches: MessageMatch[];
+}
+
+export interface EditMessageRequest {
+  text: string;
+}
+export interface MessageResponse {
+  message: Message;
+}
+export interface ForwardMessageRequest {
+  conversationIds: string[];
+}
+export interface ForwardMessageResponse {
+  messages: Message[];
 }
 
 export interface SendMessageRequest {
@@ -226,16 +265,25 @@ export interface AttachmentUrlResponse {
   url: string;
 }
 
-export type DevicePlatform = "ios" | "android";
+export type DevicePlatform = "ios" | "android" | "web";
 export interface RegisterDeviceRequest {
   platform: DevicePlatform;
+  /** For a browser, the endpoint of its push subscription. */
   token: string;
+  /** Required for a browser: the keys of its push subscription. */
+  keys?: { p256dh: string; auth: string };
+}
+export interface WebPushKeyResponse {
+  /** The `applicationServerKey` browsers subscribe with. */
+  publicKey: string;
 }
 
 export interface PresignAttachmentRequest {
   mimeType: string;
   sizeBytes: number;
   type: Attachment["type"];
+  /** Required for documents. */
+  fileName?: string;
   conversationId: string;
 }
 export interface PresignAttachmentResponse {
@@ -244,6 +292,13 @@ export interface PresignAttachmentResponse {
   expiresAt: string;
 }
 
+export interface AblyTokenRequest {
+  /**
+   * The only conversation to listen to; null for none. Left out, the token covers the notifications
+   * channels and the most recent conversations.
+   */
+  conversationId?: string | null;
+}
 export interface AblyTokenResponse {
   keyName: string;
   clientId: string;

@@ -1,4 +1,4 @@
-import type { AccountPermission, OrgRole } from "@messages/shared-types";
+import type { AccountPermission, Conversation, OrgRole } from "@messages/shared-types";
 
 const LOCALE = "es-CO";
 
@@ -12,6 +12,14 @@ export const ROLE_LABELS: Record<OrgRole, string> = { admin: "Admin", member: "M
 export function permissionsText(permissions: AccountPermission[]): string {
   if (permissions.length > 1) return "Leer y enviar mensajes";
   return permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos";
+}
+
+/** The API does not tell staff who the customer is; until they name them, a thread gets a short stable label. */
+export function customerLabel({ customerName, customerId }: Conversation) {
+  const code = customerId.slice(-4).toUpperCase();
+  return customerName
+    ? { title: customerName, avatarName: customerName }
+    : { title: `Cliente ${code}`, avatarName: code };
 }
 
 export const formatDate = (iso: string) =>

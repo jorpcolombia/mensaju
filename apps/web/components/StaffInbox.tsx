@@ -1,19 +1,26 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import type { Conversation, ListConversationsResponse, MyAccount } from "@messages/shared-types";
+import type {
+  Conversation,
+  ListConversationsResponse,
+  MyAccount,
+  UpdateConversationPreferencesRequest,
+} from "@messages/shared-types";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { createAblyClient, type AblyRealtimeInstance } from "../lib/ably";
 import { apiFetch } from "../lib/api";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
+import { useInboxEvents } from "../lib/inboxEvents";
+import { customerLabel } from "../lib/labels";
 import { useMe } from "../lib/me";
 import { inScope, useScope } from "../lib/scope";
-import { ConversationRow } from "./ConversationRow";
+import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { SearchIcon } from "./Icons";
 import { NewMessage } from "./NewMessage";
+import { NotificationPrompt } from "./NotificationPrompt";
 import { StaffBar } from "./StaffBar";
 
 const InboxContext = createContext<{ conversations: Conversation[]; refresh: () => Promise<void> }>({
@@ -22,14 +29,6 @@ const InboxContext = createContext<{ conversations: Conversation[]; refresh: () 
 });
 /** The conversations the inbox shows, and how to reload them after changing one. */
 export const useInbox = () => useContext(InboxContext);
-
-/** The API does not tell staff who the customer is; until they name them, a thread gets a short stable label. */
-export function customerLabel({ customerName, customerId }: Conversation) {
-  const code = customerId.slice(-4).toUpperCase();
-  return customerName
-    ? { title: customerName, avatarName: customerName }
-    : { title: `Cliente ${code}`, avatarName: code };
-}
 
 const isPartialPhone = (text: string) => /^[\d\s()+.-]+$/.test(text) && text.replace(/\D/g, "").length < 7;
 
@@ -50,9 +49,10 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
   /** The filters the list on screen answers to; null until the first load. */
   const [shown, setShown] = useState<string | null>(null);
+  const [archived, setArchived] = useState(false);
+  const [archivedCount, setArchivedCount] = useState(0);
   const [composing, setComposing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ablyRef = useRef<AblyRealtimeInstance | null>(null);
   // Realtime handlers outlive a render; they need the thread open now.
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
@@ -60,6 +60,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const params = new URLSearchParams();
   if (scope) params.set(`${scope.type}Id`, scope.id);
   if (query) params.set("q", query);
+  else if (archived) params.set("archived", "true");
   const filters = params.toString();
   // Realtime handlers outlive a render; they must reload with the filters in use now.
   const filtersRef = useRef(filters);
@@ -74,6 +75,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     if (wanted !== filtersRef.current) return;
     setConversations(page.conversations);
     setNextCursor(page.nextCursor);
+    if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
     setShown(wanted);
     setError(null);
   }
@@ -110,41 +112,32 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   }, [ready, filters, activeId]);
 
   // By id, because `accounts` is a new array every time the user's data is renewed.
-  const readable = accounts.filter((a) => a.permissions.includes("messages:read")).map((a) => a.id).join();
-  useEffect(() => {
-    if (!readable) return;
-    let cancelled = false;
-    void createAblyClient(getToken).then((ably) => {
-      if (cancelled) {
-        ably.close();
-        return;
-      }
-      ablyRef.current = ably;
-      // Connected again: the list may have changed meanwhile.
-      let connected = false;
-      ably.connection.on("connected", () => {
-        if (connected) void refresh().catch(() => {});
-        connected = true;
+  const readable = accounts.filter((a) => a.permissions.includes("messages:read"))
+    .map((a) => `account:${a.id}:notifications`)
+    .join();
+  useInboxEvents({
+    channels: readable,
+    viewer: "agent",
+    activeId,
+    conversations,
+    complete: !query && !archived,
+    setConversations,
+    getToken,
+    refresh,
+  });
+
+  async function changePreference(conversationId: string, change: UpdateConversationPreferencesRequest) {
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${conversationId}/preferences`, await getToken(), {
+        method: "PUT",
+        body: JSON.stringify(change),
       });
-      for (const accountId of readable.split(",")) {
-        const channel = ably.channels.get(`account:${accountId}:notifications`);
-        // New threads need a fresh token so the client may subscribe to their channel.
-        channel.subscribe("conversation.created", () => {
-          void ably.auth.authorize().catch(() => {});
-          void refresh().catch(() => {});
-        });
-        channel.subscribe("conversation.updated", () => {
-          void refresh().catch(() => {});
-        });
-      }
-    });
-    return () => {
-      cancelled = true;
-      ablyRef.current?.close();
-      ablyRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readable]);
+      await refresh();
+    } catch (err) {
+      setError(friendlyError(err, "No pudimos guardar el cambio. Inténtalo de nuevo."));
+    }
+  }
 
   const sendable = accounts.filter((a) => a.permissions.includes("messages:send") && inScope(scope, a));
   const loading = !error && !meError && shown !== filters;
@@ -156,7 +149,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label="Conversaciones">
           <div className="bandeja-cabeza">
-            <h1>Mensajes</h1>
+            <h1>{archived && !query ? "Archivados" : "Mensajes"}</h1>
             {sendable.length > 0 && (
               <button
                 className={composing ? "btn small" : "btn small primary"}
@@ -172,6 +165,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               {problem}
             </p>
           )}
+          {accounts.length > 0 && <NotificationPrompt owner="staff" getToken={getToken} />}
           {composing && (
             <NewMessage
               // Starts over on another account when the menu changes the scope.
@@ -196,6 +190,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               />
             </label>
           )}
+          {!query && (
+            <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />
+          )}
           {loading && conversations.length === 0 && <p className="muted">Cargando…</p>}
           {!loading && !problem && conversations.length === 0 && !composing && (
             <p className="muted" role="status">
@@ -205,6 +202,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
                 ) : (
                   `No hay conversaciones con «${query}».`
                 )
+              ) : archived ? (
+                "No hay conversaciones archivadas."
               ) : accounts.length === 0 ? (
                 <>
                   Para enviar mensajes necesitas una cuenta. <Link href="/panel">Crea la primera</Link>.
@@ -221,10 +220,12 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               <ConversationRow
                 key={c.id}
                 conversation={c}
+                viewer="agent"
                 href={`/conversations/${c.id}`}
                 {...customerLabel(c)}
                 via={scope?.type === "account" ? undefined : c.accountName}
                 active={c.id === activeId}
+                onPreference={(change) => void changePreference(c.id, change)}
               />
             ))}
           </ul>

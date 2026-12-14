@@ -74,6 +74,8 @@ vi.mock("../lib/s3.js", () => ({
   buildStickerKey: (packId: string) => `stickers/${packId}/${s3Objects.size}.webp`,
   putObject: async (k: string, body: Buffer) => void s3Objects.set(k, body),
   getObject: async (k: string) => s3Objects.get(k) ?? null,
+  copyObject: async (from: string, to: string) => void s3Sizes.set(to, s3Sizes.get(from)!),
+  deleteObject: async (k: string) => void s3Sizes.delete(k),
 }));
 
 // Tokens look like "clerk:<userId>" and are only valid when verified with the Clerk
@@ -154,6 +156,7 @@ beforeAll(async () => {
       db.ApiToken,
       db.OrganizationMember,
       db.StickerFavorite,
+      db.ConversationPreference,
     ].map((m) => m.init()),
   );
   request = (await import("supertest")).default;
@@ -195,6 +198,7 @@ beforeEach(async () => {
       db.StickerPack,
       db.Sticker,
       db.StickerFavorite,
+      db.ConversationPreference,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -1597,7 +1601,8 @@ describeDb("sending reliably", () => {
     await deliver(customerToken, [conversationId, other.conversationId]);
     expect(await statuses(token)).toEqual(["delivered"]);
     expect((await other.list(other.token))[0].status).toBe("sent");
-    expect(published.map((p) => p.event)).toEqual(["messages.delivered"]);
+    expect(published.map((p) => p.event)).toEqual(["messages.delivered", "conversation.status"]);
+    expect(published[1]!.channel).toMatch(/^account:/);
 
     await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
     await send(token, { text: "dos" });
@@ -1702,7 +1707,7 @@ describeDb("stickers", () => {
 
     const picture = await request(app).get(sticker.url.replace("/api", ""));
     expect(picture.headers["content-type"]).toBe("image/webp");
-    expect(picture.headers["cache-control"]).toContain("immutable");
+    expect(picture.headers["cache-control"]).toContain("public");
     const { default: sharp } = await import("sharp");
     expect(await sharp(picture.body).metadata()).toMatchObject({ format: "webp", width: 512, height: 512 });
 
@@ -1761,5 +1766,269 @@ describeDb("stickers", () => {
     expect((await send()).status).toBe(201);
     await request(app).delete(favorite).set(auth(acme.customerToken));
     expect((await send()).status).toBe(400);
+  });
+});
+
+describeDb("changing messages already sent", () => {
+  const call = (method: "patch" | "delete", id: string, token: string, body?: object) =>
+    request(app)[method](`/messages/${id}`).set(auth(token)).send(body);
+
+  it("lets a side edit its own text for a while, and shows it in the inbox", async () => {
+    const { first, token, customerToken, list } = await makeThread();
+    expect((await call("patch", first.id, customerToken, { text: "x" })).body.error).toBe("not_your_message");
+    published.length = 0;
+    const edited = await call("patch", first.id, token, { text: "corregido" });
+    expect(edited.body.message).toMatchObject({ text: "corregido", editedAt: expect.any(String) });
+    expect(published.map((p) => p.event)).toEqual([
+      "message.updated",
+      "conversation.updated",
+      "conversation.updated",
+    ]);
+    expect((await list(customerToken))[0].text).toBe("corregido");
+    const inbox = await request(app).get("/conversations").set(auth(customerToken));
+    expect(inbox.body.conversations[0].lastMessagePreview).toBe("corregido");
+
+    await db.Message.collection.updateOne({}, { $set: { createdAt: new Date(Date.now() - 16 * 60_000) } });
+    expect((await call("patch", first.id, token, { text: "tarde" })).body.error).toBe("too_late");
+  });
+
+  it("erases a deleted message everywhere: text, files, quotes and unread count", async () => {
+    const { account, conversationId, token, customerToken, send, list } = await makeThread();
+    const s3Key = `accounts/${account._id}/conversations/${conversationId}/a.pdf`;
+    s3Sizes.set(s3Key, 10);
+    const file = { type: "document", fileName: "cuenta.pdf", mimeType: "application/pdf", sizeBytes: 10, s3Key };
+    const secret = (await send(token, { text: "secreto", attachments: [file] })).body.message;
+    const link = () =>
+      request(app)
+        .get(`/attachments/url?${new URLSearchParams({ conversationId, s3Key })}`)
+        .set(auth(customerToken));
+    expect((await link()).status).toBe(200);
+    await send(customerToken, { text: "¿qué?", replyToId: secret.id });
+
+    expect((await call("delete", secret.id, customerToken)).status).toBe(403);
+    expect((await call("delete", secret.id, token)).status).toBe(200);
+    const messages = await list(customerToken);
+    expect(messages[1]).toMatchObject({ deletedAt: expect.any(String), attachments: [] });
+    expect(JSON.stringify(messages)).not.toContain("secreto");
+    expect(messages[2].replyTo.preview).toBe("🚫 Mensaje eliminado");
+    expect(s3Sizes.has(s3Key)).toBe(false);
+    expect((await link()).status).toBe(404);
+    const inbox = await request(app).get("/conversations").set(auth(customerToken));
+    expect(inbox.body.conversations[0].unreadCount).toBe(1);
+
+    expect((await call("patch", secret.id, token, { text: "x" })).status).toBe(404);
+    const react = request(app).put(`/messages/${secret.id}/reaction`).set(auth(customerToken));
+    expect((await react.send({ emoji: "👍" })).status).toBe(404);
+  });
+
+  it("forwards with its own copy of the files, to all the conversations or to none", async () => {
+    const { org, account, conversationId, token, customerToken, send } = await makeThread();
+    const s3Key = `accounts/${account._id}/conversations/${conversationId}/a.png`;
+    s3Sizes.set(s3Key, 10);
+    const photo = { type: "image", mimeType: "image/png", sizeBytes: 10, s3Key };
+    const original = (await send(customerToken, { text: "mira", attachments: [photo] })).body.message;
+    const second = (await outreach(token, "second@example.com")).body.message.conversationId;
+    const foreign = (await makeThread("Other", "other@example.com")).conversationId;
+    const forward = (conversationIds: string[], t = token) =>
+      request(app).post(`/messages/${original.id}/forward`).set(auth(t)).send({ conversationIds });
+
+    expect((await forward([second, foreign])).status).toBe(403);
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(0);
+
+    const sent = await forward([second]);
+    expect(sent.status).toBe(201);
+    const [copy] = sent.body.messages;
+    expect(copy).toMatchObject({ text: "mira", forwarded: true, senderType: "agent", conversationId: second });
+    expect(copy.attachments[0].s3Key).toContain(`/conversations/${second}/`);
+    expect((await forward([foreign], customerToken)).status).toBe(403);
+
+    await db.Organization.updateOne({ _id: org._id }, { approvalStatus: "suspended" });
+    expect((await forward([second])).body.error).toBe("account_blocked");
+  });
+});
+
+describeDb("documents and voice notes", () => {
+  it("accepts documents by name and type, and keeps a voice note's waveform", async () => {
+    const { account, conversationId, customerToken, send, list } = await makeThread();
+    const presign = (body: object) =>
+      request(app)
+        .post("/attachments/presign")
+        .set(auth(customerToken))
+        .send({ conversationId, sizeBytes: 10, type: "document", ...body });
+    expect((await presign({ fileName: "Guía.PDF", mimeType: "application/pdf" })).status).toBe(200);
+    for (const bad of [
+      { fileName: "virus.exe", mimeType: "application/x-msdownload" },
+      { fileName: "a.pdf", mimeType: "text/html" },
+      { mimeType: "application/pdf" },
+    ]) {
+      expect((await presign(bad)).body.error).toBe("attachment_type_mismatch");
+    }
+
+    const s3Key = `accounts/${account._id}/conversations/${conversationId}/v.mp4`;
+    s3Sizes.set(s3Key, 10);
+    const voice = { type: "audio", mimeType: "audio/mp4", sizeBytes: 10, durationMs: 900, waveform: [3, 90], s3Key };
+    expect((await send(customerToken, { attachments: [voice] })).status).toBe(201);
+    expect((await list(customerToken)).at(-1).attachments[0]).toMatchObject(voice);
+    const inbox = await request(app).get("/conversations").set(auth(customerToken));
+    expect(inbox.body.conversations[0].lastMessagePreview).toBe("🎤 Mensaje de voz");
+  });
+});
+
+describeDb("finding messages", () => {
+  it("searches one conversation and brings every message back to the one found", async () => {
+    const { first, conversationId, token, customerToken } = await makeThread();
+    await db.Message.insertMany(
+      Array.from({ length: 150 }, (_, i) => ({
+        conversationId,
+        accountId: first.accountId,
+        senderType: "customer",
+        senderId: first.senderId,
+        text: i === 10 ? "La dirección es Calle 5" : `mensaje ${i}`,
+      })),
+    );
+    const other = await makeThread("Other", "other@example.com");
+    const path = `/conversations/${conversationId}/messages`;
+    const search = (t: string) => request(app).get(`${path}/search?q=DIRECCION`).set(auth(t));
+    const { matches } = (await search(token)).body;
+    expect(matches).toHaveLength(1);
+    expect(matches[0].text).toBe("La dirección es Calle 5");
+    expect((await search(other.token)).status).toBe(403);
+
+    const latest = (await request(app).get(path).set(auth(customerToken))).body;
+    const jump = await request(app)
+      .get(`${path}?before=${latest.nextCursor}&until=${matches[0].id}`)
+      .set(auth(customerToken));
+    const ids = jump.body.messages.map((m: { id: string }) => m.id);
+    // Everything in between, so the thread has no holes, and all that was before it.
+    expect(ids).toContain(matches[0].id);
+    expect(ids).toHaveLength(101);
+    expect(jump.body.nextCursor).toBeUndefined();
+  });
+});
+
+describeDb("each person's own list", () => {
+  it("pins, archives and mutes for that person only", async () => {
+    const { org, conversationId, token, customerToken } = await makeThread();
+    const second = (await outreach(token, "second@example.com")).body.message.conversationId;
+    const colleague = await makeMember(org._id, "colleague", "admin");
+    const set = (id: string, body: object, t = token) =>
+      request(app).put(`/conversations/${id}/preferences`).set(auth(t)).send(body);
+    const list = async (t = token, query = "") => {
+      const { body } = await request(app).get(`/conversations${query}`).set(auth(t));
+      return { ids: body.conversations.map((c: { id: string }) => c.id), archivedCount: body.archivedCount, body };
+    };
+
+    expect((await list()).ids).toEqual([second, conversationId]);
+    expect((await set(conversationId, { pinned: true, muted: true })).body.conversation).toMatchObject({
+      pinned: true,
+      muted: true,
+      archived: false,
+    });
+    expect((await list()).ids).toEqual([conversationId, second]);
+    expect((await list(colleague.token)).ids).toEqual([second, conversationId]);
+
+    await set(conversationId, { archived: true });
+    expect(await list()).toMatchObject({ ids: [second], archivedCount: 1 });
+    const archived = await list(token, "?archived=true");
+    expect(archived.body.conversations).toMatchObject([{ id: conversationId, pinned: false, muted: true }]);
+    expect((await list(token, "?q=hello")).ids).toContain(conversationId);
+    expect((await list(customerToken)).ids).toEqual([conversationId]);
+
+    await set(conversationId, { archived: false });
+    expect((await list()).ids).toHaveLength(2);
+    expect((await set(second, { pinned: true }, customerToken)).status).toBe(403);
+    expect((await set(second, {})).status).toBe(400);
+  });
+
+  it("shows how far the last message got", async () => {
+    const { conversationId, token, customerToken } = await makeThread();
+    const last = async () =>
+      (await request(app).get("/conversations").set(auth(token))).body.conversations[0].lastMessage;
+    expect(await last()).toEqual({ senderType: "agent", status: "sent" });
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+    expect(await last()).toEqual({ senderType: "agent", status: "read" });
+  });
+});
+
+describeDb("realtime and notifications", () => {
+  it("gives a token for one open conversation, or none, instead of all of them", async () => {
+    const { account, conversationId, token, customerToken } = await makeThread();
+    const other = await makeThread("Other", "other@example.com");
+    const channels = async (t: string, body: object) =>
+      Object.keys(JSON.parse((await request(app).post("/ably/token").set(auth(t)).send(body)).body.capability));
+    expect(await channels(token, { conversationId })).toEqual([`conversation:${conversationId}`]);
+    expect(await channels(token, { conversationId: null })).toEqual([`account:${account._id}:notifications`]);
+    expect(await channels(customerToken, { conversationId: null })).toHaveLength(1);
+    const foreign = request(app).post("/ably/token").set(auth(token));
+    expect((await foreign.send({ conversationId: other.conversationId })).status).toBe(403);
+  });
+
+  it("tells the other side, and only them, that someone is writing", async () => {
+    const { account, conversationId, token, customerToken } = await makeThread();
+    const typing = (t: string) =>
+      request(app).post(`/conversations/${conversationId}/typing`).set(auth(t)).send({ kind: "audio" });
+    published.length = 0;
+    expect((await typing(customerToken)).status).toBe(204);
+    expect((await typing(token)).status).toBe(204);
+    expect(published).toEqual([
+      { channel: `account:${account._id}:notifications`, event: "typing", data: { conversationId, kind: "audio" } },
+      { channel: expect.stringMatching(/^customer:/), event: "typing", data: { conversationId, kind: "audio" } },
+    ]);
+  });
+
+  it("subscribes browsers of known push services and skips who muted the conversation", async () => {
+    const { setPushTransport } = await import("../lib/push.js");
+    const pushed: { token: string; url: string }[] = [];
+    setPushTransport({ send: async (d, p) => void pushed.push({ token: d.token, url: p.data.url }) });
+    const { conversationId, token, customerToken, send } = await makeThread();
+    const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
+    const register = (body: object) =>
+      request(app).post("/devices/register").set(auth(customerToken)).send({ platform: "web", ...body });
+    const keys = { p256dh: "p", auth: "a" };
+    expect((await register({ token: "http://localhost:6379/", keys })).status).toBe(400);
+    expect((await register({ token: "https://fcm.googleapis.com.evil.test/x", keys })).status).toBe(400);
+    expect((await register({ token: endpoint })).status).toBe(400);
+    expect((await register({ token: endpoint, keys })).status).toBe(200);
+
+    await send(token, { text: "uno" });
+    await vi.waitFor(() =>
+      expect(pushed).toEqual([{ token: endpoint, url: `/c/conversations/${conversationId}` }]),
+    );
+    await request(app)
+      .put(`/conversations/${conversationId}/preferences`)
+      .set(auth(customerToken))
+      .send({ muted: true });
+    await send(token, { text: "dos" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(pushed).toHaveLength(1);
+  });
+
+  it("keeps one pair of web push keys", async () => {
+    const { customerToken } = await makeThread();
+    const key = async () =>
+      (await request(app).get("/devices/web-push-key").set(auth(customerToken))).body.publicKey;
+    expect(await key()).toMatch(/^[\w-]{80,}$/);
+    expect(await key()).toBe(await key());
+    expect(await db.Setting.countDocuments()).toBe(1);
+  });
+});
+
+describeDb("stickers under review", () => {
+  it("lets platform admins take one down: it stops showing in old messages too", async () => {
+    const { org, token } = await makeOrg("approved");
+    clerkProfiles.set("admin_1", { displayName: "Admin", emails: [] });
+    const { default: sharp } = await import("sharp");
+    const image = await sharp({ create: { width: 9, height: 9, channels: 3, background: "red" } }).png().toBuffer();
+    const packs = `/organizations/${org._id}/sticker-packs`;
+    const { pack } = (await request(app).post(packs).set(auth(token)).send({ name: "P" })).body;
+    const upload = request(app).post(`${packs}/${pack.id}/stickers?label=Feo`).set(auth(token));
+    const { sticker } = (await upload.set("Content-Type", "image/png").send(image)).body;
+
+    const listed = await request(app).get(`/admin${packs}`).set(auth("clerk:admin_1"));
+    expect(listed.body.packs[0].stickers).toEqual([sticker]);
+    const takeDown = (t: string) => request(app).delete(`/admin/stickers/${sticker.id}`).set(auth(t));
+    expect((await takeDown(token)).status).toBe(403);
+    expect((await takeDown("clerk:admin_1")).status).toBe(204);
+    expect((await request(app).get(`/stickers/${sticker.id}/image`)).status).toBe(404);
   });
 });

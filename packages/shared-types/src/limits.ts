@@ -1,0 +1,43 @@
+import type { AttachmentType } from "./models.js";
+
+export const MAX_ATTACHMENT_BYTES: Record<AttachmentType, number> = {
+  image: 15 * 1024 * 1024,
+  video: 100 * 1024 * 1024,
+  audio: 25 * 1024 * 1024,
+  document: 100 * 1024 * 1024,
+};
+
+/** How long after sending it a message can be changed, and taken back for everyone. */
+export const EDIT_WINDOW_MS = 15 * 60 * 1000;
+export const DELETE_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+export const MAX_PINNED_CONVERSATIONS = 5;
+export const MAX_FORWARD_TARGETS = 5;
+
+/** Files that can be sent as documents. Programs and web pages are left out on purpose. */
+export const DOCUMENT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  odt: "application/vnd.oasis.opendocument.text",
+  ods: "application/vnd.oasis.opendocument.spreadsheet",
+  odp: "application/vnd.oasis.opendocument.presentation",
+  rtf: "application/rtf",
+  txt: "text/plain",
+  csv: "text/csv",
+  ics: "text/calendar",
+  vcf: "text/vcard",
+  zip: "application/zip",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+/** The MIME type to send a document as, by its name; null when it can't be sent. */
+export function documentMimeType(fileName: string): string | null {
+  const extension = fileName.split(".").pop()!.toLowerCase();
+  return Object.hasOwn(DOCUMENT_TYPES, extension) ? DOCUMENT_TYPES[extension]! : null;
+}

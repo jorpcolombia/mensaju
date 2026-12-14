@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApnsTransport,
   FcmTransport,
-  InvalidPushTokenError,
   buildApnsBody,
 } from "./pushTransports.js";
+import { InvalidPushTokenError } from "./pushErrors.js";
 
-const payload = { title: "Acme", body: "Hello", data: { conversationId: "c1" } };
+const payload = { title: "Acme", body: "Hello", data: { conversationId: "c1", url: "/c/conversations/c1" } };
 
 describe("FcmTransport", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -56,7 +56,7 @@ describe("FcmTransport", () => {
     const body = JSON.parse(sends[0]!.init!.body as string);
     expect(body.message.token).toBe("device-1");
     expect(body.message.notification).toEqual({ title: "Acme", body: "Hello" });
-    expect(body.message.data).toEqual({ conversationId: "c1" });
+    expect(body.message.data).toEqual(payload.data);
   });
 
   it("signs the OAuth assertion for the messaging scope", async () => {

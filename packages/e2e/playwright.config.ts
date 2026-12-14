@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: env.baseUrl,
     // The installed Chrome, so there is no browser to download.
     channel: "chrome",
+    // A microphone that hums, allowed without asking.
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
     locale: "es-CO",
     screenshot: "only-on-failure",
   },

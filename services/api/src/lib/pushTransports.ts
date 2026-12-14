@@ -1,10 +1,9 @@
 import { connect } from "node:http2";
 import jwt from "jsonwebtoken";
 import { env } from "../env.js";
-import type { PushPayload, PushTransport } from "./push.js";
-
-/** Thrown when a push provider says the device token is permanently invalid; callers should delete it. */
-export class InvalidPushTokenError extends Error {}
+import { InvalidPushTokenError } from "./pushErrors.js";
+import { LoggingPushTransport, type PushPayload, type PushTransport } from "./push.js";
+import { sendWebPush } from "./webPush.js";
 
 // ---- FCM (Android), HTTP v1 -------------------------------------------------
 
@@ -149,8 +148,8 @@ export class ApnsTransport {
 
 // ---- Wiring ---------------------------------------------------------------------
 
-/** Builds a transport from env, or returns null (caller keeps the logging transport) when not configured. */
-export function createPushTransportFromEnv(): PushTransport | null {
+/** Sends to each platform through its provider; those without credentials in env are only logged. */
+export function createPushTransport(): PushTransport {
   const fcm = env.fcmServiceAccountJson
     ? new FcmTransport(JSON.parse(env.fcmServiceAccountJson) as ServiceAccount)
     : null;
@@ -164,14 +163,16 @@ export function createPushTransportFromEnv(): PushTransport | null {
           production: env.apnsProduction,
         })
       : null;
-  if (!fcm && !apns) return null;
+  const logging = new LoggingPushTransport();
 
   return {
     async send(device, payload) {
-      if (device.platform === "android") {
-        if (fcm) await fcm.send(device.token, payload);
-      } else if (apns) {
-        await apns.send(device.token, payload);
+      const { platform, token, keys } = device;
+      if (platform === "web") {
+        if (keys) await sendWebPush(token, keys, payload);
+      } else {
+        const provider = platform === "android" ? fcm : apns;
+        await (provider ? provider.send(token, payload) : logging.send(device));
       }
     },
   };

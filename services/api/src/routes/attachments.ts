@@ -1,4 +1,5 @@
 import { Router, type Router as ExpressRouter } from "express";
+import { Message } from "@messages/db";
 import type {
   AttachmentUrlResponse,
   PresignAttachmentRequest,
@@ -7,7 +8,7 @@ import type {
 import { resolveRequester } from "../middleware/requester.js";
 import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
 import { buildAttachmentKey, presignDownload, presignUpload } from "../lib/s3.js";
-import { attachmentKeyPrefix, isWithinLimit } from "../lib/attachmentLimits.js";
+import { attachmentKeyPrefix, isWithinLimit, matchesType } from "../lib/attachmentLimits.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import { attachmentUrlQuerySchema, presignAttachmentSchema } from "../lib/schemas.js";
@@ -20,9 +21,9 @@ attachmentsRouter.post(
   "/presign",
   validateBody(presignAttachmentSchema),
   asyncHandler(async (req, res) => {
-    const { mimeType, sizeBytes, type, conversationId } = req.body as PresignAttachmentRequest;
+    const { mimeType, sizeBytes, type, fileName, conversationId } = req.body as PresignAttachmentRequest;
 
-    if (!mimeType.startsWith(`${type}/`)) {
+    if (!matchesType({ type, mimeType, fileName })) {
       return res.status(400).json({ error: "attachment_type_mismatch" });
     }
     if (!isWithinLimit(type, sizeBytes)) {
@@ -70,7 +71,16 @@ attachmentsRouter.get(
     if (!s3Key.startsWith(prefix) || s3Key.includes("..")) {
       return res.status(403).json({ error: "forbidden" });
     }
-    const body: AttachmentUrlResponse = { url: await presignDownload(s3Key) };
+    // Only files of a message that is still there: deleting it ends the access to them.
+    const message = await Message.findOne({
+      conversationId: conversation._id,
+      "attachments.s3Key": s3Key,
+    }).select("attachments");
+    const attachment = message?.attachments.find((a) => a.s3Key === s3Key);
+    if (!attachment) return res.status(404).json({ error: "not_found" });
+    const body: AttachmentUrlResponse = {
+      url: await presignDownload(s3Key, { fileName: attachment.fileName }),
+    };
     res.json(body);
   }),
 );

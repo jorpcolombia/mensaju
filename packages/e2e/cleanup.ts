@@ -4,6 +4,7 @@ import {
   ApiToken,
   connectDb,
   Conversation,
+  ConversationPreference,
   Customer,
   CustomerIdentifier,
   Message,
@@ -27,7 +28,9 @@ export async function cleanUp(): Promise<void> {
     $or: [{ organizationId: { $in: organizationId } }, { ownerType: "individual", name: prefix }],
   }).distinct("_id");
   const customerId = await CustomerIdentifier.find({ type: "govId", value: prefix }).distinct("customerId");
+  const conversationId = await Conversation.find({ accountId: { $in: accountId } }).distinct("_id");
 
+  await ConversationPreference.deleteMany({ conversationId: { $in: conversationId } });
   await Message.deleteMany({ accountId: { $in: accountId } });
   await Conversation.deleteMany({ accountId: { $in: accountId } });
   await ApiToken.deleteMany({ accountId: { $in: accountId } });

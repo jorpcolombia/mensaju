@@ -1,11 +1,12 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
-import { Account, ApprovalAuditLog, Organization, User } from "@messages/db";
+import { Account, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
 import type {
   ApprovalDecision,
   ListAdminAccountsResponse,
   ListPendingOrganizationsResponse,
+  ListStickerPacksResponse,
   OrganizationApprovalActionRequest,
 } from "@messages/shared-types";
 import { requireAdminSession } from "../middleware/auth.js";
@@ -14,6 +15,7 @@ import { toAccountDtos } from "../lib/accountPresenter.js";
 import { toAuditLogDto } from "../lib/dto.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { applyDecision, type VerificationTarget } from "../lib/verification.js";
+import { organizationPacks } from "../lib/stickers.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import { organizationApprovalActionSchema } from "../lib/schemas.js";
@@ -93,6 +95,32 @@ adminRouter.get(
     const accounts = await Account.find({ organizationId: organization._id }).sort({ name: 1 });
     const body: ListAdminAccountsResponse = { accounts: await toAccountDtos(accounts) };
     res.json(body);
+  }),
+);
+
+adminRouter.get(
+  "/organizations/:id/sticker-packs",
+  asyncHandler(async (req, res) => {
+    const organization = await findOrganization(req.params.id);
+    if (!organization) return res.status(404).json({ error: "not_found" });
+    const body: ListStickerPacksResponse = { packs: await organizationPacks(organization._id) };
+    res.json(body);
+  }),
+);
+
+/** Takes an inappropriate sticker down: nobody can send it and its image stops showing in old messages. */
+adminRouter.delete(
+  "/stickers/:id",
+  asyncHandler(async (req, res) => {
+    const id = req.params.id!;
+    const sticker = Types.ObjectId.isValid(id) ? await Sticker.findById(id) : null;
+    if (!sticker) return res.status(404).json({ error: "not_found" });
+    const now = new Date();
+    sticker.removedAt ??= now;
+    sticker.blockedAt ??= now;
+    sticker.blockedBy ??= req.admin!._id;
+    await sticker.save();
+    res.status(204).end();
   }),
 );
 

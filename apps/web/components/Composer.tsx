@@ -1,0 +1,338 @@
+"use client";
+
+import { DOCUMENT_TYPES, MAX_ATTACHMENT_BYTES, type Message, type Sticker } from "@messages/shared-types";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { forgetTyping, reportTyping } from "../lib/live";
+import type { useStickers } from "../lib/stickers";
+import { attachmentTypeFor, preparePhoto, type VoiceInfo } from "../lib/upload";
+import { FileCard, formatSize } from "./AttachmentView";
+import { EmojiPicker } from "./EmojiPicker";
+import { AttachIcon, CheckIcon, CloseIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
+import { StickerPicker } from "./StickerPicker";
+import { VoiceRecorder } from "./VoiceRecorder";
+
+const MAX_FILES = 10;
+const MAX_TEXT = 4096;
+const ACCEPT = ["image/*", "video/*", "audio/*", ...Object.keys(DOCUMENT_TYPES).map((ext) => `.${ext}`)].join();
+
+const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** What was left half written, until the page is closed. */
+const drafts = new Map<string, string>();
+
+export type Panel = "emojis" | "stickers" | null;
+export interface ComposerHandle {
+  attach: (files: File[]) => void;
+  focus: () => void;
+}
+
+/** Where messages are written: text, emojis, stickers, files and voice notes. */
+export function Composer({
+  ref,
+  conversationId,
+  getToken,
+  stickers,
+  panel,
+  onPanel,
+  context,
+  editing,
+  onCancelContext,
+  onSend,
+  onEdit,
+  onProblem,
+}: {
+  ref: Ref<ComposerHandle>;
+  conversationId: string;
+  getToken: () => Promise<string | null>;
+  stickers: ReturnType<typeof useStickers>;
+  panel: Panel;
+  onPanel: (panel: Panel) => void;
+  /** The message being answered or edited. */
+  context?: ReactNode;
+  /** While set, the text box changes this message instead of writing another. */
+  editing: Message | null;
+  onCancelContext: () => void;
+  onSend: (content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker }) => void;
+  onEdit: (text: string) => void;
+  onProblem: (problem: string | null) => void;
+}) {
+  const [draft, setDraft] = useState(() => drafts.get(conversationId) ?? "");
+  const [edited, setEdited] = useState("");
+  const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  /** Where an emoji goes in the text, also when it is not focused. */
+  const caretRef = useRef(0);
+  const placeCaret = useRef(false);
+
+  const text = editing ? edited : draft;
+  function setText(next: string) {
+    if (editing) return setEdited(next);
+    setDraft(next);
+    drafts.set(conversationId, next);
+    if (next.trim()) void reportTyping(conversationId, "text", getToken);
+  }
+  useEffect(() => {
+    if (!editing) return;
+    setEdited(editing.text ?? "");
+    caretRef.current = editing.text?.length ?? 0;
+    textRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.id]);
+
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  useEffect(() => () => filesRef.current.forEach(({ url }) => URL.revokeObjectURL(url)), []);
+
+  async function attach(picked: File[]) {
+    if (!picked.length || editing) return;
+    onProblem(null);
+    const room = MAX_FILES - filesRef.current.length;
+    setPreparing(true);
+    const ready = await Promise.all(picked.slice(0, room).map(preparePhoto));
+    setPreparing(false);
+    const problems = new Set<string>();
+    if (picked.length > room) problems.add(`Puedes enviar hasta ${MAX_FILES} archivos por mensaje.`);
+    const good = ready.filter((file) => {
+      const type = attachmentTypeFor(file);
+      if (!type) problems.add(`No se puede enviar «${file.name}»: ese tipo de archivo no está permitido.`);
+      else if (file.size > MAX_ATTACHMENT_BYTES[type]) {
+        problems.add(`«${file.name}» pasa del límite de ${formatSize(MAX_ATTACHMENT_BYTES[type])}.`);
+      } else if (!file.size) problems.add(`«${file.name}» está vacío.`);
+      else return true;
+      return false;
+    });
+    setFiles((list) => [...list, ...good.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+    if (problems.size) onProblem([...problems].join(" "));
+    if (!hasTouch()) textRef.current?.focus();
+  }
+  useImperativeHandle(ref, () => ({
+    attach: (picked) => void attach(picked),
+    focus: () => textRef.current?.focus(),
+  }));
+
+  const hasContent = text.trim() !== "" || files.length > 0;
+  function submit() {
+    if (!hasContent || preparing) return;
+    if (editing) return onEdit(text.trim());
+    onSend({ text: draft.trim() || undefined, files: files.map(({ file }) => file) });
+    files.forEach(({ url }) => URL.revokeObjectURL(url));
+    setFiles([]);
+    setDraft("");
+    drafts.delete(conversationId);
+    forgetTyping(conversationId);
+    caretRef.current = 0;
+  }
+
+  function insertEmoji(emoji: string) {
+    const at = Math.min(caretRef.current, text.length);
+    const next = text.slice(0, at) + emoji + text.slice(at);
+    if (next.length > MAX_TEXT) return;
+    caretRef.current = at + emoji.length;
+    setText(next);
+    // On a phone, focusing the text would bring the keyboard up over the emojis.
+    placeCaret.current = !hasTouch();
+  }
+  useLayoutEffect(() => {
+    if (!placeCaret.current) return;
+    placeCaret.current = false;
+    textRef.current?.focus();
+    textRef.current?.setSelectionRange(caretRef.current, caretRef.current);
+  }, [text]);
+
+  return (
+    <>
+      {context && (
+        <div className="respondiendo">
+          <div className="cita">{context}</div>
+          <button
+            type="button"
+            className="redondo"
+            aria-label={editing ? "Cancelar edición" : "Cancelar respuesta"}
+            onClick={onCancelContext}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      )}
+      {(files.length > 0 || preparing) && !editing && (
+        <ul className="adjuntos" aria-label="Archivos por enviar">
+          {files.map(({ file, url }) => {
+            const type = attachmentTypeFor(file);
+            return (
+              <li key={url} className={type === "image" || type === "video" ? "con-vista" : undefined}>
+                {type === "image" ? (
+                  <img src={url} alt={file.name} />
+                ) : type === "video" ? (
+                  <>
+                    <video src={`${url}#t=0.1`} preload="metadata" muted playsInline aria-label={file.name} />
+                    <PlayIcon />
+                  </>
+                ) : (
+                  <span className="documento">
+                    <FileCard name={file.name} size={file.size} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="redondo"
+                  aria-label={`Quitar ${file.name}`}
+                  onClick={() => {
+                    URL.revokeObjectURL(url);
+                    setFiles((list) => list.filter((f) => f.url !== url));
+                  }}
+                >
+                  <CloseIcon />
+                </button>
+              </li>
+            );
+          })}
+          {preparing && <li className="muted">Preparando…</li>}
+        </ul>
+      )}
+      {recording ? (
+        <VoiceRecorder
+          onRecording={() => void reportTyping(conversationId, "audio", getToken)}
+          onCancel={(problem) => {
+            setRecording(false);
+            if (problem) onProblem(problem);
+          }}
+          onSend={(file, voice) => {
+            setRecording(false);
+            forgetTyping(conversationId);
+            onSend({ files: [file], voice });
+          }}
+        />
+      ) : (
+        <form
+          className="redactar"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            if (panel) onPanel(null);
+            else if (context) onCancelContext();
+          }}
+        >
+          <input
+            ref={fileRef}
+            hidden
+            type="file"
+            multiple
+            accept={ACCEPT}
+            onChange={(e) => {
+              void attach(Array.from(e.target.files ?? []));
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="redondo"
+            aria-label="Emojis y stickers"
+            aria-expanded={panel !== null}
+            onClick={() => onPanel(panel ? null : "emojis")}
+          >
+            <SmileIcon />
+          </button>
+          {!editing && (
+            <button
+              type="button"
+              className="redondo"
+              aria-label="Adjuntar fotos, videos, audios o documentos"
+              onClick={() => fileRef.current?.click()}
+            >
+              <AttachIcon />
+            </button>
+          )}
+          <textarea
+            ref={textRef}
+            rows={1}
+            maxLength={MAX_TEXT}
+            aria-label="Mensaje"
+            placeholder={files.length ? "Añade un comentario" : "Escribe un mensaje"}
+            value={text}
+            onChange={(e) => {
+              caretRef.current = e.target.selectionEnd;
+              setText(e.target.value);
+            }}
+            onSelect={(e) => (caretRef.current = e.currentTarget.selectionEnd)}
+            onPaste={(e) => {
+              const pasted = Array.from(e.clipboardData.files);
+              // Text copied from an office program also comes with a picture of itself.
+              if (!pasted.length || e.clipboardData.types.includes("text/plain")) return;
+              e.preventDefault();
+              void attach(pasted);
+            }}
+            // The keyboard takes the place of the panel.
+            onFocus={() => {
+              if (hasTouch()) onPanel(null);
+            }}
+            onKeyDown={(e) => {
+              // Enter sends; Shift+Enter adds a line. Ignore the Enter that confirms an IME suggestion.
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+          {hasContent || editing || preparing ? (
+            <button
+              key="enviar"
+              className="redondo enviar"
+              disabled={!hasContent || preparing}
+              aria-label={editing ? "Guardar cambio" : "Enviar"}
+            >
+              {editing ? <CheckIcon /> : <SendIcon />}
+            </button>
+          ) : (
+            <button
+              key="grabar"
+              type="button"
+              className="redondo enviar"
+              aria-label="Grabar nota de voz"
+              onClick={() => {
+                onProblem(null);
+                if (!navigator.mediaDevices || !("MediaRecorder" in window)) {
+                  return onProblem("Este navegador no permite grabar notas de voz.");
+                }
+                onPanel(null);
+                setRecording(true);
+              }}
+            >
+              <MicIcon />
+            </button>
+          )}
+        </form>
+      )}
+      {panel && (
+        <div className="expresiones">
+          <div className="filtros" role="group" aria-label="Qué mostrar">
+            <button type="button" aria-pressed={panel === "emojis"} onClick={() => onPanel("emojis")}>
+              Emojis
+            </button>
+            <button type="button" aria-pressed={panel === "stickers"} onClick={() => onPanel("stickers")}>
+              Stickers
+            </button>
+          </div>
+          {panel === "emojis" ? (
+            <EmojiPicker onPick={insertEmoji} />
+          ) : (
+            <StickerPicker stickers={stickers} onPick={(sticker) => onSend({ sticker })} />
+          )}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,50 +1,66 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Conversation } from "@messages/db";
 import type { AblyTokenResponse } from "@messages/shared-types";
-import { resolveRequester } from "../middleware/requester.js";
-import { accountNotificationsChannelName, createAblyTokenRequest } from "../lib/ably.js";
-import { staffAccountIds } from "../lib/conversationAccess.js";
+import { isStaff, resolveRequester } from "../middleware/requester.js";
+import {
+  accountNotificationsChannelName,
+  conversationChannelName,
+  createAblyTokenRequest,
+  customerNotificationsChannelName,
+} from "../lib/ably.js";
+import { loadAuthorizedConversation, staffAccountIds } from "../lib/conversationAccess.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
+import { ablyTokenSchema } from "../lib/schemas.js";
 
 export const ablyRouter: ExpressRouter = Router();
 
 ablyRouter.use(resolveRequester);
 
+/**
+ * A token lists every channel it may use, and it can't grow without end: an account may have
+ * thousands of conversations. Clients ask for the one they have open; those that don't say get
+ * the most recent.
+ */
+const MAX_CONVERSATIONS = 200;
+
 ablyRouter.post(
   "/token",
   asyncHandler(async (req, res) => {
-  let clientId: string;
-  let capability: Record<string, string[]>;
+    const { conversationId } = ablyTokenSchema.parse(req.body ?? {});
+    const clientId = req.user
+      ? `user:${req.user._id}`
+      : req.apiToken
+        ? `token:${req.apiToken._id}`
+        : `customer:${req.customerId}`;
+    const capability: Record<string, string[]> = {};
+    const allow = (id: string) => (capability[conversationChannelName(id)] = ["subscribe", "presence"]);
 
-  if (req.user || req.apiToken) {
-    clientId = req.user ? `user:${req.user._id}` : `token:${req.apiToken!._id}`;
-    capability = {};
-    // Channel names carry only the conversation id, so scoping to "this account's
-    // conversations" means enumerating them explicitly rather than a wildcard — a
-    // wildcard here would leak other accounts' channels.
-    const accountIds = await staffAccountIds(req, "messages:read");
-    for (const accountId of accountIds) {
-      capability[accountNotificationsChannelName(accountId)] = ["subscribe"];
+    if (conversationId) {
+      const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId, "messages:read");
+      if (forbidden) return res.status(403).json({ error: "forbidden" });
+      if (!conversation) return res.status(404).json({ error: "not_found" });
+      allow(conversationId);
+    } else {
+      let filter: Record<string, unknown>;
+      if (isStaff(req)) {
+        const accountIds = await staffAccountIds(req, "messages:read");
+        if (!accountIds.length) return res.status(403).json({ error: "forbidden" });
+        for (const id of accountIds) capability[accountNotificationsChannelName(id)] = ["subscribe"];
+        filter = { accountId: { $in: accountIds } };
+      } else {
+        capability[customerNotificationsChannelName(req.customerId!)] = ["subscribe"];
+        filter = { customerId: req.customerId };
+      }
+      if (conversationId === undefined) {
+        const recent = await Conversation.find(filter)
+          .sort({ lastMessageAt: -1 })
+          .limit(MAX_CONVERSATIONS)
+          .select("_id");
+        for (const c of recent) allow(String(c._id));
+      }
     }
-    const conversations = await Conversation.find({ accountId: { $in: accountIds } }).select("_id");
-    for (const c of conversations) {
-      capability[`conversation:${c._id}`] = ["subscribe", "presence"];
-    }
-    if (Object.keys(capability).length === 0) {
-      return res.status(403).json({ error: "forbidden" });
-    }
-  } else {
-    clientId = `customer:${req.customerId}`;
-    const conversations = await Conversation.find({ customerId: req.customerId }).select("_id");
-    // New threads (e.g. staff outreach) are announced here; the client then
-    // re-authorizes to pick up the new conversation channel.
-    capability = { [`customer:${req.customerId}:notifications`]: ["subscribe"] };
-    for (const c of conversations) {
-      capability[`conversation:${c._id}`] = ["subscribe", "presence"];
-    }
-  }
 
-  const tokenRequest = await createAblyTokenRequest({ clientId, capability });
-  res.json(tokenRequest as unknown as AblyTokenResponse);
+    const tokenRequest = await createAblyTokenRequest({ clientId, capability });
+    res.json(tokenRequest as unknown as AblyTokenResponse);
   }),
 );

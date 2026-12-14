@@ -24,15 +24,21 @@ export function customerNotificationsChannelName(customerId: string): string {
   return `customer:${customerId}:notifications`;
 }
 
+/** Where one side of a conversation hears about all of theirs, whatever they have open. */
+export function notificationsChannelName(
+  conversation: { accountId: unknown; customerId: unknown },
+  side: "agent" | "customer",
+): string {
+  return side === "agent"
+    ? accountNotificationsChannelName(String(conversation.accountId))
+    : customerNotificationsChannelName(String(conversation.customerId));
+}
+
 export async function publish(channelName: string, eventName: string, data: unknown) {
   await client().channels.get(channelName).publish(eventName, data);
 }
 
-/**
- * Issues a short-TTL Ably TokenRequest scoped to exactly the channels the
- * caller is authorized for (plan §4). Staff get the channels of the accounts
- * they may read; customers get only their own conversation channels.
- */
+/** Issues a short-lived Ably token request that only reaches the channels in `capability`. */
 export async function createAblyTokenRequest(params: {
   clientId: string;
   capability: Record<string, string[]>;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ATTACHMENT_BYTES, findAttachmentProblem, isWithinLimit } from "./attachmentLimits.js";
+import { MAX_ATTACHMENT_BYTES } from "@messages/shared-types";
+import { findAttachmentProblem, isWithinLimit } from "./attachmentLimits.js";
 
 describe("isWithinLimit", () => {
   it("accepts sizes up to the per-type limit", () => {
