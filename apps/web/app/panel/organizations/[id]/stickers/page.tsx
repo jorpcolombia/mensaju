@@ -4,14 +4,20 @@ import type { ListStickerPacksResponse, StickerPack } from "@messages/shared-typ
 import { useEffect, useState } from "react";
 import { useOrganizationSettings } from "../../../../../components/settings/OrganizationSettings";
 import { apiFetch } from "../../../../../lib/api";
+import { useT } from "../../../../../components/I18n";
 
 const MAX_PER_PACK = 30;
 
 /** What the sticker shows, taken from the file's name: "muchas-gracias.png" is "muchas gracias". */
 const labelFrom = (file: File) =>
-  file.name.replace(/\.[^.]+$/, "").replace(/[-_\s]+/g, " ").trim().slice(0, 60) || "Sticker";
+  file.name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[-_\s]+/g, " ")
+    .trim()
+    .slice(0, 60) || "Sticker";
 
 export default function OrganizationStickersPage() {
+  const t = useT();
   const { path, call, run, fail, getToken } = useOrganizationSettings();
   const [packs, setPacks] = useState<StickerPack[] | null>(null);
   const [name, setName] = useState("");
@@ -29,21 +35,24 @@ export default function OrganizationStickersPage() {
   async function upload(packId: string, files: File[]) {
     setUploading({ packId, done: 0, total: files.length });
     try {
-      await run(async () => {
-        try {
-          for (const [i, file] of files.entries()) {
-            await apiFetch(
-              `${base}/${packId}/stickers?label=${encodeURIComponent(labelFrom(file))}`,
-              await getToken(),
-              { method: "POST", headers: { "Content-Type": file.type || "image/png" }, body: file },
-            );
-            setUploading({ packId, done: i + 1, total: files.length });
+      await run(
+        async () => {
+          try {
+            for (const [i, file] of files.entries()) {
+              await apiFetch(
+                `${base}/${packId}/stickers?label=${encodeURIComponent(labelFrom(file))}`,
+                await getToken(),
+                { method: "POST", headers: { "Content-Type": file.type || "image/png" }, body: file },
+              );
+              setUploading({ packId, done: i + 1, total: files.length });
+            }
+          } finally {
+            // Show those that did go up, also when one fails.
+            await load();
           }
-        } finally {
-          // Show those that did go up, also when one fails.
-          await load();
-        }
-      }, files.length === 1 ? "Sticker agregado." : "Stickers agregados.");
+        },
+        files.length === 1 ? t("Sticker agregado.") : t("Stickers agregados."),
+      );
     } finally {
       setUploading(null);
     }
@@ -52,10 +61,11 @@ export default function OrganizationStickersPage() {
   return (
     <>
       <section>
-        <h2>Stickers</h2>
+        <h2>{t("Stickers")}</h2>
         <p className="muted">
-          Los paquetes que crees aparecen en todas las conversaciones de la organización, y tus clientes también pueden
-          usarlos. Los de Mensaju siempre están disponibles.
+          {t(
+            "Los paquetes que crees aparecen en todas las conversaciones de la organización, y tus clientes también pueden usarlos. Los de Mensaju siempre están disponibles.",
+          )}
         </p>
         <form
           className="row"
@@ -65,15 +75,15 @@ export default function OrganizationStickersPage() {
               await call(base, "POST", { name: name.trim() });
               setName("");
               await load();
-            }, "Paquete creado. Ahora agrégale stickers.");
+            }, t("Paquete creado. Ahora agrégale stickers."));
           }}
         >
           <label className="field">
-            <span>Nombre del nuevo paquete</span>
+            <span>{t("Nombre del nuevo paquete")}</span>
             <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           </label>
           <button className="btn primary" disabled={!name.trim()}>
-            Crear paquete
+            {t("Crear paquete")}
           </button>
         </form>
       </section>
@@ -81,12 +91,14 @@ export default function OrganizationStickersPage() {
         const busy = uploading?.packId === pack.id;
         const full = pack.stickers.length >= MAX_PER_PACK;
         return (
-          <section key={pack.id} aria-label={`Paquete ${pack.name}`}>
+          <section key={pack.id} aria-label={t("Paquete {0}", pack.name)}>
             <h2>{pack.name}</h2>
             <p className="muted">
               {pack.stickers.length > 0
-                ? `${pack.stickers.length} de ${MAX_PER_PACK} stickers`
-                : "Agrega imágenes PNG, JPG, WebP o GIF de hasta 5 MB. Se ven mejor cuadradas y con fondo transparente. El nombre del archivo describe el sticker a quienes no pueden verlo."}
+                ? t("{0} de {1} stickers", pack.stickers.length, MAX_PER_PACK)
+                : t(
+                    "Agrega imágenes PNG, JPG, WebP o GIF de hasta 5 MB. Se ven mejor cuadradas y con fondo transparente. El nombre del archivo describe el sticker a quienes no pueden verlo.",
+                  )}
             </p>
             {pack.stickers.length > 0 && (
               <ul className="stickers-paquete">
@@ -96,15 +108,15 @@ export default function OrganizationStickersPage() {
                     <button
                       type="button"
                       className="link-btn"
-                      aria-label={`Quitar sticker ${s.label}`}
+                      aria-label={t("Quitar sticker {0}", s.label)}
                       onClick={() =>
                         void run(async () => {
                           await call(`${base}/${pack.id}/stickers/${s.id}`, "DELETE");
                           await load();
-                        }, "Sticker quitado. Sigue viéndose en los mensajes donde ya se envió.")
+                        }, t("Sticker quitado. Sigue viéndose en los mensajes donde ya se envió."))
                       }
                     >
-                      Quitar
+                      {t("Quitar")}
                     </button>
                   </li>
                 ))}
@@ -112,7 +124,7 @@ export default function OrganizationStickersPage() {
             )}
             <div className="row">
               <label className="btn primary subir" aria-disabled={busy || full}>
-                {busy ? `Subiendo ${uploading.done + 1} de ${uploading.total}…` : "Agregar stickers"}
+                {busy ? t("Subiendo {0} de {1}…", uploading.done + 1, uploading.total) : t("Agregar stickers")}
                 <input
                   type="file"
                   multiple
@@ -129,16 +141,20 @@ export default function OrganizationStickersPage() {
                 type="button"
                 className="btn danger"
                 onClick={() => {
-                  if (!window.confirm(`¿Eliminar el paquete ${pack.name}? Los mensajes ya enviados conservan sus stickers.`)) {
+                  if (
+                    !window.confirm(
+                      t("¿Eliminar el paquete {0}? Los mensajes ya enviados conservan sus stickers.", pack.name),
+                    )
+                  ) {
                     return;
                   }
                   void run(async () => {
                     await call(`${base}/${pack.id}`, "DELETE");
                     await load();
-                  }, "Paquete eliminado.");
+                  }, t("Paquete eliminado."));
                 }}
               >
-                Eliminar paquete
+                {t("Eliminar paquete")}
               </button>
             </div>
           </section>

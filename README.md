@@ -69,20 +69,34 @@ To prevent spam and abuse before an organization is verified:
 
 ## Account links
 
-Each account has a link, like WhatsApp's `wa.me`, for its website or social networks: `/m/<name>`. The name is chosen in the account's **Enlace** section; the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in with their phone if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+Each account has a link, like WhatsApp's `wa.me`, for its website or social networks: `/m/<name>`. The name is chosen in the account's **Enlace** section; the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+
+## How customers sign in
+
+With Clerk (Google or an email code), and the first time they also give their phone and confirm it with a code that Clerk sends. Their conversations are the ones written to that phone or to their verified email. Clerk needs, in **each** instance: the phone number enabled but not required at sign-up, and the countries to send to enabled under SMS (only the US and Canada are by default). In production, Clerk's SMS need a paid plan. Where WhatsApp or the SMS API is configured, customers can also enter with a code to their phone and nothing else. WhatsApp is also the first choice to confirm the phone of someone who signed in with Clerk, with Clerk's SMS as the other one.
+
+### Codes by WhatsApp
+
+They come from Mensaju's line through [Atria](https://tryatria.ai), in the template `codigo_verificacion` (Spanish, English and Portuguese, ids in `services/api/src/lib/otp/whatsappProvider.ts`). Atria only delivers the message: the codes are made, kept for 10 minutes and checked here.
+
+It needs `ATRIA_CLIENT_ID` and `ATRIA_CLIENT_SECRET`, from Atria's panel (**Configuración → API Tokens**). The app offers WhatsApp as soon as both are there. A code that Atria accepted but never arrived shows its state in Atria's panel.
+
+## Languages
+
+The web app, emails and notifications are in Spanish, English and Portuguese. Each person sees the app in their browser's language until they choose another from the menu with the flag. Each account can also set one: it applies to those who use the account and to customers who open its link, and anyone can still choose their own. Emails and notifications go out in the language the person last used.
 
 ## Plans
 
 Each organization (with all its accounts) or personal account has a plan. The public page is `/precios`.
 
-| Plan | Contacts per month | Messages per day |
-|---|---|---|
-| **Free** (default) | 500 | 100 |
-| **Premium** | 5,000 | 1,000 |
-| **Enterprise** | As agreed, or no limit | As agreed, or no limit |
+| Plan | Contacts per month | Messages per day | Accounts per organization |
+|---|---|---|---|
+| **Free** (default) | 500 | 100 | 1 |
+| **Premium** | 5,000 | 1,000 | 5 |
+| **Enterprise** | As agreed, or no limit | As agreed, or no limit | No limit |
 
 - A contact is each different customer the team writes to in a calendar month. Messages are those the team sends, API tokens and MCP included; what customers write never counts and is never blocked.
-- At the limit, new messages are refused; with the monthly contacts used up, the team can still write to those already contacted that month. Days and months follow Colombian time.
+- At the limit, new messages are refused; with the monthly contacts used up, the team can still write to those already contacted that month. Days and months follow Colombian time. An organization with more accounts than its plan allows keeps them, but can't add another.
 - There is no online payment: the page's form emails the platform admins, who assign the plan in the admin panel. Organization admins see their plan and usage in its **Plan** section.
 
 ## Admin Panel
@@ -131,7 +145,7 @@ packages/
 
 Requires `pnpm` (`pnpm@11.20.0`) and Node `>=22`. Requires local MongoDB
 and Redis (or point `MONGODB_URI`/`REDIS_URL` at hosted instances), plus
-Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, and the custom SMS/WhatsApp Cloud
+Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, and the custom SMS/Atria (WhatsApp)
 API credentials to exercise auth/messaging end-to-end.
 
 ### Quick start
@@ -194,7 +208,7 @@ CI does not need Doppler: it builds with a placeholder Clerk key and tests use f
 ## Status
 
 Implemented and covered by tests (API) / built (web, admin): organizations, agents
-and invites, customers (phone OTP, Google/Apple/Facebook token exchange), agent- and
+and invites, customers (Clerk with a verified phone, phone OTP, Google/Apple token exchange), agent- and
 customer-initiated conversations, media attachments, delivery/read status, the
 20-messages-per-hour cap for unapproved organizations, the admin approval workflow,
 realtime via Ably, FCM/APNs push delivery, and the MCP server.
@@ -202,7 +216,7 @@ realtime via Ably, FCM/APNs push delivery, and the MCP server.
 Not done / not verifiable without more tooling:
 
 - **iOS and Android apps** are source only. There is no Xcode project, the Gradle
-  setup has never been built, and the Google/Apple/Facebook sign-in SDKs are stubs.
+  setup has never been built, and the Google/Apple sign-in SDKs are stubs.
   Building them needs Xcode and the Android SDK.
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
@@ -224,8 +238,8 @@ claude mcp add --transport http mensaju https://YOUR_HOST/api/mcp --header "Auth
 ```
 
 In claude.ai and the Claude apps, add it as a custom connector with the **API key** sign-in method; the server must be
-reachable from the internet over HTTPS. Clients that only support OAuth, such as ChatGPT, can't connect yet. The guide for users, in
-Spanish, is "IA y MCP" in each account's settings and in the organization's API documentation.
+reachable from the internet over HTTPS. Clients that only support OAuth, such as ChatGPT, can't connect yet. The guide for users
+is "IA y MCP" in each account's settings and in the organization's API documentation.
 
 Tests drive it with a real MCP client, and Claude Code has connected to it. It has not been tried from claude.ai.
 

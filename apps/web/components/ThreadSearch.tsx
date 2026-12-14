@@ -4,6 +4,7 @@ import type { MessageMatch, SearchMessagesResponse } from "@messages/shared-type
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { ChevronIcon, CloseIcon, SearchIcon } from "./Icons";
+import { useT } from "./I18n";
 
 /** Finds a text in one conversation and goes through the messages that have it, newest first. */
 export function ThreadSearch({
@@ -17,6 +18,7 @@ export function ThreadSearch({
   onGo: (messageId: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<MessageMatch[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -56,7 +58,7 @@ export function ThreadSearch({
     setIndex(index + step);
     onGo(next.id);
   }
-  const found = matches && (matches.length ? `${index + 1} de ${matches.length}` : "Sin resultados");
+  const found = matches && (matches.length ? t("{0} de {1}", index + 1, matches.length) : t("Sin resultados"));
 
   return (
     <div
@@ -68,24 +70,24 @@ export function ThreadSearch({
       }}
     >
       <label className="buscador">
-        <span className="visually-hidden">Buscar en esta conversación</span>
+        <span className="visually-hidden">{t("Buscar en esta conversación")}</span>
         <SearchIcon />
         <input
           type="search"
           autoFocus
           value={text}
           maxLength={100}
-          placeholder="Buscar aquí"
+          placeholder={t("Buscar aquí")}
           onChange={(e) => setText(e.target.value)}
         />
       </label>
       <span className="muted" role="status">
-        {failed ? "No se pudo buscar" : found}
+        {failed ? t("No se pudo buscar") : found}
       </span>
       <button
         type="button"
         className="redondo arriba"
-        aria-label="Resultado más antiguo"
+        aria-label={t("Resultado más antiguo")}
         disabled={!matches?.[index + 1]}
         onClick={() => move(1)}
       >
@@ -94,13 +96,13 @@ export function ThreadSearch({
       <button
         type="button"
         className="redondo"
-        aria-label="Resultado más reciente"
+        aria-label={t("Resultado más reciente")}
         disabled={!matches || index === 0}
         onClick={() => move(-1)}
       >
         <ChevronIcon />
       </button>
-      <button type="button" className="redondo" aria-label="Cerrar la búsqueda" onClick={onClose}>
+      <button type="button" className="redondo" aria-label={t("Cerrar la búsqueda")} onClick={onClose}>
         <CloseIcon />
       </button>
     </div>

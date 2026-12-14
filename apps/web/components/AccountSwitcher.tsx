@@ -8,9 +8,11 @@ import { useClerkPhoto, useMe } from "../lib/me";
 import { setScope, useScope, type Scope } from "../lib/scope";
 import { Avatar } from "./Avatar";
 import { ChevronIcon, GearIcon } from "./Icons";
+import { useT } from "./I18n";
 
 /** Menu to move between organizations and accounts, with the settings of each one beside it. */
 export function AccountSwitcher() {
+  const t = useT();
   const router = useRouter();
   const { me } = useMe();
   useClerkPhoto();
@@ -39,7 +41,8 @@ export function AccountSwitcher() {
 
   if (!me) return null;
 
-  const organization = scope?.type === "organization" && me.memberships.find((m) => m.organization.id === scope.id)?.organization;
+  const organization =
+    scope?.type === "organization" && me.memberships.find((m) => m.organization.id === scope.id)?.organization;
   const account = scope?.type === "account" && me.accounts.find((a) => a.id === scope.id);
   const current = organization || account || null;
   const personal = me.accounts.filter((a) => a.ownerType === "individual");
@@ -65,16 +68,16 @@ export function AccountSwitcher() {
       </span>
     </button>
   );
-  /** `subject` says whether it is the organization or the account: they often share the name. */
-  const settings = (href: string, subject: string) => (
-    <Link className="selector-ajustes" href={href} aria-label={`Configuración de ${subject}`} onClick={() => setOpen(false)}>
+  /** `label` says whether it is the organization or the account: they often share the name. */
+  const settings = (href: string, label: string) => (
+    <Link className="selector-ajustes" href={href} aria-label={label} onClick={() => setOpen(false)}>
       <GearIcon />
     </Link>
   );
   const accountRow = (a: MyAccount, detail: string) => (
     <li key={a.id}>
       {option({ type: "account", id: a.id }, a.name, detail, a.avatarUrl)}
-      {a.canManage && settings(`/panel/accounts/${a.id}`, `la cuenta ${a.name}`)}
+      {a.canManage && settings(`/panel/accounts/${a.id}`, t("Configuración de la cuenta {0}", a.name))}
     </li>
   );
 
@@ -85,34 +88,36 @@ export function AccountSwitcher() {
         ref={button}
         className="selector-boton"
         aria-expanded={open}
-        aria-label={`Cambiar de cuenta. Ahora: ${current?.name ?? "Todas las cuentas"}`}
+        aria-label={t("Cambiar de cuenta. Ahora: {0}", current?.name ?? t("Todas las cuentas"))}
         onClick={() => setOpen(!open)}
       >
         {current && <Avatar name={current.name} url={current.avatarUrl} />}
-        <span className="recorta">{current?.name ?? "Todas las cuentas"}</span>
+        <span className="recorta">{current?.name ?? t("Todas las cuentas")}</span>
         <ChevronIcon />
       </button>
       {open && (
         <div className="selector-menu">
           {empty ? (
-            <p className="muted">Aún no tienes organizaciones ni cuentas.</p>
+            <p className="muted">{t("Aún no tienes organizaciones ni cuentas.")}</p>
           ) : (
             <ul>
-              <li>{option(null, "Todas las cuentas", "Los mensajes de todas juntas")}</li>
+              <li>{option(null, t("Todas las cuentas"), t("Los mensajes de todas juntas"))}</li>
             </ul>
           )}
           {me.memberships.map(({ organization: o }) => (
             <ul key={o.id} aria-label={o.name}>
               <li>
-                {option({ type: "organization", id: o.id }, o.name, "Organización", o.avatarUrl)}
-                {settings(`/panel/organizations/${o.id}`, `la organización ${o.name}`)}
+                {option({ type: "organization", id: o.id }, o.name, t("Organización"), o.avatarUrl)}
+                {settings(`/panel/organizations/${o.id}`, t("Configuración de la organización {0}", o.name))}
               </li>
-              {me.accounts.filter((a) => a.organizationId === o.id).map((a) => accountRow(a, `Cuenta de ${o.name}`))}
+              {me.accounts
+                .filter((a) => a.organizationId === o.id)
+                .map((a) => accountRow(a, t("Cuenta de {0}", o.name)))}
             </ul>
           ))}
-          {personal.length > 0 && <ul>{personal.map((a) => accountRow(a, "Cuenta personal"))}</ul>}
+          {personal.length > 0 && <ul>{personal.map((a) => accountRow(a, t("Cuenta personal")))}</ul>}
           <Link className="btn small" href="/panel" onClick={() => setOpen(false)}>
-            Crear o ver organizaciones
+            {t("Crear o ver organizaciones")}
           </Link>
         </div>
       )}

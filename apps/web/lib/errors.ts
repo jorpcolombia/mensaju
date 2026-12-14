@@ -1,8 +1,16 @@
+import type { T, Text } from "./i18n";
+
 /** API error codes (and the thrown messages of `lib/upload.ts`) in the reader's words. */
-const MESSAGES: [code: string, text: string][] = [
+const MESSAGES: [code: string, text: Text][] = [
   ["rate_limit_exceeded", "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo."],
-  ["daily_messages_exceeded", "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan."],
-  ["monthly_contacts_exceeded", "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan."],
+  [
+    "daily_messages_exceeded",
+    "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.",
+  ],
+  [
+    "monthly_contacts_exceeded",
+    "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.",
+  ],
   ["account_blocked", "Esta cuenta no puede enviar mensajes porque está suspendida o no fue aprobada."],
   ["attachment_too_large", "El archivo es demasiado grande."],
   ["attachment_type_mismatch", "Ese tipo de archivo no se puede enviar."],
@@ -32,6 +40,16 @@ const MESSAGES: [code: string, text: string][] = [
   ["invite_expired_or_invalid", "Esta invitación no es válida o ya venció. Pide que te envíen otra."],
   ["too_many_attempts", "Demasiados intentos. Espera unos minutos y pide un código nuevo."],
   ["invalid_code", "El código no es correcto o ya venció."],
+  ["missing_country_code", "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567."],
+  // These come from Clerk.
+  ["form_identifier_exists", "Ese número ya lo usa otro usuario. Entra con ese usuario, o usa otro número."],
+  ["form_code_incorrect", "El código no es correcto o ya venció."],
+  ["verification_expired", "El código ya venció. Pide uno nuevo."],
+  ["too_many_requests", "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo."],
+  ["unsupported_country_code", "Todavía no podemos enviar códigos a números de ese país."],
+  ["reverification_cancelled", "Para agregar tu teléfono tienes que confirmar que eres tú."],
+  ["account_limit_reached", "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra."],
+  ["invalid_website", "Revisa las direcciones web: deben verse como miempresa.com."],
   ["link_name_taken", "Otra cuenta ya usa ese nombre. Prueba con otro."],
   ["invalid_link_name", "Usa solo letras sin tilde, números y guiones, entre 3 y 30."],
   ["contact_not_sent", "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos."],
@@ -44,7 +62,14 @@ const MESSAGES: [code: string, text: string][] = [
   [" 404 ", "No lo encontramos, o no tienes acceso."],
 ];
 
-export function friendlyError(err: unknown, fallback = "Algo falló de nuestro lado. Inténtalo de nuevo."): string {
-  const raw = String((err as Error)?.message ?? err);
-  return MESSAGES.find(([code]) => raw.includes(code))?.[1] ?? fallback;
+export function friendlyError(
+  t: T,
+  err: unknown,
+  fallback = t("Algo falló de nuestro lado. Inténtalo de nuevo."),
+): string {
+  const { errors, code } = (err ?? {}) as { errors?: { code: string }[]; code?: string };
+  // Clerk's errors carry their code apart from the message.
+  const raw = [(err as Error)?.message ?? err, code, ...(errors ?? []).map((e) => e.code)].join(" ");
+  const known = MESSAGES.find(([code]) => raw.includes(code));
+  return known ? t(known[1]) : fallback;
 }

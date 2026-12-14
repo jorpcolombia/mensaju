@@ -8,8 +8,10 @@ import { Brand } from "../../../components/Brand";
 import { SignIn } from "../../../components/SignIn";
 import { apiFetch } from "../../../lib/api";
 import { friendlyError } from "../../../lib/errors";
+import { useT } from "../../../components/I18n";
 
 function AcceptInvite() {
+  const t = useT();
   const { getToken } = useAuth();
   const router = useRouter();
   const inviteId = useSearchParams().get("invite");
@@ -28,24 +30,28 @@ function AcceptInvite() {
       });
       router.push(`/panel/organizations/${res.organization.id}`);
     } catch (err) {
-      setError(friendlyError(err, "Esta invitación no es válida o ya venció. Pide que te envíen otra."));
+      setError(friendlyError(t, err, t("Esta invitación no es válida o ya venció. Pide que te envíen otra.")));
       setBusy(false);
     }
   }
 
   if (!inviteId) {
-    return <p className="alert">A este enlace le falta la invitación. Ábrelo de nuevo desde el correo que recibiste.</p>;
+    return (
+      <p className="alert">
+        {t("A este enlace le falta la invitación. Ábrelo de nuevo desde el correo que recibiste.")}
+      </p>
+    );
   }
 
   return (
     <div className="pila">
       <Show when="signed-out">
-        <p>Entra o crea un usuario con el mismo correo donde recibiste la invitación.</p>
-        <SignIn label="Entrar o crear usuario" />
+        <p>{t("Entra o crea un usuario con el mismo correo donde recibiste la invitación.")}</p>
+        <SignIn label={t("Entrar o crear usuario")} />
       </Show>
       <Show when="signed-in">
         <button className="btn primary" disabled={busy} onClick={() => void accept()}>
-          {busy ? "Aceptando…" : "Aceptar invitación"}
+          {busy ? t("Aceptando…") : t("Aceptar invitación")}
         </button>
       </Show>
       {error && (
@@ -58,13 +64,14 @@ function AcceptInvite() {
 }
 
 export default function AcceptInvitePage() {
+  const t = useT();
   return (
     <div className="umbral">
       <header className="barra">
         <Brand />
       </header>
       <main>
-        <h1>Te invitaron a una organización</h1>
+        <h1>{t("Te invitaron a una organización")}</h1>
         <Suspense>
           <AcceptInvite />
         </Suspense>

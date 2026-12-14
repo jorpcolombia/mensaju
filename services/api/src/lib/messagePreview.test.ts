@@ -1,4 +1,4 @@
-import { messagePreview, type AttachmentType } from "@messages/shared-types";
+import { messagePreview, translatePreview, type AttachmentType, type Language } from "@messages/shared-types";
 import { expect, it } from "vitest";
 
 const file = (type: AttachmentType) => ({ type });
@@ -10,4 +10,25 @@ it("describes a message in one line", () => {
   expect(messagePreview({ attachments: [photo, photo] })).toBe("📷 2 fotos");
   expect(messagePreview({ attachments: [photo, file("audio")] })).toBe("📎 2 archivos");
   expect(messagePreview({ attachments: [], sticker: { label: "¡Hola!" } })).toBe("Sticker: ¡Hola!");
+});
+
+it("turns the stored Spanish line into the other languages, and leaves what people wrote", () => {
+  const photo = file("image");
+  const messages = [
+    { attachments: [photo] },
+    { attachments: [photo, photo] },
+    { attachments: [photo, file("audio")] },
+    { attachments: [{ ...file("audio"), waveform: [1] }] },
+    { attachments: [file("document"), file("document")] },
+    { attachments: [{ ...file("document"), fileName: "Foto.pdf" }] },
+    { attachments: [], deletedAt: "2026-01-01" },
+    { attachments: [], sticker: { label: "¡Hola!" } },
+    { attachments: [] },
+    { text: "Foto", attachments: [] },
+  ];
+  for (const language of ["es", "en", "pt"] satisfies Language[]) {
+    for (const message of messages) {
+      expect(translatePreview(messagePreview(message), language)).toBe(messagePreview(message, language));
+    }
+  }
 });

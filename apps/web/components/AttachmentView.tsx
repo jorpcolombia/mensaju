@@ -1,12 +1,14 @@
 "use client";
 
+import type { T, Text } from "../lib/i18n";
 import type { Attachment } from "@messages/shared-types";
 import type { MouseEvent } from "react";
 import { hasExpired, useAttachmentUrl, type AttachmentSource } from "../lib/attachmentUrl";
 import { AudioPlayer } from "./AudioPlayer";
 import { DownloadIcon, FileIcon, PlayIcon } from "./Icons";
+import { useT } from "./I18n";
 
-const LABELS: Record<Attachment["type"], string> = {
+const LABELS: Record<Attachment["type"], Text> = {
   image: "Imagen",
   video: "Video",
   audio: "Audio",
@@ -20,20 +22,21 @@ function boxFor({ width, height }: Attachment) {
   return { width: Math.round(width * Math.min(1, MAX_HEIGHT / height)), aspectRatio: `${width} / ${height}` };
 }
 
-export function formatSize(bytes: number): string {
+export function formatSize(t: T, bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(t.locale, { maximumFractionDigits: 1 })} MB`;
 }
 
 /** A document's name, kind and size, whether it was sent or is about to be. */
 export function FileCard({ name, size }: { name: string; size: number }) {
+  const t = useT();
   return (
     <>
       <FileIcon />
       <span>
         <strong className="recorta">{name}</strong>
         <small>
-          {name.split(".").pop()!.toUpperCase()} · {formatSize(size)}
+          {name.split(".").pop()!.toUpperCase()} · {formatSize(t, size)}
         </small>
       </span>
     </>
@@ -41,6 +44,7 @@ export function FileCard({ name, size }: { name: string; size: number }) {
 }
 
 export function AttachmentView({ onOpen, ...source }: AttachmentSource & { onOpen: () => void }) {
+  const t = useT();
   const { attachment } = source;
   const { type } = attachment;
   const { url, failed, retry, renew, onError } = useAttachmentUrl(source);
@@ -54,15 +58,18 @@ export function AttachmentView({ onOpen, ...source }: AttachmentSource & { onOpe
   if (failed) {
     return (
       <p className="muted">
-        {LABELS[type]} no disponible.{" "}
-        <button type="button" className="link-btn" onClick={retry}>
-          Reintentar
-        </button>
+        {t.rich(
+          "{0} no disponible. {1}",
+          LABELS[type],
+          <button type="button" className="link-btn" onClick={retry}>
+            {t("Reintentar")}
+          </button>,
+        )}
       </p>
     );
   }
   if (type === "document") {
-    const name = attachment.fileName ?? "Documento";
+    const name = attachment.fileName ?? t("Documento");
     return (
       // The storage answers with the file's name and as a download, so this page stays open.
       <a className="documento" href={url} download={name} onClick={download}>
@@ -88,14 +95,20 @@ export function AttachmentView({ onOpen, ...source }: AttachmentSource & { onOpe
       {type === "video" ? (
         <>
           {/* Safari only shows the first frame when asked for a moment. */}
-          <video src={url && !url.startsWith("blob:") ? `${url}#t=0.1` : url} preload="metadata" muted playsInline onError={onError} />
+          <video
+            src={url && !url.startsWith("blob:") ? `${url}#t=0.1` : url}
+            preload="metadata"
+            muted
+            playsInline
+            onError={onError}
+          />
           <span className="reproducir">
             <PlayIcon />
           </span>
-          <span className="visually-hidden">Ver el video</span>
+          <span className="visually-hidden">{t("Ver el video")}</span>
         </>
       ) : (
-        <img src={url} alt="Imagen adjunta, ábrela para verla completa" onError={onError} />
+        <img src={url} alt={t("Imagen adjunta, ábrela para verla completa")} onError={onError} />
       )}
     </button>
   );

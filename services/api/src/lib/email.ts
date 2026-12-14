@@ -1,4 +1,4 @@
-import type { SalesContactRequest } from "@messages/shared-types";
+import { DEFAULT_LANGUAGE, type Language, type SalesContactRequest } from "@messages/shared-types";
 import { env } from "../env.js";
 
 async function sendEmail(params: { to: string; subject: string; text: string; replyTo?: string }): Promise<void> {
@@ -26,107 +26,229 @@ async function sendEmail(params: { to: string; subject: string; text: string; re
   }
 }
 
-/** Organization invites are sent by our own backend, not Clerk. */
-export async function sendOrgInviteEmail(params: {
+type Decision = "approve" | "reject" | "suspend" | "reinstate";
+interface Email {
+  subject: string;
+  text: string;
+}
+/** Every email, in each language. Links and what people wrote are added after these texts. */
+interface Texts {
+  invite(organization: string, link: string): Email;
+  verificationRequest(kind: "organization" | "account", name: string): Email;
+  requestNote: string;
+  reviewHere: string;
+  decision: Record<Decision, (name: string) => Email>;
+  decisionNote: string;
+  outreach(sender: string): Email;
+  outreachSms(sender: string): string;
+  sales: Record<"subject" | "company" | "website" | "contact" | "email" | "phone" | "needs", string>;
+}
+
+const TEXTS: Record<Language, Texts> = {
+  es: {
+    invite: (organization, link) => ({
+      subject: `Te invitaron a ${organization}`,
+      text: `Te invitaron a unirte a ${organization}. Entra o crea un usuario con este correo y acepta la invitación:\n\n${link}\n\nLa invitación vence en 7 días.`,
+    }),
+    verificationRequest: (kind, name) => ({
+      subject: `Piden verificación: ${name}`,
+      text: `${kind === "organization" ? "La organización" : "La cuenta personal"} «${name}» pidió que la verifiques.`,
+    }),
+    requestNote: "Su nota:",
+    reviewHere: "Revísala aquí:",
+    decision: {
+      approve: (name) => ({
+        subject: `${name} quedó verificada`,
+        text: "Ya tiene el sello y puede enviar mensajes sin el límite por hora.",
+      }),
+      reject: (name) => ({
+        subject: `No aprobamos la verificación de ${name}`,
+        text: "Corrige lo que dice la nota y pide la verificación otra vez.",
+      }),
+      suspend: (name) => ({
+        subject: `Suspendimos a ${name}`,
+        text: "No puede enviar mensajes hasta que la reactivemos.",
+      }),
+      reinstate: (name) => ({
+        subject: `Reactivamos a ${name}, falta verificarla`,
+        text: "Vuelve a estar sin verificar: puede enviar hasta 20 mensajes por hora hasta que la aprobemos.",
+      }),
+    },
+    decisionNote: "Nota de quien la revisó:",
+    outreach: (sender) => ({
+      subject: `${sender} te envió un mensaje`,
+      text: `${sender} te envió un mensaje. Entra con este correo para leerlo y responder:`,
+    }),
+    outreachSms: (sender) => `${sender} te envió un mensaje. Entra con este número para leerlo y responder:`,
+    sales: {
+      subject: "quiere el plan",
+      company: "Empresa",
+      website: "Sitio web",
+      contact: "Contacto",
+      email: "Correo",
+      phone: "Teléfono",
+      needs: "Qué necesita:",
+    },
+  },
+  en: {
+    invite: (organization, link) => ({
+      subject: `You've been invited to ${organization}`,
+      text: `You've been invited to join ${organization}. Sign in or sign up with this email address, then accept the invitation:\n\n${link}\n\nThe invitation expires in 7 days.`,
+    }),
+    verificationRequest: (kind, name) => ({
+      subject: `Verification requested: ${name}`,
+      text: `The ${kind === "organization" ? "organization" : "personal account"} "${name}" asked to be verified.`,
+    }),
+    requestNote: "Their note:",
+    reviewHere: "Review it here:",
+    decision: {
+      approve: (name) => ({
+        subject: `${name} is now verified`,
+        text: "It has the seal and can send messages without the hourly limit.",
+      }),
+      reject: (name) => ({
+        subject: `${name} was not approved`,
+        text: "Fix what the note says and request verification again.",
+      }),
+      suspend: (name) => ({
+        subject: `${name} was suspended`,
+        text: "It can't send messages until we reinstate it.",
+      }),
+      reinstate: (name) => ({
+        subject: `${name} was reinstated and still needs verification`,
+        text: "It is unverified again: it can send up to 20 messages per hour until we approve it.",
+      }),
+    },
+    decisionNote: "Note from the reviewer:",
+    outreach: (sender) => ({
+      subject: `${sender} sent you a message`,
+      text: `${sender} sent you a message. Sign in with this email address to read it and reply:`,
+    }),
+    outreachSms: (sender) => `${sender} sent you a message. Sign in with this number to read it and reply:`,
+    sales: {
+      subject: "wants the plan",
+      company: "Company",
+      website: "Website",
+      contact: "Contact",
+      email: "Email",
+      phone: "Phone",
+      needs: "What they need:",
+    },
+  },
+  pt: {
+    invite: (organization, link) => ({
+      subject: `Você recebeu um convite para ${organization}`,
+      text: `Você recebeu um convite para participar de ${organization}. Entre ou crie um usuário com este e-mail e aceite o convite:\n\n${link}\n\nO convite vence em 7 dias.`,
+    }),
+    verificationRequest: (kind, name) => ({
+      subject: `Pedido de verificação: ${name}`,
+      text: `${kind === "organization" ? "A organização" : "A conta pessoal"} "${name}" pediu para ser verificada.`,
+    }),
+    requestNote: "Nota enviada:",
+    reviewHere: "Analise aqui:",
+    decision: {
+      approve: (name) => ({
+        subject: `${name} foi verificada`,
+        text: "Ela já tem o selo e pode enviar mensagens sem o limite por hora.",
+      }),
+      reject: (name) => ({
+        subject: `A verificação de ${name} não foi aprovada`,
+        text: "Corrija o que diz a nota e peça a verificação novamente.",
+      }),
+      suspend: (name) => ({
+        subject: `${name} foi suspensa`,
+        text: "Ela não pode enviar mensagens até ser reativada.",
+      }),
+      reinstate: (name) => ({
+        subject: `${name} foi reativada, falta verificá-la`,
+        text: "Ela voltou a ficar sem verificação: pode enviar até 20 mensagens por hora até ser aprovada.",
+      }),
+    },
+    decisionNote: "Nota de quem analisou:",
+    outreach: (sender) => ({
+      subject: `${sender} enviou uma mensagem para você`,
+      text: `${sender} enviou uma mensagem para você. Entre com este e-mail para ler e responder:`,
+    }),
+    outreachSms: (sender) => `${sender} enviou uma mensagem para você. Entre com este número para ler e responder:`,
+    sales: {
+      subject: "quer o plano",
+      company: "Empresa",
+      website: "Site",
+      contact: "Contato",
+      email: "E-mail",
+      phone: "Telefone",
+      needs: "Do que precisa:",
+    },
+  },
+};
+
+/** Who gets an email, in their language. Without one they get it in Spanish. */
+export interface Recipient {
   to: string;
-  organizationName: string;
-  inviteId: string;
-}): Promise<void> {
+  language?: Language;
+}
+const textsFor = ({ language = DEFAULT_LANGUAGE }: Pick<Recipient, "language">) => TEXTS[language];
+const customerLink = () => `${env.webBaseUrl}/c`;
+
+/** Organization invites are sent by our own backend, not Clerk. */
+export async function sendOrgInviteEmail(
+  params: Recipient & { organizationName: string; inviteId: string },
+): Promise<void> {
   const link = `${env.webBaseUrl}/invites/accept?invite=${encodeURIComponent(params.inviteId)}`;
-  await sendEmail({
-    to: params.to,
-    subject: `You've been invited to ${params.organizationName}`,
-    text: `You've been invited to join ${params.organizationName}. Sign in or sign up, then accept the invite:\n\n${link}\n\nThis invite expires in 7 days.`,
-  });
+  await sendEmail({ to: params.to, ...textsFor(params).invite(params.organizationName, link) });
 }
 
 /** Tells the platform admins that an organization / individual account wants to be verified. */
-export async function sendVerificationRequestEmail(params: {
-  to: string;
-  kind: "organization" | "account";
-  name: string;
-  note?: string;
-  link: string;
-}): Promise<void> {
-  const what = params.kind === "organization" ? "organization" : "personal account";
-  await sendEmail({
-    to: params.to,
-    subject: `Verification requested: ${params.name}`,
-    text: `The ${what} "${params.name}" asked to be verified.${
-      params.note ? `
-
-Their note:
-${params.note}` : ""
-    }
-
-Review it here:
-${params.link}`,
-  });
+export async function sendVerificationRequestEmail(
+  params: Recipient & { kind: "organization" | "account"; name: string; note?: string; link: string },
+): Promise<void> {
+  const texts = textsFor(params);
+  const { subject, text } = texts.verificationRequest(params.kind, params.name);
+  const parts = [text, params.note && `${texts.requestNote}\n${params.note}`, `${texts.reviewHere}\n${params.link}`];
+  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
 }
 
-const DECISION_SUBJECT: Record<string, (name: string) => string> = {
-  approve: (name) => `${name} was approved`,
-  reject: (name) => `${name} was not approved`,
-  suspend: (name) => `${name} was suspended`,
-  reinstate: (name) => `${name} was reinstated and is pending review`,
-};
-const DECISION_BODY: Record<string, string> = {
-  approve: "It is now verified and can send messages without the hourly limit.",
-  reject: "It was not approved. You can fix what the reviewers mentioned and request verification again.",
-  suspend: "It was suspended and cannot send messages until it is reinstated.",
-  reinstate: "It is back to pending: it can send up to 20 messages per hour until it is approved.",
-};
-
 /** Tells an organization admin / account owner what the platform admins decided. */
-export async function sendVerificationDecisionEmail(params: {
-  to: string;
-  name: string;
-  action: "approve" | "reject" | "suspend" | "reinstate";
-  note?: string;
-  link: string;
-}): Promise<void> {
-  await sendEmail({
-    to: params.to,
-    subject: DECISION_SUBJECT[params.action]!(params.name),
-    text: `${DECISION_BODY[params.action]}${
-      params.note ? `
-
-Note from the reviewers:
-${params.note}` : ""
-    }
-
-${params.link}`,
-  });
+export async function sendVerificationDecisionEmail(
+  params: Recipient & { name: string; action: Decision; note?: string; link: string },
+): Promise<void> {
+  const texts = textsFor(params);
+  const { subject, text } = texts.decision[params.action](params.name);
+  const parts = [text, params.note && `${texts.decisionNote}\n${params.note}`, params.link];
+  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
 }
 
 /** A company that asked for a paid plan. Answering the email writes to them. */
-export async function sendSalesContactEmail({ to, ...contact }: SalesContactRequest & { to: string }): Promise<void> {
+export async function sendSalesContactEmail({
+  to,
+  language,
+  ...contact
+}: SalesContactRequest & Recipient): Promise<void> {
+  const { sales } = textsFor({ language });
   const plan = contact.plan === "enterprise" ? "Enterprise" : "Premium";
   const lines = [
     `Plan: ${plan}`,
-    `Empresa: ${contact.company}`,
-    contact.website && `Sitio web: ${contact.website}`,
-    `Contacto: ${contact.contactName}`,
-    `Correo: ${contact.email}`,
-    contact.phone && `Teléfono: ${contact.phone}`,
-    contact.message && `\nQué necesita:\n${contact.message}`,
+    `${sales.company}: ${contact.company}`,
+    contact.website && `${sales.website}: ${contact.website}`,
+    `${sales.contact}: ${contact.contactName}`,
+    `${sales.email}: ${contact.email}`,
+    contact.phone && `${sales.phone}: ${contact.phone}`,
+    contact.message && `\n${sales.needs}\n${contact.message}`,
   ];
   await sendEmail({
     to,
-    subject: `${contact.company} quiere el plan ${plan}`,
+    subject: `${contact.company} ${sales.subject} ${plan}`,
     text: lines.filter(Boolean).join("\n"),
     replyTo: contact.email,
   });
 }
 
 /** Tells a customer who has never signed in that an account has messaged them. */
-export async function sendCustomerOutreachEmail(params: {
-  to: string;
-  senderName: string;
-}): Promise<void> {
-  await sendEmail({
-    to: params.to,
-    subject: `${params.senderName} sent you a message`,
-    text: `${params.senderName} sent you a message. Open the app and sign in with this email address to read and reply.`,
-  });
+export async function sendCustomerOutreachEmail(params: Recipient & { senderName: string }): Promise<void> {
+  const { subject, text } = textsFor(params).outreach(params.senderName);
+  await sendEmail({ to: params.to, subject, text: `${text}\n\n${customerLink()}` });
 }
+
+/** The same, as a text message. */
+export const customerOutreachSms = (senderName: string, language?: Language): string =>
+  `${textsFor({ language }).outreachSms(senderName)} ${customerLink()}`;

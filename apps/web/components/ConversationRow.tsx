@@ -1,5 +1,6 @@
 "use client";
 
+import { translatePreview } from "@messages/shared-types";
 import type { Conversation, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -10,14 +11,16 @@ import { Avatar } from "./Avatar";
 import { ArchiveIcon, BackIcon, BellOffIcon, ChevronIcon, PinIcon, Seal, Ticks } from "./Icons";
 import { Popover } from "./Popover";
 import { ActivityText } from "./ThreadHeader";
+import { useT } from "./I18n";
 
 /** Opens the archived conversations, or goes back from them. */
 export function ArchiveToggle({ open, count, onToggle }: { open: boolean; count: number; onToggle: () => void }) {
+  const t = useT();
   if (!open && !count) return null;
   return (
     <button type="button" className="fila archivados" onClick={onToggle}>
       {open ? <BackIcon /> : <ArchiveIcon />}
-      <span className="fila-texto">{open ? "Volver a los mensajes" : "Archivados"}</span>
+      <span className="fila-texto">{open ? t("Volver a los mensajes") : t("Archivados")}</span>
       {!open && <span className="muted">{count}</span>}
     </button>
   );
@@ -48,6 +51,7 @@ export function ConversationRow({
   active: boolean;
   onPreference: (change: UpdateConversationPreferencesRequest) => void;
 }) {
+  const t = useT();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const { typing } = useActivity(c.id);
   const press = useLongPress(setMenu);
@@ -79,8 +83,8 @@ export function ConversationRow({
         <span className="fila-texto">
           <span>
             <strong className="recorta">{title}</strong>
-            {verified && <Seal label="Verificada" />}
-            {c.lastMessageAt && <time dateTime={c.lastMessageAt}>{formatListTime(c.lastMessageAt)}</time>}
+            {verified && <Seal label={t("Verificada")} />}
+            {c.lastMessageAt && <time dateTime={c.lastMessageAt}>{formatListTime(t, c.lastMessageAt)}</time>}
           </span>
           <span className="muted">
             {mine && !typing && (
@@ -92,26 +96,27 @@ export function ConversationRow({
               {typing ? (
                 <ActivityText typing={typing} />
               ) : (
-                (c.matchedText ?? c.lastMessagePreview ?? "Sin mensajes todavía")
+                (c.matchedText ??
+                (c.lastMessagePreview ? translatePreview(c.lastMessagePreview, t.language) : t("Sin mensajes todavía")))
               )}
             </span>
             <span className="marcas">
               {c.muted && (
-                <span title="Silenciada">
+                <span title={t("Silenciada")}>
                   <BellOffIcon />
-                  <span className="visually-hidden">Silenciada</span>
+                  <span className="visually-hidden">{t("Silenciada")}</span>
                 </span>
               )}
               {c.pinned && (
-                <span title="Fijada">
+                <span title={t("Fijada")}>
                   <PinIcon />
-                  <span className="visually-hidden">Fijada</span>
+                  <span className="visually-hidden">{t("Fijada")}</span>
                 </span>
               )}
               {unread > 0 && (
                 <span className="cuenta">
                   {unread}
-                  <span className="visually-hidden"> sin leer</span>
+                  <span className="visually-hidden"> {t("sin leer")}</span>
                 </span>
               )}
             </span>
@@ -122,17 +127,17 @@ export function ConversationRow({
       <button
         type="button"
         className="opciones-fila"
-        aria-label={`Opciones de ${title}`}
+        aria-label={t("Opciones de {0}", title)}
         onClick={(e) => setMenu(e.currentTarget)}
       >
         <ChevronIcon />
       </button>
       {menu && (
-        <Popover anchor={menu} align="right" label={`Opciones de ${title}`} onClose={() => setMenu(null)}>
+        <Popover anchor={menu} align="right" label={t("Opciones de {0}", title)} onClose={() => setMenu(null)}>
           <div className="acciones-mensaje">
-            {!c.archived && option({ pinned: !c.pinned }, <PinIcon />, c.pinned ? "Dejar de fijar" : "Fijar")}
-            {option({ muted: !c.muted }, <BellOffIcon />, c.muted ? "Dejar de silenciar" : "Silenciar")}
-            {option({ archived: !c.archived }, <ArchiveIcon />, c.archived ? "Desarchivar" : "Archivar")}
+            {!c.archived && option({ pinned: !c.pinned }, <PinIcon />, c.pinned ? t("Dejar de fijar") : t("Fijar"))}
+            {option({ muted: !c.muted }, <BellOffIcon />, c.muted ? t("Dejar de silenciar") : t("Silenciar"))}
+            {option({ archived: !c.archived }, <ArchiveIcon />, c.archived ? t("Desarchivar") : t("Archivar"))}
           </div>
         </Popover>
       )}

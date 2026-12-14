@@ -1,13 +1,20 @@
-import { PLAN_LIMITS } from "@messages/shared-types";
 import type { Metadata } from "next";
 import { Plans } from "../../components/Plans";
 import { SiteHeader } from "../../components/SiteHeader";
+import { getT } from "../../lib/i18nServer";
 import { allowance } from "../../lib/plans";
 
-export const metadata: Metadata = {
-  title: "Precios",
-  description: `Planes para organizaciones: gratis hasta ${PLAN_LIMITS.free.contactsPerMonth} contactos al mes, Premium hasta ${allowance("premium").contactsPerMonth} y Enterprise a tu medida.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Precios"),
+    description: t(
+      "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.",
+      allowance(t, "free").contactsPerMonth,
+      allowance(t, "premium").contactsPerMonth,
+    ),
+  };
+}
 
 export default function PricingPage() {
   return (

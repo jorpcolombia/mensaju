@@ -226,7 +226,13 @@ export async function sendMessage(
     if (outreach && conversationCreated && !customerRegistered) {
       await enqueue({
         name: "customerOutreach",
-        data: { type: outreach.type, value: outreach.value, senderName: account.name },
+        data: {
+          type: outreach.type,
+          value: outreach.value,
+          senderName: account.name,
+          // They have not been here, so there is no better guess than who writes to them.
+          language: account.language ?? req.user?.language,
+        },
         id: `outreach-${conversation._id}`,
       });
     }

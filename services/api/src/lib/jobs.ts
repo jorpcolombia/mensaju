@@ -1,5 +1,5 @@
 import { Queue, Worker, type JobsOptions } from "bullmq";
-import type { IdentifierType } from "@messages/shared-types";
+import type { IdentifierType, Language } from "@messages/shared-types";
 import { env } from "../env.js";
 import type { sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
 import type { PushPayload } from "./push.js";
@@ -11,7 +11,7 @@ export interface Jobs {
   /** Finds the devices to notify of a message, and leaves a `push` for each. */
   messageNotification: { messageId: string };
   push: { deviceId: string; payload: PushPayload };
-  customerOutreach: { type: IdentifierType; value: string; senderName: string };
+  customerOutreach: { type: IdentifierType; value: string; senderName: string; language?: Language };
   verificationRequest: RequestNotice;
   verificationRequestEmail: Parameters<typeof sendVerificationRequestEmail>[0];
   verificationDecision: DecisionNotice;

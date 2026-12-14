@@ -26,12 +26,17 @@ function id(value: Types.ObjectId): string {
   return value.toString();
 }
 
+/** Organizations from before there could be several have one, in a field of its own. */
+export function websitesOf(doc: Pick<OrganizationDoc, "websites" | "websiteUrl">): string[] {
+  return doc.websites ? [...doc.websites] : doc.websiteUrl ? [doc.websiteUrl] : [];
+}
+
 export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
   return {
     id: id(doc._id),
     name: doc.name,
     description: doc.description,
-    websiteUrl: doc.websiteUrl,
+    websites: websitesOf(doc),
     approvalStatus: doc.approvalStatus,
     approvedAt: doc.approvedAt?.toISOString(),
     approvedBy: doc.approvedBy ? id(doc.approvedBy as unknown as Types.ObjectId) : undefined,
@@ -50,6 +55,7 @@ export function toUserDto(doc: WithId<UserDoc>): User {
     clerkUserId: doc.clerkUserId,
     displayName: doc.displayName,
     imageUrl: doc.imageUrl,
+    language: doc.language,
     createdAt: doc.createdAt.toISOString(),
   };
 }

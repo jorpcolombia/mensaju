@@ -34,7 +34,7 @@ import { loadAccount } from "../middleware/accountContext.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
-import { toApiTokenDto } from "../lib/dto.js";
+import { toApiTokenDto, websitesOf } from "../lib/dto.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
@@ -97,7 +97,11 @@ accountsRouter.get(
       (await Account.findOne({ linkName: name })) ?? (Types.ObjectId.isValid(name) ? await Account.findById(name) : null);
     const [dto] = account ? await toAccountDtos([account]) : [];
     if (!dto || isBlockedStatus(dto.approvalStatus)) return res.status(404).json({ error: "not_found" });
-    const { id, name: accountName, description, avatarUrl, linkName, country, timeZone, approvalStatus } = dto;
+    const { id, name: accountName, description, avatarUrl, linkName, country, timeZone, language, approvalStatus } = dto;
+    const organization =
+      !dto.websites.length && dto.organizationId
+        ? await Organization.findById(dto.organizationId).select("websites websiteUrl")
+        : null;
     const body: AccountLinkResponse = {
       account: {
         id,
@@ -107,6 +111,8 @@ accountsRouter.get(
         linkName,
         country,
         timeZone,
+        language,
+        websites: organization ? websitesOf(organization) : dto.websites,
         verified: approvalStatus === "approved",
       },
     };
@@ -155,13 +161,14 @@ accountsRouter.get(
   }),
 );
 
-/** Edits the profile: name, description, photo, public link, country and time zone. */
+/** Edits the profile: name, description, photo, public link, country, time zone, language and websites. */
 accountsRouter.patch(
   "/:id",
   loadAccount({ manage: true }),
   validateBody(updateAccountSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, avatarKey, linkName, country, timeZone } = req.body as UpdateAccountRequest;
+    const { name, description, avatarKey, linkName, country, timeZone, language, websites } =
+      req.body as UpdateAccountRequest;
     const account = req.account!;
 
     if (avatarKey !== undefined) assertUploadsPhoto(account);
@@ -171,6 +178,8 @@ accountsRouter.patch(
     if (linkName !== undefined) account.linkName = linkName ?? undefined;
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
+    if (language !== undefined) account.language = language ?? undefined;
+    if (websites !== undefined) account.websites = websites;
     try {
       await account.save();
     } catch (err) {

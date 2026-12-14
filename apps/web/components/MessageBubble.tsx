@@ -1,7 +1,9 @@
 "use client";
 
-import type { Message, MessageReply, Sticker } from "@messages/shared-types";
+import { translatePreview, type Message, type MessageReply, type Sticker } from "@messages/shared-types";
 import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
+import { friendlyError } from "../lib/errors";
+import type { Text } from "../lib/i18n";
 import { formatTime } from "../lib/labels";
 import { useLongPress } from "../lib/longPress";
 import { dropMessage, retryMessage, type OutgoingMessage } from "../lib/outbox";
@@ -10,14 +12,17 @@ import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
 import { ChevronIcon, ClockIcon, ForwardIcon, Ticks } from "./Icons";
 import { RichText } from "./RichText";
+import { useT } from "./I18n";
 
-const STATUS_LABELS: Record<Message["status"], string> = { sent: "Enviado", delivered: "Entregado", read: "Leído" };
+const STATUS_LABELS: Record<Message["status"], Text> = { sent: "Enviado", delivered: "Entregado", read: "Leído" };
 
+/** `reply.preview` comes as it is stored, in Spanish. */
 export function Quote({ author, reply }: { author: string; reply: Pick<MessageReply, "preview"> }) {
+  const t = useT();
   return (
     <>
       <strong>{author}</strong>
-      <span className="recorta">{reply.preview}</span>
+      <span className="recorta">{translatePreview(reply.preview, t.language)}</span>
     </>
   );
 }
@@ -48,18 +53,21 @@ function Bubble({
   className?: string;
   children?: ReactNode;
 } & Omit<LiHTMLAttributes<HTMLLIElement>, "className">) {
+  const t = useT();
   const visual = files.filter((f) => f.visual).map((f) => f.view);
   const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && "pegatina", className];
   return (
     <li className={classes.filter(Boolean).join(" ")} {...rest}>
-      <span className="visually-hidden">{mine ? "Tú: " : "Respuesta: "}</span>
+      <span className="visually-hidden">{mine ? t("Tú:") : t("Respuesta:")} </span>
       {forwarded && (
         <small className="reenviado">
-          <ForwardIcon /> Reenviado
+          <ForwardIcon /> {t("Reenviado")}
         </small>
       )}
       {quote}
-      {sticker && <img className="sticker" src={sticker.url} alt={`Sticker: ${sticker.label}`} width={168} height={168} />}
+      {sticker && (
+        <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
+      )}
       {visual.length > 1 ? <div className="album">{visual}</div> : visual}
       {files.filter((f) => !f.visual).map((f) => f.view)}
       {text && <RichText text={text} />}
@@ -92,6 +100,7 @@ export function MessageBubble({
   /** With the s3Key of the photo or video. */
   onOpenMedia: (s3Key: string) => void;
 }) {
+  const t = useT();
   const press: HTMLAttributes<HTMLElement> = useLongPress(onMenu);
   const reactions = [...new Set([m.reactions?.agent, m.reactions?.customer].filter((e) => e !== undefined))];
   const both = m.reactions?.agent && m.reactions.customer;
@@ -102,9 +111,9 @@ export function MessageBubble({
         id={`mensaje-${m.id}`}
         className={["burbuja eliminada", mine && "mia", changes && "cambia"].filter(Boolean).join(" ")}
       >
-        <p>{mine ? "Eliminaste este mensaje" : "Se eliminó este mensaje"}</p>
+        <p>{mine ? t("Eliminaste este mensaje") : t("Se eliminó este mensaje")}</p>
         <div className="pie">
-          <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
+          <time dateTime={m.createdAt}>{formatTime(t, m.createdAt)}</time>
         </div>
       </li>
     );
@@ -121,7 +130,7 @@ export function MessageBubble({
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>
-            <span className="visually-hidden">En respuesta a </span>
+            <span className="visually-hidden">{t("En respuesta a")} </span>
             <Quote author={authorOf(m.replyTo.senderType)} reply={m.replyTo} />
           </button>
         )
@@ -140,12 +149,12 @@ export function MessageBubble({
       }))}
       footer={
         <>
-          {m.editedAt && <span>Editado</span>}
-          <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
+          {m.editedAt && <span>{t("Editado")}</span>}
+          <time dateTime={m.createdAt}>{formatTime(t, m.createdAt)}</time>
           {mine && (
-            <span className={m.status === "read" ? "leido" : undefined} title={STATUS_LABELS[m.status]}>
+            <span className={m.status === "read" ? "leido" : undefined} title={t(STATUS_LABELS[m.status])}>
               <Ticks double={m.status !== "sent"} />
-              <span className="visually-hidden">{STATUS_LABELS[m.status]}</span>
+              <span className="visually-hidden">{t(STATUS_LABELS[m.status])}</span>
             </span>
           )}
         </>
@@ -155,7 +164,7 @@ export function MessageBubble({
       <button
         type="button"
         className="opciones-mensaje"
-        aria-label="Opciones del mensaje"
+        aria-label={t("Opciones del mensaje")}
         onClick={(e) => onMenu(e.currentTarget.parentElement!)}
       >
         <ChevronIcon />
@@ -164,7 +173,7 @@ export function MessageBubble({
         <button
           type="button"
           className="reacciones"
-          aria-label={`Reacciones: ${reactions.join(" ")}`}
+          aria-label={t("Reacciones: {0}", reactions.join(" "))}
           onClick={(e) => onMenu(e.currentTarget.parentElement!)}
         >
           {reactions.join("")}
@@ -184,6 +193,7 @@ export function OutgoingBubble({
   changes: boolean;
   authorOf: (senderType: Message["senderType"]) => string;
 }) {
+  const t = useT();
   return (
     <Bubble
       className={m.error ? "fallida" : ""}
@@ -219,28 +229,28 @@ export function OutgoingBubble({
       footer={
         m.error ? (
           <span role="alert">
-            {m.error}{" "}
+            {friendlyError(t, m.error, t("No se pudo enviar."))}{" "}
             <button type="button" className="link-btn" onClick={() => retryMessage(m)}>
-              Reintentar
+              {t("Reintentar")}
             </button>{" "}
             <button type="button" className="link-btn" onClick={() => dropMessage(m)}>
-              Eliminar
+              {t("Eliminar")}
             </button>
           </span>
         ) : (
           <>
             {m.files.length > 0 && (
               <>
-                <progress aria-label="Subiendo" max={1} value={m.progress ?? 0} />
+                <progress aria-label={t("Subiendo")} max={1} value={m.progress ?? 0} />
                 <button type="button" className="link-btn" onClick={() => dropMessage(m)}>
-                  Cancelar
+                  {t("Cancelar")}
                 </button>
               </>
             )}
-            <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
-            <span title="Enviando">
+            <time dateTime={m.createdAt}>{formatTime(t, m.createdAt)}</time>
+            <span title={t("Enviando")}>
               <ClockIcon />
-              <span className="visually-hidden">Enviando</span>
+              <span className="visually-hidden">{t("Enviando")}</span>
             </span>
           </>
         )

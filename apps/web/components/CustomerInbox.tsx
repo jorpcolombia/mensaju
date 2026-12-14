@@ -1,5 +1,7 @@
 "use client";
 
+import { LanguageMenu } from "./LanguageMenu";
+import { useClerk } from "@clerk/nextjs";
 import type {
   AccountDirectoryEntry,
   Conversation,
@@ -21,6 +23,7 @@ import { Brand } from "./Brand";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { Seal } from "./Icons";
 import { NotificationPrompt } from "./NotificationPrompt";
+import { useT } from "./I18n";
 
 interface CustomerInboxState {
   conversations: Conversation[];
@@ -32,7 +35,9 @@ export const useCustomerInbox = () => useContext(InboxContext);
 
 /** Customer messenger: their threads and the directory on the left, the open thread on the right. */
 export function CustomerInbox({ children }: { children: ReactNode }) {
+  const t = useT();
   const router = useRouter();
+  const clerk = useClerk();
   const { id: activeId } = useParams<{ id?: string }>();
   const { session, ready, getToken, signOut } = useCustomerSession();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -57,7 +62,8 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
   }
 
-  // Also reloads when moving between threads, so the unread counts stay true.
+  // Also reloads when moving between threads, so the unread counts stay true, and when the language
+  // changes, of which the server takes note here.
   useEffect(() => {
     if (!ready) return;
     if (!session) {
@@ -76,12 +82,12 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
           signOut();
           router.replace("/c");
         } else {
-          setError(friendlyError(err, "No pudimos cargar tus mensajes. Recarga la página."));
+          setError(friendlyError(t, err, t("No pudimos cargar tus mensajes. Recarga la página.")));
         }
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, session?.customerId, activeId, archived]);
+  }, [ready, session?.customerId, activeId, archived, t]);
 
   useInboxEvents({
     channels: session ? `customer:${session.customerId}:notifications` : "",
@@ -103,7 +109,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       });
       await refresh();
     } catch (err) {
-      setError(friendlyError(err, "No pudimos guardar el cambio. Inténtalo de nuevo."));
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
     }
   }
 
@@ -116,11 +122,11 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       });
       router.push(`/c/conversations/${conversation.id}`);
     } catch (err) {
-      setError(friendlyError(err, "No pudimos abrir la conversación. Inténtalo de nuevo."));
+      setError(friendlyError(t, err, t("No pudimos abrir la conversación. Inténtalo de nuevo.")));
     }
   }
 
-  if (!ready || !session) return <p className="hilo-vacio">Cargando…</p>;
+  if (!ready || !session) return <p className="hilo-vacio">{t("Cargando…")}</p>;
 
   const verifiedIds = new Set(directory.map((a) => a.id));
   const isVerified = (accountId: string) => verifiedIds.has(accountId);
@@ -133,21 +139,25 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       <header className="barra">
         <Brand href="/c/conversations" />
         <div className="fin">
+          <LanguageMenu />
           <button
             className="btn small on-dark"
             onClick={() => {
+              const { clerk: withClerk } = session;
               signOut();
-              router.replace("/c");
+              // Otherwise the next person on this device could enter with one click.
+              if (withClerk) void clerk.signOut({ redirectUrl: "/c" });
+              else router.replace("/c");
             }}
           >
-            Salir
+            {t("Salir")}
           </button>
         </div>
       </header>
       <div className="mensajero-cuerpo">
-        <aside className="bandeja" aria-label="Conversaciones">
+        <aside className="bandeja" aria-label={t("Conversaciones")}>
           <div className="bandeja-cabeza">
-            <h1>{archived ? "Archivados" : "Mis mensajes"}</h1>
+            <h1>{archived ? t("Archivados") : t("Mis mensajes")}</h1>
           </div>
           {error && (
             <p className="alert" role="alert">
@@ -156,14 +166,14 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
           )}
           <NotificationPrompt owner="customer" getToken={getToken} />
           <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />
-          {!loaded && !error && <p className="muted">Cargando…</p>}
+          {!loaded && !error && <p className="muted">{t("Cargando…")}</p>}
           {loaded && conversations.length === 0 && (
             <p className="muted">
               {archived
-                ? "No hay conversaciones archivadas."
+                ? t("No hay conversaciones archivadas.")
                 : others.length > 0
-                  ? "Aún no tienes conversaciones. Elige abajo a quién escribirle."
-                  : "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí."}
+                  ? t("Aún no tienes conversaciones. Elige abajo a quién escribirle.")
+                  : t("Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.")}
             </p>
           )}
           <ul>
@@ -173,7 +183,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
                 conversation={c}
                 viewer="customer"
                 href={`/c/conversations/${c.id}`}
-                title={c.accountName ?? "Organización"}
+                title={c.accountName ?? t("Organización")}
                 avatarUrl={c.accountAvatarUrl}
                 verified={isVerified(c.accountId)}
                 active={c.id === activeId}
@@ -183,7 +193,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
           </ul>
           {others.length > 0 && (
             <>
-              <h2>Escríbele a alguien más</h2>
+              <h2>{t("Escríbele a alguien más")}</h2>
               <ul>
                 {others.map((a) => (
                   <li key={a.id}>
@@ -192,7 +202,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
                       <span className="fila-texto">
                         <span>
                           <strong className="recorta">{a.name}</strong>
-                          <Seal label="Verificada" />
+                          <Seal label={t("Verificada")} />
                         </span>
                         {a.description && (
                           <span className="muted">

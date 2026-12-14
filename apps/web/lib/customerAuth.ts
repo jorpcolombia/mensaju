@@ -8,6 +8,8 @@ const STORAGE_KEY = "messages.customerSession";
 export interface CustomerSession {
   token: string;
   customerId: string;
+  /** They signed in with Clerk, which stays signed in on its own. */
+  clerk?: boolean;
 }
 
 function read(): CustomerSession | null {
@@ -36,8 +38,7 @@ export function clearCustomerSession(): void {
 }
 
 /**
- * Customers are not Clerk users (plan §3); they hold a backend-issued JWT from the
- * OTP/OAuth flow. `ready` flips once localStorage has been read, so pages can avoid
+ * Customers hold a JWT issued by the API, however they signed in. `ready` flips once localStorage has been read, so pages can avoid
  * redirecting to login before the stored session is known.
  */
 export function useCustomerSession() {

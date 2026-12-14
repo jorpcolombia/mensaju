@@ -1,15 +1,7 @@
 "use client";
 
 import { DOCUMENT_TYPES, MAX_ATTACHMENT_BYTES, type Message, type Sticker } from "@messages/shared-types";
-import {
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { drafts } from "../lib/drafts";
 import { forgetTyping, reportTyping } from "../lib/live";
 import type { useStickers } from "../lib/stickers";
@@ -19,6 +11,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { AttachIcon, CheckIcon, CloseIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
 import { StickerPicker } from "./StickerPicker";
 import { VoiceRecorder } from "./VoiceRecorder";
+import { useT } from "./I18n";
 
 const MAX_FILES = 10;
 const MAX_TEXT = 4096;
@@ -62,6 +55,7 @@ export function Composer({
   onEdit: (text: string) => void;
   onProblem: (problem: string | null) => void;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState(() => drafts.get(conversationId) ?? "");
   const [edited, setEdited] = useState("");
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
@@ -100,13 +94,13 @@ export function Composer({
     const ready = await Promise.all(picked.slice(0, room).map(preparePhoto));
     setPreparing(false);
     const problems = new Set<string>();
-    if (picked.length > room) problems.add(`Puedes enviar hasta ${MAX_FILES} archivos por mensaje.`);
+    if (picked.length > room) problems.add(t("Puedes enviar hasta {0} archivos por mensaje.", MAX_FILES));
     const good = ready.filter((file) => {
       const type = attachmentTypeFor(file);
-      if (!type) problems.add(`No se puede enviar «${file.name}»: ese tipo de archivo no está permitido.`);
+      if (!type) problems.add(t("No se puede enviar «{0}»: ese tipo de archivo no está permitido.", file.name));
       else if (file.size > MAX_ATTACHMENT_BYTES[type]) {
-        problems.add(`«${file.name}» pasa del límite de ${formatSize(MAX_ATTACHMENT_BYTES[type])}.`);
-      } else if (!file.size) problems.add(`«${file.name}» está vacío.`);
+        problems.add(t("«{0}» pasa del límite de {1}.", file.name, formatSize(t, MAX_ATTACHMENT_BYTES[type])));
+      } else if (!file.size) problems.add(t("«{0}» está vacío.", file.name));
       else return true;
       return false;
     });
@@ -156,7 +150,7 @@ export function Composer({
           <button
             type="button"
             className="redondo"
-            aria-label={editing ? "Cancelar edición" : "Cancelar respuesta"}
+            aria-label={editing ? t("Cancelar edición") : t("Cancelar respuesta")}
             onClick={onCancelContext}
           >
             <CloseIcon />
@@ -164,7 +158,7 @@ export function Composer({
         </div>
       )}
       {(files.length > 0 || preparing) && !editing && (
-        <ul className="adjuntos" aria-label="Archivos por enviar">
+        <ul className="adjuntos" aria-label={t("Archivos por enviar")}>
           {files.map(({ file, url }) => {
             const type = attachmentTypeFor(file);
             return (
@@ -184,7 +178,7 @@ export function Composer({
                 <button
                   type="button"
                   className="redondo"
-                  aria-label={`Quitar ${file.name}`}
+                  aria-label={t("Quitar {0}", file.name)}
                   onClick={() => {
                     URL.revokeObjectURL(url);
                     setFiles((list) => list.filter((f) => f.url !== url));
@@ -195,7 +189,7 @@ export function Composer({
               </li>
             );
           })}
-          {preparing && <li className="muted">Preparando…</li>}
+          {preparing && <li className="muted">{t("Preparando…")}</li>}
         </ul>
       )}
       {recording ? (
@@ -238,7 +232,7 @@ export function Composer({
           <button
             type="button"
             className="redondo"
-            aria-label="Emojis y stickers"
+            aria-label={t("Emojis y stickers")}
             aria-expanded={panel !== null}
             onClick={() => onPanel(panel ? null : "emojis")}
           >
@@ -248,7 +242,7 @@ export function Composer({
             <button
               type="button"
               className="redondo"
-              aria-label="Adjuntar fotos, videos, audios o documentos"
+              aria-label={t("Adjuntar fotos, videos, audios o documentos")}
               onClick={() => fileRef.current?.click()}
             >
               <AttachIcon />
@@ -258,8 +252,8 @@ export function Composer({
             ref={textRef}
             rows={1}
             maxLength={MAX_TEXT}
-            aria-label="Mensaje"
-            placeholder={files.length ? "Añade un comentario" : "Escribe un mensaje"}
+            aria-label={t("Mensaje")}
+            placeholder={files.length ? t("Añade un comentario") : t("Escribe un mensaje")}
             value={text}
             onChange={(e) => {
               caretRef.current = e.target.selectionEnd;
@@ -290,7 +284,7 @@ export function Composer({
               key="enviar"
               className="redondo enviar"
               disabled={!hasContent || preparing}
-              aria-label={editing ? "Guardar cambio" : "Enviar"}
+              aria-label={editing ? t("Guardar cambio") : t("Enviar")}
             >
               {editing ? <CheckIcon /> : <SendIcon />}
             </button>
@@ -299,11 +293,11 @@ export function Composer({
               key="grabar"
               type="button"
               className="redondo enviar"
-              aria-label="Grabar nota de voz"
+              aria-label={t("Grabar nota de voz")}
               onClick={() => {
                 onProblem(null);
                 if (!navigator.mediaDevices || !("MediaRecorder" in window)) {
-                  return onProblem("Este navegador no permite grabar notas de voz.");
+                  return onProblem(t("Este navegador no permite grabar notas de voz."));
                 }
                 onPanel(null);
                 setRecording(true);
@@ -316,12 +310,12 @@ export function Composer({
       )}
       {panel && (
         <div className="expresiones">
-          <div className="filtros" role="group" aria-label="Qué mostrar">
+          <div className="filtros" role="group" aria-label={t("Qué mostrar")}>
             <button type="button" aria-pressed={panel === "emojis"} onClick={() => onPanel("emojis")}>
-              Emojis
+              {t("Emojis")}
             </button>
             <button type="button" aria-pressed={panel === "stickers"} onClick={() => onPanel("stickers")}>
-              Stickers
+              {t("Stickers")}
             </button>
           </div>
           {panel === "emojis" ? (

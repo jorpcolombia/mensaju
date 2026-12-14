@@ -9,6 +9,7 @@ import {
   type NotificationOwner,
   type NotificationState,
 } from "../lib/notifications";
+import { useT } from "./I18n";
 
 const LATER_KEY = "messages.notificationsLater";
 const LATER_MS = 30 * 24 * 60 * 60 * 1000;
@@ -29,6 +30,7 @@ export function NotificationPrompt({
   owner: NotificationOwner;
   getToken: () => Promise<string | null>;
 }) {
+  const t = useT();
   const [state, setState] = useState<NotificationState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function NotificationPrompt({
     try {
       setState(await turnOnNotifications(owner, getToken));
     } catch (err) {
-      setError(friendlyError(err, "No pudimos activar las notificaciones en este navegador."));
+      setError(friendlyError(t, err, t("No pudimos activar las notificaciones en este navegador.")));
     } finally {
       setBusy(false);
     }
@@ -70,8 +72,8 @@ export function NotificationPrompt({
     <div className="aviso">
       <p>
         {state === "install"
-          ? "Para recibir notificaciones en tu iPhone, pulsa Compartir y luego Agregar a inicio."
-          : "Activa las notificaciones para enterarte cuando te escriban."}
+          ? t("Para recibir notificaciones en tu iPhone, pulsa Compartir y luego Agregar a inicio.")
+          : t("Activa las notificaciones para enterarte cuando te escriban.")}
       </p>
       {error && (
         <p className="alert" role="alert">
@@ -80,11 +82,11 @@ export function NotificationPrompt({
       )}
       {state === "ask" && (
         <button type="button" className="btn small primary" disabled={busy} onClick={() => void turnOn()}>
-          {busy ? "Activando…" : "Activar"}
+          {busy ? t("Activando…") : t("Activar")}
         </button>
       )}
       <button type="button" className="btn small" onClick={later}>
-        {state === "ask" ? "Ahora no" : "Entendido"}
+        {state === "ask" ? t("Ahora no") : t("Entendido")}
       </button>
     </div>
   );

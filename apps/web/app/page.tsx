@@ -4,8 +4,12 @@ import Link from "next/link";
 import { FileIcon, PlayIcon, Seal, Ticks } from "../components/Icons";
 import { SignIn } from "../components/SignIn";
 import { SiteHeader } from "../components/SiteHeader";
+import type { Text } from "../lib/i18n";
+import { getT } from "../lib/i18nServer";
 
-const FOR_ORGANIZATIONS = [
+type Reason = { title: Text; text: Text };
+
+const FOR_ORGANIZATIONS: Reason[] = [
   {
     title: "Una cuenta para cada área",
     text: "Ventas, soporte o cobros, cada una con su nombre y su foto. Tus clientes saben con quién hablan.",
@@ -18,13 +22,9 @@ const FOR_ORGANIZATIONS = [
     title: "Escribe tú primero",
     text: "Basta con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje tuyo.",
   },
-  {
-    title: "Conéctalo con tus sistemas",
-    text: "Envía confirmaciones y avisos desde tu propio software con nuestra API.",
-  },
 ];
 
-const FOR_PEOPLE = [
+const FOR_PEOPLE: Reason[] = [
   {
     title: "Entras con tu teléfono",
     text: "Te enviamos un código y listo. No hay que instalar nada ni recordar otra contraseña.",
@@ -44,58 +44,64 @@ const FOR_PEOPLE = [
 ];
 
 /** What one audience gets, as a list of short promises. */
-function Reasons({ items }: { items: { title: string; text: string }[] }) {
+async function Reasons({ items }: { items: Reason[] }) {
+  const t = await getT();
   return (
     <ul className="razones">
       {items.map(({ title, text }) => (
         <li key={title}>
-          <h3>{title}</h3>
-          <p>{text}</p>
+          <h3>{t(title)}</h3>
+          <p>{t(text)}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-const INBOX_SAMPLE = [
-  { name: "Laura Gómez", text: "¿Tienen cita para el jueves?", account: "Citas", time: "3:20 p. m.", unread: 2 },
-  { name: "Andrés Peña", text: "Ya hice el pago, gracias.", account: "Cobros", time: "3:08 p. m.", unread: 0 },
-  { name: "Marta Ruiz", text: "¿Cada cuánto le doy la pastilla?", account: "Consultas", time: "2:51 p. m.", unread: 1 },
+const INBOX_SAMPLE: { name: string; text: Text; account: Text; time: [number, number]; unread: number }[] = [
+  { name: "Laura Gómez", text: "¿Tienen cita para el jueves?", account: "Citas", time: [15, 20], unread: 2 },
+  { name: "Andrés Peña", text: "Ya hice el pago, gracias.", account: "Cobros", time: [15, 8], unread: 0 },
+  { name: "Marta Ruiz", text: "¿Cada cuánto le doy la pastilla?", account: "Consultas", time: [14, 51], unread: 1 },
 ];
 
 const VOICE_SAMPLE = [6, 12, 18, 10, 22, 16, 8, 14, 24, 18, 10, 20, 26, 14, 8, 16, 22, 12, 18, 8, 12, 6];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getT();
+  const at = (hour: number, minute: number) =>
+    new Date(2026, 0, 1, hour, minute).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit" });
   return (
     <>
       <div className="portada">
         <SiteHeader />
         <main className="portada-cuerpo">
           <div>
-            <h1>Sabes quién te escribe.</h1>
+            <h1>{t("Sabes quién te escribe.")}</h1>
             <p className="bajada">
-              {APP_NAME} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y
-              audios. El sello muestra cuáles ya verificamos.
+              {t(
+                "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.",
+                APP_NAME,
+              )}
             </p>
             <div className="acciones">
               <Show when="signed-out">
-                <SignIn label="Entrar como organización" className="btn mango" />
+                <SignIn label={t("Entrar como organización")} className="btn mango" />
                 <Link className="btn on-dark" href="/c">
-                  Ver mis mensajes
+                  {t("Ver mis mensajes")}
                 </Link>
               </Show>
               <Show when="signed-in">
                 <Link className="btn mango" href="/conversations">
-                  Abrir mensajes
+                  {t("Abrir mensajes")}
                 </Link>
                 <Link className="btn on-dark" href="/panel">
-                  Cuentas
+                  {t("Cuentas")}
                 </Link>
               </Show>
             </div>
           </div>
 
-          <figure className="muestra" aria-label="Ejemplo de una conversación">
+          <figure className="muestra" aria-label={t("Ejemplo de una conversación")}>
             <div className="muestra-hilo">
               <div className="muestra-cabeza">
                 <span className="avatar" aria-hidden="true">
@@ -103,27 +109,27 @@ export default function HomePage() {
                 </span>
                 <div>
                   <strong>
-                    Tu veterinaria <Seal label="Verificada" />
+                    {t("Tu veterinaria")} <Seal label={t("Verificada")} />
                   </strong>
-                  <div className="muted">Citas y resultados</div>
+                  <div className="muted">{t("Citas y resultados")}</div>
                 </div>
               </div>
               <div className="burbuja">
-                <p>Hola, Laura. Los exámenes de Canela salieron bien. ¿La recoges hoy?</p>
-                <div className="pie">3:12 p. m.</div>
+                <p>{t("Hola, Laura. Los exámenes de Canela salieron bien. ¿La recoges hoy?")}</p>
+                <div className="pie">{at(15, 12)}</div>
               </div>
               <div className="burbuja mia">
-                <p>¡Qué alivio! Paso a las 5.</p>
+                <p>{t("¡Qué alivio! Paso a las 5.")}</p>
                 <div className="pie">
-                  3:14 p. m.
+                  {at(15, 14)}
                   <span className="leido">
                     <Ticks double />
                   </span>
                 </div>
               </div>
               <div className="burbuja">
-                <p>Perfecto, aquí te espera.</p>
-                <div className="pie">3:14 p. m.</div>
+                <p>{t("Perfecto, aquí te espera.")}</p>
+                <div className="pie">{at(15, 14)}</div>
               </div>
             </div>
             <Seal />
@@ -135,27 +141,28 @@ export default function HomePage() {
         <div className="audiencia-cuerpo">
           <div className="audiencia-intro">
             <h2 id="titulo-organizaciones">
-              <span>Para organizaciones</span> Todo tu equipo atiende desde un mismo lugar.
+              {t.rich("{0} Todo tu equipo atiende desde un mismo lugar.", <span>{t("Para organizaciones")}</span>)}
             </h2>
             <p className="bajada">
-              Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las
-              conversaciones que le tocan y el historial se queda contigo.
+              {t(
+                "Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las conversaciones que le tocan y el historial se queda contigo.",
+              )}
             </p>
             <div className="acciones">
               <Show when="signed-out">
-                <SignIn label="Crear mi organización" className="btn primary" redirectUrl="/panel" />
+                <SignIn label={t("Crear mi organización")} className="btn primary" redirectUrl="/panel" />
               </Show>
               <Show when="signed-in">
                 <Link className="btn primary" href="/panel">
-                  Ir a mis cuentas
+                  {t("Ir a mis cuentas")}
                 </Link>
               </Show>
               <Link className="btn" href="/precios">
-                Ver precios
+                {t("Ver precios")}
               </Link>
             </div>
           </div>
-          <figure className="muestra" aria-label="Ejemplo de la bandeja de un equipo">
+          <figure className="muestra" aria-label={t("Ejemplo de la bandeja de un equipo")}>
             <ul className="muestra-hilo muestra-bandeja">
               {INBOX_SAMPLE.map(({ name, text, account, time, unread }) => (
                 <li key={name}>
@@ -164,15 +171,15 @@ export default function HomePage() {
                   </span>
                   <div>
                     <strong>{name}</strong>
-                    <p>{text}</p>
-                    <span className="badge">{account}</span>
+                    <p>{t(text)}</p>
+                    <span className="badge">{t(account)}</span>
                   </div>
                   <div className="muestra-estado">
-                    <span className="muted">{time}</span>
+                    <span className="muted">{at(...time)}</span>
                     {unread > 0 && (
                       <span className="muestra-nuevos">
                         {unread}
-                        <span className="visually-hidden"> sin leer</span>
+                        <span className="visually-hidden"> {t("sin leer")}</span>
                       </span>
                     )}
                   </div>
@@ -184,23 +191,65 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="conexiones" id="conexiones" aria-labelledby="titulo-conexiones">
+        <div className="conexiones-cuerpo">
+          <div className="conexiones-intro">
+            <h2 id="titulo-conexiones">{t("Conéctalo con tus sistemas y con tu IA")}</h2>
+            <p className="bajada">{t("La API y el MCP vienen con todos los planes, también con el gratis.")}</p>
+          </div>
+          <article>
+            <h3>API</h3>
+            <p>{t("Tu tienda, tu agenda o tu software escriben solos: confirmaciones, avisos y recordatorios.")}</p>
+            <pre className="conexion-codigo" aria-label={t("Ejemplo de un mensaje enviado con la API")}>
+              <code>
+                <b>POST</b> /api/messages{"\n\n"}
+                {JSON.stringify(
+                  {
+                    customer: { type: "phone", value: "+573001234567" },
+                    text: t("Hola, Laura. Tu pedido ya salió."),
+                  },
+                  null,
+                  2,
+                )}
+              </code>
+            </pre>
+          </article>
+          <article>
+            <h3>MCP</h3>
+            <p>
+              {t("Tu asistente de IA, como Claude o Cursor, lee la bandeja y responde con los permisos que le des.")}
+            </p>
+            <div
+              className="conexion-charla"
+              role="group"
+              aria-label={t("Ejemplo de una conversación con un asistente de IA")}
+            >
+              <p className="pide">{t("¿Quién está esperando respuesta?")}</p>
+              <p>{t("Laura pregunta si hay cita el jueves. ¿Le respondo que sí, a las 10?")}</p>
+              <p className="pide">{t("Sí, envíaselo.")}</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section className="audiencia personas" id="personas" aria-labelledby="titulo-personas">
         <div className="audiencia-cuerpo">
           <div className="audiencia-intro">
             <h2 id="titulo-personas">
-              <span>Para personas</span> Habla con quien te atiende, sin hacer fila.
+              {t.rich("{0} Habla con quien te atiende, sin hacer fila.", <span>{t("Para personas")}</span>)}
             </h2>
             <p className="bajada">
-              Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando
-              puedes y la respuesta te queda escrita.
+              {t(
+                "Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando puedes y la respuesta te queda escrita.",
+              )}
             </p>
             <div className="acciones">
               <Link className="btn primary" href="/c">
-                Entrar con mi teléfono
+                {t("Entrar con mi teléfono")}
               </Link>
             </div>
           </div>
-          <figure className="muestra" aria-label="Ejemplo de una conversación con un documento y una nota de voz">
+          <figure className="muestra" aria-label={t("Ejemplo de una conversación con un documento y una nota de voz")}>
             <div className="muestra-hilo">
               <div className="muestra-cabeza">
                 <span className="avatar" aria-hidden="true">
@@ -208,21 +257,21 @@ export default function HomePage() {
                 </span>
                 <div>
                   <strong>
-                    El colegio <Seal label="Verificada" />
+                    {t("El colegio")} <Seal label={t("Verificada")} />
                   </strong>
-                  <div className="muted">Secretaría</div>
+                  <div className="muted">{t("Secretaría")}</div>
                 </div>
               </div>
               <div className="burbuja">
                 <div className="muestra-archivo">
                   <FileIcon />
-                  Permiso de salida.pdf
+                  {t("Permiso de salida.pdf")}
                 </div>
-                <p>Aquí está el permiso para el paseo del viernes.</p>
-                <div className="pie">7:40 a. m.</div>
+                <p>{t("Aquí está el permiso para el paseo del viernes.")}</p>
+                <div className="pie">{at(7, 40)}</div>
               </div>
               <div className="burbuja mia">
-                <div className="muestra-voz" role="img" aria-label="Nota de voz de 9 segundos">
+                <div className="muestra-voz" role="img" aria-label={t("Nota de voz de 9 segundos")}>
                   <PlayIcon />
                   <span className="muestra-onda">
                     {VOICE_SAMPLE.map((height, i) => (
@@ -231,7 +280,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div className="pie">
-                  0:09 · 7:52 a. m.
+                  0:09 · {at(7, 52)}
                   <span className="leido">
                     <Ticks double />
                   </span>
@@ -246,13 +295,16 @@ export default function HomePage() {
       <section className="explica">
         <Seal />
         <div>
-          <h2>Qué significa el sello</h2>
+          <h2>{t("Qué significa el sello")}</h2>
           <p>
-            Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.
+            {t(
+              "Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.",
+            )}
           </p>
           <p>
-            Mientras no lo tenga, solo puede enviar 20 mensajes por hora y no aparece en el directorio donde los
-            clientes buscan a quién escribir.
+            {t(
+              "Mientras no lo tenga, solo puede enviar 20 mensajes por hora y no aparece en el directorio donde los clientes buscan a quién escribir.",
+            )}
           </p>
         </div>
       </section>

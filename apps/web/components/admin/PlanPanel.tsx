@@ -7,9 +7,11 @@ import { apiFetch } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
 import { PLAN_LABELS } from "../../lib/plans";
 import { PlanUsage } from "../PlanUsage";
+import { useT } from "../I18n";
 
 /** Where a platform admin chooses the plan of an organization or a personal account. */
 export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged: () => Promise<void> }) {
+  const t = useT();
   const { getToken } = useAuth();
   const [current, setCurrent] = useState<PlanStatus | null>(null);
   const [plan, setPlan] = useState<Plan>("free");
@@ -26,10 +28,10 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
       try {
         show((await apiFetch<PlanResponse>(`${basePath}/plan`, await getToken())).plan);
       } catch (err) {
-        setMessage({ text: friendlyError(err), error: true });
+        setMessage({ text: friendlyError(t, err), error: true });
       }
     })();
-  }, [basePath, getToken]);
+  }, [t, basePath, getToken]);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,9 +50,9 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
       });
       show(res.plan);
       await onChanged();
-      setMessage({ text: `Plan ${PLAN_LABELS[plan]} guardado.` });
+      setMessage({ text: t("Plan {0} guardado.", t(PLAN_LABELS[plan])) });
     } catch (err) {
-      setMessage({ text: friendlyError(err), error: true });
+      setMessage({ text: friendlyError(t, err), error: true });
     } finally {
       setBusy(false);
     }
@@ -58,17 +60,17 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
 
   return (
     <section>
-      <h2>Plan</h2>
+      <h2>{t("Plan")}</h2>
       {current && (
         <>
           <PlanUsage plan={current} />
           <form className="stack" onSubmit={(e) => void save(e)}>
             <label className="field">
-              <span>Plan asignado</span>
+              <span>{t("Plan asignado")}</span>
               <select value={plan} onChange={(e) => setPlan(e.target.value as Plan)}>
                 {PLANS.map((p) => (
                   <option key={p} value={p}>
-                    {PLAN_LABELS[p]}
+                    {t(PLAN_LABELS[p])}
                   </option>
                 ))}
               </select>
@@ -77,8 +79,8 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
               <div className="row">
                 {(
                   [
-                    ["contactsPerMonth", "Contactos al mes"],
-                    ["messagesPerDay", "Mensajes por día"],
+                    ["contactsPerMonth", t("Contactos al mes")],
+                    ["messagesPerDay", t("Mensajes por día")],
                   ] as const
                 ).map(([name, label]) => (
                   <label className="field" key={name}>
@@ -90,14 +92,14 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
                       max={1_000_000_000}
                       defaultValue={current.plan === "enterprise" ? current.limits[name] : undefined}
                     />
-                    <small>Vacío, sin límite.</small>
+                    <small>{t("Vacío, sin límite.")}</small>
                   </label>
                 ))}
               </div>
             )}
             <div>
               <button className="btn primary" disabled={busy}>
-                Guardar plan
+                {t("Guardar plan")}
               </button>
             </div>
           </form>

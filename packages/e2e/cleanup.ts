@@ -45,6 +45,12 @@ export async function cleanUp(): Promise<void> {
   await Customer.deleteMany({ _id: { $in: customerId } });
 }
 
+/** What a platform admin would do: the free plan of the suite's organizations allows a single account. */
+export async function setPremium(name: string): Promise<void> {
+  await connectDb(env.mongoUri, env.mongoDbName);
+  await Organization.updateOne({ name }, { plan: "premium" });
+}
+
 /** `connectDb` connects once per process, so only disconnect when the suite is over. */
 export async function disconnect(): Promise<void> {
   await (await connectDb(env.mongoUri, env.mongoDbName)).disconnect();

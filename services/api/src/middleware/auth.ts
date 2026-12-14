@@ -60,7 +60,7 @@ export function requireAdminSession() {
     });
 }
 
-/** Verifies a backend-issued customer JWT (see plan §3 — customers are not Clerk users). */
+/** Verifies a backend-issued customer JWT. */
 export function requireCustomerSession() {
   return (req: Request, res: Response, next: NextFunction) => {
     const token = bearerToken(req);

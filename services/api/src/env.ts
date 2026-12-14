@@ -67,8 +67,8 @@ export const env = {
     .map((s) => s.trim())
     .filter(Boolean),
 
-  whatsappCloudApiToken: process.env.WHATSAPP_CLOUD_API_TOKEN,
-  whatsappCloudPhoneNumberId: process.env.WHATSAPP_CLOUD_PHONE_NUMBER_ID,
+  atriaClientId: process.env.ATRIA_CLIENT_ID,
+  atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
 };
 
 export { required };

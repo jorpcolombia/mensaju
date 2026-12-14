@@ -3,14 +3,20 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SignInGate } from "../../components/SignInGate";
 import { StaffBar } from "../../components/StaffBar";
+import { getT } from "../../lib/i18nServer";
 
-export const metadata: Metadata = { title: "Revisión" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Revisión") };
+}
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Show when="signed-out">
-        <SignInGate title="Revisión de organizaciones" text="Solo para el equipo que verifica organizaciones y cuentas." />
+        <SignInGate
+          title="Revisión de organizaciones"
+          text="Solo para el equipo que verifica organizaciones y cuentas."
+        />
       </Show>
       <Show when="signed-in">
         <StaffBar admin />

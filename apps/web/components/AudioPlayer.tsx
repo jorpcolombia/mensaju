@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PauseIcon, PlayIcon } from "./Icons";
+import { useT } from "./I18n";
 
 const SPEEDS = [1, 1.5, 2];
 /** Only one plays at a time, across the whole page. */
@@ -16,7 +17,11 @@ export function Waveform({ levels, progress = 1 }: { levels: number[]; progress?
   return (
     <span className="onda" aria-hidden="true">
       {levels.map((level, i) => (
-        <i key={i} className={i / levels.length < progress ? "oida" : undefined} style={{ height: `${Math.max(8, level)}%` }} />
+        <i
+          key={i}
+          className={i / levels.length < progress ? "oida" : undefined}
+          style={{ height: `${Math.max(8, level)}%` }}
+        />
       ))}
     </span>
   );
@@ -38,6 +43,7 @@ export function AudioPlayer({
   hasExpired?: (url: string) => boolean;
   renew?: () => Promise<string | undefined>;
 }) {
+  const t = useT();
   const ref = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -100,7 +106,7 @@ export function AudioPlayer({
       <button
         type="button"
         className="redondo"
-        aria-label={isPlaying ? "Pausar" : "Reproducir"}
+        aria-label={isPlaying ? t("Pausar") : t("Reproducir")}
         onClick={() => (isPlaying ? ref.current?.pause() : play())}
       >
         {isPlaying ? <PauseIcon /> : <PlayIcon />}
@@ -109,7 +115,7 @@ export function AudioPlayer({
         {waveform && <Waveform levels={waveform} progress={total ? position / total : 0} />}
         <input
           type="range"
-          aria-label="Posición del audio"
+          aria-label={t("Posición del audio")}
           aria-valuetext={formatDuration(position)}
           min={0}
           max={total || 1}
@@ -126,7 +132,7 @@ export function AudioPlayer({
       <button
         type="button"
         className="velocidad"
-        aria-label={`Velocidad ${speed}. Cambiar`}
+        aria-label={t("Velocidad {0}. Cambiar", speed)}
         onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)}
       >
         {String(speed).replace(".", ",")}×

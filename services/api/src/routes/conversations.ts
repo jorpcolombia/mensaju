@@ -12,6 +12,7 @@ import { isStaff, resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus, isBlockedStatus } from "../lib/accessControl.js";
 import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
 import { listConversations, presentConversations } from "../lib/conversations.js";
+import { rememberCustomerLanguage } from "../lib/language.js";
 import { listPreferences, type Preference } from "../lib/conversationPreferences.js";
 import { favoriteOwner } from "../lib/stickers.js";
 import { toConversationDto } from "../lib/dto.js";
@@ -31,6 +32,7 @@ conversationsRouter.use(resolveRequester);
 conversationsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    if (req.customerId) await rememberCustomerLanguage(req.customerId, req);
     res.json(await listConversations(req, listConversationsQuerySchema.parse(req.query)));
   }),
 );

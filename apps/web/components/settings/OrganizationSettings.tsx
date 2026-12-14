@@ -9,6 +9,7 @@ import { ROLE_LABELS } from "../../lib/labels";
 import { Avatar } from "../Avatar";
 import { StatusBadge } from "../StatusBadge";
 import { SettingsPending, SettingsShell, useSettings, type SettingsActions } from "./SettingsShell";
+import { useT } from "../I18n";
 
 const OrganizationContext = createContext<
   (SettingsActions & { organization: Organization; isAdmin: boolean; path: string }) | null
@@ -22,6 +23,7 @@ export function useOrganizationSettings() {
 }
 
 export function OrganizationSettings({ children }: { children: ReactNode }) {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const path = `/organizations/${id}`;
@@ -37,28 +39,28 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
     <SettingsShell
       header={
         <>
-          <Link href="/panel">Volver a cuentas</Link>
+          <Link href="/panel">{t("Volver a cuentas")}</Link>
           <div className="cabeza">
             <Avatar name={organization.name} url={organization.avatarUrl} />
             <h1>{organization.name}</h1>
             <div className="insignias">
               <StatusBadge status={organization.approvalStatus} />
-              <span className="badge">{ROLE_LABELS[role]}</span>
+              <span className="badge">{t(ROLE_LABELS[role])}</span>
             </div>
           </div>
         </>
       }
       message={message}
       sections={[
-        { href: base, label: "Cuentas" },
+        { href: base, label: t("Cuentas") },
         ...(isAdmin
           ? [
-              { href: `${base}/team`, label: "Equipo" },
-              { href: `${base}/profile`, label: "Perfil" },
-              { href: `${base}/stickers`, label: "Stickers" },
-              { href: `${base}/verification`, label: "Verificación" },
-              { href: `${base}/plan`, label: "Plan" },
-              { href: `${base}/api`, label: "Documentación de la API" },
+              { href: `${base}/team`, label: t("Equipo") },
+              { href: `${base}/profile`, label: t("Perfil") },
+              { href: `${base}/stickers`, label: t("Stickers") },
+              { href: `${base}/verification`, label: t("Verificación") },
+              { href: `${base}/plan`, label: t("Plan") },
+              { href: `${base}/api`, label: t("Documentación de la API") },
             ]
           : []),
       ]}
@@ -67,7 +69,7 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
         {isAdmin || pathname === base ? (
           children
         ) : (
-          <p className="nota">Solo quien administra la organización puede ver esta sección.</p>
+          <p className="nota">{t("Solo quien administra la organización puede ver esta sección.")}</p>
         )}
       </OrganizationContext.Provider>
     </SettingsShell>

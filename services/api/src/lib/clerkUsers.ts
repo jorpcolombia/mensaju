@@ -11,6 +11,8 @@ export interface ClerkProfile {
   imageUrl?: string;
   /** Lower-cased, *verified* email addresses. */
   emails: string[];
+  /** *Verified* phone numbers, in E.164. */
+  phones: string[];
 }
 
 /** Display name from the parts Clerk may have: full name, username, then the first email. */
@@ -50,5 +52,6 @@ export async function getClerkProfile(clerkUserId: string): Promise<ClerkProfile
     }),
     imageUrl: user.hasImage ? user.imageUrl : undefined,
     emails,
+    phones: user.phoneNumbers.filter((p) => p.verification?.status === "verified").map((p) => p.phoneNumber),
   };
 }

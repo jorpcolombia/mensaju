@@ -146,6 +146,7 @@ vi.mock("../lib/email.js", () => {
       await capture("sales")(p);
     },
     sendCustomerOutreachEmail: capture("outreach"),
+    customerOutreachSms: () => "",
     sendVerificationRequestEmail: capture("verification_request"),
     sendVerificationDecisionEmail: capture("verification_decision"),
   };
@@ -153,7 +154,7 @@ vi.mock("../lib/email.js", () => {
 
 const clerkEmails = vi.hoisted(() => new Map<string, string[]>());
 const clerkProfiles = vi.hoisted(
-  () => new Map<string, { displayName: string; emails: string[]; imageUrl?: string }>(),
+  () => new Map<string, { displayName: string; emails: string[]; phones?: string[]; imageUrl?: string }>(),
 );
 vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/clerkUsers.js")>()),
@@ -162,7 +163,7 @@ vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
   getClerkProfile: async (id: string) => {
     const profile = clerkProfiles.get(id);
     if (!profile) throw Object.assign(new Error("not found"), { status: 404 });
-    return profile;
+    return { phones: [], ...profile };
   },
 }));
 
@@ -314,10 +315,7 @@ describeDb("rate limiting and approval", () => {
         .send({ conversationId, text: `m${i}` });
       expect(res.status).toBe(201);
     }
-    const blocked = await request(app)
-      .post("/messages")
-      .set(auth(token))
-      .send({ conversationId, text: "21st" });
+    const blocked = await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "21st" });
     expect(blocked.status).toBe(429);
     expect(blocked.body.error).toBe("rate_limit_exceeded");
   });
@@ -364,14 +362,10 @@ describeDb("agent outreach and customer view", () => {
     expect(list.body.conversations[0].unreadCount).toBe(2);
 
     const conversationId = sent.body.message.conversationId;
-    const read = await request(app)
-      .post(`/conversations/${conversationId}/read`)
-      .set(auth(customerToken));
+    const read = await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
     expect(read.body.messageIds).toHaveLength(2);
 
-    const agentView = await request(app)
-      .get(`/conversations/${conversationId}/messages`)
-      .set(auth(token));
+    const agentView = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
     expect(agentView.body.messages.every((m: { status: string }) => m.status === "read")).toBe(true);
   });
 
@@ -395,11 +389,12 @@ describeDb("agent outreach and customer view", () => {
     const first = await outreach(token, "cust@example.com", "m0");
     const conversationId = first.body.message.conversationId;
     for (let i = 1; i < 5; i++) {
-      await request(app).post("/messages").set(auth(token)).send({ conversationId, text: `m${i}` });
+      await request(app)
+        .post("/messages")
+        .set(auth(token))
+        .send({ conversationId, text: `m${i}` });
     }
-    const page1 = await request(app)
-      .get(`/conversations/${conversationId}/messages?limit=2`)
-      .set(auth(token));
+    const page1 = await request(app).get(`/conversations/${conversationId}/messages?limit=2`).set(auth(token));
     expect(page1.body.messages.map((m: { text: string }) => m.text)).toEqual(["m3", "m4"]);
     expect(page1.body.nextCursor).toBeTruthy();
 
@@ -419,10 +414,7 @@ describeDb("access control", () => {
 
     const read = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(b.token));
     expect(read.status).toBe(403);
-    const write = await request(app)
-      .post("/messages")
-      .set(auth(b.token))
-      .send({ conversationId, text: "intruder" });
+    const write = await request(app).post("/messages").set(auth(b.token)).send({ conversationId, text: "intruder" });
     expect(write.status).toBe(403);
   });
 
@@ -432,9 +424,7 @@ describeDb("access control", () => {
     await outreach(token, "two@example.com");
     const other = await customerTokenFor("two@example.com");
 
-    const res = await request(app)
-      .get(`/conversations/${sent.body.message.conversationId}/messages`)
-      .set(auth(other));
+    const res = await request(app).get(`/conversations/${sent.body.message.conversationId}/messages`).set(auth(other));
     expect(res.status).toBe(403);
   });
 
@@ -531,10 +521,7 @@ describeDb("message status", () => {
     const messageId = sent.body.message.id;
     const customerToken = await customerTokenFor("cust@example.com");
 
-    const own = await request(app)
-      .post(`/messages/${messageId}/status`)
-      .set(auth(token))
-      .send({ status: "read" });
+    const own = await request(app).post(`/messages/${messageId}/status`).set(auth(token)).send({ status: "read" });
     expect(own.status).toBe(403);
 
     const read = await request(app)
@@ -594,9 +581,7 @@ describeDb("attachments", () => {
     expect(huge.body.error).toBe("attachment_too_large");
 
     const list = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
-    const withAttachment = list.body.messages.find(
-      (m: { attachments: unknown[] }) => m.attachments.length,
-    );
+    const withAttachment = list.body.messages.find((m: { attachments: unknown[] }) => m.attachments.length);
     expect(withAttachment.attachments[0]).toMatchObject({ ...base, s3Key: goodKey });
     expect(withAttachment.attachments[0].url).toContain("https://s3.test/download/");
   });
@@ -620,10 +605,7 @@ describeDb("devices and ably", () => {
     const customerToken = await customerTokenFor("cust@example.com");
     const res = await request(app).post("/ably/token").set(auth(customerToken));
     const capability = JSON.parse(res.body.capability) as Record<string, string[]>;
-    expect(capability[`conversation:${sent.body.message.conversationId}`]).toEqual([
-      "subscribe",
-      "presence",
-    ]);
+    expect(capability[`conversation:${sent.body.message.conversationId}`]).toEqual(["subscribe", "presence"]);
     expect(Object.keys(capability).some((k) => k.endsWith(":notifications"))).toBe(true);
     expect(Object.values(capability).flat()).not.toContain("publish");
   });
@@ -697,19 +679,11 @@ describeDb("admin approval flow", () => {
     expect(approve.body, JSON.stringify(approve.body)).toHaveProperty("organization");
     expect(approve.body.organization.approvalStatus).toBe("approved");
 
-    const suspend = await request(app)
-      .post(`/admin/organizations/${org._id}/suspend`)
-      .set(auth(adminToken))
-      .send({});
+    const suspend = await request(app).post(`/admin/organizations/${org._id}/suspend`).set(auth(adminToken)).send({});
     expect(suspend.body.organization.approvalStatus).toBe("suspended");
 
-    const log = await request(app)
-      .get(`/admin/organizations/${org._id}/audit-log`)
-      .set(auth(adminToken));
-    expect(log.body.entries.map((e: { action: string }) => e.action).sort()).toEqual([
-      "approve",
-      "suspend",
-    ]);
+    const log = await request(app).get(`/admin/organizations/${org._id}/audit-log`).set(auth(adminToken));
+    expect(log.body.entries.map((e: { action: string }) => e.action).sort()).toEqual(["approve", "suspend"]);
 
     const blocked = await outreach(token);
     expect(blocked.status).toBe(403);
@@ -728,22 +702,64 @@ describeDb("organization panel: accounts and who can read them", () => {
     expect(String(member!.userId)).toBe(String(user._id));
     expect(member!.role).toBe("admin");
 
+    // The free plan has room for the first account only, which came with the organization.
+    const add = (name: string) => request(app).post(`/organizations/${orgId}/accounts`).set(auth(token)).send({ name });
+    const refused = await add("Sales");
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe("account_limit_reached");
+    await db.Organization.updateOne({ _id: orgId }, { plan: "premium", avatarKey: `avatars/${orgId}/logo.png` });
+
     const a1 = await request(app)
       .post(`/organizations/${orgId}/accounts`)
       .set(auth(token))
       .send({ name: "Sales", description: "Talk to sales" });
-    const a2 = await request(app)
-      .post(`/organizations/${orgId}/accounts`)
-      .set(auth(token))
-      .send({ name: "Support" });
+    const a2 = await request(app).post(`/organizations/${orgId}/accounts`).set(auth(token)).send({ name: "Support" });
     expect(a1.status).toBe(201);
     expect(a2.status).toBe(201);
     expect(a1.body.account.canManage).toBe(true);
+    // A new account shows the organization's photo from the start.
+    expect(a1.body.account).toMatchObject({
+      avatarUrl: `https://s3.test/download/avatars/${orgId}/logo.png`,
+      avatarInherited: true,
+    });
 
     const me = await request(app).get("/users/me").set(auth(token));
     expect(me.body.memberships).toHaveLength(1);
     expect(me.body.memberships[0].role).toBe("admin");
     expect(me.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Globex", "Sales", "Support"]);
+
+    for (const name of ["Billing", "Returns"]) expect((await add(name)).status).toBe(201);
+    expect((await add("Sixth")).body.error).toBe("account_limit_reached");
+    const { plan } = (await request(app).get(`/organizations/${orgId}/plan`).set(auth(token))).body;
+    expect(plan).toMatchObject({ limits: { accounts: 5 }, usage: { accounts: 5 } });
+    await db.Organization.updateOne({ _id: orgId }, { plan: "enterprise" });
+    expect((await add("Sixth")).status).toBe(201);
+  });
+
+  it("keeps up to five websites, and shows those of the organization in the link of an account without any", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const save = (path: string, websites: string[]) => request(app).patch(path).set(auth(token)).send({ websites });
+    const shown = async () => (await request(app).get(`/accounts/link/${account._id}`)).body.account.websites;
+
+    // One from before there could be several.
+    await db.Organization.updateOne({ _id: org._id }, { websiteUrl: "https://old.example.com" });
+    expect(await shown()).toEqual(["https://old.example.com"]);
+
+    const saved = await save(`/organizations/${org._id}`, ["acme.com", "https://acme.com/", "https://shop.acme.com/x"]);
+    expect(saved.body.organization.websites).toEqual(["https://acme.com/", "https://shop.acme.com/x"]);
+    expect(await shown()).toEqual(["https://acme.com/", "https://shop.acme.com/x"]);
+
+    expect((await save(`/accounts/${account._id}`, ["sales.acme.com"])).status).toBe(200);
+    expect(await shown()).toEqual(["https://sales.acme.com/"]);
+    await save(`/organizations/${org._id}`, []);
+    await save(`/accounts/${account._id}`, []);
+    expect(await shown()).toEqual([]);
+
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "acme", "https://user:pass@acme.com"]) {
+      expect((await save(`/accounts/${account._id}`, [bad])).status, bad).toBe(400);
+    }
+    const six = Array.from({ length: 6 }, (_, i) => `acme${i}.com`);
+    expect((await save(`/accounts/${account._id}`, six)).status).toBe(400);
   });
 
   it("hides accounts from members until access is granted, and enforces read vs send", async () => {
@@ -756,9 +772,7 @@ describeDb("organization panel: accounts and who can read them", () => {
     expect((await request(app).get(`/accounts/${account._id}`).set(auth(mia.token))).status).toBe(404);
     const none = await request(app).get("/conversations").set(auth(mia.token));
     expect(none.body.conversations).toHaveLength(0);
-    expect(
-      (await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status,
-    ).toBe(403);
+    expect((await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status).toBe(403);
 
     // Read-only grant (set by the admin through the API).
     const set = await request(app)
@@ -770,13 +784,8 @@ describeDb("organization panel: accounts and who can read them", () => {
     const list = await request(app).get("/conversations").set(auth(mia.token));
     expect(list.body.conversations).toHaveLength(1);
     expect(list.body.conversations[0].accountName).toBe("Acme support");
-    expect(
-      (await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status,
-    ).toBe(200);
-    const denied = await request(app)
-      .post("/messages")
-      .set(auth(mia.token))
-      .send({ conversationId, text: "nope" });
+    expect((await request(app).get(`/conversations/${conversationId}/messages`).set(auth(mia.token))).status).toBe(200);
+    const denied = await request(app).post("/messages").set(auth(mia.token)).send({ conversationId, text: "nope" });
     expect(denied.status).toBe(403);
     const deniedOutreach = await outreach(mia.token, "other@example.com", "hi", String(account._id));
     expect(deniedOutreach.status).toBe(403);
@@ -786,10 +795,7 @@ describeDb("organization panel: accounts and who can read them", () => {
       .put(`/accounts/${account._id}/access/${mia.user._id}`)
       .set(auth(adminToken))
       .send({ permissions: ["messages:read", "messages:send"] });
-    const ok = await request(app)
-      .post("/messages")
-      .set(auth(mia.token))
-      .send({ conversationId, text: "now allowed" });
+    const ok = await request(app).post("/messages").set(auth(mia.token)).send({ conversationId, text: "now allowed" });
     expect(ok.status).toBe(201);
     expect(ok.body.message.senderId).toBe(String(mia.user._id));
 
@@ -816,7 +822,10 @@ describeDb("organization panel: accounts and who can read them", () => {
       ["get", `/accounts/${account._id}/tokens`],
       ["post", `/accounts/${account._id}/tokens`],
     ] as const) {
-      const res = await request(app)[method](path).set(auth(mia.token)).send({ name: "x", scopes: ["messages:read"] });
+      const res = await request(app)
+        [method](path)
+        .set(auth(mia.token))
+        .send({ name: "x", scopes: ["messages:read"] });
       expect(res.status, `${method} ${path}`).toBe(403);
     }
     expect(
@@ -824,9 +833,7 @@ describeDb("organization panel: accounts and who can read them", () => {
     ).toBe(403);
 
     const access = await request(app).get(`/accounts/${account._id}/access`).set(auth(adminToken));
-    const byName = Object.fromEntries(
-      access.body.entries.map((e: { displayName: string }) => [e.displayName, e]),
-    );
+    const byName = Object.fromEntries(access.body.entries.map((e: { displayName: string }) => [e.displayName, e]));
     expect(byName["Acme admin"].implicit).toBe(true);
     expect(byName["Mia"].permissions).toEqual(["messages:read", "messages:send"]);
 
@@ -878,10 +885,7 @@ describeDb("organization panel: accounts and who can read them", () => {
     expect(set.status).toBe(200);
     expect(set.body.account.avatarUrl).toContain(presign.body.s3Key);
 
-    const removed = await request(app)
-      .patch(`/accounts/${account._id}`)
-      .set(auth(token))
-      .send({ avatarKey: null });
+    const removed = await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ avatarKey: null });
     expect(removed.body.account.avatarUrl).toBeUndefined();
   });
 
@@ -902,10 +906,7 @@ describeDb("organization panel: accounts and who can read them", () => {
       .send({ ...photo, sizeBytes: 6 * 1024 * 1024 });
     expect(tooBig.body.error).toBe("avatar_too_large");
 
-    const presign = await request(app)
-      .post(`/organizations/${org._id}/avatar/presign`)
-      .set(auth(token))
-      .send(photo);
+    const presign = await request(app).post(`/organizations/${org._id}/avatar/presign`).set(auth(token)).send(photo);
     const { s3Key } = presign.body;
     const patchOrg = (avatarKey: string | null) =>
       request(app).patch(`/organizations/${org._id}`).set(auth(token)).send({ avatarKey });
@@ -921,8 +922,7 @@ describeDb("organization panel: accounts and who can read them", () => {
     expect(set.body.organization.avatarUrl).toContain(s3Key);
     expect(set.body.organization.name).toBe("Acme");
 
-    const getAccount = async () =>
-      (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
+    const getAccount = async () => (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
     expect(await getAccount()).toMatchObject({ avatarInherited: true, avatarUrl: expect.stringContaining(s3Key) });
     const directory = await request(app).get("/accounts/directory");
     expect(directory.body.accounts[0].avatarUrl).toContain(s3Key);
@@ -948,9 +948,7 @@ describeDb("organization panel: accounts and who can read them", () => {
       .set(auth(token))
       .send({ role: "member" });
     expect(demoteSelf.status).toBe(409);
-    const leave = await request(app)
-      .delete(`/organizations/${org._id}/members/${user._id}`)
-      .set(auth(token));
+    const leave = await request(app).delete(`/organizations/${org._id}/members/${user._id}`).set(auth(token));
     expect(leave.status).toBe(409);
 
     const promote = await request(app)
@@ -969,9 +967,7 @@ describeDb("organization panel: accounts and who can read them", () => {
       .send({ role: "member" });
     expect(demote.status).toBe(200);
     // A plain member cannot manage other members.
-    const kick = await request(app)
-      .delete(`/organizations/${org._id}/members/${second.user._id}`)
-      .set(auth(token));
+    const kick = await request(app).delete(`/organizations/${org._id}/members/${second.user._id}`).set(auth(token));
     expect(kick.status).toBe(403);
   });
 
@@ -981,17 +977,11 @@ describeDb("organization panel: accounts and who can read them", () => {
     const mia = await makeMember(a.org._id, "Mia");
     await grant(a.account._id, mia.user._id, ["messages:read"]);
 
-    const crossOrgAdmin = await request(app)
-      .get(`/organizations/${a.org._id}/members`)
-      .set(auth(b.token));
+    const crossOrgAdmin = await request(app).get(`/organizations/${a.org._id}/members`).set(auth(b.token));
     expect(crossOrgAdmin.status).toBe(404);
-    expect(
-      (await request(app).get(`/accounts/${a.account._id}`).set(auth(b.token))).status,
-    ).toBe(404);
+    expect((await request(app).get(`/accounts/${a.account._id}`).set(auth(b.token))).status).toBe(404);
 
-    const removed = await request(app)
-      .delete(`/organizations/${a.org._id}/members/${mia.user._id}`)
-      .set(auth(a.token));
+    const removed = await request(app).delete(`/organizations/${a.org._id}/members/${mia.user._id}`).set(auth(a.token));
     expect(removed.status).toBe(200);
     expect(await db.AccountAccess.countDocuments({ userId: mia.user._id })).toBe(0);
     const me = await request(app).get("/users/me").set(auth(mia.token));
@@ -1016,9 +1006,9 @@ describeDb("individual accounts", () => {
     // Nobody else can see or manage it, and there is no sharing.
     const other = "clerk:user_other";
     expect((await request(app).get(`/accounts/${accountId}`).set(auth(other))).status).toBe(404);
-    expect(
-      (await request(app).patch(`/accounts/${accountId}`).set(auth(other)).send({ name: "Mine" })).status,
-    ).toBe(404);
+    expect((await request(app).patch(`/accounts/${accountId}`).set(auth(other)).send({ name: "Mine" })).status).toBe(
+      404,
+    );
     expect((await request(app).get(`/accounts/${accountId}/access`).set(auth(solo))).status).toBe(400);
 
     // The owner can message, but a new individual account is unapproved: 20/hour cap applies.
@@ -1027,7 +1017,10 @@ describeDb("individual accounts", () => {
     expect(first.status).toBe(201);
     const conversationId = first.body.message.conversationId;
     for (let i = 1; i < 20; i++) {
-      await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `m${i}` });
+      await request(app)
+        .post("/messages")
+        .set(auth(solo))
+        .send({ conversationId, text: `m${i}` });
     }
     const blocked = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: "21st" });
     expect(blocked.status).toBe(429);
@@ -1050,16 +1043,8 @@ describeDb("individual accounts", () => {
 });
 
 describeDb("API tokens", () => {
-  async function createToken(
-    userToken: string,
-    accountId: string,
-    scopes: string[],
-    name = "ci",
-  ) {
-    return request(app)
-      .post(`/accounts/${accountId}/tokens`)
-      .set(auth(userToken))
-      .send({ name, scopes });
+  async function createToken(userToken: string, accountId: string, scopes: string[], name = "ci") {
+    return request(app).post(`/accounts/${accountId}/tokens`).set(auth(userToken)).send({ name, scopes });
   }
 
   it("creates a token whose secret is shown once and only its hash is stored", async () => {
@@ -1115,10 +1100,7 @@ describeDb("API tokens", () => {
     expect(noOutreach.status).toBe(403);
 
     // Both.
-    const reply = await request(app)
-      .post("/messages")
-      .set(auth(both.secret))
-      .send({ conversationId, text: "reply" });
+    const reply = await request(app).post("/messages").set(auth(both.secret)).send({ conversationId, text: "reply" });
     expect(reply.status).toBe(201);
 
     // Changing scopes takes effect immediately.
@@ -1160,9 +1142,7 @@ describeDb("API tokens", () => {
 
     expect((await request(app).post("/messages").set(auth(t.secret)).send(body)).status).toBe(201);
 
-    const revoke = await request(app)
-      .delete(`/accounts/${account._id}/tokens/${t.token.id}`)
-      .set(auth(token));
+    const revoke = await request(app).delete(`/accounts/${account._id}/tokens/${t.token.id}`).set(auth(token));
     expect(revoke.body.token.revokedAt).toBeTruthy();
     const revoked = await request(app).post("/messages").set(auth(t.secret)).send(body);
     expect(revoked.status).toBe(401);
@@ -1189,7 +1169,10 @@ describeDb("API tokens", () => {
       .send({ customer: { type: "email", value: "cust@example.com" }, text: "m0" });
     const conversationId = first.body.message.conversationId;
     for (let i = 1; i < 20; i++) {
-      await request(app).post("/messages").set(auth(t.secret)).send({ conversationId, text: `m${i}` });
+      await request(app)
+        .post("/messages")
+        .set(auth(t.secret))
+        .send({ conversationId, text: `m${i}` });
     }
     const capped = await request(app).post("/messages").set(auth(t.secret)).send({ conversationId, text: "21st" });
     expect(capped.status).toBe(429);
@@ -1228,10 +1211,15 @@ describeDb("account link, country and time zone", () => {
     const { account, token } = await makeOrg("pending");
     expect((await open(account._id)).body.account).toEqual({
       id: String(account._id),
+      websites: [],
       name: "Acme support",
       verified: false,
     });
-    const saved = await save(token, account._id, { linkName: "Acme-Soporte", country: "CO", timeZone: "America/Bogota" });
+    const saved = await save(token, account._id, {
+      linkName: "Acme-Soporte",
+      country: "CO",
+      timeZone: "America/Bogota",
+    });
     expect(saved.body.account).toMatchObject({ linkName: "acme-soporte", country: "CO", timeZone: "America/Bogota" });
     for (const name of ["acme-soporte", "ACME-soporte", account._id]) {
       expect((await open(name)).body.account).toMatchObject({ id: String(account._id), country: "CO" });
@@ -1271,6 +1259,204 @@ describeDb("account link, country and time zone", () => {
     const { account } = await makeOrg("suspended");
     expect((await open(account._id)).status).toBe(404);
     expect((await open("nadie")).status).toBe(404);
+  });
+});
+
+describeDb("codes by WhatsApp", () => {
+  const PHONE = "+573001112233";
+  /** What reached Atria: the messages, and how many times it was asked for a token. */
+  const sent: { token: string; body: any }[] = [];
+  let signIns = 0;
+  let answer = (_token: string) => Response.json({ result: "ok" });
+  const ask = (lang?: string) =>
+    request(app)
+      .post("/auth/otp/request")
+      .set("cookie", lang ? `lang=${lang}` : "")
+      .send({ channel: "whatsapp", phone: "+57 300 111 2233" });
+  const enter = (code: string) => request(app).post("/auth/otp/verify").send({ phone: PHONE, code });
+  const lastCode = (): string => sent.at(-1)!.body.fields["1"];
+  const wrong = () => (lastCode() === "000000" ? "111111" : "000000");
+
+  beforeEach(async () => {
+    sent.length = 0;
+    signIns = 0;
+    answer = () => Response.json({ result: "ok" });
+    vi.stubEnv("ATRIA_CLIENT_ID", "id");
+    vi.stubEnv("ATRIA_CLIENT_SECRET", "secret");
+    const { env } = await import("../env.js");
+    Object.assign(env, { atriaClientId: "id", atriaClientSecret: "secret" });
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string);
+      if (url === "https://backend.tryatria.ai/api_external/oauth/token") {
+        expect(body).toMatchObject({ client_id: "id", client_secret: "secret" });
+        return Response.json({ access_token: `token-${++signIns}`, expires_in: 3600 });
+      }
+      expect(url).toBe("https://backend.tryatria.ai/api_external/mensaju/send_template/");
+      const token = (init.headers as Record<string, string>).Authorization!;
+      sent.push({ token, body });
+      return answer(token);
+    });
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    const { env } = await import("../env.js");
+    Object.assign(env, { atriaClientId: undefined, atriaClientSecret: undefined });
+  });
+
+  it("sends the code in the person's language, signing in to Atria once", async () => {
+    expect((await request(app).get("/auth/methods")).body).toEqual({ otpChannels: ["whatsapp"] });
+    expect((await ask()).status).toBe(202);
+    expect(sent[0]!.body).toEqual({
+      contactid: "573001112233",
+      templateid: "1585295986773161",
+      fields: { "1": expect.stringMatching(/^\d{6}$/) },
+    });
+    await ask("pt");
+    await ask("en");
+    expect(sent.slice(1).map((s) => s.body.templateid)).toEqual(["2215545785837214", "1303637441967487"]);
+    expect(signIns).toBe(1);
+    expect(sent.every((s) => s.token === "Bearer token-1")).toBe(true);
+  });
+
+  it("signs in again when Atria no longer takes its token", async () => {
+    await ask();
+    answer = (token) =>
+      token === "Bearer token-1" ? new Response("{}", { status: 401 }) : Response.json({ result: "ok" });
+    expect((await ask()).status).toBe(202);
+    expect(sent.map((s) => s.token)).toEqual(["Bearer token-1", "Bearer token-1", "Bearer token-2"]);
+    expect((await enter(lastCode())).status).toBe(200);
+  });
+
+  it("lets in with the code once, and blocks guessing", async () => {
+    await ask();
+    expect((await enter(wrong())).body.error).toBe("invalid_code");
+    const entered = await enter(lastCode());
+    expect(entered.status).toBe(200);
+    expect((await enter(lastCode())).status).toBe(401);
+
+    await ask();
+    const guesses = await Promise.all(Array.from({ length: 10 }, () => enter(wrong())));
+    expect(guesses.filter((g) => g.status === 401).length).toBeLessThanOrEqual(5);
+    expect((await enter(lastCode())).status).toBe(429);
+  });
+
+  it("says so when WhatsApp does not take the message", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const refusal of [new Response("{}", { status: 400 }), Response.json({ result: "error" })]) {
+      answer = () => refusal;
+      const failed = await ask();
+      expect(failed.status).toBe(502);
+      expect(failed.body.error).toBe("otp_send_failed");
+    }
+    logged.mockRestore();
+  });
+
+  it("also proves the phone of who signs in with Clerk", async () => {
+    const { token } = await makeOrg("approved");
+    const accountId = accountByToken.get(token);
+    await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ accountId, customer: { type: "phone", value: PHONE }, text: "hola" });
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
+    const signIn = (body?: object) => request(app).post("/auth/clerk").set(auth("clerk:ana")).send(body);
+
+    await ask();
+    expect((await signIn()).body.error).toBe("phone_required");
+    expect((await signIn({ phone: PHONE })).status).toBe(400);
+    expect((await signIn({ phone: PHONE, code: wrong() })).status).toBe(401);
+    const entered = await signIn({ phone: PHONE, code: lastCode() });
+    expect(entered.status).toBe(200);
+    const threads = await request(app).get("/conversations").set(auth(entered.body.token));
+    expect(threads.body.conversations).toHaveLength(1);
+    // The phone is not asked for again, and it leads to the same person with a code alone.
+    expect((await signIn()).body.customer.id).toBe(entered.body.customer.id);
+    await ask();
+    expect((await enter(lastCode())).body.customer.id).toBe(entered.body.customer.id);
+  });
+});
+
+describeDb("customers who sign in with Clerk", () => {
+  const signIn = (id: string) =>
+    request(app)
+      .post("/auth/clerk")
+      .set(auth(`clerk:${id}`));
+  const threads = async (token: string) =>
+    (await request(app).get("/conversations").set(auth(token))).body.conversations as { accountId: string }[];
+  const write = (token: string, customer: object) =>
+    request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ accountId: accountByToken.get(token), customer, text: "hola" });
+
+  it("asks for a verified phone the first time only", async () => {
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
+    const without = await signIn("ana");
+    expect(without.status).toBe(409);
+    expect(without.body.error).toBe("phone_required");
+    expect(await db.Customer.countDocuments()).toBe(0);
+
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"], phones: ["+573001112233"] });
+    const first = await signIn("ana");
+    expect(first.status).toBe(200);
+    expect(await threads(first.body.token)).toEqual([]);
+
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
+    const again = await signIn("ana");
+    expect(again.body.customer.id).toBe(first.body.customer.id);
+    expect((await request(app).post("/auth/clerk")).status).toBe(401);
+    expect((await request(app).post("/auth/clerk").set(auth(first.body.token))).status).toBe(401);
+  });
+
+  it("finds what organizations wrote to their phone and to their email", async () => {
+    const one = await makeOrg("approved", "Uno");
+    const two = await makeOrg("approved", "Dos");
+    expect((await write(one.token, { type: "phone", value: "+57 300 111 2233" })).status).toBe(201);
+    expect((await write(two.token, { type: "email", value: "Ana@example.com" })).status).toBe(201);
+
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"], phones: ["+573001112233"] });
+    const { token } = (await signIn("ana")).body;
+    expect((await threads(token)).map((c) => c.accountId).sort()).toEqual(
+      [String(one.account._id), String(two.account._id)].sort(),
+    );
+    // And what is written next to the email arrives too.
+    await write(one.token, { type: "email", value: "ana@example.com" });
+    expect(await threads(token)).toHaveLength(2);
+  });
+
+  it("does not show a number's new owner the messages of the one before", async () => {
+    const { token } = await makeOrg("approved");
+    clerkProfiles.set("before", { displayName: "B", emails: [], phones: ["+573001112233"] });
+    const before = (await signIn("before")).body;
+    await write(token, { type: "phone", value: "+573001112233" });
+    expect(await threads(before.token)).toHaveLength(1);
+
+    clerkProfiles.set("before", { displayName: "B", emails: [] });
+    clerkProfiles.set("after", { displayName: "A", emails: [], phones: ["+573001112233"] });
+    const after = (await signIn("after")).body;
+    expect(after.customer.id).not.toBe(before.customer.id);
+    expect(await threads(after.token)).toHaveLength(0);
+    await write(token, { type: "phone", value: "+573001112233" });
+    expect(await threads(after.token)).toHaveLength(1);
+    expect(await threads(before.token)).toHaveLength(1);
+  });
+
+  it("offers only the codes it can send, and has no way to claim data without proof", async () => {
+    expect((await request(app).get("/auth/methods")).body).toEqual({ otpChannels: [] });
+    const asked = await request(app).post("/auth/otp/request").send({ channel: "sms", phone: "+573001112233" });
+    expect(asked.body.error).toBe("channel_not_available");
+    const tried = await request(app).post("/auth/otp/verify").send({ phone: "+573001112233", code: "123456" });
+    expect(tried.status).toBe(401);
+    clerkProfiles.set("ana", { displayName: "Ana", emails: [], phones: ["+573001112233"] });
+    const { token } = (await signIn("ana")).body;
+    const link = await request(app)
+      .post("/auth/identity/link")
+      .set(auth(token))
+      .send({ type: "email", value: "victim@example.com" });
+    expect(link.status).toBeGreaterThanOrEqual(400);
+    expect(await db.CustomerIdentifier.countDocuments({ type: "email" })).toBe(0);
+    expect((await request(app).post("/auth/oauth/facebook/callback").send({ providerToken: "x" })).status).toBe(401);
   });
 });
 
@@ -1325,10 +1511,7 @@ describeDb("Clerk users: lazy creation and webhooks", () => {
     expect(await db.User.countDocuments()).toBe(1);
 
     // The organization flow works for a user created this way.
-    const org = await request(app)
-      .post("/organizations")
-      .set(auth("clerk:user_fresh"))
-      .send({ name: "Fresh Co" });
+    const org = await request(app).post("/organizations").set(auth("clerk:user_fresh")).send({ name: "Fresh Co" });
     expect(org.status).toBe(201);
   });
 
@@ -1449,8 +1632,8 @@ describeDb("plans", () => {
     await outreach(token, "b@example.com");
     expect(await usage(org, token)).toEqual({
       plan: "free",
-      limits: { contactsPerMonth: 500, messagesPerDay: 100 },
-      usage: { messagesToday: 4, contactsThisMonth: 2 },
+      limits: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1 },
+      usage: { messagesToday: 4, contactsThisMonth: 2, accounts: 2 },
     });
     // What customers write is free.
     const customer = await customerTokenFor("a@example.com");
@@ -1494,7 +1677,7 @@ describeDb("plans", () => {
     expect(over.body.error).toBe("monthly_contacts_exceeded");
     expect(await db.Customer.countDocuments({})).toBe(1);
     expect((await reply(token, conversationId)).status).toBe(201);
-    expect((await usage(org, token)).usage).toEqual({ messagesToday: 2, contactsThisMonth: 1 });
+    expect((await usage(org, token)).usage).toMatchObject({ messagesToday: 2, contactsThisMonth: 1 });
   });
 
   it("forwards to everyone or no one, and gives back what it did not send", async () => {
@@ -1507,14 +1690,17 @@ describeDb("plans", () => {
       .set(auth(token))
       .send({ conversationIds: [first.conversationId, second.conversationId] });
     expect(res.status).toBe(429);
-    expect((await usage(org, token)).usage).toEqual({ messagesToday: 2, contactsThisMonth: 2 });
+    expect((await usage(org, token)).usage).toMatchObject({ messagesToday: 2, contactsThisMonth: 2 });
   });
 
   it("lets only platform admins choose the plan, and only the organization's admins see it", async () => {
     const { org, account, token } = await makeOrg("approved");
     const mia = await makeMember(org._id, "Mia");
     expect((await request(app).get(`/organizations/${org._id}/plan`).set(auth(mia.token))).status).toBe(403);
-    const own = await request(app).put(`/admin/organizations/${org._id}/plan`).set(auth(token)).send({ plan: "premium" });
+    const own = await request(app)
+      .put(`/admin/organizations/${org._id}/plan`)
+      .set(auth(token))
+      .send({ plan: "premium" });
     expect(own.status).toBe(403);
     expect((await setPlan(`organizations/${org._id}`, { plan: "gold" })).status).toBe(400);
     // It is the organization's, not of each account.
@@ -1661,9 +1847,7 @@ describeDb("verification requests", () => {
       .set(auth(second.token))
       .send({});
     expect(afterApproval.body.error).toBe("already_approved");
-    const log = await request(app)
-      .get(`/admin/organizations/${second.org._id}/audit-log`)
-      .set(auth(adminToken));
+    const log = await request(app).get(`/admin/organizations/${second.org._id}/audit-log`).set(auth(adminToken));
     expect(log.body.entries.map((e: { action: string }) => e.action).reverse()).toEqual([
       "request",
       "reject",
@@ -1686,9 +1870,7 @@ describeDb("verification requests", () => {
     const res = await request(app).get(`/admin/organizations/${org._id}/accounts`).set(auth(adminToken));
     expect(res.status).toBe(200);
     expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Acme support"]);
-    const outsider = await request(app)
-      .get(`/admin/organizations/${org._id}/accounts`)
-      .set(auth("clerk:user_Acme"));
+    const outsider = await request(app).get(`/admin/organizations/${org._id}/accounts`).set(auth("clerk:user_Acme"));
     expect(outsider.status).toBe(403);
   });
 
@@ -1702,15 +1884,10 @@ describeDb("verification requests", () => {
 
     // Organization accounts are verified through their organization, not here.
     const { account: orgAccount, token: orgToken } = await makeOrg("pending", "Acme");
-    const viaOrg = await request(app)
-      .post(`/accounts/${orgAccount._id}/verification`)
-      .set(auth(orgToken))
-      .send({});
+    const viaOrg = await request(app).post(`/accounts/${orgAccount._id}/verification`).set(auth(orgToken)).send({});
     expect(viaOrg.status).toBe(400);
     expect(viaOrg.body.error).toBe("verify_the_organization");
-    expect(
-      (await request(app).get(`/admin/accounts/${orgAccount._id}`).set(auth(adminToken))).status,
-    ).toBe(404);
+    expect((await request(app).get(`/admin/accounts/${orgAccount._id}`).set(auth(adminToken))).status).toBe(404);
 
     // Only the owner can ask.
     await db.User.create({ clerkUserId: "user_other", displayName: "Other" });
@@ -1744,7 +1921,10 @@ describeDb("verification requests", () => {
     const first = await outreach(solo);
     const conversationId = first.body.message.conversationId;
     for (let i = 1; i < 20; i++) {
-      await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `m${i}` });
+      await request(app)
+        .post("/messages")
+        .set(auth(solo))
+        .send({ conversationId, text: `m${i}` });
     }
     const capped = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: "21st" });
     expect(capped.status).toBe(429);
@@ -1760,7 +1940,10 @@ describeDb("verification requests", () => {
 
     // Approved: no more cap, even past the old counter.
     for (let i = 0; i < 5; i++) {
-      const ok = await request(app).post("/messages").set(auth(solo)).send({ conversationId, text: `free${i}` });
+      const ok = await request(app)
+        .post("/messages")
+        .set(auth(solo))
+        .send({ conversationId, text: `free${i}` });
       expect(ok.status).toBe(201);
     }
     const mine = await request(app).get(`/accounts/${accountId}`).set(auth(solo));
@@ -1800,7 +1983,10 @@ async function makeThread(name = "Acme", email = "cust@example.com") {
   const first = (await outreach(org.token, email)).body.message as { id: string; conversationId: string };
   const customerToken = await customerTokenFor(email);
   const send = (token: string, body: object) =>
-    request(app).post("/messages").set(auth(token)).send({ conversationId: first.conversationId, ...body });
+    request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId: first.conversationId, ...body });
   const list = async (token: string) =>
     (await request(app).get(`/conversations/${first.conversationId}/messages`).set(auth(token))).body.messages;
   return { ...org, first, conversationId: first.conversationId, customerToken, send, list };
@@ -1895,8 +2081,7 @@ describeDb("replies and reactions", () => {
     const { org, account, first } = await makeThread();
     const reader = await makeMember(org._id, "reader");
     await grant(account._id, reader.user._id, ["messages:read"]);
-    const react = (t: string) =>
-      request(app).put(`/messages/${first.id}/reaction`).set(auth(t)).send({ emoji: "👍" });
+    const react = (t: string) => request(app).put(`/messages/${first.id}/reaction`).set(auth(t)).send({ emoji: "👍" });
     expect((await react(reader.token)).status).toBe(403);
     await db.Organization.updateOne({ _id: org._id }, { approvalStatus: "suspended" });
     expect((await react("clerk:user_Acme")).body.error).toBe("account_blocked");
@@ -1906,7 +2091,9 @@ describeDb("replies and reactions", () => {
 describeDb("stickers", () => {
   const png = async (width = 300, height = 200) => {
     const { default: sharp } = await import("sharp");
-    return sharp({ create: { width, height, channels: 4, background: "#ffb627" } }).png().toBuffer();
+    return sharp({ create: { width, height, channels: 4, background: "#ffb627" } })
+      .png()
+      .toBuffer();
   };
   async function makePack(orgId: unknown, token: string) {
     const path = `/organizations/${orgId}/sticker-packs`;
@@ -2002,10 +2189,7 @@ describeDb("stickers", () => {
     const other = await makeOrg("approved", "Other");
     const { conversationId } = (await outreach(other.token)).body.message;
     const send = () =>
-      request(app)
-        .post("/messages")
-        .set(auth(acme.customerToken))
-        .send({ conversationId, stickerId: sticker.id });
+      request(app).post("/messages").set(auth(acme.customerToken)).send({ conversationId, stickerId: sticker.id });
 
     expect((await send()).body.error).toBe("sticker_not_available");
     const favorite = `/stickers/favorites/${sticker.id}`;
@@ -2028,11 +2212,7 @@ describeDb("changing messages already sent", () => {
     published.length = 0;
     const edited = await call("patch", first.id, token, { text: "corregido" });
     expect(edited.body.message).toMatchObject({ text: "corregido", editedAt: expect.any(String) });
-    expect(published.map((p) => p.event)).toEqual([
-      "message.updated",
-      "conversation.updated",
-      "conversation.updated",
-    ]);
+    expect(published.map((p) => p.event)).toEqual(["message.updated", "conversation.updated", "conversation.updated"]);
     expect((await list(customerToken))[0].text).toBe("corregido");
     const inbox = await request(app).get("/conversations").set(auth(customerToken));
     expect(inbox.body.conversations[0].lastMessagePreview).toBe("corregido");
@@ -2271,7 +2451,10 @@ describeDb("realtime and notifications", () => {
     const { conversationId, token, customerToken, send } = await makeThread();
     const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
     const register = (body: object) =>
-      request(app).post("/devices/register").set(auth(customerToken)).send({ platform: "web", ...body });
+      request(app)
+        .post("/devices/register")
+        .set(auth(customerToken))
+        .send({ platform: "web", ...body });
     const keys = { p256dh: "p", auth: "a" };
     expect((await register({ token: "http://localhost:6379/", keys })).status).toBe(400);
     expect((await register({ token: "https://fcm.googleapis.com.evil.test/x", keys })).status).toBe(400);
@@ -2279,9 +2462,7 @@ describeDb("realtime and notifications", () => {
     expect((await register({ token: endpoint, keys })).status).toBe(200);
 
     await send(token, { text: "uno" });
-    await vi.waitFor(() =>
-      expect(pushed).toEqual([{ token: endpoint, url: `/c/conversations/${conversationId}` }]),
-    );
+    await vi.waitFor(() => expect(pushed).toEqual([{ token: endpoint, url: `/c/conversations/${conversationId}` }]));
     await request(app)
       .put(`/conversations/${conversationId}/preferences`)
       .set(auth(customerToken))
@@ -2293,8 +2474,7 @@ describeDb("realtime and notifications", () => {
 
   it("keeps one pair of web push keys", async () => {
     const { customerToken } = await makeThread();
-    const key = async () =>
-      (await request(app).get("/devices/web-push-key").set(auth(customerToken))).body.publicKey;
+    const key = async () => (await request(app).get("/devices/web-push-key").set(auth(customerToken))).body.publicKey;
     expect(await key()).toMatch(/^[\w-]{80,}$/);
     expect(await key()).toBe(await key());
     expect(await db.Setting.countDocuments()).toBe(1);
@@ -2306,7 +2486,9 @@ describeDb("stickers under review", () => {
     const { org, token } = await makeOrg("approved");
     clerkProfiles.set("admin_1", { displayName: "Admin", emails: [] });
     const { default: sharp } = await import("sharp");
-    const image = await sharp({ create: { width: 9, height: 9, channels: 3, background: "red" } }).png().toBuffer();
+    const image = await sharp({ create: { width: 9, height: 9, channels: 3, background: "red" } })
+      .png()
+      .toBuffer();
     const packs = `/organizations/${org._id}/sticker-packs`;
     const { pack } = (await request(app).post(packs).set(auth(token)).send({ name: "P" })).body;
     const upload = request(app).post(`${packs}/${pack.id}/stickers?label=Feo`).set(auth(token));
@@ -2466,7 +2648,10 @@ describeDb("MCP server", () => {
     };
     for (const mode of ["auto", "legacy"] as const) {
       const client = new Client({ name: "test", version: "1.0.0" }, { versionNegotiation: { mode } });
-      const transport = new StreamableHTTPClientTransport(url, { requestInit: { headers: auth(secret) }, fetch: balanced });
+      const transport = new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: auth(secret) },
+        fetch: balanced,
+      });
       await client.connect(transport);
       clients.push(client);
       expect(transport.sessionId).toBeUndefined();
@@ -2536,7 +2721,10 @@ describeDb("MCP server", () => {
     const customer = await customerTokenFor("cust@example.com");
     for (const secret of [undefined, "snd_doesnotexist", expired.secret, token, customer]) {
       await expect(connect(secret)).rejects.toThrow();
-      const raw = await request(app).post("/mcp").set(secret ? auth(secret) : {}).send({});
+      const raw = await request(app)
+        .post("/mcp")
+        .set(secret ? auth(secret) : {})
+        .send({});
       expect(raw.status).toBe(401);
       expect(raw.headers["www-authenticate"]).toBe("Bearer");
     }
@@ -2662,5 +2850,76 @@ describeDb("MCP server", () => {
       expect((await call(client, name, args)).isError).toBe(true);
     }
     expect(await db.Customer.countDocuments({})).toBe(0);
+  });
+});
+
+describeDb("languages", () => {
+  const using = (token: string, language: string) => ({ ...auth(token), Cookie: `other=1; lang=${language}` });
+
+  it("remembers the language each person uses the app in, and keeps the one of an account", async () => {
+    const { account, token } = await makeOrg("approved");
+    const me = (language: string) => request(app).get("/users/me").set(using(token, language));
+    expect((await me("pt")).body.user.language).toBe("pt");
+    // An unknown one, or a client that does not say, changes nothing.
+    expect((await me("fr")).body.user.language).toBe("pt");
+    expect((await request(app).get("/users/me").set(auth(token))).body.user.language).toBe("pt");
+
+    const path = `/accounts/${account._id}`;
+    const save = (language: unknown) => request(app).patch(path).set(auth(token)).send({ language });
+    expect((await save("en")).body.account.language).toBe("en");
+    expect((await request(app).get(`/accounts/link/${account._id}`)).body.account.language).toBe("en");
+    expect((await save("fr")).status).toBe(400);
+    expect((await save(null)).body.account.language).toBeUndefined();
+  });
+
+  it("writes emails in the language of who gets them, or of who sends them when nobody knows", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    await db.User.create({ clerkUserId: "admin_1", displayName: "Reviewer", language: "pt" });
+    const last = (kind: string) => sentEmails.filter((email) => email.kind === kind).at(-1);
+
+    await request(app)
+      .post(`/organizations/${org._id}/members/invite`)
+      .set(using(token, "en"))
+      .send({ email: "hire@example.com", role: "member" });
+    expect(last("invite")).toMatchObject({ to: "hire@example.com", language: "en" });
+
+    await outreach(token, "first@example.com");
+    await vi.waitFor(() => expect(last("outreach")).toMatchObject({ to: "first@example.com", language: "en" }));
+    await db.Account.updateOne({ _id: account._id }, { language: "pt" });
+    await outreach(token, "second@example.com");
+    await vi.waitFor(() => expect(last("outreach")).toMatchObject({ to: "second@example.com", language: "pt" }));
+
+    await db.Organization.updateOne({ _id: org._id }, { approvalStatus: "pending" });
+    await request(app).post(`/organizations/${org._id}/verification`).set(auth(token)).send({});
+    await vi.waitFor(() => expect(last("verification_request")).toMatchObject({ language: "pt" }));
+    const owner = await db.User.findOne({ clerkUserId: token.slice("clerk:".length) });
+    clerkEmails.set(owner!.clerkUserId, ["owner@example.com"]);
+    await request(app).post(`/admin/organizations/${org._id}/approve`).set(auth("clerk:admin_1")).send({});
+    await vi.waitFor(() =>
+      expect(last("verification_decision")).toMatchObject({ to: "owner@example.com", language: "en" }),
+    );
+  });
+
+  it("notifies a customer in their language", async () => {
+    const { setPushTransport, LoggingPushTransport } = await import("../lib/push.js");
+    const { token } = await makeOrg("approved");
+    const { conversationId } = (await outreach(token)).body.message;
+    const conversation = await db.Conversation.findById(conversationId);
+    const customerId = String(conversation!.customerId);
+    const session = issueCustomerToken(customerId);
+    await request(app).get("/conversations").set(using(session, "en"));
+    expect((await db.Customer.findById(customerId))!.language).toBe("en");
+
+    await db.Device.create({ ownerType: "customer", ownerId: customerId, platform: "android", token: "phone" });
+    const bodies: string[] = [];
+    setPushTransport({ send: async (_device, { body }) => void bodies.push(body) });
+    try {
+      await request(app).post("/messages").set(auth(token)).send({ conversationId, stickerId: "mensaju:hola" });
+      await vi.waitFor(() => expect(bodies).toHaveLength(1));
+      expect(bodies[0]).toMatch(/^Sticker: /);
+    } finally {
+      setPushTransport(new LoggingPushTransport());
+    }
   });
 });

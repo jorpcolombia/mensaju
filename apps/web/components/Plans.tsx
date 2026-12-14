@@ -8,6 +8,7 @@ import { apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { allowance } from "../lib/plans";
 import { SignIn } from "./SignIn";
+import { useT } from "./I18n";
 
 type PaidPlan = SalesContactRequest["plan"];
 
@@ -32,14 +33,16 @@ function Dots({ id, rows, endless = false }: { id: string; rows: number; endless
 }
 
 function Allowance({ plan }: { plan: "free" | "premium" }) {
-  const { contactsPerMonth, messagesPerDay } = allowance(plan);
+  const t = useT();
+  const { contactsPerMonth, messagesPerDay, accounts } = allowance(t, plan);
   return (
     <ul className="plan-cupo">
+      <li>{t.rich("{0} contactos al mes", <strong>{contactsPerMonth}</strong>)}</li>
+      <li>{t.rich("{0} mensajes por día", <strong>{messagesPerDay}</strong>)}</li>
       <li>
-        <strong>{contactsPerMonth}</strong> contactos al mes
-      </li>
-      <li>
-        <strong>{messagesPerDay}</strong> mensajes por día
+        {plan === "free"
+          ? t.rich("{0} cuenta por organización", <strong>{accounts}</strong>)
+          : t.rich("{0} cuentas por organización", <strong>{accounts}</strong>)}
       </li>
     </ul>
   );
@@ -47,77 +50,92 @@ function Allowance({ plan }: { plan: "free" | "premium" }) {
 
 /** The plans, how they are counted, and the form to ask for a paid one, which goes to the platform admins by email. */
 export function Plans() {
+  const t = useT();
   const [plan, setPlan] = useState<PaidPlan>("enterprise");
   return (
     <main>
       <div className="precios-portada">
-        <h1>Empieza gratis y crece con tus clientes.</h1>
+        <h1>{t("Empieza gratis y crece con tus clientes.")}</h1>
         <p className="bajada">
-          Un solo plan cubre a toda la organización, con todas sus cuentas. Tus clientes no pagan por escribirte.
+          {t("Un solo plan cubre a toda la organización. Tus clientes no pagan por escribirte.")}
         </p>
         <div className="planes">
           <section className="plan" aria-labelledby="plan-gratis">
-            <h2 id="plan-gratis">Gratis</h2>
-            <p>Para empezar a atender hoy.</p>
+            <h2 id="plan-gratis">{t("Gratis")}</h2>
+            <p>{t("Para empezar a atender hoy.")}</p>
             <Dots id="puntos-gratis" rows={ROWS.free} />
             <Allowance plan="free" />
             <Show when="signed-out">
-              <SignIn label="Crear mi organización" className="btn" redirectUrl="/panel" />
+              <SignIn label={t("Crear mi organización")} className="btn" redirectUrl="/panel" />
             </Show>
             <Show when="signed-in">
               <Link className="btn" href="/panel">
-                Ir a mis cuentas
+                {t("Ir a mis cuentas")}
               </Link>
             </Show>
           </section>
           <section className="plan premium" aria-labelledby="plan-premium">
             <h2 id="plan-premium">Premium</h2>
-            <p>Para equipos que conversan todo el día.</p>
+            <p>{t("Para equipos que conversan todo el día.")}</p>
             <Dots id="puntos-premium" rows={ROWS.premium} />
             <Allowance plan="premium" />
             <a className="btn primary" href="#contacto" onClick={() => setPlan("premium")}>
-              Pedir Premium
+              {t("Pedir Premium")}
             </a>
           </section>
           <section className="plan enterprise" aria-labelledby="plan-enterprise">
             <h2 id="plan-enterprise">Enterprise</h2>
-            <p>Para cuando ya no caben en un plan.</p>
+            <p>{t("Para cuando ya no caben en un plan.")}</p>
             <Dots id="puntos-enterprise" rows={ROWS.premium} endless />
             <p className="plan-medida">
-              <strong>A tu medida</strong> Acordamos los límites contigo.
+              {t.rich(
+                "{0} Cuentas ilimitadas. Acordamos contigo los contactos y los mensajes.",
+                <strong>{t("A tu medida")}</strong>,
+              )}
             </p>
             <a className="btn mango" href="#contacto" onClick={() => setPlan("enterprise")}>
-              Contáctanos
+              {t("Contáctanos")}
             </a>
           </section>
         </div>
-        <p className="planes-nota">Cada punto son {CONTACTS_PER_DOT} contactos.</p>
+        <p className="planes-nota">{t("Cada punto son {0} contactos.", CONTACTS_PER_DOT)}</p>
       </div>
 
       <div className="precios-cuerpo">
         <section aria-labelledby="titulo-cuentas">
-          <h2 id="titulo-cuentas">Cómo se cuenta</h2>
+          <h2 id="titulo-cuentas">{t("Cómo se cuenta")}</h2>
           <ul className="razones">
             <li>
-              <h3>Contactos</h3>
+              <h3>{t("Contactos")}</h3>
               <p>
-                Cada cliente distinto al que le escribes en el mes. Aunque hablen todos los días, sigue siendo uno.
+                {t(
+                  "Cada cliente distinto al que le escribes en el mes. Aunque hablen todos los días, sigue siendo uno.",
+                )}
               </p>
             </li>
             <li>
-              <h3>Mensajes</h3>
-              <p>Los que envía tu equipo, también desde la API. Los que te escriben tus clientes no cuentan.</p>
+              <h3>{t("Mensajes")}</h3>
+              <p>{t("Los que envía tu equipo, también desde la API. Los que te escriben tus clientes no cuentan.")}</p>
             </li>
             <li>
-              <h3>Si llegas al límite</h3>
+              <h3>{t("Cuentas")}</h3>
               <p>
-                Tus clientes te siguen escribiendo. Los mensajes se renuevan a la medianoche y los contactos, el primer
-                día del mes, hora de Colombia.
+                {t("Cada área con la que hablan tus clientes, como Ventas o Soporte, con su propio nombre y su foto.")}
               </p>
             </li>
             <li>
-              <h3>Antes de verificarte</h3>
-              <p>En cualquier plan puedes enviar hasta 20 mensajes por hora mientras revisamos tu organización.</p>
+              <h3>{t("Si llegas al límite")}</h3>
+              <p>
+                {t(
+                  "Tus clientes te siguen escribiendo. Los mensajes se renuevan a la medianoche y los contactos, el primer día del mes, hora de Colombia.",
+                )}
+              </p>
+            </li>
+            <li>
+              <h3>{t("Antes de verificarte")}</h3>
+              <p>
+                {t("En cualquier plan puedes enviar hasta 20 mensajes por hora mientras revisamos tu organización.")}
+              </p>
             </li>
           </ul>
         </section>
@@ -128,6 +146,7 @@ export function Plans() {
 }
 
 function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan: PaidPlan) => void }) {
+  const t = useT();
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
 
@@ -150,7 +169,7 @@ function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan
       await apiFetch("/contact/sales", null, { method: "POST", body: JSON.stringify(body) });
       setState("sent");
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(t, err));
       setState("idle");
     }
   }
@@ -158,46 +177,46 @@ function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan
   return (
     <section className="contacto" id="contacto" aria-labelledby="titulo-contacto">
       <div>
-        <h2 id="titulo-contacto">Cuéntanos de tu empresa</h2>
-        <p>Con estos datos te escribimos para acordar el plan.</p>
+        <h2 id="titulo-contacto">{t("Cuéntanos de tu empresa")}</h2>
+        <p>{t("Con estos datos te escribimos para acordar el plan.")}</p>
       </div>
       {state === "sent" ? (
         <p className="ok" role="status">
-          Recibimos tus datos. Te escribiremos al correo que nos dejaste.
+          {t("Recibimos tus datos. Te escribiremos al correo que nos dejaste.")}
         </p>
       ) : (
         <form onSubmit={(e) => void submit(e)}>
           <label className="field">
-            <span>Plan</span>
+            <span>{t("Plan")}</span>
             <select value={plan} onChange={(e) => onPlanChange(e.target.value as PaidPlan)}>
               <option value="premium">Premium</option>
               <option value="enterprise">Enterprise</option>
             </select>
           </label>
           <label className="field">
-            <span>Empresa</span>
+            <span>{t("Empresa")}</span>
             <input name="company" required maxLength={200} pattern=".*\S.*" autoComplete="organization" />
           </label>
           <label className="field">
-            <span>Tu nombre</span>
+            <span>{t("Tu nombre")}</span>
             <input name="contactName" required maxLength={200} pattern=".*\S.*" autoComplete="name" />
           </label>
           <label className="field">
-            <span>Correo</span>
+            <span>{t("Correo")}</span>
             <input name="email" type="email" required maxLength={320} autoComplete="email" />
           </label>
           <label className="field">
-            <span>Teléfono (opcional)</span>
+            <span>{t("Teléfono (opcional)")}</span>
             <input name="phone" type="tel" maxLength={40} autoComplete="tel" />
           </label>
           <label className="field">
-            <span>Sitio web (opcional)</span>
+            <span>{t("Sitio web (opcional)")}</span>
             <input name="website" maxLength={300} autoComplete="url" inputMode="url" />
           </label>
           <label className="field ancho">
-            <span>¿Qué necesitas? (opcional)</span>
+            <span>{t("¿Qué necesitas? (opcional)")}</span>
             <textarea name="message" maxLength={2000} />
-            <small>Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.</small>
+            <small>{t("Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.")}</small>
           </label>
           {error && (
             <p className="alert ancho" role="alert">
@@ -206,7 +225,7 @@ function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan
           )}
           <div className="ancho">
             <button className="btn primary" disabled={state === "sending"}>
-              {state === "sending" ? "Enviando…" : "Enviar datos"}
+              {state === "sending" ? t("Enviando…") : t("Enviar datos")}
             </button>
           </div>
         </form>

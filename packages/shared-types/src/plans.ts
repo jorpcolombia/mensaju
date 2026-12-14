@@ -7,12 +7,14 @@ export interface PlanLimits {
   contactsPerMonth?: number;
   /** Messages the team sends in a day, API tokens included. What customers write never counts. */
   messagesPerDay?: number;
+  /** Accounts an organization can have. A personal account is always one. */
+  accounts?: number;
 }
 
 /** What each plan allows. An Enterprise one can carry its own limits, as agreed with the company. */
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: { contactsPerMonth: 500, messagesPerDay: 100 },
-  premium: { contactsPerMonth: 5000, messagesPerDay: 1000 },
+  free: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1 },
+  premium: { contactsPerMonth: 5000, messagesPerDay: 1000, accounts: 5 },
   enterprise: {},
 };
 
@@ -23,5 +25,6 @@ export const PLAN_TIME_ZONE = "America/Bogota";
 export interface PlanStatus {
   plan: Plan;
   limits: PlanLimits;
-  usage: { contactsThisMonth: number; messagesToday: number };
+  /** `accounts` only for an organization. */
+  usage: { contactsThisMonth: number; messagesToday: number; accounts?: number };
 }

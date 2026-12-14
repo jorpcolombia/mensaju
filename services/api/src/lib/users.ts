@@ -4,6 +4,7 @@ import {
   AccountAccess,
   ApiToken,
   ConversationPreference,
+  Customer,
   Device,
   OrganizationMember,
   StickerFavorite,
@@ -59,6 +60,12 @@ export async function syncUser(user: HydratedDocument<UserDoc>): Promise<void> {
  * API tokens revoked. Conversations and messages are kept for the customers' history.
  */
 export async function removeUser(clerkUserId: string): Promise<void> {
+  // As a customer they keep their conversations, which their phone leads to if they come back.
+  await Customer.updateOne(
+    { authProviders: { $elemMatch: { provider: "clerk", providerUserId: clerkUserId } } },
+    { $pull: { authProviders: { provider: "clerk", providerUserId: clerkUserId } } },
+  );
+
   const user = await User.findOne({ clerkUserId });
   if (!user) return;
 

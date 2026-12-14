@@ -8,8 +8,10 @@ import { Thread } from "../../../../components/Thread";
 import { ThreadHeader } from "../../../../components/ThreadHeader";
 import { apiFetch } from "../../../../lib/api";
 import { useCustomerSession } from "../../../../lib/customerAuth";
+import { useT } from "../../../../components/I18n";
 
 export default function CustomerThreadPage() {
+  const t = useT();
   const { id: conversationId } = useParams<{ id: string }>();
   const { getToken } = useCustomerSession();
   const { conversations, isVerified } = useCustomerInbox();
@@ -40,10 +42,10 @@ export default function CustomerThreadPage() {
       <ThreadHeader
         conversationId={conversationId}
         backHref="/c/conversations"
-        title={conversation?.accountName ?? "Conversación"}
+        title={conversation?.accountName ?? t("Conversación")}
         avatarUrl={conversation?.accountAvatarUrl}
         verified={verified}
-        subtitle={verified ? "Verificada" : undefined}
+        subtitle={verified ? t("Verificada") : undefined}
         searching={searching}
         onSearch={() => setSearching(!searching)}
       />
@@ -52,7 +54,7 @@ export default function CustomerThreadPage() {
         conversationId={conversationId}
         getToken={getToken}
         viewer="customer"
-        peerName={conversation?.accountName ?? "Organización"}
+        peerName={conversation?.accountName ?? t("Organización")}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
       />

@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
 import { useMe } from "../../lib/me";
+import { useT } from "../I18n";
 
 type Message = { text: string; error?: boolean };
 
@@ -15,13 +16,14 @@ type Message = { text: string; error?: boolean };
  * message for how the last change went. `fetchData` loads it; `run` performs a change and reloads.
  */
 export function useSettings<T>(fetchData: (token: string | null) => Promise<T>) {
+  const t = useT();
   const { getToken } = useAuth();
   const { reload: reloadMe } = useMe();
   const pathname = usePathname();
   const [data, setData] = useState<T | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
 
-  const fail = (err: unknown) => setMessage({ text: friendlyError(err), error: true });
+  const fail = (err: unknown) => setMessage({ text: friendlyError(t, err), error: true });
   const load = async () => setData(await fetchData(await getToken()));
 
   useEffect(() => {
@@ -66,12 +68,13 @@ export function SettingsShell({
   message: Message | null;
   children: ReactNode;
 }) {
+  const t = useT();
   const pathname = usePathname();
   return (
     <main>
       {header}
       <div className="ajustes">
-        <nav className="lateral" aria-label="Configuración">
+        <nav className="lateral" aria-label={t("Configuración")}>
           {sections.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
               {label}
@@ -93,11 +96,12 @@ export function SettingsShell({
 
 /** Shown until the settings load, or instead of them when they can't. */
 export function SettingsPending({ message }: { message: Message | null }) {
+  const t = useT();
   return message?.error ? (
     <p className="alert" role="alert">
       {message.text}
     </p>
   ) : (
-    <p className="muted">Cargando…</p>
+    <p className="muted">{t("Cargando…")}</p>
   );
 }

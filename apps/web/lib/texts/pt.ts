@@ -1,0 +1,1014 @@
+import type { Text } from "../i18n";
+
+/** The same texts as `en.ts`, in Brazilian Portuguese. */
+export const pt: Record<Text, string> = {
+  // lib/errors.ts
+  "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.":
+    "Você chegou ao limite de 20 mensagens por hora. Verifique a organização para removê-lo.",
+  "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.":
+    "As mensagens de hoje do seu plano acabaram. Amanhã você terá mais, ou pode mudar de plano.",
+  "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.":
+    "Os contatos novos deste mês do seu plano acabaram. Você pode continuar falando com quem já recebeu mensagens suas, ou mudar de plano.",
+  "Esta cuenta no puede enviar mensajes porque está suspendida o no fue aprobada.":
+    "Esta conta não pode enviar mensagens porque está suspensa ou não foi aprovada.",
+  "El archivo es demasiado grande.": "O arquivo é grande demais.",
+  "Ese tipo de archivo no se puede enviar.": "Esse tipo de arquivo não pode ser enviado.",
+  "El archivo no terminó de subir. Adjúntalo de nuevo.": "O arquivo não terminou de ser enviado. Anexe-o de novo.",
+  "El archivo no se pudo subir. Inténtalo de nuevo.": "Não foi possível enviar o arquivo. Tente de novo.",
+  "Ese sticker ya no está disponible.": "Essa figurinha não está mais disponível.",
+  "Usa una imagen PNG, JPG, WebP o GIF.": "Use uma imagem PNG, JPG, WebP ou GIF.",
+  "La imagen es demasiado pesada para un sticker. Prueba con una más corta o sencilla.":
+    "A imagem é pesada demais para uma figurinha. Tente uma mais curta ou mais simples.",
+  "El paquete ya tiene 30 stickers. Crea otro para agregar más.":
+    "O pacote já tem 30 figurinhas. Crie outro para adicionar mais.",
+  "Ya tienes 20 paquetes. Elimina alguno para crear otro.": "Você já tem 20 pacotes. Exclua algum para criar outro.",
+  "La imagen debe pesar 5 MB o menos.": "A imagem deve ter no máximo 5 MB.",
+  "El mensaje al que respondes ya no existe.": "A mensagem que você está respondendo não existe mais.",
+  "Ya pasó el tiempo para cambiar este mensaje.": "O prazo para alterar esta mensagem já passou.",
+  "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
+    "Você pode fixar até 5 conversas. Desafixe uma para fixar outra.",
+  "La foto debe pesar 5 MB o menos.": "A foto deve ter no máximo 5 MB.",
+  "La foto no terminó de subir. Inténtalo de nuevo.": "A foto não terminou de ser enviada. Tente de novo.",
+  "La foto debe ser una imagen.": "A foto deve ser uma imagem.",
+  "La organización necesita al menos una persona que la administre.":
+    "A organização precisa de pelo menos uma pessoa que a administre.",
+  "Ya hay una solicitud de verificación en revisión.": "Já existe um pedido de verificação em análise.",
+  "Ya está verificada.": "Já está verificada.",
+  "Ya tienes una cuenta personal.": "Você já tem uma conta pessoal.",
+  "Esta cuenta tiene demasiadas claves activas. Revoca alguna primero.":
+    "Esta conta tem chaves ativas demais. Revogue alguma primeiro.",
+  "La fecha de vencimiento debe ser futura.": "A data de vencimento deve ser futura.",
+  "Ya perteneces a esta organización.": "Você já faz parte desta organização.",
+  "Esta invitación se envió a otro correo. Entra con ese correo para aceptarla.":
+    "Este convite foi enviado para outro e-mail. Entre com esse e-mail para aceitá-lo.",
+  "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
+    "Este convite não é válido ou já venceu. Peça que enviem outro.",
+  "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
+    "Tentativas demais. Espere alguns minutos e peça um novo código.",
+  "El código no es correcto o ya venció.": "O código está incorreto ou já venceu.",
+  "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567.":
+    "Escreva o número com o código do país, por exemplo +57 300 123 4567.",
+  "Ese número ya lo usa otro usuario. Entra con ese usuario, o usa otro número.":
+    "Esse número já é de outro usuário. Entre com esse usuário ou use outro número.",
+  "El código ya venció. Pide uno nuevo.": "O código já venceu. Peça um novo.",
+  "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
+    "Tentativas demais seguidas. Espere um momento e tente de novo.",
+  "Todavía no podemos enviar códigos a números de ese país.":
+    "Ainda não podemos enviar códigos para números desse país.",
+  "Para agregar tu teléfono tienes que confirmar que eres tú.":
+    "Para adicionar seu telefone, você precisa confirmar que é você.",
+  "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra.":
+    "Seu plano não permite mais contas nesta organização. Mude de plano para adicionar outra.",
+  "Revisa las direcciones web: deben verse como miempresa.com.":
+    "Confira os endereços dos sites: devem ser como minhaempresa.com.",
+  "Otra cuenta ya usa ese nombre. Prueba con otro.": "Outra conta já usa esse nome. Tente outro.",
+  "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
+    "Use apenas letras sem acento, números e hifens, entre 3 e 30.",
+  "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
+    "Não conseguimos enviar seus dados. Tente de novo em alguns minutos.",
+  "Revisa el correo: parece que está incompleto.": "Confira o e-mail: parece que está incompleto.",
+  "Tu usuario no tiene acceso a la revisión de organizaciones.":
+    "Seu usuário não tem acesso à análise de organizações.",
+  "Está suspendida. Escribe a soporte para reactivarla.": "Está suspensa. Escreva para o suporte para reativá-la.",
+  "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.":
+    "Sem conexão com o servidor. Verifique sua internet e tente de novo.",
+  "No tienes permiso para hacer esto.": "Você não tem permissão para fazer isso.",
+  "No lo encontramos, o no tienes acceso.": "Não encontramos, ou você não tem acesso.",
+  "Algo falló de nuestro lado. Inténtalo de nuevo.": "Algo falhou do nosso lado. Tente de novo.",
+  // lib/labels.ts
+  "Leer mensajes": "Ler mensagens",
+  "Enviar mensajes": "Enviar mensagens",
+  Admin: "Admin",
+  Miembro: "Membro",
+  "Leer y enviar mensajes": "Ler e enviar mensagens",
+  "Sin permisos": "Sem permissões",
+  "Cliente {0}": "Cliente {0}",
+  Hoy: "Hoje",
+  Ayer: "Ontem",
+  // lib/plans.ts
+  Gratis: "Grátis",
+  Premium: "Premium",
+  Enterprise: "Enterprise",
+  // app/layout.tsx
+  "Mensajes entre organizaciones verificadas y sus clientes.":
+    "Mensagens entre organizações verificadas e seus clientes.",
+  // components/SignIn.tsx
+  Entrar: "Entrar",
+  // components/AccountSwitcher.tsx
+  "Configuración de la cuenta {0}": "Configurações da conta {0}",
+  "Cambiar de cuenta. Ahora: {0}": "Trocar de conta. Agora: {0}",
+  "Todas las cuentas": "Todas as contas",
+  "Aún no tienes organizaciones ni cuentas.": "Você ainda não tem organizações nem contas.",
+  "Los mensajes de todas juntas": "As mensagens de todas juntas",
+  Organización: "Organização",
+  "Configuración de la organización {0}": "Configurações da organização {0}",
+  "Cuenta de {0}": "Conta de {0}",
+  "Cuenta personal": "Conta pessoal",
+  "Crear o ver organizaciones": "Criar ou ver organizações",
+  // components/LanguageMenu.tsx
+  "Idioma: {0}": "Idioma: {0}",
+  Idioma: "Idioma",
+  // components/SiteHeader.tsx
+  Secciones: "Seções",
+  Organizaciones: "Organizações",
+  Personas: "Pessoas",
+  Precios: "Preços",
+  // app/page.tsx
+  "Una cuenta para cada área": "Uma conta para cada área",
+  "Ventas, soporte o cobros, cada una con su nombre y su foto. Tus clientes saben con quién hablan.":
+    "Vendas, suporte ou cobrança, cada uma com seu nome e sua foto. Seus clientes sabem com quem estão falando.",
+  "Tú decides quién lee y quién responde": "Você decide quem lê e quem responde",
+  "Invita a tu equipo y da permisos por cuenta. Nadie tiene que compartir un teléfono ni una contraseña.":
+    "Convide sua equipe e dê permissões por conta. Ninguém precisa compartilhar um telefone nem uma senha.",
+  "Escribe tú primero": "Escreva você primeiro",
+  "Basta con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje tuyo.":
+    "Basta o telefone ou o e-mail do cliente. Se ele nunca entrou, avisamos que há uma mensagem sua.",
+  "Entras con tu teléfono": "Você entra com seu telefone",
+  "Te enviamos un código y listo. No hay que instalar nada ni recordar otra contraseña.":
+    "Enviamos um código e pronto. Não é preciso instalar nada nem lembrar de outra senha.",
+  "Reconoces a quien es de verdad": "Você reconhece quem é de verdade",
+  "El sello aparece junto al nombre de quienes ya revisamos. En el directorio solo están las cuentas verificadas.":
+    "O selo aparece ao lado do nome de quem já analisamos. No diretório só estão as contas verificadas.",
+  "Respondes como te quede fácil": "Responda do jeito mais fácil para você",
+  "Con texto, notas de voz, fotos, documentos o stickers.":
+    "Com texto, mensagens de voz, fotos, documentos ou figurinhas.",
+  "Tú pones el volumen": "Você controla o volume",
+  "Silencia o archiva las conversaciones que no quieras tener a la vista, y fija las que sí.":
+    "Silencie ou arquive as conversas que não quer ver, e fixe as que quer.",
+  "¿Tienen cita para el jueves?": "Vocês têm horário na quinta?",
+  Citas: "Agendamentos",
+  "Ya hice el pago, gracias.": "Já fiz o pagamento, obrigado.",
+  Cobros: "Cobrança",
+  "¿Cada cuánto le doy la pastilla?": "De quanto em quanto tempo dou o comprimido?",
+  Consultas: "Dúvidas",
+  "Sabes quién te escribe.": "Você sabe quem está escrevendo.",
+  "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
+    "{0} une as organizações e seus clientes em uma única conversa, com fotos, vídeos e áudios. O selo mostra quais já verificamos.",
+  "Entrar como organización": "Entrar como organização",
+  "Ver mis mensajes": "Ver minhas mensagens",
+  "Abrir mensajes": "Abrir mensagens",
+  Cuentas: "Contas",
+  "Ejemplo de una conversación": "Exemplo de uma conversa",
+  "Tu veterinaria": "Sua veterinária",
+  Verificada: "Verificada",
+  "Citas y resultados": "Consultas e resultados",
+  "Hola, Laura. Los exámenes de Canela salieron bien. ¿La recoges hoy?":
+    "Olá, Laura. Os exames da Canela deram certo. Você vem buscá-la hoje?",
+  "¡Qué alivio! Paso a las 5.": "Que alívio! Passo aí às 5.",
+  "Perfecto, aquí te espera.": "Perfeito, ela espera você aqui.",
+  "{0} Todo tu equipo atiende desde un mismo lugar.": "{0} Toda a sua equipe atende em um só lugar.",
+  "Para organizaciones": "Para organizações",
+  "Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las conversaciones que le tocan y el historial se queda contigo.":
+    "As mensagens dos seus clientes deixam de viver no celular de uma só pessoa. Cada um vê as conversas que lhe cabem e o histórico fica com você.",
+  "Crear mi organización": "Criar minha organização",
+  "Ir a mis cuentas": "Ir para minhas contas",
+  "Ver precios": "Ver preços",
+  "Ejemplo de la bandeja de un equipo": "Exemplo da caixa de entrada de uma equipe",
+  "sin leer": "não lidas",
+  "Conéctalo con tus sistemas y con tu IA": "Conecte aos seus sistemas e à sua IA",
+  "La API y el MCP vienen con todos los planes, también con el gratis.":
+    "A API e o MCP vêm com todos os planos, inclusive o grátis.",
+  "Tu tienda, tu agenda o tu software escriben solos: confirmaciones, avisos y recordatorios.":
+    "Sua loja, sua agenda ou seu software escrevem sozinhos: confirmações, avisos e lembretes.",
+  "Ejemplo de un mensaje enviado con la API": "Exemplo de uma mensagem enviada pela API",
+  "Hola, Laura. Tu pedido ya salió.": "Olá, Laura. Seu pedido já saiu.",
+  "Tu asistente de IA, como Claude o Cursor, lee la bandeja y responde con los permisos que le des.":
+    "Seu assistente de IA, como Claude ou Cursor, lê a caixa de entrada e responde com as permissões que você der.",
+  "Ejemplo de una conversación con un asistente de IA": "Exemplo de uma conversa com um assistente de IA",
+  "¿Quién está esperando respuesta?": "Quem está esperando resposta?",
+  "Laura pregunta si hay cita el jueves. ¿Le respondo que sí, a las 10?":
+    "A Laura pergunta se há horário na quinta. Respondo que sim, às 10?",
+  "Sí, envíaselo.": "Sim, pode enviar.",
+  "{0} Habla con quien te atiende, sin hacer fila.": "{0} Fale com quem atende você, sem pegar fila.",
+  "Para personas": "Para pessoas",
+  "Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando puedes y la respuesta te queda escrita.":
+    "Sua veterinária, seu banco ou a escola dos seus filhos, cada um na sua própria conversa. Você pergunta quando pode e a resposta fica por escrito.",
+  "Entrar con mi teléfono": "Entrar com meu telefone",
+  "Ejemplo de una conversación con un documento y una nota de voz":
+    "Exemplo de uma conversa com um documento e uma mensagem de voz",
+  "El colegio": "A escola",
+  Secretaría: "Secretaria",
+  "Permiso de salida.pdf": "Autorização de saída.pdf",
+  "Aquí está el permiso para el paseo del viernes.": "Aqui está a autorização para o passeio de sexta.",
+  "Nota de voz de 9 segundos": "Mensagem de voz de 9 segundos",
+  "Qué significa el sello": "O que significa o selo",
+  "Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.":
+    "Cada organização pede sua verificação e uma pessoa da nossa equipe a analisa antes de dar o selo.",
+  "Mientras no lo tenga, solo puede enviar 20 mensajes por hora y no aparece en el directorio donde los clientes buscan a quién escribir.":
+    "Enquanto não tiver o selo, só pode enviar 20 mensagens por hora e não aparece no diretório onde os clientes procuram com quem falar.",
+  // components/SignInGate.tsx
+  "Entrar o crear usuario": "Entrar ou criar usuário",
+  // components/StaffBar.tsx
+  Mensajes: "Mensagens",
+  "Cuentas personales": "Contas pessoais",
+  Principal: "Principal",
+  // app/admin/layout.tsx
+  Revisión: "Análise",
+  "Revisión de organizaciones": "Análise de organizações",
+  "Solo para el equipo que verifica organizaciones y cuentas.":
+    "Apenas para a equipe que verifica organizações e contas.",
+  // components/StatusBadge.tsx
+  "Sin verificar": "Não verificada",
+  "No aprobada": "Não aprovada",
+  Suspendida: "Suspensa",
+  // components/admin/ReviewQueue.tsx
+  "Por revisar": "Para analisar",
+  Verificadas: "Verificadas",
+  "No aprobadas": "Não aprovadas",
+  Suspendidas: "Suspensas",
+  Todas: "Todas",
+  Filtrar: "Filtrar",
+  "Cargando…": "Carregando…",
+  "No hay ninguna por revisar.": "Não há nenhuma para analisar.",
+  "No hay ninguna con este estado.": "Não há nenhuma com este estado.",
+  "Pidió verificación el {0}": "Pediu verificação em {0}",
+  "Creada el {0}": "Criada em {0}",
+  "No ha pedido verificación": "Não pediu verificação",
+  // app/admin/accounts/page.tsx
+  "No pudimos cargar las cuentas. Recarga la página.": "Não conseguimos carregar as contas. Recarregue a página.",
+  "Las cuentas de una organización se verifican con ella, no aquí.":
+    "As contas de uma organização são verificadas com ela, não aqui.",
+  // components/PlanUsage.tsx
+  "{0} de {1}": "{0} de {1}",
+  "{0} · sin límite": "{0} · sem limite",
+  "Contactos este mes": "Contatos neste mês",
+  "Mensajes hoy": "Mensagens hoje",
+  // components/admin/PlanPanel.tsx
+  "Plan {0} guardado.": "Plano {0} salvo.",
+  Plan: "Plano",
+  "Plan asignado": "Plano atribuído",
+  "Contactos al mes": "Contatos por mês",
+  "Mensajes por día": "Mensagens por dia",
+  "Vacío, sin límite.": "Vazio, sem limite.",
+  "Guardar plan": "Salvar plano",
+  // components/admin/ApprovalPanel.tsx
+  Verificar: "Verificar",
+  "No aprobar": "Não aprovar",
+  Suspender: "Suspender",
+  "Volver a «Sin verificar»": "Voltar para “Não verificada”",
+  "Pidió verificación": "Pediu verificação",
+  "Reactivada sin verificar": "Reativada sem verificação",
+  "Cambio de plan": "Mudança de plano",
+  Solicitud: "Pedido",
+  "No dejó ninguna nota.": "Não deixou nenhuma nota.",
+  "Nota de la última decisión: {0}": "Nota da última decisão: {0}",
+  Decisión: "Decisão",
+  "Nota para quien pidió la verificación (opcional)": "Nota para quem pediu a verificação (opcional)",
+  "La recibe en el correo con la decisión.": "A pessoa recebe no e-mail com a decisão.",
+  Historial: "Histórico",
+  "Todavía no hay solicitudes, decisiones ni cambios de plan.": "Ainda não há pedidos, decisões nem mudanças de plano.",
+  "Cambio a {0}": "Mudança para {0}",
+  "antes: {0}": "antes: {0}",
+  // app/admin/accounts/[id]/page.tsx
+  "Volver a cuentas personales": "Voltar para contas pessoais",
+  "De {0}": "De {0}",
+  // app/admin/organizations/page.tsx
+  "No pudimos cargar las organizaciones. Recarga la página.":
+    "Não conseguimos carregar as organizações. Recarregue a página.",
+  // app/admin/organizations/[id]/page.tsx
+  "¿Retirar el sticker «{0}»? Dejará de verse también en los mensajes ya enviados.":
+    "Remover a figurinha “{0}”? Ela também deixará de aparecer nas mensagens já enviadas.",
+  "No pudimos retirar el sticker. Inténtalo de nuevo.": "Não conseguimos remover a figurinha. Tente de novo.",
+  "Volver a organizaciones": "Voltar para organizações",
+  "Cuentas que quedan verificadas con ella": "Contas que são verificadas com ela",
+  "Aún no tiene cuentas.": "Ainda não tem contas.",
+  Stickers: "Figurinhas",
+  "Los que subió la organización. Retira los que incumplan las reglas.":
+    "As que a organização enviou. Remova as que não cumprirem as regras.",
+  "No ha subido stickers.": "Não enviou figurinhas.",
+  Retirar: "Remover",
+  // app/c/layout.tsx
+  "Mis mensajes": "Minhas mensagens",
+  // components/CustomerLogin.tsx
+  WhatsApp: "WhatsApp",
+  "Mensaje de texto": "Mensagem de texto",
+  "No pudimos entrar. Inténtalo de nuevo.": "Não conseguimos entrar. Tente de novo.",
+  "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.":
+    "Não conseguimos enviar o código. Confira o número e tente de novo.",
+  "Número de teléfono": "Número de telefone",
+  "Con el indicativo del país, por ejemplo +57 300 123 4567": "Com o código do país, por exemplo +57 300 123 4567",
+  "Recibir el código por": "Receber o código por",
+  "Enviando…": "Enviando…",
+  "Enviar código": "Enviar código",
+  "Enviar código por WhatsApp": "Enviar código por WhatsApp",
+  "Entrando…": "Entrando…",
+  "Continuar como {0}": "Continuar como {0}",
+  "Entrar con otro usuario": "Entrar com outro usuário",
+  "Entrar con Google o correo": "Entrar com Google ou e-mail",
+  "o solo con tu teléfono": "ou só com seu telefone",
+  "Confirma tu teléfono": "Confirme seu telefone",
+  "Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.":
+    "Só pedimos desta vez. Assim você encontra o que as organizações escrevem para o seu número.",
+  "Escribe el código": "Digite o código",
+  "Lo enviamos a {0} por {1}.": "Enviamos para {0} por {1}.",
+  "mensaje de texto": "mensagem de texto",
+  Código: "Código",
+  "Usar otro número": "Usar outro número",
+  // app/c/page.tsx
+  "Entra a tus mensajes": "Entre nas suas mensagens",
+  "La primera vez te pedimos tu teléfono y lo confirmas con un código.":
+    "Na primeira vez pedimos seu telefone e você o confirma com um código.",
+  // components/ThreadHeader.tsx
+  "grabando audio…": "gravando áudio…",
+  "Volver a los mensajes": "Voltar para as mensagens",
+  "En línea": "Online",
+  "Buscar en esta conversación": "Buscar nesta conversa",
+  // components/ConversationRow.tsx
+  Archivados: "Arquivadas",
+  "Sin mensajes todavía": "Ainda sem mensagens",
+  Silenciada: "Silenciada",
+  Fijada: "Fixada",
+  "Opciones de {0}": "Opções de {0}",
+  "Dejar de fijar": "Desafixar",
+  Fijar: "Fixar",
+  "Dejar de silenciar": "Reativar som",
+  Silenciar: "Silenciar",
+  Desarchivar: "Desarquivar",
+  Archivar: "Arquivar",
+  // components/NotificationPrompt.tsx
+  "No pudimos activar las notificaciones en este navegador.": "Não conseguimos ativar as notificações neste navegador.",
+  "Para recibir notificaciones en tu iPhone, pulsa Compartir y luego Agregar a inicio.":
+    "Para receber notificações no seu iPhone, toque em Compartilhar e depois em Adicionar à Tela de Início.",
+  "Activa las notificaciones para enterarte cuando te escriban.":
+    "Ative as notificações para saber quando escreverem para você.",
+  "Activando…": "Ativando…",
+  Activar: "Ativar",
+  "Ahora no": "Agora não",
+  Entendido: "Entendi",
+  // components/CustomerInbox.tsx
+  "No pudimos cargar tus mensajes. Recarga la página.": "Não conseguimos carregar suas mensagens. Recarregue a página.",
+  "No pudimos guardar el cambio. Inténtalo de nuevo.": "Não conseguimos salvar a alteração. Tente de novo.",
+  "No pudimos abrir la conversación. Inténtalo de nuevo.": "Não conseguimos abrir a conversa. Tente de novo.",
+  Salir: "Sair",
+  Conversaciones: "Conversas",
+  "No hay conversaciones archivadas.": "Não há conversas arquivadas.",
+  "Aún no tienes conversaciones. Elige abajo a quién escribirle.":
+    "Você ainda não tem conversas. Escolha abaixo para quem escrever.",
+  "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
+    "Você ainda não tem conversas. Quando uma organização escrever para você, ela aparecerá aqui.",
+  "Escríbele a alguien más": "Escreva para mais alguém",
+  // components/EmptyThread.tsx
+  "Elige una conversación": "Escolha uma conversa",
+  // app/c/conversations/page.tsx
+  "Cada organización tiene su propio hilo, con todo el historial.":
+    "Cada organização tem sua própria conversa, com todo o histórico.",
+  // components/AudioPlayer.tsx
+  Pausar: "Pausar",
+  Reproducir: "Reproduzir",
+  "Posición del audio": "Posição do áudio",
+  "Velocidad {0}. Cambiar": "Velocidade {0}. Alterar",
+  // components/AttachmentView.tsx
+  Imagen: "Imagem",
+  Video: "Vídeo",
+  Audio: "Áudio",
+  Documento: "Documento",
+  "{0} no disponible. {1}": "{0} indisponível. {1}",
+  Reintentar: "Tentar de novo",
+  "Ver el video": "Ver o vídeo",
+  "Imagen adjunta, ábrela para verla completa": "Imagem anexada, abra para ver completa",
+  // components/EmojiPicker.tsx
+  Caritas: "Carinhas",
+  "Animales y naturaleza": "Animais e natureza",
+  Comida: "Comida",
+  Viajes: "Viagens",
+  Actividades: "Atividades",
+  Objetos: "Objetos",
+  Símbolos: "Símbolos",
+  Banderas: "Bandeiras",
+  Recientes: "Recentes",
+  "Buscar emoji": "Buscar emoji",
+  Categorías: "Categorias",
+  "No pudimos cargar los emojis. Revisa tu internet y abre esto de nuevo.":
+    "Não conseguimos carregar os emojis. Verifique sua internet e abra de novo.",
+  "No hay emojis con «{0}».": "Não há emojis com “{0}”.",
+  // components/StickerPicker.tsx
+  "No pudimos cargar los stickers.": "Não conseguimos carregar as figurinhas.",
+  Favoritos: "Favoritos",
+  "Paquetes de stickers": "Pacotes de figurinhas",
+  "Enviar sticker {0}": "Enviar figurinha {0}",
+  // components/VoiceRecorder.tsx
+  "Permite el micrófono en tu navegador para grabar una nota de voz.":
+    "Permita o microfone no seu navegador para gravar uma mensagem de voz.",
+  "No encontramos un micrófono en este dispositivo.": "Não encontramos um microfone neste dispositivo.",
+  "No pudimos grabar en este navegador.": "Não conseguimos gravar neste navegador.",
+  "Nota de voz": "Mensagem de voz",
+  "Descartar nota de voz": "Descartar mensagem de voz",
+  "Preparando el micrófono…": "Preparando o microfone…",
+  "Enviar nota de voz": "Enviar mensagem de voz",
+  // components/Composer.tsx
+  "Puedes enviar hasta {0} archivos por mensaje.": "Você pode enviar até {0} arquivos por mensagem.",
+  "No se puede enviar «{0}»: ese tipo de archivo no está permitido.":
+    "Não é possível enviar “{0}”: esse tipo de arquivo não é permitido.",
+  "«{0}» pasa del límite de {1}.": "“{0}” passa do limite de {1}.",
+  "«{0}» está vacío.": "“{0}” está vazio.",
+  "Cancelar edición": "Cancelar edição",
+  "Cancelar respuesta": "Cancelar resposta",
+  "Archivos por enviar": "Arquivos para enviar",
+  "Quitar {0}": "Remover {0}",
+  "Preparando…": "Preparando…",
+  "Emojis y stickers": "Emojis e figurinhas",
+  "Adjuntar fotos, videos, audios o documentos": "Anexar fotos, vídeos, áudios ou documentos",
+  Mensaje: "Mensagem",
+  "Añade un comentario": "Adicione um comentário",
+  "Escribe un mensaje": "Escreva uma mensagem",
+  "Guardar cambio": "Salvar alteração",
+  Enviar: "Enviar",
+  "Grabar nota de voz": "Gravar mensagem de voz",
+  "Este navegador no permite grabar notas de voz.": "Este navegador não permite gravar mensagens de voz.",
+  "Qué mostrar": "O que mostrar",
+  Emojis: "Emojis",
+  // components/ForwardDialog.tsx
+  "No pudimos cargar tus conversaciones. Inténtalo de nuevo.":
+    "Não conseguimos carregar suas conversas. Tente de novo.",
+  "No pudimos reenviar el mensaje. Inténtalo de nuevo.": "Não conseguimos encaminhar a mensagem. Tente de novo.",
+  "Reenviar a…": "Encaminhar para…",
+  Cerrar: "Fechar",
+  "Buscar a quién reenviar": "Buscar para quem encaminhar",
+  Nombre: "Nome",
+  "No hay conversaciones con ese nombre.": "Não há conversas com esse nome.",
+  "Hasta {0} conversaciones": "Até {0} conversas",
+  "Reenviando…": "Encaminhando…",
+  "Reenviar a {0}": "Encaminhar para {0}",
+  Reenviar: "Encaminhar",
+  // components/MediaViewer.tsx
+  "No pudimos cargar el archivo. {0}": "Não conseguimos carregar o arquivo. {0}",
+  "Imagen adjunta": "Imagem anexada",
+  Descargar: "Baixar",
+  "Fotos y videos": "Fotos e vídeos",
+  Anterior: "Anterior",
+  Siguiente: "Próximo",
+  // components/MessageBubble.tsx
+  Enviado: "Enviada",
+  Entregado: "Entregue",
+  Leído: "Lida",
+  "Tú:": "Você:",
+  "Respuesta:": "Resposta:",
+  Reenviado: "Encaminhada",
+  "Sticker: {0}": "Figurinha: {0}",
+  "Eliminaste este mensaje": "Você apagou esta mensagem",
+  "Se eliminó este mensaje": "Esta mensagem foi apagada",
+  "En respuesta a": "Em resposta a",
+  Editado: "Editada",
+  "Opciones del mensaje": "Opções da mensagem",
+  "Reacciones: {0}": "Reações: {0}",
+  "No se pudo enviar.": "Não foi possível enviar.",
+  Eliminar: "Apagar",
+  Subiendo: "Enviando arquivo",
+  Cancelar: "Cancelar",
+  Enviando: "Enviando",
+  // components/MessageMenu.tsx
+  "¿Eliminar este mensaje para todos?": "Apagar esta mensagem para todos?",
+  "Eliminar para todos": "Apagar para todos",
+  Reaccionar: "Reagir",
+  "Quitar reacción {0}": "Remover reação {0}",
+  "Reaccionar con {0}": "Reagir com {0}",
+  "Más emojis": "Mais emojis",
+  Responder: "Responder",
+  Copiar: "Copiar",
+  "Quitar de favoritos": "Remover dos favoritos",
+  "Agregar a favoritos": "Adicionar aos favoritos",
+  Editar: "Editar",
+  // components/ThreadSearch.tsx
+  "Sin resultados": "Sem resultados",
+  "Buscar aquí": "Buscar aqui",
+  "No se pudo buscar": "Não foi possível buscar",
+  "Resultado más antiguo": "Resultado mais antigo",
+  "Resultado más reciente": "Resultado mais recente",
+  "Cerrar la búsqueda": "Fechar a busca",
+  // components/Thread.tsx
+  "No pudimos cargar la conversación. Recarga la página.": "Não conseguimos carregar a conversa. Recarregue a página.",
+  "No pudimos cambiar el mensaje. Inténtalo de nuevo.": "Não conseguimos alterar a mensagem. Tente de novo.",
+  "No pudimos eliminar el mensaje. Inténtalo de nuevo.": "Não conseguimos apagar a mensagem. Tente de novo.",
+  "No pudimos guardar tu reacción. Inténtalo de nuevo.": "Não conseguimos salvar sua reação. Tente de novo.",
+  Tú: "Você",
+  "Suelta aquí los archivos para enviarlos": "Solte os arquivos aqui para enviá-los",
+  "Ver mensajes anteriores": "Ver mensagens anteriores",
+  "Escribe el primer mensaje de esta conversación.": "Escreva a primeira mensagem desta conversa.",
+  "1 mensaje sin leer": "1 mensagem não lida",
+  "{0} mensajes sin leer": "{0} mensagens não lidas",
+  "Ir al mensaje más reciente": "Ir para a mensagem mais recente",
+  "No pudimos cambiar tus favoritos. Inténtalo de nuevo.": "Não conseguimos alterar seus favoritos. Tente de novo.",
+  "Editar mensaje": "Editar mensagem",
+  "Mensaje reenviado.": "Mensagem encaminhada.",
+  // app/c/conversations/[id]/page.tsx
+  Conversación: "Conversa",
+  // components/NewMessage.tsx
+  Teléfono: "Telefone",
+  "Teléfono del cliente": "Telefone do cliente",
+  "Con indicativo: +57 300 123 4567": "Com o código do país: +57 300 123 4567",
+  Correo: "E-mail",
+  "Correo del cliente": "E-mail do cliente",
+  "Por ejemplo: laura@correo.com": "Por exemplo: laura@email.com",
+  "Documento de identidad": "Documento de identidade",
+  "Documento de identidad del cliente": "Documento de identidade do cliente",
+  "Cédula, pasaporte u otro documento": "Identidade, passaporte ou outro documento",
+  "No pudimos enviar el mensaje. Revisa el dato del cliente e inténtalo de nuevo.":
+    "Não conseguimos enviar a mensagem. Confira o dado do cliente e tente de novo.",
+  "Desde la cuenta": "Da conta",
+  "Buscar al cliente por": "Buscar o cliente por",
+  "Nombre (opcional)": "Nome (opcional)",
+  "Solo lo ve tu equipo. Sirve para encontrar la conversación.": "Só sua equipe vê. Serve para encontrar a conversa.",
+  "Enviar mensaje": "Enviar mensagem",
+  // components/StaffInbox.tsx
+  Escribir: "Escrever",
+  "Buscar conversaciones": "Buscar conversas",
+  "Nombre, teléfono o mensaje": "Nome, telefone ou mensagem",
+  "Para buscar por teléfono escribe al menos los últimos 7 números.":
+    "Para buscar por telefone, digite pelo menos os últimos 7 números.",
+  "No hay conversaciones con «{0}».": "Não há conversas com “{0}”.",
+  "Para enviar mensajes necesitas una cuenta. {0}.": "Para enviar mensagens você precisa de uma conta. {0}.",
+  "Crea la primera": "Crie a primeira",
+  "Aún no hay conversaciones. Pulsa Escribir para empezar la primera.":
+    "Ainda não há conversas. Toque em Escrever para começar a primeira.",
+  "Aún no hay conversaciones en tus cuentas.": "Ainda não há conversas nas suas contas.",
+  "Cargar más": "Carregar mais",
+  // app/conversations/layout.tsx
+  "Entra para ver tus mensajes": "Entre para ver suas mensagens",
+  "Aquí respondes a los clientes de tus cuentas.": "Aqui você responde aos clientes das suas contas.",
+  // app/conversations/page.tsx
+  "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
+  // components/CustomerName.tsx
+  "Cambiar nombre": "Alterar nome",
+  "Poner nombre": "Colocar nome",
+  "No pudimos guardar el nombre. Inténtalo de nuevo.": "Não conseguimos salvar o nome. Tente de novo.",
+  "Nombre del cliente, solo lo ve tu equipo": "Nome do cliente, só sua equipe vê",
+  "Nombre del cliente": "Nome do cliente",
+  "Guardando…": "Salvando…",
+  "Guardar nombre": "Salvar nome",
+  // app/conversations/[id]/page.tsx
+  "Respondes como {0}": "Você responde como {0}",
+  Cliente: "Cliente",
+  // app/invites/accept/page.tsx
+  "A este enlace le falta la invitación. Ábrelo de nuevo desde el correo que recibiste.":
+    "Falta o convite neste link. Abra-o de novo a partir do e-mail que você recebeu.",
+  "Entra o crea un usuario con el mismo correo donde recibiste la invitación.":
+    "Entre ou crie um usuário com o mesmo e-mail em que recebeu o convite.",
+  "Aceptando…": "Aceitando…",
+  "Aceptar invitación": "Aceitar convite",
+  "Te invitaron a una organización": "Você recebeu um convite para uma organização",
+  // components/LinkStart.tsx
+  "Hora local allá: {0}": "Hora local lá: {0}",
+  "Abriendo…": "Abrindo…",
+  "Escribirle a {0}": "Escrever para {0}",
+  "Entra para escribirle": "Entre para escrever",
+  // app/m/[name]/page.tsx
+  "Enlace no disponible": "Link indisponível",
+  "Escríbele a {0}": "Escreva para {0}",
+  "Conversa con {0} en {1}.": "Converse com {0} no {1}.",
+  "Sitios web": "Sites",
+  "Todavía no hemos verificado quién es. No le envíes contraseñas ni datos bancarios.":
+    "Ainda não verificamos quem é. Não envie senhas nem dados bancários.",
+  "Este enlace no está disponible": "Este link não está disponível",
+  "Puede tener un error o haber cambiado. Pídele el enlace de nuevo a quien te lo dio.":
+    "Pode ter um erro ou ter mudado. Peça o link de novo a quem o passou.",
+  "Ir a mis mensajes": "Ir para minhas mensagens",
+  // app/panel/layout.tsx
+  "Entra para administrar tus cuentas": "Entre para administrar suas contas",
+  "Aquí creas organizaciones, invitas a tu equipo y pides la verificación.":
+    "Aqui você cria organizações, convida sua equipe e pede a verificação.",
+  // components/ScopeLink.tsx
+  "Ver los mensajes de {0}": "Ver as mensagens de {0}",
+  "Ver mensajes": "Ver mensagens",
+  // app/panel/page.tsx
+  "No pudimos crear la organización. Inténtalo de nuevo.": "Não conseguimos criar a organização. Tente de novo.",
+  "No pudimos crear la cuenta. Inténtalo de nuevo.": "Não conseguimos criar a conta. Tente de novo.",
+  "No pudimos cargar tus organizaciones. Recarga la página.":
+    "Não conseguimos carregar suas organizações. Recarregue a página.",
+  "Entraste como {0}": "Você entrou como {0}",
+  "Tus organizaciones": "Suas organizações",
+  "Aún no perteneces a ninguna. Crea la tuya o pide que te inviten por correo.":
+    "Você ainda não faz parte de nenhuma. Crie a sua ou peça um convite por e-mail.",
+  Configuración: "Configurações",
+  "Nombre de la nueva organización": "Nome da nova organização",
+  "Crear organización": "Criar organização",
+  "Cuentas que puedes usar": "Contas que você pode usar",
+  "Es solo tuya: nadie más puede leerla ni usarla.": "É só sua: ninguém mais pode ler nem usar.",
+  "Nombre que verán tus clientes": "Nome que seus clientes verão",
+  "Crear cuenta personal": "Criar conta pessoal",
+  // components/settings/AccountSettings.tsx
+  "Volver a la organización": "Voltar para a organização",
+  "Volver a cuentas": "Voltar para contas",
+  "De una organización": "De uma organização",
+  Personal: "Pessoal",
+  "Puedes usar esta cuenta ({0}), pero solo quien administra la organización puede cambiarla.":
+    "Você pode usar esta conta ({0}), mas só quem administra a organização pode alterá-la.",
+  Perfil: "Perfil",
+  Enlace: "Link",
+  Verificación: "Verificação",
+  "Quién la usa": "Quem usa",
+  "Claves de API": "Chaves de API",
+  "IA y MCP": "IA e MCP",
+  // components/PhotoField.tsx
+  "Cambiar foto": "Trocar foto",
+  "Subir foto": "Enviar foto",
+  "Quitar foto": "Remover foto",
+  // components/SearchSelect.tsx
+  "Nada coincide con «{0}».": "Nada corresponde a “{0}”.",
+  "{0} resultados": "{0} resultados",
+  // components/settings/WebsitesField.tsx
+  "Sitio web {0}": "Site {0}",
+  "Quitar el sitio web {0}": "Remover o site {0}",
+  Quitar: "Remover",
+  "Agregar otro sitio web": "Adicionar outro site",
+  "Hasta {0}. Tus clientes los ven en tu enlace.": "Até {0}. Seus clientes os veem no seu link.",
+  // app/panel/accounts/[id]/page.tsx
+  "Es lo que ven tus clientes cuando les escribes.": "É o que seus clientes veem quando você escreve para eles.",
+  "Es la misma foto de tu usuario. Hasta 5 MB.": "É a mesma foto do seu usuário. Até 5 MB.",
+  "Usa la foto de la organización.": "Usa a foto da organização.",
+  "Hasta 5 MB.": "Até 5 MB.",
+  "Foto actualizada.": "Foto atualizada.",
+  "Foto quitada.": "Foto removida.",
+  "Perfil guardado.": "Perfil salvo.",
+  Descripción: "Descrição",
+  País: "País",
+  "Escribe para buscar": "Digite para buscar",
+  "Tus clientes lo ven en tu enlace.": "Seus clientes o veem no seu link.",
+  "Zona horaria": "Fuso horário",
+  "Busca por ciudad, país o GMT": "Busque por cidade, país ou GMT",
+  "Si un cliente abre tu enlace desde otra zona, le decimos qué hora es allá.":
+    "Se um cliente abrir seu link de outro fuso, dizemos que horas são aí.",
+  "El de cada persona": "O de cada pessoa",
+  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes. Cada quien puede elegir otro.":
+    "O aplicativo aparece neste idioma para quem usa a conta, e seu link para seus clientes. Cada um pode escolher outro.",
+  "Guardar perfil": "Salvar perfil",
+  // app/panel/accounts/[id]/access/page.tsx
+  "Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.":
+    "Sua conta pessoal é só sua: ninguém mais pode ler nem usar.",
+  "Quién puede usar esta cuenta": "Quem pode usar esta conta",
+  "Quien administra la organización siempre tiene acceso. Un miembro sin permisos no ve la cuenta.":
+    "Quem administra a organização sempre tem acesso. Um membro sem permissões não vê a conta.",
+  "Acceso completo": "Acesso completo",
+  "Permisos guardados.": "Permissões salvas.",
+  // app/panel/accounts/[id]/link/page.tsx
+  "Enlace para escribirte": "Link para escreverem para você",
+  "Quien lo abra llega directo a una conversación con {0}. Ponlo en tu sitio web o en tus redes.":
+    "Quem abrir vai direto para uma conversa com {0}. Coloque no seu site ou nas suas redes.",
+  Copiado: "Copiado",
+  "Copiar enlace": "Copiar link",
+  Abrir: "Abrir",
+  "Mensaje ya escrito (opcional)": "Mensagem já escrita (opcional)",
+  "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
+    "Seu cliente a encontra pronta para enviar e pode alterá-la. Você pode fazer um link por produto.",
+  "Nombre del enlace": "Nome do link",
+  "Enlace guardado.": "Link salvo.",
+  "De {0} a {1} letras sin tilde, números o guiones.": "De {0} a {1} letras sem acento, números ou hifens.",
+  "Si lo cambias, el enlace anterior deja de funcionar.": "Se você alterar, o link anterior deixa de funcionar.",
+  // components/CodeBlock.tsx
+  TU_CLAVE: "SUA_CHAVE",
+  // components/settings/Fields.tsx
+  "Qué es": "O que é",
+  // components/settings/McpGuide.tsx
+  "Conecta tu asistente de inteligencia artificial a una cuenta y pídele, por ejemplo, «¿qué clientes están esperando respuesta?» o «respóndele a Laura que su pedido sale mañana». Sirve con los asistentes compatibles con MCP, un estándar para conectar la IA con otros servicios.":
+    "Conecte seu assistente de inteligência artificial a uma conta e peça, por exemplo, “quais clientes estão esperando resposta?” ou “responda à Laura que o pedido dela sai amanhã”. Funciona com os assistentes compatíveis com MCP, um padrão para conectar a IA a outros serviços.",
+  "Dirección del servidor": "Endereço do servidor",
+  "1. Crea una clave para tu asistente": "1. Crie uma chave para seu assistente",
+  "Crea una clave solo para esto, para poder revocarla sin afectar lo demás. Los permisos deciden qué puede hacer:":
+    "Crie uma chave só para isso, para poder revogá-la sem afetar o resto. As permissões decidem o que ele pode fazer:",
+  Permiso: "Permissão",
+  "Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.":
+    "Ler mensagens: ver e buscar conversas, lê-las e marcá-las como lidas.",
+  "Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado.":
+    "Enviar mensagens: responder, escrever para um cliente e editar uma mensagem recém-enviada.",
+  "Para que solo consulte, sin escribirle a nadie, marca únicamente «Leer mensajes».":
+    "Para que ele só consulte, sem escrever para ninguém, marque apenas “Ler mensagens”.",
+  "2. Conéctala": "2. Conecte",
+  "Agrega un servidor MCP en tu asistente con la dirección de arriba y el encabezado {0} con el valor {1}. Cambia {2} por la clave completa.":
+    "Adicione um servidor MCP no seu assistente com o endereço acima e o cabeçalho {0} com o valor {1}. Troque {2} pela chave completa.",
+  "{0}, como Cursor, suele ser así. En VS Code, escribe {1} en lugar de {2}.":
+    "{0}, como o Cursor, costuma ser assim. No VS Code, escreva {1} em vez de {2}.",
+  "En los programas que usan un archivo de configuración": "Nos programas que usam um arquivo de configuração",
+  "{0} en los ajustes de conectores, agrega un conector personalizado y pega la dirección del servidor. Como forma de inicio de sesión elige {1}, pega la clave y envíala como {2}. Si no ves esa opción, elige {3} y agrega el encabezado en {4}. En los planes Team y Enterprise lo agrega un propietario de la organización en Claude, y todo el equipo usa la misma clave.":
+    "{0} nos ajustes de conectores, adicione um conector personalizado e cole o endereço do servidor. Como forma de login escolha {1}, cole a chave e envie-a como {2}. Se não vir essa opção, escolha {3} e adicione o cabeçalho em {4}. Nos planos Team e Enterprise, quem adiciona é um proprietário da organização no Claude, e toda a equipe usa a mesma chave.",
+  "En Claude, en la web o en la aplicación:": "No Claude, na web ou no aplicativo:",
+  "En Claude Code:": "No Claude Code:",
+  "Los asistentes que solo aceptan iniciar sesión con OAuth, como ChatGPT, todavía no se pueden conectar.":
+    "Os assistentes que só aceitam login com OAuth, como o ChatGPT, ainda não podem ser conectados.",
+  "Qué puede hacer": "O que ele pode fazer",
+  Herramienta: "Ferramenta",
+  "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
+    "Ver qual conta está conectada, se está verificada, seu país e fuso horário, seu link público e quais permissões a chave tem.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
+    "Ver as conversas, ou buscá-las por nome, telefone ou texto.",
+  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
+    "Ler uma conversa. Dos arquivos, só vê dados como o tipo e o nome.",
+  "Buscar un texto dentro de una conversación.": "Buscar um texto dentro de uma conversa.",
+  "Marcar como leído lo que escribió el cliente.": "Marcar como lido o que o cliente escreveu.",
+  "Responder en una conversación.": "Responder em uma conversa.",
+  "Escribirle a un cliente por su teléfono, correo o documento.":
+    "Escrever para um cliente pelo telefone, e-mail ou documento.",
+  "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
+    "Corrigir uma mensagem da conta, até 15 minutos depois de enviá-la.",
+  "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
+    "Revise cada mensagem antes de aprová-la: ela chega ao cliente na hora. Um cliente pode escrever textos que tentem dar ordens à IA. Nós os entregamos marcados como dados, mas isso nem sempre evita o problema, então não permita envios sem confirmação. O assistente que você conectar recebe o conteúdo das conversas que lê.",
+  // app/panel/accounts/[id]/mcp/page.tsx
+  "Entra a {0} de esta cuenta.": "Entre em {0} desta conta.",
+  // components/settings/PlanSection.tsx
+  "Plan {0}": "Plano {0}",
+  "Un contacto es cada cliente distinto al que le escribes en el mes. Los mensajes que recibes no cuentan.":
+    "Um contato é cada cliente diferente para quem você escreve no mês. As mensagens que você recebe não contam.",
+  "Los mensajes se renuevan a la medianoche y los contactos el primer día del mes, hora de Colombia.":
+    "As mensagens são renovadas à meia-noite e os contatos no primeiro dia do mês, horário da Colômbia.",
+  "Ver otros planes": "Ver outros planos",
+  // app/panel/accounts/[id]/plan/page.tsx
+  "Las cuentas comparten el plan de su organización.": "As contas compartilham o plano da sua organização.",
+  "Ver el plan de la organización": "Ver o plano da organização",
+  // app/panel/accounts/[id]/tokens/page.tsx
+  "Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado {0}. También puedes usarlas para {1}.":
+    "Servem para enviar ou ler mensagens desta conta a partir do seu próprio servidor, com o cabeçalho {0}. Você também pode usá-las para {1}.",
+  "conectar un asistente de IA": "conectar um assistente de IA",
+  "Ver la documentación": "Ver a documentação",
+  "Copia ahora la clave «{0}». No la volveremos a mostrar.": "Copie agora a chave “{0}”. Não a mostraremos de novo.",
+  "Copiar clave": "Copiar chave",
+  "Ya la guardé": "Já guardei",
+  Clave: "Chave",
+  Permisos: "Permissões",
+  "Último uso": "Último uso",
+  Acciones: "Ações",
+  revocada: "revogada",
+  vencida: "vencida",
+  "vence el {0}": "vence em {0}",
+  "La clave necesita al menos un permiso.": "A chave precisa de pelo menos uma permissão.",
+  "Nunca usada": "Nunca usada",
+  "¿Revocar «{0}»? Lo que la use dejará de funcionar de inmediato.":
+    "Revogar “{0}”? O que a usa deixará de funcionar na hora.",
+  "Clave revocada.": "Chave revogada.",
+  Revocar: "Revogar",
+  "Crear una clave": "Criar uma chave",
+  "Para reconocerla después, por ejemplo: servidor de facturación":
+    "Para reconhecê-la depois, por exemplo: servidor de faturamento",
+  "Permisos de la clave": "Permissões da chave",
+  "Vence el (opcional)": "Vence em (opcional)",
+  "Crear clave": "Criar chave",
+  // components/VerificationCard.tsx
+  "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
+    "Até que a verifiquemos, pode enviar 20 mensagens por hora e não aparece no diretório dos clientes.",
+  "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.":
+    "Tem o selo, aparece no diretório dos clientes e envia mensagens sem limite por hora.",
+  "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.":
+    "Não foi aprovada. Corrija o que a nota diz e peça outra análise.",
+  "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.":
+    "Está suspensa e não pode enviar mensagens. Escreva para o suporte para reativá-la.",
+  "Nota de la revisión:": "Nota da análise:",
+  "En revisión desde el {0}. Te avisaremos por correo cuando haya una decisión.":
+    "Em análise desde {0}. Avisaremos por e-mail quando houver uma decisão.",
+  "A qué se dedica, su sitio web y qué mensajes va a enviar.": "O que faz, seu site e que mensagens vai enviar.",
+  "Pedir otra revisión": "Pedir outra análise",
+  "Pedir verificación": "Pedir verificação",
+  // app/panel/accounts/[id]/verification/page.tsx
+  "Esta cuenta está verificada porque su organización lo está.":
+    "Esta conta está verificada porque sua organização está.",
+  "Las cuentas se verifican junto con su organización.": "As contas são verificadas junto com sua organização.",
+  "Ver la verificación de la organización": "Ver a verificação da organização",
+  "Cuéntanos sobre tu cuenta": "Conte sobre sua conta",
+  "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.":
+    "Pedido enviado. Avisaremos por e-mail quando houver uma decisão.",
+  // components/settings/OrganizationSettings.tsx
+  Equipo: "Equipe",
+  "Documentación de la API": "Documentação da API",
+  "Solo quien administra la organización puede ver esta sección.":
+    "Só quem administra a organização pode ver esta seção.",
+  // app/panel/organizations/[id]/page.tsx
+  "Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.":
+    "Enquanto não for verificada, pode enviar até 20 mensagens por hora.",
+  "Cada cuenta es un contacto distinto para tus clientes.": "Cada conta é um contato diferente para seus clientes.",
+  "Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes.":
+    "Crie a primeira, por exemplo Vendas ou Suporte. É o contato que seus clientes verão.",
+  "Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización.":
+    "Você ainda não tem acesso a nenhuma conta. Peça a quem administra a organização.",
+  "Cuenta creada.": "Conta criada.",
+  "Nombre de la nueva cuenta": "Nome da nova conta",
+  "Crear cuenta": "Criar conta",
+  "¿Salir de {0}? Perderás el acceso a sus cuentas.": "Sair de {0}? Você perderá o acesso às suas contas.",
+  "Saliste de la organización.": "Você saiu da organização.",
+  "Salir de la organización": "Sair da organização",
+  // app/panel/organizations/[id]/api/page.tsx
+  "Primer mensaje": "Primeira mensagem",
+  "Claves y permisos": "Chaves e permissões",
+  Archivos: "Arquivos",
+  "Tiempo real": "Tempo real",
+  Límites: "Limites",
+  Errores: "Erros",
+  "Permiso: {0}": "Permissão: {0}",
+  "Envía y lee los mensajes de una cuenta desde tu propio servidor.":
+    "Envie e leia as mensagens de uma conta a partir do seu próprio servidor.",
+  Contenido: "Conteúdo",
+  "En {0}, abre la configuración de la cuenta que va a escribir. Crea una clave en {1} con el permiso «Enviar mensajes» y úsala así:":
+    "Em {0}, abra as configurações da conta que vai escrever. Crie uma chave em {1} com a permissão “Enviar mensagens” e use assim:",
+  Petición: "Requisição",
+  "Si no había una conversación con esa persona, se crea. Si nunca ha entrado, le avisamos por SMS o correo que tiene un mensaje.":
+    "Se não havia uma conversa com essa pessoa, ela é criada. Se a pessoa nunca entrou, avisamos por SMS ou e-mail que há uma mensagem.",
+  "Envía la clave en cada petición, en el encabezado {0}. Cada clave pertenece a una sola cuenta: escribe como esa cuenta y solo ve sus conversaciones.":
+    "Envie a chave em cada requisição, no cabeçalho {0}. Cada chave pertence a uma só conta: escreve como essa conta e só vê as conversas dela.",
+  "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real.":
+    "Ler mensagens: ver conversas e mensagens, marcá-las como lidas e recebê-las em tempo real.",
+  "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.":
+    "Enviar mensagens: escrever, editar, apagar, encaminhar, reagir, enviar arquivos e dar nome a um cliente.",
+  "Guarda la clave solo en tu servidor. Quien la tenga puede escribir como tu cuenta. Si se filtra, revócala en la configuración y deja de funcionar de inmediato.":
+    "Guarde a chave só no seu servidor. Quem a tiver pode escrever como sua conta. Se vazar, revogue-a nas configurações e ela deixa de funcionar na hora.",
+  "Di a quién le escribes con {0} o con {1}.": "Diga para quem você escreve com {0} ou com {1}.",
+  Campo: "Campo",
+  "Cómo lo identificas: {0}, {1} o {2} (documento).": "Como você o identifica: {0}, {1} ou {2} (documento).",
+  "El teléfono con el indicativo del país (+57…), el correo o el número de documento.":
+    "O telefone com o código do país (+57…), o e-mail ou o número do documento.",
+  "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
+    "Opcional. Como sua equipe o chama; o cliente não vê. Substitui o nome anterior.",
+  "Para responder en una conversación que ya existe.": "Para responder em uma conversa que já existe.",
+  "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos.":
+    "A mensagem, de até 4096 caracteres. É opcional se você enviar arquivos.",
+  "Hasta 10 archivos, solo con {0}. Mira {1}.": "Até 10 arquivos, só com {0}. Veja {1}.",
+  "Un sticker. Va solo, sin {0} ni {1}. Mira {2}.": "Uma figurinha. Vai sozinha, sem {0} nem {1}. Veja {2}.",
+  "Opcional. El mensaje de esa conversación al que respondes; se muestra citado.":
+    "Opcional. A mensagem dessa conversa que você está respondendo; aparece citada.",
+  "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado.":
+    "Opcional. Um identificador seu, diferente para cada mensagem, de até 64 caracteres. Se você repetir a requisição com o mesmo, recebe a mensagem que já foi enviada (com código 200) em vez de uma duplicada.",
+  "Respuesta 201": "Resposta 201",
+  "{0} pasa de {1} a {2} y a {3} cuando el cliente lo recibe y lo lee.":
+    "{0} passa de {1} para {2} e {3} quando o cliente a recebe e a lê.",
+  "Las conversaciones de la cuenta, con la más reciente primero.":
+    "As conversas da conta, com a mais recente primeiro.",
+  Parámetro: "Parâmetro",
+  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
+    "Busca por nome do cliente, telefone ou texto das mensagens. Não diferencia maiúsculas nem acentos. Use de 2 a 100 caracteres e, para um telefone, pelo menos os últimos 7 números.",
+  "Cuántas traer, de 1 a 100. Si no lo envías, son 50.": "Quantas trazer, de 1 a 100. Se não enviar, são 50.",
+  "El {0} de la respuesta anterior, para traer las que siguen.":
+    "O {0} da resposta anterior, para trazer as seguintes.",
+  "Respuesta 200": "Resposta 200",
+  "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
+    "{0} só vem quando a busca corresponde a uma mensagem, e {1} só quando há mais resultados. {2} diz quem escreveu por último e se já foi lida.",
+  "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
+  "Cambia el nombre del cliente. Envía {0} para quitarlo.": "Altera o nome do cliente. Envie {0} para removê-lo.",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
+    "Traz as mensagens mais recentes, ordenadas da mais antiga para a mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo.",
+  "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
+    "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
+  "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
+    "Marca como lido tudo o que o cliente escreveu. Responde com {0}, as mensagens que mudaram.",
+  "Marca un solo mensaje del cliente. Envía {0} o {1}.": "Marca uma única mensagem do cliente. Envie {0} ou {1}.",
+  "Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía {0}. Responde {1}.":
+    "Marca como entregue o que o cliente escreveu em até 100 conversas, sem marcar como lido. Envie {0}. Responde {1}.",
+  "Cambia el texto de un mensaje de tu cuenta, con {0}, hasta 15 minutos después de enviarlo.":
+    "Altera o texto de uma mensagem da sua conta, com {0}, até 15 minutos depois de enviá-la.",
+  "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
+    "Apaga para todos uma mensagem da sua conta, até 48 horas depois de enviá-la. Apaga também seus arquivos.",
+  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
+    "Encaminha uma mensagem para 1 a 5 conversas. Envie {0}. Cada cópia conta como uma mensagem enviada.",
+  "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
+    "Mostra ao cliente “digitando…” por alguns segundos. Envie {0}, ou {1} para “gravando áudio…”.",
+  "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
+    "Reage a uma mensagem. A conta tem uma só reação por mensagem: uma nova substitui a anterior, e {0} a remove. As mensagens trazem as de ambos os lados em {1}.",
+  "Los paquetes que se pueden usar en una conversación: los de tu organización y los de Mensaju. Envía el {0} de un sticker en {1}.":
+    "Os pacotes que podem ser usados em uma conversa: os da sua organização e os do Mensaju. Envie o {0} de uma figurinha em {1}.",
+  "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.":
+    "{0} é relativa ao endereço deste site, pública e permanente. As mensagens com uma figurinha a trazem em {1}. Crie as suas em {2}.",
+  "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.":
+    "São enviados em uma conversa que já existe, em três passos: você pede um link, envia o arquivo e manda a mensagem.",
+  "1. Pide el enlace de subida": "1. Peça o link de envio",
+  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.": "Responde com {0}, {1} e {2}. O link dura 5 minutos.",
+  "2. Sube el archivo, con el mismo tipo": "2. Envie o arquivo, com o mesmo tipo",
+  "3. Envía el mensaje": "3. Envie a mensagem",
+  Tipo: "Tipo",
+  "Hasta 15 MB": "Até 15 MB",
+  "Hasta 100 MB": "Até 100 MB",
+  "Hasta 25 MB": "Até 25 MB",
+  "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC.":
+    "Até 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP e HEIC.",
+  "Un documento necesita también {0}, con su extensión, tanto al pedir el enlace como al enviar el mensaje. Su {1} debe ser el de esa extensión.":
+    "Um documento também precisa de {0}, com sua extensão, tanto ao pedir o link quanto ao enviar a mensagem. Seu {1} deve ser o dessa extensão.",
+  "Al leer mensajes, cada archivo trae una {0} temporal para descargarlo. Si venció, pide otra con {1}.":
+    "Ao ler mensagens, cada arquivo traz uma {0} temporária para baixá-lo. Se venceu, peça outra com {1}.",
+  "Los mensajes nuevos se reciben por Ably. Esta ruta devuelve el permiso temporal que pide su cliente en {0}. Solo sirve para escuchar; para escribir usa {1}.":
+    "As mensagens novas chegam pelo Ably. Esta rota devolve a permissão temporária que o cliente dele pede em {0}. Só serve para escutar; para escrever, use {1}.",
+  Canal: "Canal",
+  "Avisa con {0} y {1}, que traen {2} y, si es por un mensaje nuevo, quién lo escribió ({3}), {4}, {5} y {6}. Cuando alguien de tu equipo lee la conversación llega {7}. Cuando el cliente recibe o lee el último mensaje llega {8}, y cuando está escribiendo, {9}.":
+    "Avisa com {0} e {1}, que trazem {2} e, se for por uma mensagem nova, quem a escreveu ({3}), {4}, {5} e {6}. Quando alguém da sua equipe lê a conversa chega {7}. Quando o cliente recebe ou lê a última mensagem chega {8}, e quando está digitando, {9}.",
+  "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
+    "Traz cada mensagem em {0}, e as mudanças de estado em {1}, {2} e {3}. As reações chegam em {4}, e as mensagens editadas ou apagadas em {5}.",
+  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.":
+    "A permissão inclui as 200 conversas mais recentes. Quando chegar {0}, renove-a com {1} para poder escutar essa conversa. Para escutar só uma, envie {2} ao pedi-la. Ainda não enviamos webhooks: se você não usa Ably, consulte {3} de tempos em tempos.",
+  "En {0}, abre la configuración de la cuenta y entra a {1}.": "Em {0}, abra as configurações da conta e entre em {1}.",
+  "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
+    "Sem verificação, 20 mensagens por hora entre todas as contas da organização.",
+  "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
+    "Os do seu plano, também entre todas as contas: mensagens por dia e contatos por mês. Um contato é cada cliente diferente para quem você escreve no mês. {0}.",
+  "Ver tu plan y lo que llevas": "Ver seu plano e o que você já usou",
+  "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
+    "600 requisições por minuto com cada chave. As que chegam sem uma chave válida são contadas por endereço IP.",
+  "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":
+    "Por MCP, 300 requisições e 10 buscas em toda a caixa de entrada por minuto com cada chave.",
+  "Al pasar un límite la respuesta es {0}. Espera antes de intentarlo otra vez.":
+    "Ao passar de um limite, a resposta é {0}. Espere antes de tentar de novo.",
+  "El código HTTP dice qué tipo de error fue y {0} dice cuál:":
+    "O código HTTP diz que tipo de erro foi e {0} diz qual:",
+  "Respuesta 403": "Resposta 403",
+  Error: "Erro",
+  "Falta un dato o no es válido. {0} dice cuál.": "Falta um dado ou ele não é válido. {0} diz qual.",
+  "El archivo no se ha subido al enlace del paso 1.": "O arquivo não foi enviado para o link do passo 1.",
+  "El {0} no corresponde al {1}, o ese documento no se permite.":
+    "O {0} não corresponde ao {1}, ou esse documento não é permitido.",
+  "El mensaje no tiene texto que cambiar.": "A mensagem não tem texto para alterar.",
+  "Los archivos necesitan {0}.": "Os arquivos precisam de {0}.",
+  "Ese sticker no existe, se quitó o es de otra organización.":
+    "Essa figurinha não existe, foi removida ou é de outra organização.",
+  "El mensaje de {0} no está en esa conversación.": "A mensagem de {0} não está nessa conversa.",
+  "La clave no existe, venció o fue revocada.": "A chave não existe, venceu ou foi revogada.",
+  "La clave no tiene ese permiso, o la conversación es de otra cuenta.":
+    "A chave não tem essa permissão, ou a conversa é de outra conta.",
+  "Solo puedes cambiar los mensajes que escribió tu cuenta.":
+    "Você só pode alterar as mensagens que sua conta escreveu.",
+  "La cuenta está suspendida o no fue aprobada.": "A conta está suspensa ou não foi aprovada.",
+  "No existe.": "Não existe.",
+  "Ya pasó el tiempo para editar o eliminar ese mensaje.": "O prazo para editar ou apagar essa mensagem já passou.",
+  "El archivo pasa del tamaño permitido.": "O arquivo passa do tamanho permitido.",
+  "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
+    "Você chegou às 20 mensagens por hora de uma conta não verificada.",
+  "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia.":
+    "As mensagens de hoje do seu plano acabaram. São renovadas à meia-noite, horário da Colômbia.",
+  "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
+    "Os contatos novos do mês acabaram. Você pode continuar falando com os clientes para quem já escreveu neste mês.",
+  // app/panel/organizations/[id]/profile/page.tsx
+  "Perfil de la organización": "Perfil da organização",
+  "Hasta 5 MB. También la usan las cuentas que no tengan foto propia.":
+    "Até 5 MB. As contas que não têm foto própria também a usam.",
+  // app/panel/organizations/[id]/stickers/page.tsx
+  "Sticker agregado.": "Figurinha adicionada.",
+  "Stickers agregados.": "Figurinhas adicionadas.",
+  "Los paquetes que crees aparecen en todas las conversaciones de la organización, y tus clientes también pueden usarlos. Los de Mensaju siempre están disponibles.":
+    "Os pacotes que você criar aparecem em todas as conversas da organização, e seus clientes também podem usá-los. Os do Mensaju estão sempre disponíveis.",
+  "Paquete creado. Ahora agrégale stickers.": "Pacote criado. Agora adicione figurinhas.",
+  "Nombre del nuevo paquete": "Nome do novo pacote",
+  "Crear paquete": "Criar pacote",
+  "Paquete {0}": "Pacote {0}",
+  "{0} de {1} stickers": "{0} de {1} figurinhas",
+  "Agrega imágenes PNG, JPG, WebP o GIF de hasta 5 MB. Se ven mejor cuadradas y con fondo transparente. El nombre del archivo describe el sticker a quienes no pueden verlo.":
+    "Adicione imagens PNG, JPG, WebP ou GIF de até 5 MB. Ficam melhores quadradas e com fundo transparente. O nome do arquivo descreve a figurinha para quem não pode vê-la.",
+  "Quitar sticker {0}": "Remover figurinha {0}",
+  "Sticker quitado. Sigue viéndose en los mensajes donde ya se envió.":
+    "Figurinha removida. Ela continua aparecendo nas mensagens em que já foi enviada.",
+  "Subiendo {0} de {1}…": "Enviando {0} de {1}…",
+  "Agregar stickers": "Adicionar figurinhas",
+  "¿Eliminar el paquete {0}? Los mensajes ya enviados conservan sus stickers.":
+    "Excluir o pacote {0}? As mensagens já enviadas mantêm suas figurinhas.",
+  "Paquete eliminado.": "Pacote excluído.",
+  "Eliminar paquete": "Excluir pacote",
+  // app/panel/organizations/[id]/team/page.tsx
+  "Quien administra controla todas las cuentas. Los miembros solo ven las cuentas a las que les des acceso.":
+    "Quem administra controla todas as contas. Os membros só veem as contas às quais você der acesso.",
+  "Es la única persona que administra": "É a única pessoa que administra",
+  "Rol de {0}": "Função de {0}",
+  "Rol actualizado.": "Função atualizada.",
+  "Quitar a {0}": "Remover {0}",
+  "¿Quitar a {0} de {1}?": "Remover {0} de {1}?",
+  "{0} ya no está en la organización.": "{0} não está mais na organização.",
+  "Invitar a alguien": "Convidar alguém",
+  "Invitación enviada. Vence en 7 días.": "Convite enviado. Vence em 7 dias.",
+  Rol: "Função",
+  "Enviar invitación": "Enviar convite",
+  // app/panel/organizations/[id]/verification/page.tsx
+  "Cuéntanos sobre tu organización": "Conte sobre sua organização",
+  // components/Plans.tsx
+  "{0} contactos al mes": "{0} contatos por mês",
+  "{0} mensajes por día": "{0} mensagens por dia",
+  "{0} cuenta por organización": "{0} conta por organização",
+  "{0} cuentas por organización": "{0} contas por organização",
+  "Empieza gratis y crece con tus clientes.": "Comece grátis e cresça com seus clientes.",
+  "Un solo plan cubre a toda la organización. Tus clientes no pagan por escribirte.":
+    "Um só plano cobre toda a organização. Seus clientes não pagam para escrever para você.",
+  "Para empezar a atender hoy.": "Para começar a atender hoje.",
+  "Para equipos que conversan todo el día.": "Para equipes que conversam o dia todo.",
+  "Pedir Premium": "Pedir Premium",
+  "Para cuando ya no caben en un plan.": "Para quando você já não cabe em um plano.",
+  "{0} Cuentas ilimitadas. Acordamos contigo los contactos y los mensajes.":
+    "{0} Contas ilimitadas. Combinamos com você os contatos e as mensagens.",
+  "A tu medida": "Sob medida",
+  Contáctanos: "Fale com a gente",
+  "Cada punto son {0} contactos.": "Cada ponto são {0} contatos.",
+  "Cómo se cuenta": "Como se conta",
+  Contactos: "Contatos",
+  "Cada cliente distinto al que le escribes en el mes. Aunque hablen todos los días, sigue siendo uno.":
+    "Cada cliente diferente para quem você escreve no mês. Mesmo que conversem todos os dias, continua sendo um.",
+  "Los que envía tu equipo, también desde la API. Los que te escriben tus clientes no cuentan.":
+    "As que sua equipe envia, também pela API. As que seus clientes escrevem para você não contam.",
+  "Cada área con la que hablan tus clientes, como Ventas o Soporte, con su propio nombre y su foto.":
+    "Cada área com a qual seus clientes falam, como Vendas ou Suporte, com seu próprio nome e sua foto.",
+  "Si llegas al límite": "Se você chegar ao limite",
+  "Tus clientes te siguen escribiendo. Los mensajes se renuevan a la medianoche y los contactos, el primer día del mes, hora de Colombia.":
+    "Seus clientes continuam escrevendo para você. As mensagens são renovadas à meia-noite e os contatos, no primeiro dia do mês, horário da Colômbia.",
+  "Antes de verificarte": "Antes da verificação",
+  "En cualquier plan puedes enviar hasta 20 mensajes por hora mientras revisamos tu organización.":
+    "Em qualquer plano você pode enviar até 20 mensagens por hora enquanto analisamos sua organização.",
+  "Cuéntanos de tu empresa": "Conte sobre sua empresa",
+  "Con estos datos te escribimos para acordar el plan.": "Com estes dados escrevemos para você e combinamos o plano.",
+  "Recibimos tus datos. Te escribiremos al correo que nos dejaste.":
+    "Recebemos seus dados. Escreveremos para o e-mail que você deixou.",
+  Empresa: "Empresa",
+  "Tu nombre": "Seu nome",
+  "Teléfono (opcional)": "Telefone (opcional)",
+  "Sitio web (opcional)": "Site (opcional)",
+  "¿Qué necesitas? (opcional)": "Do que você precisa? (opcional)",
+  "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
+    "Por exemplo, quantos clientes você atende por mês e quantas mensagens envia.",
+  "Enviar datos": "Enviar dados",
+  // app/precios/page.tsx
+  "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
+    "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",
+};

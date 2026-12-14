@@ -6,8 +6,12 @@ import { useEffect, useState } from "react";
 import { Avatar } from "../../../../components/Avatar";
 import { useOrganizationSettings } from "../../../../components/settings/OrganizationSettings";
 import { permissionsText } from "../../../../lib/labels";
+import { useT } from "../../../../components/I18n";
+
+import { ScopeLink } from "../../../../components/ScopeLink";
 
 export default function OrganizationAccountsPage() {
+  const t = useT();
   const { organization, isAdmin, path, call, run, fail } = useOrganizationSettings();
   const [accounts, setAccounts] = useState<MyAccount[]>([]);
   const [newAccountName, setNewAccountName] = useState("");
@@ -23,16 +27,16 @@ export default function OrganizationAccountsPage() {
   return (
     <>
       {!isAdmin && organization.approvalStatus === "pending" && (
-        <p className="nota">Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.</p>
+        <p className="nota">{t("Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.")}</p>
       )}
       <section>
-        <h2>Cuentas</h2>
+        <h2>{t("Cuentas")}</h2>
         <p className="muted">
           {accounts.length > 0
-            ? "Cada cuenta es un contacto distinto para tus clientes."
+            ? t("Cada cuenta es un contacto distinto para tus clientes.")
             : isAdmin
-              ? "Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes."
-              : "Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización."}
+              ? t("Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes.")
+              : t("Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización.")}
         </p>
         {accounts.length > 0 && (
           <ul className="lista">
@@ -41,11 +45,16 @@ export default function OrganizationAccountsPage() {
                 <Avatar name={a.name} url={a.avatarUrl} />
                 <div className="crece">
                   <strong>{a.name}</strong>
-                  <div className="muted">{a.description || permissionsText(a.permissions)}</div>
+                  <div className="muted">{a.description || permissionsText(t, a.permissions)}</div>
                 </div>
+                <ScopeLink scope={{ type: "account", id: a.id }} name={a.name} />
                 {a.canManage && (
-                  <Link className="btn small" href={`/panel/accounts/${a.id}`} aria-label={`Configuración de la cuenta ${a.name}`}>
-                    Configuración
+                  <Link
+                    className="btn small"
+                    href={`/panel/accounts/${a.id}`}
+                    aria-label={t("Configuración de la cuenta {0}", a.name)}
+                  >
+                    {t("Configuración")}
                   </Link>
                 )}
               </li>
@@ -61,15 +70,15 @@ export default function OrganizationAccountsPage() {
                 await call(`${path}/accounts`, "POST", { name: newAccountName });
                 setNewAccountName("");
                 await load();
-              }, "Cuenta creada.");
+              }, t("Cuenta creada."));
             }}
           >
             <label className="field">
-              <span>Nombre de la nueva cuenta</span>
+              <span>{t("Nombre de la nueva cuenta")}</span>
               <input value={newAccountName} onChange={(e) => setNewAccountName(e.target.value)} />
             </label>
             <button className="btn primary" disabled={!newAccountName.trim()}>
-              Crear cuenta
+              {t("Crear cuenta")}
             </button>
           </form>
         )}
@@ -79,16 +88,16 @@ export default function OrganizationAccountsPage() {
           <button
             className="btn danger"
             onClick={() => {
-              if (window.confirm(`¿Salir de ${organization.name}? Perderás el acceso a sus cuentas.`)) {
+              if (window.confirm(t("¿Salir de {0}? Perderás el acceso a sus cuentas.", organization.name))) {
                 void run(async () => {
                   const me = await call<{ user: { id: string } }>("/users/me");
                   await call(`${path}/members/${me.user.id}`, "DELETE");
                   window.location.href = "/panel";
-                }, "Saliste de la organización.");
+                }, t("Saliste de la organización."));
               }
             }}
           >
-            Salir de la organización
+            {t("Salir de la organización")}
           </button>
         </p>
       )}

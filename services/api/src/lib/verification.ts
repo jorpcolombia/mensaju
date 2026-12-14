@@ -5,6 +5,7 @@ import type { ApprovalDecision } from "@messages/shared-types";
 import { env } from "../env.js";
 import { listAdminUserIds } from "../config/admins.js";
 import { getVerifiedEmails } from "./clerkUsers.js";
+import type { Recipient } from "./email.js";
 import { HttpError } from "./httpError.js";
 import { enqueue } from "./jobs.js";
 
@@ -137,17 +138,19 @@ async function firstVerifiedEmail(clerkUserId: string): Promise<string | undefin
 }
 
 /** Platform admins to tell about verification requests and companies asking for a plan: ADMIN_NOTIFY_EMAILS plus each admin's Clerk email. */
-export async function adminRecipients(): Promise<string[]> {
-  const emails = new Set<string>(env.adminNotifyEmails);
+export async function adminRecipients(): Promise<Recipient[]> {
+  const recipients = new Map<string, Recipient>(env.adminNotifyEmails.map((to) => [to, { to }]));
   for (const clerkUserId of listAdminUserIds()) {
-    const email = await firstVerifiedEmail(clerkUserId);
-    if (email) emails.add(email);
+    const to = await firstVerifiedEmail(clerkUserId);
+    if (!to) continue;
+    const user = await User.findOne({ clerkUserId }).select("language");
+    recipients.set(to, { to, language: user?.language });
   }
-  return [...emails];
+  return [...recipients.values()];
 }
 
 /** Everyone who is responsible for the target: the organization's admins, or the account's owner. */
-async function ownerRecipients({ kind, id }: DecisionNotice): Promise<string[]> {
+async function ownerRecipients({ kind, id }: DecisionNotice): Promise<Recipient[]> {
   let userIds: Types.ObjectId[];
   if (kind === "organization") {
     const admins = await OrganizationMember.find({ organizationId: id, role: "admin" });
@@ -157,8 +160,11 @@ async function ownerRecipients({ kind, id }: DecisionNotice): Promise<string[]> 
     userIds = account?.ownerUserId ? [account.ownerUserId] : [];
   }
   const users = await User.find({ _id: { $in: userIds } });
-  const emails = await Promise.all(users.map((u) => firstVerifiedEmail(u.clerkUserId)));
-  return [...new Set(emails.filter((e): e is string => Boolean(e)))];
+  const recipients = await Promise.all(
+    users.map(async ({ clerkUserId, language }) => ({ to: await firstVerifiedEmail(clerkUserId), language })),
+  );
+  // Clerk gives each email to one user only, so nobody is here twice.
+  return recipients.flatMap(({ to, language }) => (to ? [{ to, language }] : []));
 }
 
 export async function notifyAdminsOfRequest(notice: RequestNotice): Promise<void> {
@@ -166,16 +172,16 @@ export async function notifyAdminsOfRequest(notice: RequestNotice): Promise<void
   if (recipients.length === 0) {
     console.warn("[verification] request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
   }
-  await enqueue(...recipients.map((to) => ({ name: "verificationRequestEmail" as const, data: { to, ...notice } })));
+  await enqueue(...recipients.map((recipient) => ({ name: "verificationRequestEmail" as const, data: { ...recipient, ...notice } })));
 }
 
 export async function notifyOwnersOfDecision(notice: DecisionNotice): Promise<void> {
   const recipients = await ownerRecipients(notice);
   const { name, action, note, link } = notice;
   await enqueue(
-    ...recipients.map((to) => ({
+    ...recipients.map((recipient) => ({
       name: "verificationDecisionEmail" as const,
-      data: { to, name, action, note, link },
+      data: { ...recipient, name, action, note, link },
     })),
   );
 }

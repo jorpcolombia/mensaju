@@ -1,20 +1,41 @@
 "use client";
 
+import type { Text } from "../lib/i18n";
 import { useAuth } from "@clerk/nextjs";
 import type { IdentifierType, MyAccount, SendMessageResponse } from "@messages/shared-types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
+import { useT } from "./I18n";
 
-const ID_TYPES: { value: IdentifierType; label: string; inputType: string; example: string }[] = [
-  { value: "phone", label: "Teléfono", inputType: "tel", example: "Con indicativo: +57 300 123 4567" },
-  { value: "email", label: "Correo", inputType: "email", example: "Por ejemplo: laura@correo.com" },
-  { value: "govId", label: "Documento", inputType: "text", example: "Cédula, pasaporte u otro documento" },
+const ID_TYPES: { value: IdentifierType; label: Text; whose: Text; inputType: string; example: Text }[] = [
+  {
+    value: "phone",
+    label: "Teléfono",
+    whose: "Teléfono del cliente",
+    inputType: "tel",
+    example: "Con indicativo: +57 300 123 4567",
+  },
+  {
+    value: "email",
+    label: "Correo",
+    whose: "Correo del cliente",
+    inputType: "email",
+    example: "Por ejemplo: laura@correo.com",
+  },
+  {
+    value: "govId",
+    label: "Documento de identidad",
+    whose: "Documento de identidad del cliente",
+    inputType: "text",
+    example: "Cédula, pasaporte u otro documento",
+  },
 ];
 
 /** Staff form that messages a customer by identifier, opening (or creating) the thread. */
 export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent: () => void }) {
+  const t = useT();
   const { getToken } = useAuth();
   const router = useRouter();
   const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? "");
@@ -24,7 +45,7 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const selected = ID_TYPES.find((t) => t.value === idType)!;
+  const selected = ID_TYPES.find((type) => type.value === idType)!;
 
   async function send() {
     setBusy(true);
@@ -41,7 +62,9 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
       onSent();
       router.push(`/conversations/${message.conversationId}`);
     } catch (err) {
-      setError(friendlyError(err, "No pudimos enviar el mensaje. Revisa el dato del cliente e inténtalo de nuevo."));
+      setError(
+        friendlyError(t, err, t("No pudimos enviar el mensaje. Revisa el dato del cliente e inténtalo de nuevo.")),
+      );
       setBusy(false);
     }
   }
@@ -55,7 +78,7 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
       }}
     >
       <label className="field">
-        <span>Desde la cuenta</span>
+        <span>{t("Desde la cuenta")}</span>
         <select value={fromAccountId} onChange={(e) => setFromAccountId(e.target.value)}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
@@ -65,27 +88,27 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
         </select>
       </label>
       <label className="field">
-        <span>Buscar al cliente por</span>
+        <span>{t("Buscar al cliente por")}</span>
         <select value={idType} onChange={(e) => setIdType(e.target.value as IdentifierType)}>
-          {ID_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
+          {ID_TYPES.map((type) => (
+            <option key={type.value} value={type.value}>
+              {t(type.label)}
             </option>
           ))}
         </select>
       </label>
       <label className="field">
-        <span>{selected.label} del cliente</span>
+        <span>{t(selected.whose)}</span>
         <input type={selected.inputType} value={idValue} onChange={(e) => setIdValue(e.target.value)} />
-        <small>{selected.example}</small>
+        <small>{t(selected.example)}</small>
       </label>
       <label className="field">
-        <span>Nombre (opcional)</span>
+        <span>{t("Nombre (opcional)")}</span>
         <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        <small>Solo lo ve tu equipo. Sirve para encontrar la conversación.</small>
+        <small>{t("Solo lo ve tu equipo. Sirve para encontrar la conversación.")}</small>
       </label>
       <label className="field">
-        <span>Mensaje</span>
+        <span>{t("Mensaje")}</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       {error && (
@@ -94,7 +117,7 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
         </p>
       )}
       <button className="btn primary" disabled={busy || !fromAccountId || !idValue.trim() || !text.trim()}>
-        {busy ? "Enviando…" : "Enviar mensaje"}
+        {busy ? t("Enviando…") : t("Enviar mensaje")}
       </button>
     </form>
   );

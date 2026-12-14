@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SignInGate } from "../../components/SignInGate";
 import { StaffBar } from "../../components/StaffBar";
+import { getT } from "../../lib/i18nServer";
 
-export const metadata: Metadata = { title: "Cuentas" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Cuentas") };
+}
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (

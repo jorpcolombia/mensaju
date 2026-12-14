@@ -1,47 +1,45 @@
 import type { AccountPermission, Conversation, OrgRole } from "@messages/shared-types";
+import type { T, Text } from "./i18n";
 
-const LOCALE = "es-CO";
-
-export const PERMISSION_LABELS: Record<AccountPermission, string> = {
+export const PERMISSION_LABELS: Record<AccountPermission, Text> = {
   "messages:read": "Leer mensajes",
   "messages:send": "Enviar mensajes",
 };
 
-export const ROLE_LABELS: Record<OrgRole, string> = { admin: "Admin", member: "Miembro" };
+export const ROLE_LABELS: Record<OrgRole, Text> = { admin: "Admin", member: "Miembro" };
 
-export function permissionsText(permissions: AccountPermission[]): string {
-  if (permissions.length > 1) return "Leer y enviar mensajes";
-  return permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos";
+export function permissionsText(t: T, permissions: AccountPermission[]): string {
+  if (permissions.length > 1) return t("Leer y enviar mensajes");
+  return t(permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos");
 }
 
 /** The API does not tell staff who the customer is; until they name them, a thread gets a short stable label. */
-export function customerLabel({ customerName, customerId }: Conversation) {
+export function customerLabel(t: T, { customerName, customerId }: Conversation) {
   const code = customerId.slice(-4).toUpperCase();
   return customerName
     ? { title: customerName, avatarName: customerName }
-    : { title: `Cliente ${code}`, avatarName: code };
+    : { title: t("Cliente {0}", code), avatarName: code };
 }
 
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" });
-export const formatDateTime = (iso: string) =>
-  `${formatDate(iso)}, ${formatTime(iso)}`;
-export const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+export const formatDate = (t: T, iso: string) =>
+  new Date(iso).toLocaleDateString(t.locale, { day: "numeric", month: "short", year: "numeric" });
+export const formatTime = (t: T, iso: string) =>
+  new Date(iso).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit" });
+export const formatDateTime = (t: T, iso: string) => `${formatDate(t, iso)}, ${formatTime(t, iso)}`;
 
 /** "Hoy", "Ayer" or the full date, for separators inside a thread. */
-export function formatDay(iso: string): string {
+export function formatDay(t: T, iso: string): string {
   const date = new Date(iso);
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === new Date().toDateString()) return "Hoy";
-  if (date.toDateString() === yesterday.toDateString()) return "Ayer";
-  return date.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
+  if (date.toDateString() === new Date().toDateString()) return t("Hoy");
+  if (date.toDateString() === yesterday.toDateString()) return t("Ayer");
+  return date.toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Time for today's messages, otherwise a short date; used in conversation lists. */
-export function formatListTime(iso: string): string {
+export function formatListTime(t: T, iso: string): string {
   const date = new Date(iso);
-  if (date.toDateString() === new Date().toDateString()) return formatTime(iso);
-  return date.toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+  if (date.toDateString() === new Date().toDateString()) return formatTime(t, iso);
+  return date.toLocaleDateString(t.locale, { day: "numeric", month: "short" });
 }

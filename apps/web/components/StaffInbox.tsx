@@ -1,5 +1,6 @@
 "use client";
 
+import type { Text } from "../lib/i18n";
 import { useAuth } from "@clerk/nextjs";
 import type {
   Conversation,
@@ -23,6 +24,7 @@ import { SearchIcon } from "./Icons";
 import { NewMessage } from "./NewMessage";
 import { NotificationPrompt } from "./NotificationPrompt";
 import { StaffBar } from "./StaffBar";
+import { useT } from "./I18n";
 
 const InboxContext = createContext<{ conversations: Conversation[]; refresh: () => Promise<void> }>({
   conversations: [],
@@ -34,10 +36,11 @@ export const useInbox = () => useContext(InboxContext);
 const isPartialPhone = (text: string) => /^[\d\s()+.-]+$/.test(text) && text.replace(/\D/g, "").length < 7;
 
 const NO_ACCOUNTS: MyAccount[] = [];
-const LOAD_FAILED = "No pudimos cargar tus mensajes. Recarga la página.";
+const LOAD_FAILED: Text = "No pudimos cargar tus mensajes. Recarga la página.";
 
 /** Staff messenger: every readable conversation on the left, the open thread on the right. */
 export function StaffInbox({ children }: { children: ReactNode }) {
+  const t = useT();
   const { getToken } = useAuth();
   const { id: activeId } = useParams<{ id?: string }>();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -93,7 +96,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       setConversations((prev) => [...prev, ...page.conversations]);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(t, err));
     }
   }
 
@@ -108,12 +111,13 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const ready = me !== null;
   useEffect(() => {
     if (!ready) return;
-    refresh().catch((err) => setError(friendlyError(err, LOAD_FAILED)));
+    refresh().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, filters, activeId]);
 
   // By id, because `accounts` is a new array every time the user's data is renewed.
-  const readable = accounts.filter((a) => a.permissions.includes("messages:read"))
+  const readable = accounts
+    .filter((a) => a.permissions.includes("messages:read"))
     .map((a) => `account:${a.id}:notifications`)
     .join();
   useInboxEvents({
@@ -137,28 +141,28 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       });
       await refresh();
     } catch (err) {
-      setError(friendlyError(err, "No pudimos guardar el cambio. Inténtalo de nuevo."));
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
     }
   }
 
   const sendable = accounts.filter((a) => a.permissions.includes("messages:send") && inScope(scope, a));
   const loading = !error && !meError && shown !== filters;
-  const problem = error ?? (meError && !me ? friendlyError(meError, LOAD_FAILED) : null);
+  const problem = error ?? (meError && !me ? friendlyError(t, meError, t(LOAD_FAILED)) : null);
 
   return (
     <div className="mensajero" data-hilo={Boolean(activeId)}>
       <StaffBar />
       <div className="mensajero-cuerpo">
-        <aside className="bandeja" aria-label="Conversaciones">
+        <aside className="bandeja" aria-label={t("Conversaciones")}>
           <div className="bandeja-cabeza">
-            <h1>{archived && !query ? "Archivados" : "Mensajes"}</h1>
+            <h1>{archived && !query ? t("Archivados") : t("Mensajes")}</h1>
             {sendable.length > 0 && (
               <button
                 className={composing ? "btn small" : "btn small primary"}
                 aria-expanded={composing}
                 onClick={() => setComposing(!composing)}
               >
-                {composing ? "Cerrar" : "Escribir"}
+                {composing ? t("Cerrar") : t("Escribir")}
               </button>
             )}
           </div>
@@ -181,39 +185,40 @@ export function StaffInbox({ children }: { children: ReactNode }) {
           )}
           {accounts.length > 0 && (
             <label className="buscador">
-              <span className="visually-hidden">Buscar conversaciones</span>
+              <span className="visually-hidden">{t("Buscar conversaciones")}</span>
               <SearchIcon />
               <input
                 type="search"
                 value={search}
                 maxLength={100}
-                placeholder="Nombre, teléfono o mensaje"
+                placeholder={t("Nombre, teléfono o mensaje")}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
           )}
-          {!query && (
-            <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />
-          )}
-          {loading && conversations.length === 0 && <p className="muted">Cargando…</p>}
+          {!query && <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />}
+          {loading && conversations.length === 0 && <p className="muted">{t("Cargando…")}</p>}
           {!loading && !problem && conversations.length === 0 && !composing && (
             <p className="muted" role="status">
               {query ? (
                 isPartialPhone(query) ? (
-                  "Para buscar por teléfono escribe al menos los últimos 7 números."
+                  t("Para buscar por teléfono escribe al menos los últimos 7 números.")
                 ) : (
-                  `No hay conversaciones con «${query}».`
+                  t("No hay conversaciones con «{0}».", query)
                 )
               ) : archived ? (
-                "No hay conversaciones archivadas."
+                t("No hay conversaciones archivadas.")
               ) : accounts.length === 0 ? (
                 <>
-                  Para enviar mensajes necesitas una cuenta. <Link href="/panel">Crea la primera</Link>.
+                  {t.rich(
+                    "Para enviar mensajes necesitas una cuenta. {0}.",
+                    <Link href="/panel">{t("Crea la primera")}</Link>,
+                  )}
                 </>
               ) : sendable.length > 0 ? (
-                "Aún no hay conversaciones. Pulsa Escribir para empezar la primera."
+                t("Aún no hay conversaciones. Pulsa Escribir para empezar la primera.")
               ) : (
-                "Aún no hay conversaciones en tus cuentas."
+                t("Aún no hay conversaciones en tus cuentas.")
               )}
             </p>
           )}
@@ -224,7 +229,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
                 conversation={c}
                 viewer="agent"
                 href={`/conversations/${c.id}`}
-                {...customerLabel(c)}
+                {...customerLabel(t, c)}
                 via={scope?.type === "account" ? undefined : c.accountName}
                 active={c.id === activeId}
                 onPreference={(change) => void changePreference(c.id, change)}
@@ -233,7 +238,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
           </ul>
           {nextCursor && (
             <button className="btn small" onClick={() => void loadMore()}>
-              Cargar más
+              {t("Cargar más")}
             </button>
           )}
         </aside>

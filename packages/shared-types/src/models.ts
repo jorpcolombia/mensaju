@@ -1,3 +1,4 @@
+import type { Language } from "./languages.js";
 import type { Plan } from "./plans.js";
 
 export type ObjectIdString = string;
@@ -8,7 +9,8 @@ export interface Organization {
   id: ObjectIdString;
   name: string;
   description?: string;
-  websiteUrl?: string;
+  /** At most MAX_WEBSITES. */
+  websites: string[];
   /** Short-lived presigned URL of the photo. */
   avatarUrl?: string;
   approvalStatus: ApprovalStatus;
@@ -32,6 +34,8 @@ export interface User {
   displayName: string;
   /** Clerk profile photo; also the photo of their personal account. */
   imageUrl?: string;
+  /** The one they last used the app in. Their emails are written in it. */
+  language?: Language;
   createdAt: string;
 }
 
@@ -63,6 +67,10 @@ export interface Account {
   country?: string;
   /** IANA name, e.g. "America/Bogota". */
   timeZone?: string;
+  /** What the app is shown in to those who use this account. Unset, to each in their own. */
+  language?: Language;
+  /** At most MAX_WEBSITES; customers see them in its public link. */
+  websites: string[];
   /** The photo is the organization's, because the account has none of its own. */
   avatarInherited?: boolean;
   /** Only in admin responses: the display name of an individual account's owner. */
@@ -117,11 +125,11 @@ export interface CustomerIdentifier {
 }
 
 export type CustomerAuthProviderName =
+  | "clerk"
   | "sms_otp"
   | "whatsapp_otp"
   | "google"
-  | "apple"
-  | "facebook";
+  | "apple";
 
 export interface CustomerAuthProvider {
   provider: CustomerAuthProviderName;

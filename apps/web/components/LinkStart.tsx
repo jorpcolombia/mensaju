@@ -9,6 +9,7 @@ import { startDraft } from "../lib/drafts";
 import { friendlyError } from "../lib/errors";
 import { timeThere } from "../lib/places";
 import { CustomerLogin } from "./CustomerLogin";
+import { useT } from "./I18n";
 
 /** Opens the conversation with the account of a public link, after signing in if needed. */
 export function LinkStart({
@@ -23,6 +24,7 @@ export function LinkStart({
   /** Left written in the conversation, for the customer to send or change. */
   text?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const { session, ready, getToken } = useCustomerSession();
   /** What happened here to the session, over the one found when opening the page. */
@@ -30,7 +32,7 @@ export function LinkStart({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
-  useEffect(() => setTime(timeZone ? timeThere(timeZone) : null), [timeZone]);
+  useEffect(() => setTime(timeZone ? timeThere(t, timeZone) : null), [t, timeZone]);
 
   async function start() {
     setBusy(true);
@@ -48,15 +50,15 @@ export function LinkStart({
         clearCustomerSession();
         setSignedIn(false);
       } else {
-        setError(friendlyError(err, "No pudimos abrir la conversación. Inténtalo de nuevo."));
+        setError(friendlyError(t, err, t("No pudimos abrir la conversación. Inténtalo de nuevo.")));
       }
     }
   }
 
-  if (!ready) return <p className="muted">Cargando…</p>;
+  if (!ready) return <p className="muted">{t("Cargando…")}</p>;
   return (
     <div className="pila">
-      {time && <p className="muted">Hora local allá: {time}</p>}
+      {time && <p className="muted">{t("Hora local allá: {0}", time)}</p>}
       {text && (
         <div className="burbuja mia">
           <p>{text}</p>
@@ -64,7 +66,7 @@ export function LinkStart({
       )}
       {(signedIn ?? Boolean(session)) ? (
         <button className="btn primary" disabled={busy} onClick={() => void start()}>
-          {busy ? "Abriendo…" : `Escribirle a ${name}`}
+          {busy ? t("Abriendo…") : t("Escribirle a {0}", name)}
         </button>
       ) : (
         <div>
@@ -74,8 +76,8 @@ export function LinkStart({
               void start();
             }}
           >
-            <h2>Entra para escribirle</h2>
-            <p className="muted">Te enviamos un código a tu teléfono. No necesitas contraseña.</p>
+            <h2>{t("Entra para escribirle")}</h2>
+            <p className="muted">{t("La primera vez te pedimos tu teléfono y lo confirmas con un código.")}</p>
           </CustomerLogin>
         </div>
       )}

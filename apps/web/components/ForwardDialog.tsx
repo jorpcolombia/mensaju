@@ -15,6 +15,7 @@ import { friendlyError } from "../lib/errors";
 import { customerLabel } from "../lib/labels";
 import { Avatar } from "./Avatar";
 import { CloseIcon, SearchIcon, SendIcon } from "./Icons";
+import { useT } from "./I18n";
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -35,6 +36,7 @@ export function ForwardDialog({
   onSent: (messages: Message[]) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [conversations, setConversations] = useState<Conversation[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -49,25 +51,24 @@ export function ForwardDialog({
         const page = await apiFetch<ListConversationsResponse>("/conversations?limit=100", await getToken());
         setConversations(page.conversations);
       } catch (err) {
-        setError(friendlyError(err, "No pudimos cargar tus conversaciones. Inténtalo de nuevo."));
+        setError(friendlyError(t, err, t("No pudimos cargar tus conversaciones. Inténtalo de nuevo.")));
       }
     })();
-  }, [getToken]);
+  }, [t, getToken]);
 
   async function forward() {
     setBusy(true);
     setError(null);
     try {
       const body: ForwardMessageRequest = { conversationIds: chosen };
-      const { messages } = await apiFetch<ForwardMessageResponse>(
-        `/messages/${message.id}/forward`,
-        await getToken(),
-        { method: "POST", body: JSON.stringify(body) },
-      );
+      const { messages } = await apiFetch<ForwardMessageResponse>(`/messages/${message.id}/forward`, await getToken(), {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
       onSent(messages);
       ref.current!.close();
     } catch (err) {
-      setError(friendlyError(err, "No pudimos reenviar el mensaje. Inténtalo de nuevo."));
+      setError(friendlyError(t, err, t("No pudimos reenviar el mensaje. Inténtalo de nuevo.")));
       setBusy(false);
     }
   }
@@ -75,8 +76,8 @@ export function ForwardDialog({
   const options = (conversations ?? [])
     .filter((c) => !sendableAccounts || sendableAccounts.includes(c.accountId))
     .map((c) => {
-      if (viewer === "agent") return { id: c.id, ...customerLabel(c), via: c.accountName, url: undefined };
-      const title = c.accountName ?? "Organización";
+      if (viewer === "agent") return { id: c.id, ...customerLabel(t, c), via: c.accountName, url: undefined };
+      const title = c.accountName ?? t("Organización");
       return { id: c.id, title, avatarName: title, via: undefined, url: c.accountAvatarUrl };
     })
     .filter((o) => plain(`${o.title} ${o.via ?? ""}`).includes(plain(search.trim())));
@@ -84,18 +85,18 @@ export function ForwardDialog({
   return (
     <dialog ref={ref} className="dialogo" aria-labelledby="reenviar-titulo" onClose={onClose}>
       <header>
-        <h2 id="reenviar-titulo">Reenviar a…</h2>
-        <button type="button" className="redondo" aria-label="Cerrar" onClick={() => ref.current!.close()}>
+        <h2 id="reenviar-titulo">{t("Reenviar a…")}</h2>
+        <button type="button" className="redondo" aria-label={t("Cerrar")} onClick={() => ref.current!.close()}>
           <CloseIcon />
         </button>
       </header>
       <p className="cita">
-        <span className="recorta">{messagePreview(message)}</span>
+        <span className="recorta">{messagePreview(message, t.language)}</span>
       </p>
       <label className="buscador">
-        <span className="visually-hidden">Buscar a quién reenviar</span>
+        <span className="visually-hidden">{t("Buscar a quién reenviar")}</span>
         <SearchIcon />
-        <input type="search" value={search} placeholder="Nombre" onChange={(e) => setSearch(e.target.value)} />
+        <input type="search" value={search} placeholder={t("Nombre")} onChange={(e) => setSearch(e.target.value)} />
       </label>
       {error && (
         <p className="alert" role="alert">
@@ -103,8 +104,10 @@ export function ForwardDialog({
         </p>
       )}
       <ul>
-        {!conversations && !error && <li className="muted">Cargando…</li>}
-        {conversations && options.length === 0 && <li className="muted">No hay conversaciones con ese nombre.</li>}
+        {!conversations && !error && <li className="muted">{t("Cargando…")}</li>}
+        {conversations && options.length === 0 && (
+          <li className="muted">{t("No hay conversaciones con ese nombre.")}</li>
+        )}
         {options.map((o) => (
           <li key={o.id}>
             <label className="fila">
@@ -126,9 +129,9 @@ export function ForwardDialog({
         ))}
       </ul>
       <footer>
-        <span className="muted">Hasta {MAX_FORWARD_TARGETS} conversaciones</span>
+        <span className="muted">{t("Hasta {0} conversaciones", MAX_FORWARD_TARGETS)}</span>
         <button type="button" className="btn primary" disabled={!chosen.length || busy} onClick={() => void forward()}>
-          <SendIcon /> {busy ? "Reenviando…" : chosen.length ? `Reenviar a ${chosen.length}` : "Reenviar"}
+          <SendIcon /> {busy ? t("Reenviando…") : chosen.length ? t("Reenviar a {0}", chosen.length) : t("Reenviar")}
         </button>
       </footer>
     </dialog>

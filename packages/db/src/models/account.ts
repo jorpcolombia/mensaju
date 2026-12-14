@@ -1,5 +1,13 @@
 import { Schema, model, Types } from "mongoose";
-import { PLAN_NAMES, planLimitsSchema, type ApprovalStatus, type Plan, type PlanLimits } from "./organization.js";
+import {
+  LANGUAGE_NAMES,
+  PLAN_NAMES,
+  planLimitsSchema,
+  type ApprovalStatus,
+  type Language,
+  type Plan,
+  type PlanLimits,
+} from "./organization.js";
 
 export type AccountOwnerType = "organization" | "individual";
 
@@ -24,6 +32,9 @@ export interface AccountDoc {
   country?: string;
   /** IANA name, e.g. "America/Bogota". */
   timeZone?: string;
+  /** What the app is shown in to those who use it. */
+  language?: Language;
+  websites?: string[];
   /**
    * Only meaningful for individual accounts. Organization accounts are approved
    * through their organization, so this is ignored for them.
@@ -55,6 +66,8 @@ const accountSchema = new Schema<AccountDoc>(
     linkName: { type: String, maxlength: 30 },
     country: { type: String, maxlength: 2 },
     timeZone: { type: String, maxlength: 64 },
+    language: { type: String, enum: LANGUAGE_NAMES },
+    websites: { type: [{ type: String, maxlength: 2048 }], default: undefined },
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],

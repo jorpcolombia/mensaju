@@ -1,14 +1,17 @@
 "use client";
 
+import type { Language } from "@messages/shared-types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addRecent, readRecent } from "../lib/recent";
+import type { Text } from "../lib/i18n";
+import { useT } from "./I18n";
 import { SearchIcon } from "./Icons";
 
 const RECENT_KEY = "messages.recentEmojis";
 const RECENT_MAX = 32;
 
 /** Groups of emojibase-data, in its own numbering. 2 is skin tones and hair, not emojis to send. */
-const GROUPS: [group: number, name: string, icon: string][] = [
+const GROUPS: [group: number, name: Text, icon: string][] = [
   [0, "Caritas", "😀"],
   [1, "Personas", "👋"],
   [3, "Animales y naturaleza", "🐶"],
@@ -39,10 +42,18 @@ interface Emoji {
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-let emojis: Promise<Emoji[]> | null = null;
+type CompactEmoji = { unicode: string; hexcode: string; label: string; group?: number; tags?: string[] };
+const NAMES: Record<Language, () => Promise<{ default: CompactEmoji[] }>> = {
+  es: () => import("emojibase-data/es/compact.json"),
+  en: () => import("emojibase-data/en/compact.json"),
+  pt: () => import("emojibase-data/pt/compact.json"),
+};
+const emojis = new Map<Language, Promise<Emoji[]>>();
 /** Half a megabyte of names, so it loads the first time someone opens the picker. */
-function loadEmojis(): Promise<Emoji[]> {
-  emojis ??= import("emojibase-data/es/compact.json")
+function loadEmojis(language: Language): Promise<Emoji[]> {
+  const known = emojis.get(language);
+  if (known) return known;
+  const loading = NAMES[language]()
     .then(({ default: all }) =>
       all.flatMap(({ unicode, hexcode, label, group, tags = [] }) =>
         group === undefined || group === 2 || TOO_NEW.has(hexcode)
@@ -51,10 +62,11 @@ function loadEmojis(): Promise<Emoji[]> {
       ),
     )
     .catch((err: unknown) => {
-      emojis = null;
+      emojis.delete(language);
       throw err;
     });
-  return emojis;
+  emojis.set(language, loading);
+  return loading;
 }
 
 function Grid({ items }: { items: Pick<Emoji, "unicode" | "label">[] }) {
@@ -70,6 +82,7 @@ function Grid({ items }: { items: Pick<Emoji, "unicode" | "label">[] }) {
 }
 
 export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
+  const t = useT();
   const [all, setAll] = useState<Emoji[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
@@ -79,14 +92,14 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadEmojis().then(
+    loadEmojis(t.language).then(
       (list) => !cancelled && setAll(list),
       () => !cancelled && setFailed(true),
     );
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t.language]);
 
   const words = fold(search).split(/\s+/).filter(Boolean);
   const query = words.join(" ");
@@ -98,25 +111,30 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
     if (!all) return [];
     const byUnicode = new Map(all.map((e) => [e.unicode, e]));
     return [
-      { id: "recientes", name: "Recientes", icon: "🕘", items: recent.flatMap((u) => byUnicode.get(u) ?? []) },
+      { id: "recientes", name: t("Recientes"), icon: "🕘", items: recent.flatMap((u) => byUnicode.get(u) ?? []) },
       ...GROUPS.map(([group, name, icon]) => ({
         id: String(group),
-        name,
+        name: t(name),
         icon,
         items: all.filter((e) => e.group === group),
       })),
     ].filter((s) => s.items.length > 0);
-  }, [all, recent]);
+  }, [all, recent, t]);
 
   return (
     <div className="selector-emojis">
       <label className="buscador">
-        <span className="visually-hidden">Buscar emoji</span>
+        <span className="visually-hidden">{t("Buscar emoji")}</span>
         <SearchIcon />
-        <input type="search" value={search} placeholder="Buscar emoji" onChange={(e) => setSearch(e.target.value)} />
+        <input
+          type="search"
+          value={search}
+          placeholder={t("Buscar emoji")}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </label>
       {!found && (
-        <nav className="pestanas-iconos" aria-label="Categorías">
+        <nav className="pestanas-iconos" aria-label={t("Categorías")}>
           {sections.map((s) => (
             <button
               key={s.id}
@@ -144,13 +162,15 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
           onPick(emoji);
         }}
       >
-        {failed && <p className="muted">No pudimos cargar los emojis. Revisa tu internet y abre esto de nuevo.</p>}
-        {!all && !failed && <p className="muted">Cargando…</p>}
+        {failed && (
+          <p className="muted">{t("No pudimos cargar los emojis. Revisa tu internet y abre esto de nuevo.")}</p>
+        )}
+        {!all && !failed && <p className="muted">{t("Cargando…")}</p>}
         {found ? (
           found.length > 0 ? (
             <Grid items={found} />
           ) : (
-            all && <p className="muted">No hay emojis con «{search.trim()}».</p>
+            all && <p className="muted">{t("No hay emojis con «{0}».", search.trim())}</p>
           )
         ) : (
           sections.map((s) => (

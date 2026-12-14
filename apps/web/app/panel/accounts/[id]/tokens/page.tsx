@@ -11,8 +11,10 @@ import { useEffect, useState } from "react";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
 import { PermissionBoxes } from "../../../../../components/settings/PermissionBoxes";
 import { formatDate, formatDateTime } from "../../../../../lib/labels";
+import { useT } from "../../../../../components/I18n";
 
 export default function AccountTokensPage() {
+  const t = useT();
   const { account, path, call, run, fail, setMessage } = useAccountSettings();
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenName, setTokenName] = useState("");
@@ -30,30 +32,27 @@ export default function AccountTokensPage() {
 
   return (
     <section>
-      <h2>Claves de API</h2>
+      <h2>{t("Claves de API")}</h2>
       <p className="muted">
-        Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado{" "}
-        <code>Authorization: Bearer snd_…</code>.{" "}
+        {t.rich(
+          "Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado {0}. También puedes usarlas para {1}.",
+          <code>Authorization: Bearer snd_…</code>,
+          <Link href={`/panel/accounts/${account.id}/mcp`}>{t("conectar un asistente de IA")}</Link>,
+        )}{" "}
         {account.organizationId && (
-          <>
-            <Link href={`/panel/organizations/${account.organizationId}/api`}>Ver la documentación</Link>.{" "}
-          </>
+          <Link href={`/panel/organizations/${account.organizationId}/api`}>{t("Ver la documentación")}</Link>
         )}
-        También puedes usarlas para <Link href={`/panel/accounts/${account.id}/mcp`}>conectar un asistente de IA</Link>.
       </p>
       {newSecret && (
         <div className="secreto" role="status">
-          <strong>Copia ahora la clave «{newSecret.name}». No la volveremos a mostrar.</strong>
+          <strong>{t("Copia ahora la clave «{0}». No la volveremos a mostrar.", newSecret.name)}</strong>
           <code>{newSecret.secret}</code>
           <div className="row">
-            <button
-              className="btn small primary"
-              onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}
-            >
-              Copiar clave
+            <button className="btn small primary" onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}>
+              {t("Copiar clave")}
             </button>
             <button className="btn small" onClick={() => setNewSecret(null)}>
-              Ya la guardé
+              {t("Ya la guardé")}
             </button>
           </div>
         </div>
@@ -63,59 +62,65 @@ export default function AccountTokensPage() {
           <table>
             <thead>
               <tr>
-                <th>Clave</th>
-                <th>Permisos</th>
-                <th>Último uso</th>
+                <th>{t("Clave")}</th>
+                <th>{t("Permisos")}</th>
+                <th>{t("Último uso")}</th>
                 <th>
-                  <span className="visually-hidden">Acciones</span>
+                  <span className="visually-hidden">{t("Acciones")}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {tokens.map((t) => {
-                const expired = Boolean(t.expiresAt && new Date(t.expiresAt).getTime() <= Date.now());
-                const inactive = Boolean(t.revokedAt) || expired;
+              {tokens.map((token) => {
+                const expired = Boolean(token.expiresAt && new Date(token.expiresAt).getTime() <= Date.now());
+                const inactive = Boolean(token.revokedAt) || expired;
                 return (
-                  <tr key={t.id}>
+                  <tr key={token.id}>
                     <td>
-                      <span className={inactive ? "inactivo" : undefined}>{t.name}</span>
+                      <span className={inactive ? "inactivo" : undefined}>{token.name}</span>
                       <div className="muted">
-                        <code>{t.prefix}…</code>
-                        {t.revokedAt && " · revocada"}
-                        {!t.revokedAt && expired && " · vencida"}
-                        {!inactive && t.expiresAt && ` · vence el ${formatDate(t.expiresAt)}`}
+                        <code>{token.prefix}…</code>
+                        {token.revokedAt && ` · ${t("revocada")}`}
+                        {!token.revokedAt && expired && ` · ${t("vencida")}`}
+                        {!inactive && token.expiresAt && ` · ${t("vence el {0}", formatDate(t, token.expiresAt))}`}
                       </div>
                     </td>
                     <td>
                       <PermissionBoxes
-                        value={t.scopes}
+                        value={token.scopes}
                         disabled={inactive}
                         onChange={(scopes) => {
                           if (scopes.length === 0) {
-                            return setMessage({ text: "La clave necesita al menos un permiso.", error: true });
+                            return setMessage({ text: t("La clave necesita al menos un permiso."), error: true });
                           }
                           void run(async () => {
-                            await call(`${path}/tokens/${t.id}`, "PATCH", { scopes });
+                            await call(`${path}/tokens/${token.id}`, "PATCH", { scopes });
                             await load();
-                          }, "Permisos guardados.");
+                          }, t("Permisos guardados."));
                         }}
                       />
                     </td>
-                    <td className="muted">{t.lastUsedAt ? formatDateTime(t.lastUsedAt) : "Nunca usada"}</td>
+                    <td className="muted">
+                      {token.lastUsedAt ? formatDateTime(t, token.lastUsedAt) : t("Nunca usada")}
+                    </td>
                     <td>
-                      {!t.revokedAt && (
+                      {!token.revokedAt && (
                         <button
                           className="btn small danger"
                           onClick={() => {
-                            if (window.confirm(`¿Revocar «${t.name}»? Lo que la use dejará de funcionar de inmediato.`)) {
+                            if (
+                              window.confirm(
+                                t("¿Revocar «{0}»? Lo que la use dejará de funcionar de inmediato.", token.name),
+                              )
+                            ) {
                               void run(async () => {
-                                await call(`${path}/tokens/${t.id}`, "DELETE");
+                                await call(`${path}/tokens/${token.id}`, "DELETE");
                                 await load();
-                              }, "Clave revocada.");
+                              }, t("Clave revocada."));
                             }
                           }}
                         >
-                          Revocar
+                          {t("Revocar")}
                         </button>
                       )}
                     </td>
@@ -127,7 +132,7 @@ export default function AccountTokensPage() {
         </div>
       )}
 
-      <h3>Crear una clave</h3>
+      <h3>{t("Crear una clave")}</h3>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -147,20 +152,20 @@ export default function AccountTokensPage() {
         }}
       >
         <label className="field">
-          <span>Nombre</span>
+          <span>{t("Nombre")}</span>
           <input value={tokenName} onChange={(e) => setTokenName(e.target.value)} />
-          <small>Para reconocerla después, por ejemplo: servidor de facturación</small>
+          <small>{t("Para reconocerla después, por ejemplo: servidor de facturación")}</small>
         </label>
-        <div role="group" aria-label="Permisos de la clave">
+        <div role="group" aria-label={t("Permisos de la clave")}>
           <PermissionBoxes value={tokenScopes} onChange={setTokenScopes} />
         </div>
         <label className="field">
-          <span>Vence el (opcional)</span>
+          <span>{t("Vence el (opcional)")}</span>
           <input type="date" value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} />
         </label>
         <div>
           <button className="btn primary" disabled={!tokenName.trim() || tokenScopes.length === 0}>
-            Crear clave
+            {t("Crear clave")}
           </button>
         </div>
       </form>

@@ -5,7 +5,7 @@ test("la portada lleva a cada quien a su entrada", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sabes quién te escribe.");
   await expect(page.getByRole("button", { name: "Entrar como organización" })).toBeVisible();
   await page.getByRole("link", { name: "Ver mis mensajes" }).click();
-  await expect(page.getByLabel("Número de teléfono")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar con Google o correo" })).toBeVisible();
 });
 
 test("la portada tiene una sección para organizaciones y otra para personas", async ({ page }) => {
@@ -23,7 +23,7 @@ test("la portada tiene una sección para organizaciones y otra para personas", a
   const people = page.getByRole("region", { name: /^Para personas/ });
   await expect(people.getByRole("heading", { level: 2 })).toBeInViewport();
   await people.getByRole("link", { name: "Entrar con mi teléfono" }).click();
-  await expect(page.getByLabel("Número de teléfono")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar con Google o correo" })).toBeVisible();
 });
 
 test("la página de precios muestra los planes y envía los datos de la empresa", async ({ page }) => {
@@ -38,9 +38,9 @@ test("la página de precios muestra los planes y envía los datos de la empresa"
 
   await page.goto("/");
   await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Precios" }).click();
-  await expect(page.getByRole("region", { name: "Gratis" })).toContainText(/500 contactos al mes.*100 mensajes por día/s);
+  await expect(page.getByRole("region", { name: "Gratis" })).toContainText(/500 contactos al mes.*100 mensajes por día.*1 cuenta por organización/s);
   const premium = page.getByRole("region", { name: "Premium" });
-  await expect(premium).toContainText(/5\.000 contactos al mes.*1\.000 mensajes por día/s);
+  await expect(premium).toContainText(/5\.000 contactos al mes.*1\.000 mensajes por día.*5 cuentas por organización/s);
 
   await premium.getByRole("link", { name: "Pedir Premium" }).click();
   await expect(page.getByLabel("Plan")).toHaveValue("premium");
@@ -58,6 +58,22 @@ test("la página de precios muestra los planes y envía los datos de la empresa"
   await page.getByRole("button", { name: "Enviar datos" }).click();
   await expect(page.getByText("Recibimos tus datos.")).toBeVisible();
   expect(sent).toEqual({ plan: "enterprise", company: "E2E-Clínica", contactName: "Ana", email: "ana@example.com" });
+});
+
+test("cada quien ve la página en el idioma de su navegador, o en el que elija", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "pt-BR", storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto("/");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Você sabe quem está escrevendo.");
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt");
+
+  await page.getByRole("button", { name: "Idioma: Português" }).click();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(title).toHaveText("You know who's writing to you.");
+  await page.reload();
+  await expect(title).toHaveText("You know who's writing to you.");
+  await context.close();
 });
 
 test("sin sesión no se entra a las páginas del equipo ni del cliente", async ({ page }) => {

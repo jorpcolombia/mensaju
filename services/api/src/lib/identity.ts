@@ -42,33 +42,3 @@ export async function findCustomerByIdentifier(type: IdentifierType, rawValue: s
   if (!identifier) return null;
   return Customer.findById(identifier.customerId);
 }
-
-/**
- * Links a new identifier to an already-authenticated customer. Throws if the
- * identifier is already claimed by a *different* customer — merge conflicts
- * require an explicit re-verification step, never a silent overwrite
- * (confirmed, plan §2 / §11).
- */
-export async function linkIdentifierToCustomer(
-  customerId: string,
-  type: IdentifierType,
-  rawValue: string,
-) {
-  const value = normalizeIdentifier(type, rawValue);
-  const existing = await CustomerIdentifier.findOne({ type, value });
-  if (existing && String(existing.customerId) !== customerId) {
-    throw new IdentifierConflictError(type, value);
-  }
-  if (existing) return; // already linked to this same customer
-  await CustomerIdentifier.create({ type, value, customerId });
-}
-
-export class IdentifierConflictError extends Error {
-  constructor(
-    public readonly type: IdentifierType,
-    public readonly value: string,
-  ) {
-    super(`Identifier ${type}:${value} is already linked to a different customer`);
-    this.name = "IdentifierConflictError";
-  }
-}

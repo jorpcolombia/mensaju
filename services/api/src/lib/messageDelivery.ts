@@ -4,6 +4,7 @@ import {
   messagePreview,
   type ConversationChangedEvent,
   type ConversationReadEvent,
+  type Language,
   type MessageSenderType,
   type MessageStatus,
 } from "@messages/shared-types";
@@ -55,6 +56,12 @@ export async function storeMessage(
 /** Past this, a notification that could not be sent before is no longer news. */
 const NOTIFY_WITHIN_MS = 60 * 60 * 1000;
 
+const FROM_A_CUSTOMER: Record<Language, string> = {
+  es: "Mensaje de un cliente",
+  en: "Message from a customer",
+  pt: "Mensagem de um cliente",
+};
+
 /** Leaves a push notification for each device of those who receive the message. */
 export async function notifyMessage(messageId: string): Promise<void> {
   const message = await Message.findById(messageId);
@@ -65,19 +72,21 @@ export async function notifyMessage(messageId: string): Promise<void> {
   if (!conversation || !account) return;
 
   const conversationId = String(conversation._id);
-  const body = messagePreview(message);
+  const body = (language: Language) => messagePreview(message, language);
   if (message.senderType === "agent") {
     await pushToCustomer(conversation.customerId, messageId, {
-      title: account.name,
+      title: () => account.name,
       body,
-      data: { conversationId, url: `/c/conversations/${conversationId}` },
+      conversationId,
+      url: `/c/conversations/${conversationId}`,
     });
   } else {
     const customer = await Customer.findById(conversation.customerId).select("displayName");
     await pushToAccountStaff(account, messageId, {
-      title: conversation.customerName ?? customer?.displayName ?? "Mensaje de un cliente",
+      title: (language) => conversation.customerName ?? customer?.displayName ?? FROM_A_CUSTOMER[language],
       body,
-      data: { conversationId, url: `/conversations/${conversationId}` },
+      conversationId,
+      url: `/conversations/${conversationId}`,
     });
   }
 }

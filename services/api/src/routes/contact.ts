@@ -21,7 +21,7 @@ contactRouter.post(
   asyncHandler(async (req, res) => {
     const contact = req.body as SalesContactRequest;
     const recipients = await adminRecipients();
-    const results = await Promise.allSettled(recipients.map((to) => sendSalesContactEmail({ ...contact, to })));
+    const results = await Promise.allSettled(recipients.map((recipient) => sendSalesContactEmail({ ...contact, ...recipient })));
     for (const result of results) {
       if (result.status === "rejected") console.error("[contact] email not sent", result.reason);
     }

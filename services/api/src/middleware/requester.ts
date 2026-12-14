@@ -7,6 +7,7 @@ import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
 import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
 import { limitIdentity } from "../lib/httpRateLimit.js";
+import { rememberLanguage } from "../lib/language.js";
 import { ensureUser } from "../lib/users.js";
 
 declare global {
@@ -78,6 +79,7 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
       const { sub } = await verifyToken(token, { secretKey: env.clerkSecretKey });
       const user = await ensureUser(sub);
       if (user) {
+        await rememberLanguage(user, req);
         req.clerkUserId = sub;
         req.user = user;
         return limitIdentity(`user:${sub}`, req, res, next);

@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 import { queueQuery, ReviewQueue, type QueueFilter } from "../../../components/admin/ReviewQueue";
 import { apiFetch } from "../../../lib/api";
 import { friendlyError } from "../../../lib/errors";
+import { useT } from "../../../components/I18n";
 
 export default function OrganizationsQueuePage() {
+  const t = useT();
   const { getToken } = useAuth();
-  const [filter, setFilter] = useState<QueueFilter>("requested");
+  const [filter, setFilter] = useState<QueueFilter>("pending");
   const [organizations, setOrganizations] = useState<Organization[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +25,7 @@ export default function OrganizationsQueuePage() {
         setOrganizations(res.organizations);
         setError(null);
       } catch (err) {
-        setError(friendlyError(err, "No pudimos cargar las organizaciones. Recarga la página."));
+        setError(friendlyError(t, err, t("No pudimos cargar las organizaciones. Recarga la página.")));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -31,7 +33,7 @@ export default function OrganizationsQueuePage() {
 
   return (
     <main>
-      <h1>Organizaciones</h1>
+      <h1>{t("Organizaciones")}</h1>
       <ReviewQueue
         items={organizations}
         basePath="/admin/organizations"

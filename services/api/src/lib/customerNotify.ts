@@ -1,5 +1,5 @@
 import { env } from "../env.js";
-import { sendCustomerOutreachEmail } from "./email.js";
+import { customerOutreachSms, sendCustomerOutreachEmail } from "./email.js";
 import type { Jobs } from "./jobs.js";
 
 /**
@@ -11,10 +11,11 @@ import type { Jobs } from "./jobs.js";
  */
 export async function notifyUnregisteredCustomer(params: Jobs["customerOutreach"]): Promise<void> {
   if (params.type === "email") {
-    await sendCustomerOutreachEmail({ to: params.value, senderName: params.senderName });
+    await sendCustomerOutreachEmail({ to: params.value, language: params.language, senderName: params.senderName });
   } else if (params.type === "phone") {
+    const text = customerOutreachSms(params.senderName, params.language);
     if (!env.customSmsApiUrl || !env.customSmsApiKey) {
-      console.log(`[sms] ${params.value}: ${params.senderName} sent you a message`);
+      console.log(`[sms] ${params.value}: ${text}`);
       return;
     }
     // Assumes the in-house SMS API exposes /sms/send alongside /otp/*; adjust to its real contract.
@@ -24,10 +25,7 @@ export async function notifyUnregisteredCustomer(params: Jobs["customerOutreach"
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.customSmsApiKey}`,
       },
-      body: JSON.stringify({
-        phone: params.value,
-        text: `${params.senderName} sent you a message. Open the app and sign in with this number to reply.`,
-      }),
+      body: JSON.stringify({ phone: params.value, text }),
     });
     if (!res.ok) throw new Error(`SMS send failed: ${res.status}`);
   }

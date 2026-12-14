@@ -6,9 +6,11 @@ import type { ReactNode } from "react";
 import { useActivity } from "../lib/live";
 import { Avatar } from "./Avatar";
 import { BackIcon, SearchIcon, Seal } from "./Icons";
+import { useT } from "./I18n";
 
 export function ActivityText({ typing }: { typing: TypingKind }) {
-  return <span className="escribiendo">{typing === "audio" ? "grabando audio…" : "escribiendo…"}</span>;
+  const t = useT();
+  return <span className="escribiendo">{typing === "audio" ? t("grabando audio…") : "escribiendo…"}</span>;
 }
 
 export function ThreadHeader({
@@ -36,25 +38,26 @@ export function ThreadHeader({
   /** Actions on the thread. */
   children?: ReactNode;
 }) {
+  const t = useT();
   const { typing, online } = useActivity(conversationId);
   return (
     <header className="hilo-cabeza">
-      <Link className="volver" href={backHref} aria-label="Volver a los mensajes">
+      <Link className="volver" href={backHref} aria-label={t("Volver a los mensajes")}>
         <BackIcon />
       </Link>
       <Avatar name={avatarName} url={avatarUrl} />
       <div>
         <h2>
-          {title} {verified && <Seal label="Verificada" />}
+          {title} {verified && <Seal label={t("Verificada")} />}
         </h2>
         <div className="muted" role="status">
-          {typing ? <ActivityText typing={typing} /> : online ? "En línea" : subtitle}
+          {typing ? <ActivityText typing={typing} /> : online ? t("En línea") : subtitle}
         </div>
       </div>
       <button
         type="button"
         className="redondo"
-        aria-label="Buscar en esta conversación"
+        aria-label={t("Buscar en esta conversación")}
         aria-expanded={searching}
         onClick={onSearch}
       >

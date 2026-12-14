@@ -30,7 +30,7 @@ import { listUserAccounts } from "../lib/accessControl.js";
 import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
-import { planStatus } from "../lib/plans.js";
+import { assertCanAddAccount, planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { stickerPacksRouter } from "./stickerPacks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
@@ -59,12 +59,12 @@ organizationsRouter.post(
   "/",
   validateBody(createOrganizationSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websiteUrl } = req.body as CreateOrganizationRequest;
+    const { name, description, websites } = req.body as CreateOrganizationRequest;
 
     const organization = await Organization.create({
       name,
       description,
-      websiteUrl,
+      websites,
       approvalStatus: "pending",
     });
     await OrganizationMember.create({
@@ -138,13 +138,16 @@ organizationsRouter.patch(
   loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websiteUrl, avatarKey } = req.body as UpdateOrganizationProfileRequest;
+    const { name, description, websites, avatarKey } = req.body as UpdateOrganizationProfileRequest;
     const organization = req.organization!;
 
     await applyAvatarKey(organization, avatarKey);
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
-    if (websiteUrl !== undefined) organization.websiteUrl = websiteUrl;
+    if (websites !== undefined) {
+      organization.websites = websites;
+      organization.websiteUrl = undefined;
+    }
     await organization.save();
 
     const body: UpdateOrganizationProfileResponse = {
@@ -287,7 +290,7 @@ organizationsRouter.post(
       role,
       email,
     });
-    await sendOrgInviteEmail({ to: email, organizationName: organization.name, inviteId });
+    await sendOrgInviteEmail({ to: email, language: req.user!.language, organizationName: organization.name, inviteId });
 
     const body: InviteMemberResponse = { inviteId };
     res.status(201).json(body);
@@ -316,6 +319,7 @@ organizationsRouter.post(
   validateBody(createAccountSchema),
   asyncHandler(async (req, res) => {
     const { name, description } = req.body as CreateAccountRequest;
+    await assertCanAddAccount(req.organization!);
     const account = await Account.create({
       ownerType: "organization",
       organizationId: req.organization!._id,

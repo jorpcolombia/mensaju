@@ -1,9 +1,11 @@
 "use client";
 
+import type { T } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { VoiceInfo } from "../lib/upload";
 import { formatDuration, Waveform } from "./AudioPlayer";
 import { SendIcon, TrashIcon } from "./Icons";
+import { useT } from "./I18n";
 
 /** iPhones can't play what other browsers record by default, so what every device plays goes first. */
 const FORMATS = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"];
@@ -22,11 +24,11 @@ export function summarize(samples: number[]): number[] {
   return levels.map((level) => Math.round((level / loudest) * 100));
 }
 
-function problemWith(err: unknown): string {
+function problemWith(t: T, err: unknown): string {
   const name = err instanceof Error ? err.name : "";
-  if (name === "NotAllowedError") return "Permite el micrófono en tu navegador para grabar una nota de voz.";
-  if (name === "NotFoundError") return "No encontramos un micrófono en este dispositivo.";
-  return "No pudimos grabar en este navegador.";
+  if (name === "NotAllowedError") return t("Permite el micrófono en tu navegador para grabar una nota de voz.");
+  if (name === "NotFoundError") return t("No encontramos un micrófono en este dispositivo.");
+  return t("No pudimos grabar en este navegador.");
 }
 
 /** Takes the place of the text box while recording. It starts as soon as it shows. */
@@ -41,6 +43,7 @@ export function VoiceRecorder({
   /** Called over and over while it records. */
   onRecording: () => void;
 }) {
+  const t = useT();
   const [elapsed, setElapsed] = useState<number | null>(null);
   const [latest, setLatest] = useState<number[]>([]);
   const finish = useRef<() => void>(undefined);
@@ -102,23 +105,25 @@ export function VoiceRecorder({
         setElapsed(0);
       } catch (err) {
         stop();
-        if (!closed) callbacks.current.onCancel(problemWith(err));
+        if (!closed) callbacks.current.onCancel(problemWith(t, err));
       }
     })();
     return () => {
       closed = true;
       stop();
     };
+    // The recording starts once, whatever happens to the texts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className="redactar grabando" role="group" aria-label="Nota de voz">
-      <button type="button" className="redondo" aria-label="Descartar nota de voz" onClick={() => onCancel()}>
+    <div className="redactar grabando" role="group" aria-label={t("Nota de voz")}>
+      <button type="button" className="redondo" aria-label={t("Descartar nota de voz")} onClick={() => onCancel()}>
         <TrashIcon />
       </button>
       <span className="grabando-estado">
         <i aria-hidden="true" />
-        <span role="timer">{elapsed === null ? "Preparando el micrófono…" : formatDuration(elapsed)}</span>
+        <span role="timer">{elapsed === null ? t("Preparando el micrófono…") : formatDuration(elapsed)}</span>
         <Waveform levels={latest} />
       </span>
       <button
@@ -126,7 +131,7 @@ export function VoiceRecorder({
         className="redondo enviar"
         autoFocus
         disabled={elapsed === null}
-        aria-label="Enviar nota de voz"
+        aria-label={t("Enviar nota de voz")}
         onClick={() => finish.current?.()}
       >
         <SendIcon />

@@ -1,21 +1,24 @@
+"use client";
+
+import type { Text } from "../../lib/i18n";
 import type { ApprovalStatus } from "@messages/shared-types";
 import Link from "next/link";
 import { formatDate } from "../../lib/labels";
 import { StatusBadge } from "../StatusBadge";
+import { useT } from "../I18n";
 
-export type QueueFilter = "requested" | "all" | ApprovalStatus;
+export type QueueFilter = "all" | ApprovalStatus;
 
-const FILTERS: { value: QueueFilter; label: string }[] = [
-  { value: "requested", label: "Por revisar" },
-  { value: "pending", label: "Sin verificar" },
+const FILTERS: { value: QueueFilter; label: Text }[] = [
+  // Also those that have not asked to be verified; the API puts the ones that did first.
+  { value: "pending", label: "Por revisar" },
   { value: "approved", label: "Verificadas" },
   { value: "rejected", label: "No aprobadas" },
   { value: "suspended", label: "Suspendidas" },
   { value: "all", label: "Todas" },
 ];
 
-export const queueQuery = (filter: QueueFilter) =>
-  filter === "all" ? "" : filter === "requested" ? "?requested=true" : `?status=${filter}`;
+export const queueQuery = (filter: QueueFilter) => (filter === "all" ? "" : `?status=${filter}`);
 
 interface QueueItem {
   id: string;
@@ -41,12 +44,13 @@ export function ReviewQueue({
   onFilter: (next: QueueFilter) => void;
   error: string | null;
 }) {
+  const t = useT();
   return (
     <>
-      <div className="filtros" role="group" aria-label="Filtrar">
+      <div className="filtros" role="group" aria-label={t("Filtrar")}>
         {FILTERS.map(({ value, label }) => (
           <button key={value} aria-pressed={filter === value} onClick={() => onFilter(value)}>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -56,10 +60,10 @@ export function ReviewQueue({
         </p>
       ) : (
         <section>
-          {!items && <p className="muted">Cargando…</p>}
+          {!items && <p className="muted">{t("Cargando…")}</p>}
           {items?.length === 0 && (
             <p className="muted">
-              {filter === "requested" ? "No hay solicitudes por revisar." : "No hay ninguna con este estado."}
+              {filter === "pending" ? t("No hay ninguna por revisar.") : t("No hay ninguna con este estado.")}
             </p>
           )}
           {items && items.length > 0 && (
@@ -73,8 +77,11 @@ export function ReviewQueue({
                     <div className="muted">
                       {item.ownerName && `${item.ownerName} · `}
                       {item.verificationRequestedAt
-                        ? `Pidió verificación el ${formatDate(item.verificationRequestedAt)}`
-                        : `Creada el ${formatDate(item.createdAt)}`}
+                        ? t("Pidió verificación el {0}", formatDate(t, item.verificationRequestedAt))
+                        : t("Creada el {0}", formatDate(t, item.createdAt))}
+                      {!item.verificationRequestedAt &&
+                        item.approvalStatus === "pending" &&
+                        ` · ${t("No ha pedido verificación")}`}
                     </div>
                   </div>
                   <StatusBadge status={item.approvalStatus} />

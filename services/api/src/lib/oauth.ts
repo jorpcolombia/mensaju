@@ -2,7 +2,7 @@ import { createPublicKey } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../env.js";
 
-export type OAuthProviderName = "google" | "apple" | "facebook";
+export type OAuthProviderName = "google" | "apple";
 
 export interface OAuthIdentity {
   providerUserId: string;
@@ -22,10 +22,11 @@ export async function verifyOAuthToken(
   switch (provider) {
     case "google":
       return verifyGoogleToken(providerToken);
-    case "facebook":
-      return verifyFacebookToken(providerToken);
     case "apple":
       return verifyAppleToken(providerToken);
+    default:
+      // It comes from the address of the request.
+      throw new Error("Unknown provider");
   }
 }
 
@@ -44,15 +45,6 @@ async function verifyGoogleToken(idToken: string): Promise<OAuthIdentity> {
   if (!env.googleClientIds.includes(payload.aud)) throw new Error("Google token audience mismatch");
   const verified = payload.email_verified === true || payload.email_verified === "true";
   return { providerUserId: payload.sub, email: verified ? payload.email : undefined };
-}
-
-async function verifyFacebookToken(accessToken: string): Promise<OAuthIdentity> {
-  const res = await fetch(
-    `https://graph.facebook.com/me?fields=id,email&access_token=${encodeURIComponent(accessToken)}`,
-  );
-  if (!res.ok) throw new Error("Invalid Facebook access_token");
-  const payload = (await res.json()) as { id: string; email?: string };
-  return { providerUserId: payload.id, email: payload.email };
 }
 
 interface Jwk {

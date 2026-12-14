@@ -1,69 +1,91 @@
 import { randomInt } from "node:crypto";
+import { DEFAULT_LANGUAGE, type Language } from "@messages/shared-types";
 import { required } from "../../env.js";
 import { redis } from "../redis.js";
 
-const CODE_TTL_SECONDS = 5 * 60;
+/** What the message says; Atria and WhatsApp don't enforce it. */
+const CODE_TTL_SECONDS = 10 * 60;
+
+const ATRIA = "https://backend.tryatria.ai/api_external";
+const TIMEOUT_MS = 10_000;
+const TOKEN_KEY = "atria:token";
+
+/** "codigo_verificacion", approved by Meta: the same message, with one id per language. */
+const TEMPLATES: Record<Language, string> = {
+  es: "1585295986773161",
+  en: "1303637441967487",
+  pt: "2215545785837214",
+};
 
 function otpKey(phoneE164: string): string {
   return `otp:whatsapp:${phoneE164}`;
 }
 
+function post(path: string, body: object, token?: string): Promise<Response> {
+  return fetch(`${ATRIA}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+/** Lasts an hour, and is shared by every copy of the server. */
+async function newToken(): Promise<string> {
+  const res = await post("oauth/token", {
+    grant_type: "password",
+    client_id: required("ATRIA_CLIENT_ID"),
+    client_secret: required("ATRIA_CLIENT_SECRET"),
+    permanent: false,
+  });
+  if (!res.ok) throw new Error(`Atria sign-in failed: ${res.status} ${await res.text()}`);
+  const { access_token: token, expires_in: seconds } = (await res.json()) as {
+    access_token: string;
+    expires_in: number;
+  };
+  // Replaced a little before it ends.
+  if (seconds > 120) await redis.set(TOKEN_KEY, token, "EX", seconds - 60);
+  return token;
+}
+
 /**
- * WhatsApp Cloud API integration (plan §3 — direct, not via a third-party
- * OTP service). The Cloud API only sends template messages; it has no
- * server-side "verify" concept, so we generate/store the code ourselves
- * (Redis, short TTL) and verify locally.
+ * Mensaju's WhatsApp line, through Atria. It only delivers the message and knows nothing of codes:
+ * they are made, kept for a few minutes and checked here.
  */
 export interface WhatsAppOtpProvider {
-  sendCode(phoneE164: string): Promise<void>;
+  sendCode(phoneE164: string, language?: Language): Promise<void>;
   verifyCode(phoneE164: string, code: string): Promise<boolean>;
 }
 
-class CloudApiWhatsAppOtpProvider implements WhatsAppOtpProvider {
-  async sendCode(phoneE164: string): Promise<void> {
+class AtriaWhatsAppOtpProvider implements WhatsAppOtpProvider {
+  async sendCode(phoneE164: string, language: Language = DEFAULT_LANGUAGE): Promise<void> {
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     await redis.set(otpKey(phoneE164), code, "EX", CODE_TTL_SECONDS);
 
-    const phoneNumberId = required("WHATSAPP_CLOUD_PHONE_NUMBER_ID");
-    const res = await fetch(
-      `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${required("WHATSAPP_CLOUD_API_TOKEN")}`,
-        },
-        body: JSON.stringify({
-          messaging_product: "whatsapp",
-          to: phoneE164.replace("+", ""),
-          type: "template",
-          template: {
-            // Template must be pre-approved in WhatsApp Business Manager
-            // with a single body variable for the code.
-            name: "otp_code",
-            language: { code: "en_US" },
-            components: [
-              {
-                type: "body",
-                parameters: [{ type: "text", text: code }],
-              },
-            ],
-          },
-        }),
-      },
-    );
-    if (!res.ok) {
-      throw new Error(`WhatsApp OTP send failed: ${res.status} ${await res.text()}`);
+    const message = {
+      contactid: phoneE164.replace(/\D/g, ""),
+      templateid: TEMPLATES[language],
+      fields: { "1": code },
+    };
+    const send = (token: string) => post("mensaju/send_template/", message, token);
+    const known = await redis.get(TOKEN_KEY);
+    let res = await send(known ?? (await newToken()));
+    // Revoked before its time.
+    if (known && res.status === 401) res = await send(await newToken());
+
+    // "ok" means Atria took it, not that it arrived.
+    const answer = await res.text();
+    if (!res.ok || !/"result"\s*:\s*"ok"/.test(answer)) {
+      throw new Error(`WhatsApp OTP send failed: ${res.status} ${answer}`);
     }
   }
 
   async verifyCode(phoneE164: string, code: string): Promise<boolean> {
     const key = otpKey(phoneE164);
-    const stored = await redis.get(key);
-    if (!stored || stored !== code) return false;
-    await redis.del(key);
-    return true;
+    if ((await redis.get(key)) !== code) return false;
+    // Only one request gets to use it.
+    return (await redis.del(key)) === 1;
   }
 }
 
-export const whatsAppOtpProvider: WhatsAppOtpProvider = new CloudApiWhatsAppOtpProvider();
+export const whatsAppOtpProvider: WhatsAppOtpProvider = new AtriaWhatsAppOtpProvider();

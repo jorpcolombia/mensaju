@@ -14,22 +14,23 @@ vi.mock("./redis.js", () => ({
   },
 }));
 
-const { isOtpLockedOut, recordFailedOtpAttempt, clearOtpAttempts } = await import("./otpAttempts.js");
+const { takeOtpAttempt, clearOtpAttempts } = await import("./otpAttempts.js");
+
+const attempts = (phone: string, count: number) =>
+  Promise.all(Array.from({ length: count }, () => takeOtpAttempt(phone)));
 
 describe("otp attempt lockout", () => {
   beforeEach(() => state.clear());
 
-  it("locks out after five failures", async () => {
-    for (let i = 0; i < 4; i++) await recordFailedOtpAttempt("+15550001");
-    expect(await isOtpLockedOut("+15550001")).toBe(false);
-    await recordFailedOtpAttempt("+15550001");
-    expect(await isOtpLockedOut("+15550001")).toBe(true);
+  it("allows five attempts, also when they come at once", async () => {
+    expect((await attempts("+15550001", 20)).filter(Boolean)).toHaveLength(5);
+    expect(await takeOtpAttempt("+15550001")).toBe(false);
   });
 
   it("is per phone number and can be cleared", async () => {
-    for (let i = 0; i < 5; i++) await recordFailedOtpAttempt("+15550001");
-    expect(await isOtpLockedOut("+15550002")).toBe(false);
+    await attempts("+15550001", 6);
+    expect(await takeOtpAttempt("+15550002")).toBe(true);
     await clearOtpAttempts("+15550001");
-    expect(await isOtpLockedOut("+15550001")).toBe(false);
+    expect(await takeOtpAttempt("+15550001")).toBe(true);
   });
 });

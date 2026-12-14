@@ -3,22 +3,24 @@
 import Link from "next/link";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
 import { VerificationCard } from "../../../../../components/VerificationCard";
+import { useT } from "../../../../../components/I18n";
 
 export default function AccountVerificationPage() {
+  const t = useT();
   const { account, path, call, run } = useAccountSettings();
 
   if (account.ownerType === "organization") {
     return (
       <section>
-        <h2>Verificación</h2>
+        <h2>{t("Verificación")}</h2>
         <p>
           {account.approvalStatus === "approved"
-            ? "Esta cuenta está verificada porque su organización lo está."
-            : "Las cuentas se verifican junto con su organización."}
+            ? t("Esta cuenta está verificada porque su organización lo está.")
+            : t("Las cuentas se verifican junto con su organización.")}
         </p>
         <p>
           <Link href={`/panel/organizations/${account.organizationId}/verification`}>
-            Ver la verificación de la organización
+            {t("Ver la verificación de la organización")}
           </Link>
         </p>
       </section>
@@ -27,7 +29,7 @@ export default function AccountVerificationPage() {
 
   return (
     <VerificationCard
-      subject="tu cuenta"
+      about="Cuéntanos sobre tu cuenta"
       status={account.approvalStatus}
       requestedAt={account.verificationRequestedAt}
       decisionNote={account.decisionNote}
@@ -35,7 +37,7 @@ export default function AccountVerificationPage() {
       onRequest={(note) =>
         run(
           () => call(`${path}/verification`, "POST", note ? { note } : {}),
-          "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.",
+          t("Solicitud enviada. Te avisaremos por correo cuando haya una decisión."),
         )
       }
     />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Avatar } from "./Avatar";
+import { useT } from "./I18n";
 
 /** Profile photo with its upload and remove actions, for an account or an organization. */
 export function PhotoField({
@@ -20,6 +21,7 @@ export function PhotoField({
   onUpload: (file: File) => Promise<void>;
   onRemove: () => Promise<void>;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const own = Boolean(url) && !inherited;
 
@@ -36,7 +38,7 @@ export function PhotoField({
     <div className="foto">
       <Avatar name={name} url={url} large />
       <label className="btn small" aria-disabled={busy}>
-        {busy ? "Guardando…" : own ? "Cambiar foto" : "Subir foto"}
+        {busy ? t("Guardando…") : own ? t("Cambiar foto") : t("Subir foto")}
         <input
           type="file"
           accept="image/*"
@@ -50,7 +52,7 @@ export function PhotoField({
       </label>
       {own && (
         <button type="button" className="link-btn" disabled={busy} onClick={() => void during(onRemove())}>
-          Quitar foto
+          {t("Quitar foto")}
         </button>
       )}
       <small className="muted">{hint}</small>

@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SignInGate } from "../../components/SignInGate";
 import { StaffInbox } from "../../components/StaffInbox";
+import { getT } from "../../lib/i18nServer";
 
-export const metadata: Metadata = { title: "Mensajes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Mensajes") };
+}
 
 export default function ConversationsLayout({ children }: { children: ReactNode }) {
   return (

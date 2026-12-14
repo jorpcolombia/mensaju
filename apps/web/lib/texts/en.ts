@@ -1,0 +1,1007 @@
+/**
+ * Every text of the web app, in Spanish as the code has it, with its English translation, under a file
+ * that uses it. TypeScript complains about any text missing here.
+ */
+export const en = {
+  // lib/errors.ts
+  "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.":
+    "You've reached the limit of 20 messages per hour. Verify the organization to remove it.",
+  "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.":
+    "You've used all of today's messages in your plan. You'll have more tomorrow, or you can change plans.",
+  "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.":
+    "You've used all of this month's new contacts in your plan. You can keep writing to the people you've already messaged, or change plans.",
+  "Esta cuenta no puede enviar mensajes porque está suspendida o no fue aprobada.":
+    "This account can't send messages because it's suspended or wasn't approved.",
+  "El archivo es demasiado grande.": "The file is too large.",
+  "Ese tipo de archivo no se puede enviar.": "That type of file can't be sent.",
+  "El archivo no terminó de subir. Adjúntalo de nuevo.": "The file didn't finish uploading. Attach it again.",
+  "El archivo no se pudo subir. Inténtalo de nuevo.": "The file couldn't be uploaded. Try again.",
+  "Ese sticker ya no está disponible.": "That sticker is no longer available.",
+  "Usa una imagen PNG, JPG, WebP o GIF.": "Use a PNG, JPG, WebP or GIF image.",
+  "La imagen es demasiado pesada para un sticker. Prueba con una más corta o sencilla.":
+    "The image is too heavy for a sticker. Try a shorter or simpler one.",
+  "El paquete ya tiene 30 stickers. Crea otro para agregar más.":
+    "The pack already has 30 stickers. Create another one to add more.",
+  "Ya tienes 20 paquetes. Elimina alguno para crear otro.": "You already have 20 packs. Delete one to create another.",
+  "La imagen debe pesar 5 MB o menos.": "The image must be 5 MB or smaller.",
+  "El mensaje al que respondes ya no existe.": "The message you're replying to no longer exists.",
+  "Ya pasó el tiempo para cambiar este mensaje.": "It's too late to change this message.",
+  "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
+    "You can pin up to 5 conversations. Unpin one to pin another.",
+  "La foto debe pesar 5 MB o menos.": "The photo must be 5 MB or smaller.",
+  "La foto no terminó de subir. Inténtalo de nuevo.": "The photo didn't finish uploading. Try again.",
+  "La foto debe ser una imagen.": "The photo must be an image.",
+  "La organización necesita al menos una persona que la administre.": "The organization needs at least one admin.",
+  "Ya hay una solicitud de verificación en revisión.": "There's already a verification request under review.",
+  "Ya está verificada.": "It's already verified.",
+  "Ya tienes una cuenta personal.": "You already have a personal account.",
+  "Esta cuenta tiene demasiadas claves activas. Revoca alguna primero.":
+    "This account has too many active keys. Revoke one first.",
+  "La fecha de vencimiento debe ser futura.": "The expiration date must be in the future.",
+  "Ya perteneces a esta organización.": "You already belong to this organization.",
+  "Esta invitación se envió a otro correo. Entra con ese correo para aceptarla.":
+    "This invitation was sent to another email. Sign in with that email to accept it.",
+  "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
+    "This invitation isn't valid or has expired. Ask for a new one.",
+  "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
+    "Too many attempts. Wait a few minutes and ask for a new code.",
+  "El código no es correcto o ya venció.": "The code is wrong or has expired.",
+  "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567.":
+    "Write the number with its country code, for example +57 300 123 4567.",
+  "Ese número ya lo usa otro usuario. Entra con ese usuario, o usa otro número.":
+    "Another user already has that number. Sign in as that user, or use another number.",
+  "El código ya venció. Pide uno nuevo.": "The code has expired. Ask for a new one.",
+  "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
+    "Too many attempts in a row. Wait a moment and try again.",
+  "Todavía no podemos enviar códigos a números de ese país.": "We can't send codes to numbers in that country yet.",
+  "Para agregar tu teléfono tienes que confirmar que eres tú.": "To add your phone, you have to confirm it's you.",
+  "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra.":
+    "Your plan doesn't allow more accounts in this organization. Change plans to add another.",
+  "Revisa las direcciones web: deben verse como miempresa.com.":
+    "Check the web addresses: they should look like mycompany.com.",
+  "Otra cuenta ya usa ese nombre. Prueba con otro.": "Another account already uses that name. Try a different one.",
+  "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
+    "Use only unaccented letters, numbers and hyphens, between 3 and 30.",
+  "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
+    "We couldn't send your details. Try again in a few minutes.",
+  "Revisa el correo: parece que está incompleto.": "Check the email: it looks incomplete.",
+  "Tu usuario no tiene acceso a la revisión de organizaciones.":
+    "Your user doesn't have access to the organization review.",
+  "Está suspendida. Escribe a soporte para reactivarla.": "It's suspended. Write to support to reactivate it.",
+  "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.":
+    "Can't reach the server. Check your internet and try again.",
+  "No tienes permiso para hacer esto.": "You don't have permission to do this.",
+  "No lo encontramos, o no tienes acceso.": "We couldn't find it, or you don't have access.",
+  "Algo falló de nuestro lado. Inténtalo de nuevo.": "Something went wrong on our side. Try again.",
+  // lib/labels.ts
+  "Leer mensajes": "Read messages",
+  "Enviar mensajes": "Send messages",
+  Admin: "Admin",
+  Miembro: "Member",
+  "Leer y enviar mensajes": "Read and send messages",
+  "Sin permisos": "No permissions",
+  "Cliente {0}": "Customer {0}",
+  Hoy: "Today",
+  Ayer: "Yesterday",
+  // lib/plans.ts
+  Gratis: "Free",
+  Premium: "Premium",
+  Enterprise: "Enterprise",
+  // app/layout.tsx
+  "Mensajes entre organizaciones verificadas y sus clientes.":
+    "Messages between verified organizations and their customers.",
+  // components/SignIn.tsx
+  Entrar: "Sign in",
+  // components/AccountSwitcher.tsx
+  "Configuración de la cuenta {0}": "Settings for the account {0}",
+  "Cambiar de cuenta. Ahora: {0}": "Switch account. Current: {0}",
+  "Todas las cuentas": "All accounts",
+  "Aún no tienes organizaciones ni cuentas.": "You don't have any organizations or accounts yet.",
+  "Los mensajes de todas juntas": "Messages from all of them together",
+  Organización: "Organization",
+  "Configuración de la organización {0}": "Settings for the organization {0}",
+  "Cuenta de {0}": "Account of {0}",
+  "Cuenta personal": "Personal account",
+  "Crear o ver organizaciones": "Create or view organizations",
+  // components/LanguageMenu.tsx
+  "Idioma: {0}": "Language: {0}",
+  Idioma: "Language",
+  // components/SiteHeader.tsx
+  Secciones: "Sections",
+  Organizaciones: "Organizations",
+  Personas: "People",
+  Precios: "Pricing",
+  // app/page.tsx
+  "Una cuenta para cada área": "An account for each area",
+  "Ventas, soporte o cobros, cada una con su nombre y su foto. Tus clientes saben con quién hablan.":
+    "Sales, support or billing, each with its own name and photo. Your customers know who they're talking to.",
+  "Tú decides quién lee y quién responde": "You decide who reads and who replies",
+  "Invita a tu equipo y da permisos por cuenta. Nadie tiene que compartir un teléfono ni una contraseña.":
+    "Invite your team and give permissions per account. Nobody has to share a phone or a password.",
+  "Escribe tú primero": "Write first",
+  "Basta con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje tuyo.":
+    "All you need is the customer's phone or email. If they've never signed in, we let them know they have a message from you.",
+  "Entras con tu teléfono": "Sign in with your phone",
+  "Te enviamos un código y listo. No hay que instalar nada ni recordar otra contraseña.":
+    "We send you a code and that's it. Nothing to install, no extra password to remember.",
+  "Reconoces a quien es de verdad": "You know who is real",
+  "El sello aparece junto al nombre de quienes ya revisamos. En el directorio solo están las cuentas verificadas.":
+    "The badge appears next to the name of those we've reviewed. The directory only lists verified accounts.",
+  "Respondes como te quede fácil": "Reply however is easiest for you",
+  "Con texto, notas de voz, fotos, documentos o stickers.": "With text, voice messages, photos, documents or stickers.",
+  "Tú pones el volumen": "You control the volume",
+  "Silencia o archiva las conversaciones que no quieras tener a la vista, y fija las que sí.":
+    "Mute or archive the conversations you don't want in sight, and pin the ones you do.",
+  "¿Tienen cita para el jueves?": "Do you have an opening on Thursday?",
+  Citas: "Appointments",
+  "Ya hice el pago, gracias.": "I've made the payment, thanks.",
+  Cobros: "Billing",
+  "¿Cada cuánto le doy la pastilla?": "How often should I give her the pill?",
+  Consultas: "Questions",
+  "Sabes quién te escribe.": "You know who's writing to you.",
+  "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
+    "{0} brings organizations and their customers together in a single conversation, with photos, videos and audio. The badge shows which ones we've verified.",
+  "Entrar como organización": "Sign in as an organization",
+  "Ver mis mensajes": "See my messages",
+  "Abrir mensajes": "Open messages",
+  Cuentas: "Accounts",
+  "Ejemplo de una conversación": "Example of a conversation",
+  "Tu veterinaria": "Your vet",
+  Verificada: "Verified",
+  "Citas y resultados": "Appointments and results",
+  "Hola, Laura. Los exámenes de Canela salieron bien. ¿La recoges hoy?":
+    "Hi, Laura. Canela's tests came back fine. Are you picking her up today?",
+  "¡Qué alivio! Paso a las 5.": "What a relief! I'll come by at 5.",
+  "Perfecto, aquí te espera.": "Perfect, she'll be waiting for you.",
+  "{0} Todo tu equipo atiende desde un mismo lugar.": "{0} Your whole team replies from the same place.",
+  "Para organizaciones": "For organizations",
+  "Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las conversaciones que le tocan y el historial se queda contigo.":
+    "Your customers' messages no longer live on one person's phone. Everyone sees the conversations they handle, and the history stays with you.",
+  "Crear mi organización": "Create my organization",
+  "Ir a mis cuentas": "Go to my accounts",
+  "Ver precios": "See pricing",
+  "Ejemplo de la bandeja de un equipo": "Example of a team's inbox",
+  "sin leer": "unread",
+  "Conéctalo con tus sistemas y con tu IA": "Connect it to your systems and your AI",
+  "La API y el MCP vienen con todos los planes, también con el gratis.":
+    "The API and MCP come with every plan, including the free one.",
+  "Tu tienda, tu agenda o tu software escriben solos: confirmaciones, avisos y recordatorios.":
+    "Your store, your calendar or your software writes on its own: confirmations, notices and reminders.",
+  "Ejemplo de un mensaje enviado con la API": "Example of a message sent with the API",
+  "Hola, Laura. Tu pedido ya salió.": "Hi, Laura. Your order is on its way.",
+  "Tu asistente de IA, como Claude o Cursor, lee la bandeja y responde con los permisos que le des.":
+    "Your AI assistant, like Claude or Cursor, reads the inbox and replies with the permissions you give it.",
+  "Ejemplo de una conversación con un asistente de IA": "Example of a conversation with an AI assistant",
+  "¿Quién está esperando respuesta?": "Who's waiting for a reply?",
+  "Laura pregunta si hay cita el jueves. ¿Le respondo que sí, a las 10?":
+    "Laura asks if there's an opening on Thursday. Should I tell her yes, at 10?",
+  "Sí, envíaselo.": "Yes, send it.",
+  "{0} Habla con quien te atiende, sin hacer fila.": "{0} Talk to the people who help you, without waiting in line.",
+  "Para personas": "For people",
+  "Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando puedes y la respuesta te queda escrita.":
+    "Your vet, your bank or your kids' school, each in its own conversation. Ask when you can, and the answer stays in writing.",
+  "Entrar con mi teléfono": "Sign in with my phone",
+  "Ejemplo de una conversación con un documento y una nota de voz":
+    "Example of a conversation with a document and a voice message",
+  "El colegio": "The school",
+  Secretaría: "Front office",
+  "Permiso de salida.pdf": "Permission slip.pdf",
+  "Aquí está el permiso para el paseo del viernes.": "Here's the permission slip for Friday's trip.",
+  "Nota de voz de 9 segundos": "9-second voice message",
+  "Qué significa el sello": "What the badge means",
+  "Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.":
+    "Each organization asks to be verified, and someone on our team reviews it before giving it the badge.",
+  "Mientras no lo tenga, solo puede enviar 20 mensajes por hora y no aparece en el directorio donde los clientes buscan a quién escribir.":
+    "Until it has the badge, it can only send 20 messages per hour and doesn't appear in the directory where customers look for who to write to.",
+  // components/SignInGate.tsx
+  "Entrar o crear usuario": "Sign in or create a user",
+  // components/StaffBar.tsx
+  Mensajes: "Messages",
+  "Cuentas personales": "Personal accounts",
+  Principal: "Main",
+  // app/admin/layout.tsx
+  Revisión: "Review",
+  "Revisión de organizaciones": "Organization review",
+  "Solo para el equipo que verifica organizaciones y cuentas.":
+    "Only for the team that verifies organizations and accounts.",
+  // components/StatusBadge.tsx
+  "Sin verificar": "Not verified",
+  "No aprobada": "Not approved",
+  Suspendida: "Suspended",
+  // components/admin/ReviewQueue.tsx
+  "Por revisar": "To review",
+  Verificadas: "Verified",
+  "No aprobadas": "Not approved",
+  Suspendidas: "Suspended",
+  Todas: "All",
+  Filtrar: "Filter",
+  "Cargando…": "Loading…",
+  "No hay ninguna por revisar.": "Nothing to review.",
+  "No hay ninguna con este estado.": "None with this status.",
+  "Pidió verificación el {0}": "Asked for verification on {0}",
+  "Creada el {0}": "Created on {0}",
+  "No ha pedido verificación": "Hasn't asked for verification",
+  // app/admin/accounts/page.tsx
+  "No pudimos cargar las cuentas. Recarga la página.": "We couldn't load the accounts. Reload the page.",
+  "Las cuentas de una organización se verifican con ella, no aquí.":
+    "An organization's accounts are verified with it, not here.",
+  // components/PlanUsage.tsx
+  "{0} de {1}": "{0} of {1}",
+  "{0} · sin límite": "{0} · no limit",
+  "Contactos este mes": "Contacts this month",
+  "Mensajes hoy": "Messages today",
+  // components/admin/PlanPanel.tsx
+  "Plan {0} guardado.": "{0} plan saved.",
+  Plan: "Plan",
+  "Plan asignado": "Assigned plan",
+  "Contactos al mes": "Contacts per month",
+  "Mensajes por día": "Messages per day",
+  "Vacío, sin límite.": "Empty means no limit.",
+  "Guardar plan": "Save plan",
+  // components/admin/ApprovalPanel.tsx
+  Verificar: "Verify",
+  "No aprobar": "Don't approve",
+  Suspender: "Suspend",
+  "Volver a «Sin verificar»": "Back to “Not verified”",
+  "Pidió verificación": "Asked for verification",
+  "Reactivada sin verificar": "Reactivated without verification",
+  "Cambio de plan": "Plan change",
+  Solicitud: "Request",
+  "No dejó ninguna nota.": "They didn't leave a note.",
+  "Nota de la última decisión: {0}": "Note on the last decision: {0}",
+  Decisión: "Decision",
+  "Nota para quien pidió la verificación (opcional)": "Note for whoever asked for verification (optional)",
+  "La recibe en el correo con la decisión.": "They get it in the email with the decision.",
+  Historial: "History",
+  "Todavía no hay solicitudes, decisiones ni cambios de plan.": "There are no requests, decisions or plan changes yet.",
+  "Cambio a {0}": "Changed to {0}",
+  "antes: {0}": "before: {0}",
+  // app/admin/accounts/[id]/page.tsx
+  "Volver a cuentas personales": "Back to personal accounts",
+  "De {0}": "By {0}",
+  // app/admin/organizations/page.tsx
+  "No pudimos cargar las organizaciones. Recarga la página.": "We couldn't load the organizations. Reload the page.",
+  // app/admin/organizations/[id]/page.tsx
+  "¿Retirar el sticker «{0}»? Dejará de verse también en los mensajes ya enviados.":
+    "Take down the sticker “{0}”? It will also disappear from messages already sent.",
+  "No pudimos retirar el sticker. Inténtalo de nuevo.": "We couldn't take down the sticker. Try again.",
+  "Volver a organizaciones": "Back to organizations",
+  "Cuentas que quedan verificadas con ella": "Accounts verified along with it",
+  "Aún no tiene cuentas.": "It doesn't have any accounts yet.",
+  Stickers: "Stickers",
+  "Los que subió la organización. Retira los que incumplan las reglas.":
+    "The ones the organization uploaded. Take down any that break the rules.",
+  "No ha subido stickers.": "It hasn't uploaded any stickers.",
+  Retirar: "Take down",
+  // app/c/layout.tsx
+  "Mis mensajes": "My messages",
+  // components/CustomerLogin.tsx
+  WhatsApp: "WhatsApp",
+  "Mensaje de texto": "Text message",
+  "No pudimos entrar. Inténtalo de nuevo.": "We couldn't sign you in. Try again.",
+  "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.":
+    "We couldn't send the code. Check the number and try again.",
+  "Número de teléfono": "Phone number",
+  "Con el indicativo del país, por ejemplo +57 300 123 4567": "With the country code, for example +57 300 123 4567",
+  "Recibir el código por": "Get the code by",
+  "Enviando…": "Sending…",
+  "Enviar código": "Send code",
+  "Enviar código por WhatsApp": "Send code by WhatsApp",
+  "Entrando…": "Signing in…",
+  "Continuar como {0}": "Continue as {0}",
+  "Entrar con otro usuario": "Sign in as another user",
+  "Entrar con Google o correo": "Sign in with Google or email",
+  "o solo con tu teléfono": "or just with your phone",
+  "Confirma tu teléfono": "Confirm your phone",
+  "Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.":
+    "We only ask for it once. That way you'll find what organizations write to your number.",
+  "Escribe el código": "Enter the code",
+  "Lo enviamos a {0} por {1}.": "We sent it to {0} by {1}.",
+  "mensaje de texto": "text message",
+  Código: "Code",
+  "Usar otro número": "Use another number",
+  // app/c/page.tsx
+  "Entra a tus mensajes": "Sign in to your messages",
+  "La primera vez te pedimos tu teléfono y lo confirmas con un código.":
+    "The first time, we ask for your phone and you confirm it with a code.",
+  // components/ThreadHeader.tsx
+  "grabando audio…": "recording audio…",
+  "Volver a los mensajes": "Back to messages",
+  "En línea": "Online",
+  "Buscar en esta conversación": "Search this conversation",
+  // components/ConversationRow.tsx
+  Archivados: "Archived",
+  "Sin mensajes todavía": "No messages yet",
+  Silenciada: "Muted",
+  Fijada: "Pinned",
+  "Opciones de {0}": "Options for {0}",
+  "Dejar de fijar": "Unpin",
+  Fijar: "Pin",
+  "Dejar de silenciar": "Unmute",
+  Silenciar: "Mute",
+  Desarchivar: "Unarchive",
+  Archivar: "Archive",
+  // components/NotificationPrompt.tsx
+  "No pudimos activar las notificaciones en este navegador.": "We couldn't turn on notifications in this browser.",
+  "Para recibir notificaciones en tu iPhone, pulsa Compartir y luego Agregar a inicio.":
+    "To get notifications on your iPhone, tap Share and then Add to Home Screen.",
+  "Activa las notificaciones para enterarte cuando te escriban.":
+    "Turn on notifications to know when someone writes to you.",
+  "Activando…": "Turning on…",
+  Activar: "Turn on",
+  "Ahora no": "Not now",
+  Entendido: "Got it",
+  // components/CustomerInbox.tsx
+  "No pudimos cargar tus mensajes. Recarga la página.": "We couldn't load your messages. Reload the page.",
+  "No pudimos guardar el cambio. Inténtalo de nuevo.": "We couldn't save the change. Try again.",
+  "No pudimos abrir la conversación. Inténtalo de nuevo.": "We couldn't open the conversation. Try again.",
+  Salir: "Sign out",
+  Conversaciones: "Conversations",
+  "No hay conversaciones archivadas.": "There are no archived conversations.",
+  "Aún no tienes conversaciones. Elige abajo a quién escribirle.":
+    "You don't have any conversations yet. Choose who to write to below.",
+  "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
+    "You don't have any conversations yet. When an organization writes to you, it will show up here.",
+  "Escríbele a alguien más": "Write to someone else",
+  // components/EmptyThread.tsx
+  "Elige una conversación": "Choose a conversation",
+  // app/c/conversations/page.tsx
+  "Cada organización tiene su propio hilo, con todo el historial.":
+    "Each organization has its own thread, with the full history.",
+  // components/AudioPlayer.tsx
+  Pausar: "Pause",
+  Reproducir: "Play",
+  "Posición del audio": "Audio position",
+  "Velocidad {0}. Cambiar": "Speed {0}. Change",
+  // components/AttachmentView.tsx
+  Imagen: "Image",
+  Video: "Video",
+  Audio: "Audio",
+  Documento: "Document",
+  "{0} no disponible. {1}": "{0} not available. {1}",
+  Reintentar: "Try again",
+  "Ver el video": "Watch the video",
+  "Imagen adjunta, ábrela para verla completa": "Attached image, open it to see it in full",
+  // components/EmojiPicker.tsx
+  Caritas: "Smileys",
+  "Animales y naturaleza": "Animals and nature",
+  Comida: "Food",
+  Viajes: "Travel",
+  Actividades: "Activities",
+  Objetos: "Objects",
+  Símbolos: "Symbols",
+  Banderas: "Flags",
+  Recientes: "Recent",
+  "Buscar emoji": "Search emoji",
+  Categorías: "Categories",
+  "No pudimos cargar los emojis. Revisa tu internet y abre esto de nuevo.":
+    "We couldn't load the emojis. Check your internet and open this again.",
+  "No hay emojis con «{0}».": "No emojis match “{0}”.",
+  // components/StickerPicker.tsx
+  "No pudimos cargar los stickers.": "We couldn't load the stickers.",
+  Favoritos: "Favorites",
+  "Paquetes de stickers": "Sticker packs",
+  "Enviar sticker {0}": "Send sticker {0}",
+  // components/VoiceRecorder.tsx
+  "Permite el micrófono en tu navegador para grabar una nota de voz.":
+    "Allow the microphone in your browser to record a voice message.",
+  "No encontramos un micrófono en este dispositivo.": "We couldn't find a microphone on this device.",
+  "No pudimos grabar en este navegador.": "We couldn't record in this browser.",
+  "Nota de voz": "Voice message",
+  "Descartar nota de voz": "Discard voice message",
+  "Preparando el micrófono…": "Getting the microphone ready…",
+  "Enviar nota de voz": "Send voice message",
+  // components/Composer.tsx
+  "Puedes enviar hasta {0} archivos por mensaje.": "You can send up to {0} files per message.",
+  "No se puede enviar «{0}»: ese tipo de archivo no está permitido.":
+    "“{0}” can't be sent: that type of file isn't allowed.",
+  "«{0}» pasa del límite de {1}.": "“{0}” is over the {1} limit.",
+  "«{0}» está vacío.": "“{0}” is empty.",
+  "Cancelar edición": "Cancel editing",
+  "Cancelar respuesta": "Cancel reply",
+  "Archivos por enviar": "Files to send",
+  "Quitar {0}": "Remove {0}",
+  "Preparando…": "Getting ready…",
+  "Emojis y stickers": "Emojis and stickers",
+  "Adjuntar fotos, videos, audios o documentos": "Attach photos, videos, audio or documents",
+  Mensaje: "Message",
+  "Añade un comentario": "Add a comment",
+  "Escribe un mensaje": "Write a message",
+  "Guardar cambio": "Save change",
+  Enviar: "Send",
+  "Grabar nota de voz": "Record a voice message",
+  "Este navegador no permite grabar notas de voz.": "This browser can't record voice messages.",
+  "Qué mostrar": "What to show",
+  Emojis: "Emojis",
+  // components/ForwardDialog.tsx
+  "No pudimos cargar tus conversaciones. Inténtalo de nuevo.": "We couldn't load your conversations. Try again.",
+  "No pudimos reenviar el mensaje. Inténtalo de nuevo.": "We couldn't forward the message. Try again.",
+  "Reenviar a…": "Forward to…",
+  Cerrar: "Close",
+  "Buscar a quién reenviar": "Search who to forward to",
+  Nombre: "Name",
+  "No hay conversaciones con ese nombre.": "No conversations with that name.",
+  "Hasta {0} conversaciones": "Up to {0} conversations",
+  "Reenviando…": "Forwarding…",
+  "Reenviar a {0}": "Forward to {0}",
+  Reenviar: "Forward",
+  // components/MediaViewer.tsx
+  "No pudimos cargar el archivo. {0}": "We couldn't load the file. {0}",
+  "Imagen adjunta": "Attached image",
+  Descargar: "Download",
+  "Fotos y videos": "Photos and videos",
+  Anterior: "Previous",
+  Siguiente: "Next",
+  // components/MessageBubble.tsx
+  Enviado: "Sent",
+  Entregado: "Delivered",
+  Leído: "Read",
+  "Tú:": "You:",
+  "Respuesta:": "Reply:",
+  Reenviado: "Forwarded",
+  "Sticker: {0}": "Sticker: {0}",
+  "Eliminaste este mensaje": "You deleted this message",
+  "Se eliminó este mensaje": "This message was deleted",
+  "En respuesta a": "In reply to",
+  Editado: "Edited",
+  "Opciones del mensaje": "Message options",
+  "Reacciones: {0}": "Reactions: {0}",
+  "No se pudo enviar.": "Couldn't be sent.",
+  Eliminar: "Delete",
+  Subiendo: "Uploading",
+  Cancelar: "Cancel",
+  Enviando: "Sending",
+  // components/MessageMenu.tsx
+  "¿Eliminar este mensaje para todos?": "Delete this message for everyone?",
+  "Eliminar para todos": "Delete for everyone",
+  Reaccionar: "React",
+  "Quitar reacción {0}": "Remove reaction {0}",
+  "Reaccionar con {0}": "React with {0}",
+  "Más emojis": "More emojis",
+  Responder: "Reply",
+  Copiar: "Copy",
+  "Quitar de favoritos": "Remove from favorites",
+  "Agregar a favoritos": "Add to favorites",
+  Editar: "Edit",
+  // components/ThreadSearch.tsx
+  "Sin resultados": "No results",
+  "Buscar aquí": "Search here",
+  "No se pudo buscar": "Couldn't search",
+  "Resultado más antiguo": "Older result",
+  "Resultado más reciente": "Newer result",
+  "Cerrar la búsqueda": "Close search",
+  // components/Thread.tsx
+  "No pudimos cargar la conversación. Recarga la página.": "We couldn't load the conversation. Reload the page.",
+  "No pudimos cambiar el mensaje. Inténtalo de nuevo.": "We couldn't change the message. Try again.",
+  "No pudimos eliminar el mensaje. Inténtalo de nuevo.": "We couldn't delete the message. Try again.",
+  "No pudimos guardar tu reacción. Inténtalo de nuevo.": "We couldn't save your reaction. Try again.",
+  Tú: "You",
+  "Suelta aquí los archivos para enviarlos": "Drop the files here to send them",
+  "Ver mensajes anteriores": "See earlier messages",
+  "Escribe el primer mensaje de esta conversación.": "Write the first message in this conversation.",
+  "1 mensaje sin leer": "1 unread message",
+  "{0} mensajes sin leer": "{0} unread messages",
+  "Ir al mensaje más reciente": "Go to the latest message",
+  "No pudimos cambiar tus favoritos. Inténtalo de nuevo.": "We couldn't change your favorites. Try again.",
+  "Editar mensaje": "Edit message",
+  "Mensaje reenviado.": "Message forwarded.",
+  // app/c/conversations/[id]/page.tsx
+  Conversación: "Conversation",
+  // components/NewMessage.tsx
+  Teléfono: "Phone",
+  "Teléfono del cliente": "Customer's phone",
+  "Con indicativo: +57 300 123 4567": "With the country code: +57 300 123 4567",
+  Correo: "Email",
+  "Correo del cliente": "Customer's email",
+  "Por ejemplo: laura@correo.com": "For example: laura@email.com",
+  "Documento de identidad": "ID document",
+  "Documento de identidad del cliente": "Customer's ID document",
+  "Cédula, pasaporte u otro documento": "National ID, passport or another document",
+  "No pudimos enviar el mensaje. Revisa el dato del cliente e inténtalo de nuevo.":
+    "We couldn't send the message. Check the customer's details and try again.",
+  "Desde la cuenta": "From account",
+  "Buscar al cliente por": "Find the customer by",
+  "Nombre (opcional)": "Name (optional)",
+  "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
+    "Only your team sees it. It helps you find the conversation.",
+  "Enviar mensaje": "Send message",
+  // components/StaffInbox.tsx
+  Escribir: "Write",
+  "Buscar conversaciones": "Search conversations",
+  "Nombre, teléfono o mensaje": "Name, phone or message",
+  "Para buscar por teléfono escribe al menos los últimos 7 números.":
+    "To search by phone, enter at least the last 7 digits.",
+  "No hay conversaciones con «{0}».": "No conversations match “{0}”.",
+  "Para enviar mensajes necesitas una cuenta. {0}.": "You need an account to send messages. {0}.",
+  "Crea la primera": "Create the first one",
+  "Aún no hay conversaciones. Pulsa Escribir para empezar la primera.":
+    "There are no conversations yet. Press Write to start the first one.",
+  "Aún no hay conversaciones en tus cuentas.": "There are no conversations in your accounts yet.",
+  "Cargar más": "Load more",
+  // app/conversations/layout.tsx
+  "Entra para ver tus mensajes": "Sign in to see your messages",
+  "Aquí respondes a los clientes de tus cuentas.": "Here you reply to your accounts' customers.",
+  // app/conversations/page.tsx
+  "Sus mensajes, fotos y audios aparecerán aquí.": "Its messages, photos and audio will show up here.",
+  // components/CustomerName.tsx
+  "Cambiar nombre": "Change name",
+  "Poner nombre": "Add a name",
+  "No pudimos guardar el nombre. Inténtalo de nuevo.": "We couldn't save the name. Try again.",
+  "Nombre del cliente, solo lo ve tu equipo": "Customer's name, only your team sees it",
+  "Nombre del cliente": "Customer's name",
+  "Guardando…": "Saving…",
+  "Guardar nombre": "Save name",
+  // app/conversations/[id]/page.tsx
+  "Respondes como {0}": "You reply as {0}",
+  Cliente: "Customer",
+  // app/invites/accept/page.tsx
+  "A este enlace le falta la invitación. Ábrelo de nuevo desde el correo que recibiste.":
+    "The invitation is missing from this link. Open it again from the email you received.",
+  "Entra o crea un usuario con el mismo correo donde recibiste la invitación.":
+    "Sign in or create a user with the same email that received the invitation.",
+  "Aceptando…": "Accepting…",
+  "Aceptar invitación": "Accept invitation",
+  "Te invitaron a una organización": "You've been invited to an organization",
+  // components/LinkStart.tsx
+  "Hora local allá: {0}": "Local time there: {0}",
+  "Abriendo…": "Opening…",
+  "Escribirle a {0}": "Write to {0}",
+  "Entra para escribirle": "Sign in to write",
+  // app/m/[name]/page.tsx
+  "Enlace no disponible": "Link not available",
+  "Escríbele a {0}": "Write to {0}",
+  "Conversa con {0} en {1}.": "Chat with {0} on {1}.",
+  "Sitios web": "Websites",
+  "Todavía no hemos verificado quién es. No le envíes contraseñas ni datos bancarios.":
+    "We haven't verified who this is yet. Don't send them passwords or bank details.",
+  "Este enlace no está disponible": "This link isn't available",
+  "Puede tener un error o haber cambiado. Pídele el enlace de nuevo a quien te lo dio.":
+    "It may have a typo or have changed. Ask whoever gave it to you for a new one.",
+  "Ir a mis mensajes": "Go to my messages",
+  // app/panel/layout.tsx
+  "Entra para administrar tus cuentas": "Sign in to manage your accounts",
+  "Aquí creas organizaciones, invitas a tu equipo y pides la verificación.":
+    "Here you create organizations, invite your team and ask for verification.",
+  // components/ScopeLink.tsx
+  "Ver los mensajes de {0}": "View messages for {0}",
+  "Ver mensajes": "View messages",
+  // app/panel/page.tsx
+  "No pudimos crear la organización. Inténtalo de nuevo.": "We couldn't create the organization. Try again.",
+  "No pudimos crear la cuenta. Inténtalo de nuevo.": "We couldn't create the account. Try again.",
+  "No pudimos cargar tus organizaciones. Recarga la página.": "We couldn't load your organizations. Reload the page.",
+  "Entraste como {0}": "Signed in as {0}",
+  "Tus organizaciones": "Your organizations",
+  "Aún no perteneces a ninguna. Crea la tuya o pide que te inviten por correo.":
+    "You don't belong to any yet. Create your own or ask to be invited by email.",
+  Configuración: "Settings",
+  "Nombre de la nueva organización": "Name of the new organization",
+  "Crear organización": "Create organization",
+  "Cuentas que puedes usar": "Accounts you can use",
+  "Es solo tuya: nadie más puede leerla ni usarla.": "It's yours alone: nobody else can read or use it.",
+  "Nombre que verán tus clientes": "Name your customers will see",
+  "Crear cuenta personal": "Create personal account",
+  // components/settings/AccountSettings.tsx
+  "Volver a la organización": "Back to the organization",
+  "Volver a cuentas": "Back to accounts",
+  "De una organización": "Belongs to an organization",
+  Personal: "Personal",
+  "Puedes usar esta cuenta ({0}), pero solo quien administra la organización puede cambiarla.":
+    "You can use this account ({0}), but only an organization admin can change it.",
+  Perfil: "Profile",
+  Enlace: "Link",
+  Verificación: "Verification",
+  "Quién la usa": "Who uses it",
+  "Claves de API": "API keys",
+  "IA y MCP": "AI and MCP",
+  // components/PhotoField.tsx
+  "Cambiar foto": "Change photo",
+  "Subir foto": "Upload photo",
+  "Quitar foto": "Remove photo",
+  // components/SearchSelect.tsx
+  "Nada coincide con «{0}».": "Nothing matches “{0}”.",
+  "{0} resultados": "{0} results",
+  // components/settings/WebsitesField.tsx
+  "Sitio web {0}": "Website {0}",
+  "Quitar el sitio web {0}": "Remove website {0}",
+  Quitar: "Remove",
+  "Agregar otro sitio web": "Add another website",
+  "Hasta {0}. Tus clientes los ven en tu enlace.": "Up to {0}. Your customers see them on your link.",
+  // app/panel/accounts/[id]/page.tsx
+  "Es lo que ven tus clientes cuando les escribes.": "This is what your customers see when you write to them.",
+  "Es la misma foto de tu usuario. Hasta 5 MB.": "It's your user's own photo. Up to 5 MB.",
+  "Usa la foto de la organización.": "It uses the organization's photo.",
+  "Hasta 5 MB.": "Up to 5 MB.",
+  "Foto actualizada.": "Photo updated.",
+  "Foto quitada.": "Photo removed.",
+  "Perfil guardado.": "Profile saved.",
+  Descripción: "Description",
+  País: "Country",
+  "Escribe para buscar": "Type to search",
+  "Tus clientes lo ven en tu enlace.": "Your customers see it on your link.",
+  "Zona horaria": "Time zone",
+  "Busca por ciudad, país o GMT": "Search by city, country or GMT",
+  "Si un cliente abre tu enlace desde otra zona, le decimos qué hora es allá.":
+    "If a customer opens your link from another time zone, we tell them what time it is there.",
+  "El de cada persona": "Each person's own",
+  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes. Cada quien puede elegir otro.":
+    "The app appears in this language to those who use the account, and so does your link to your customers. Anyone can choose another.",
+  "Guardar perfil": "Save profile",
+  // app/panel/accounts/[id]/access/page.tsx
+  "Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.":
+    "Your personal account is yours alone: nobody else can read or use it.",
+  "Quién puede usar esta cuenta": "Who can use this account",
+  "Quien administra la organización siempre tiene acceso. Un miembro sin permisos no ve la cuenta.":
+    "Organization admins always have access. A member without permissions doesn't see the account.",
+  "Acceso completo": "Full access",
+  "Permisos guardados.": "Permissions saved.",
+  // app/panel/accounts/[id]/link/page.tsx
+  "Enlace para escribirte": "Link to write to you",
+  "Quien lo abra llega directo a una conversación con {0}. Ponlo en tu sitio web o en tus redes.":
+    "Whoever opens it goes straight to a conversation with {0}. Put it on your website or social media.",
+  Copiado: "Copied",
+  "Copiar enlace": "Copy link",
+  Abrir: "Open",
+  "Mensaje ya escrito (opcional)": "Prewritten message (optional)",
+  "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
+    "Your customer finds it ready to send and can change it. You can make one link per product.",
+  "Nombre del enlace": "Link name",
+  "Enlace guardado.": "Link saved.",
+  "De {0} a {1} letras sin tilde, números o guiones.": "{0} to {1} unaccented letters, numbers or hyphens.",
+  "Si lo cambias, el enlace anterior deja de funcionar.": "If you change it, the old link stops working.",
+  // components/CodeBlock.tsx
+  TU_CLAVE: "YOUR_KEY",
+  // components/settings/Fields.tsx
+  "Qué es": "What it is",
+  // components/settings/McpGuide.tsx
+  "Conecta tu asistente de inteligencia artificial a una cuenta y pídele, por ejemplo, «¿qué clientes están esperando respuesta?» o «respóndele a Laura que su pedido sale mañana». Sirve con los asistentes compatibles con MCP, un estándar para conectar la IA con otros servicios.":
+    "Connect your AI assistant to an account and ask it, for example, “which customers are waiting for a reply?” or “tell Laura her order ships tomorrow”. It works with assistants that support MCP, a standard for connecting AI to other services.",
+  "Dirección del servidor": "Server address",
+  "1. Crea una clave para tu asistente": "1. Create a key for your assistant",
+  "Crea una clave solo para esto, para poder revocarla sin afectar lo demás. Los permisos deciden qué puede hacer:":
+    "Create a key just for this, so you can revoke it without affecting anything else. The permissions decide what it can do:",
+  Permiso: "Permission",
+  "Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.":
+    "Read messages: view and search conversations, read them and mark them as read.",
+  "Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado.":
+    "Send messages: reply, write to a customer and edit a message just sent.",
+  "Para que solo consulte, sin escribirle a nadie, marca únicamente «Leer mensajes».":
+    "To let it only look things up, without writing to anyone, check only “Read messages”.",
+  "2. Conéctala": "2. Connect it",
+  "Agrega un servidor MCP en tu asistente con la dirección de arriba y el encabezado {0} con el valor {1}. Cambia {2} por la clave completa.":
+    "Add an MCP server to your assistant with the address above and the header {0} with the value {1}. Replace {2} with the full key.",
+  "{0}, como Cursor, suele ser así. En VS Code, escribe {1} en lugar de {2}.":
+    "{0}, like Cursor, it usually looks like this. In VS Code, write {1} instead of {2}.",
+  "En los programas que usan un archivo de configuración": "In programs that use a configuration file",
+  "{0} en los ajustes de conectores, agrega un conector personalizado y pega la dirección del servidor. Como forma de inicio de sesión elige {1}, pega la clave y envíala como {2}. Si no ves esa opción, elige {3} y agrega el encabezado en {4}. En los planes Team y Enterprise lo agrega un propietario de la organización en Claude, y todo el equipo usa la misma clave.":
+    "{0} in the connector settings, add a custom connector and paste the server address. As the sign-in method choose {1}, paste the key and send it as {2}. If you don't see that option, choose {3} and add the header under {4}. On Team and Enterprise plans, an owner of the organization in Claude adds it, and the whole team uses the same key.",
+  "En Claude, en la web o en la aplicación:": "In Claude, on the web or in the app:",
+  "En Claude Code:": "In Claude Code:",
+  "Los asistentes que solo aceptan iniciar sesión con OAuth, como ChatGPT, todavía no se pueden conectar.":
+    "Assistants that only accept signing in with OAuth, like ChatGPT, can't be connected yet.",
+  "Qué puede hacer": "What it can do",
+  Herramienta: "Tool",
+  "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
+    "See which account is connected, whether it's verified, its country and time zone, its public link and what permissions the key has.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
+    "See the conversations, or search them by name, phone or text.",
+  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
+    "Read a conversation. For files, it only sees details like the type and name.",
+  "Buscar un texto dentro de una conversación.": "Search for text within a conversation.",
+  "Marcar como leído lo que escribió el cliente.": "Mark what the customer wrote as read.",
+  "Responder en una conversación.": "Reply in a conversation.",
+  "Escribirle a un cliente por su teléfono, correo o documento.": "Write to a customer by phone, email or ID document.",
+  "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
+    "Correct a message from the account, up to 15 minutes after sending it.",
+  "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
+    "Review every message before approving it: it reaches the customer immediately. A customer can write text that tries to give the AI orders. We hand it over marked as data, but that doesn't always prevent it, so don't allow sending without confirmation. The assistant you connect receives the content of the conversations it reads.",
+  // app/panel/accounts/[id]/mcp/page.tsx
+  "Entra a {0} de esta cuenta.": "Go to {0} for this account.",
+  // components/settings/PlanSection.tsx
+  "Plan {0}": "{0} plan",
+  "Un contacto es cada cliente distinto al que le escribes en el mes. Los mensajes que recibes no cuentan.":
+    "A contact is each different customer you write to in the month. Messages you receive don't count.",
+  "Los mensajes se renuevan a la medianoche y los contactos el primer día del mes, hora de Colombia.":
+    "Messages reset at midnight and contacts on the first day of the month, Colombian time.",
+  "Ver otros planes": "See other plans",
+  // app/panel/accounts/[id]/plan/page.tsx
+  "Las cuentas comparten el plan de su organización.": "Accounts share their organization's plan.",
+  "Ver el plan de la organización": "See the organization's plan",
+  // app/panel/accounts/[id]/tokens/page.tsx
+  "Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado {0}. También puedes usarlas para {1}.":
+    "Use them to send or read this account's messages from your own server, with the header {0}. You can also use them for {1}.",
+  "conectar un asistente de IA": "connecting an AI assistant",
+  "Ver la documentación": "See the documentation",
+  "Copia ahora la clave «{0}». No la volveremos a mostrar.": "Copy the key “{0}” now. We won't show it again.",
+  "Copiar clave": "Copy key",
+  "Ya la guardé": "I've saved it",
+  Clave: "Key",
+  Permisos: "Permissions",
+  "Último uso": "Last used",
+  Acciones: "Actions",
+  revocada: "revoked",
+  vencida: "expired",
+  "vence el {0}": "expires on {0}",
+  "La clave necesita al menos un permiso.": "The key needs at least one permission.",
+  "Nunca usada": "Never used",
+  "¿Revocar «{0}»? Lo que la use dejará de funcionar de inmediato.":
+    "Revoke “{0}”? Whatever uses it will stop working immediately.",
+  "Clave revocada.": "Key revoked.",
+  Revocar: "Revoke",
+  "Crear una clave": "Create a key",
+  "Para reconocerla después, por ejemplo: servidor de facturación":
+    "So you recognize it later, for example: billing server",
+  "Permisos de la clave": "Key permissions",
+  "Vence el (opcional)": "Expires on (optional)",
+  "Crear clave": "Create key",
+  // components/VerificationCard.tsx
+  "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
+    "Until we verify it, it can send 20 messages per hour and doesn't appear in the customers' directory.",
+  "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.":
+    "It has the badge, appears in the customers' directory and sends messages with no hourly limit.",
+  "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.":
+    "We didn't approve it. Fix what the note says and ask for another review.",
+  "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.":
+    "It's suspended and can't send messages. Write to support to reactivate it.",
+  "Nota de la revisión:": "Review note:",
+  "En revisión desde el {0}. Te avisaremos por correo cuando haya una decisión.":
+    "Under review since {0}. We'll email you when there's a decision.",
+  "A qué se dedica, su sitio web y qué mensajes va a enviar.":
+    "What it does, its website and what messages it will send.",
+  "Pedir otra revisión": "Ask for another review",
+  "Pedir verificación": "Ask for verification",
+  // app/panel/accounts/[id]/verification/page.tsx
+  "Esta cuenta está verificada porque su organización lo está.":
+    "This account is verified because its organization is.",
+  "Las cuentas se verifican junto con su organización.": "Accounts are verified along with their organization.",
+  "Ver la verificación de la organización": "See the organization's verification",
+  "Cuéntanos sobre tu cuenta": "Tell us about your account",
+  "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.":
+    "Request sent. We'll email you when there's a decision.",
+  // components/settings/OrganizationSettings.tsx
+  Equipo: "Team",
+  "Documentación de la API": "API documentation",
+  "Solo quien administra la organización puede ver esta sección.": "Only an organization admin can see this section.",
+  // app/panel/organizations/[id]/page.tsx
+  "Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.":
+    "Until it's verified, it can send up to 20 messages per hour.",
+  "Cada cuenta es un contacto distinto para tus clientes.": "Each account is a separate contact for your customers.",
+  "Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes.":
+    "Create the first one, for example Sales or Support. It's the contact your customers will see.",
+  "Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización.":
+    "You don't have access to any account yet. Ask an organization admin.",
+  "Cuenta creada.": "Account created.",
+  "Nombre de la nueva cuenta": "Name of the new account",
+  "Crear cuenta": "Create account",
+  "¿Salir de {0}? Perderás el acceso a sus cuentas.": "Leave {0}? You'll lose access to its accounts.",
+  "Saliste de la organización.": "You left the organization.",
+  "Salir de la organización": "Leave the organization",
+  // app/panel/organizations/[id]/api/page.tsx
+  "Primer mensaje": "First message",
+  "Claves y permisos": "Keys and permissions",
+  Archivos: "Files",
+  "Tiempo real": "Real time",
+  Límites: "Limits",
+  Errores: "Errors",
+  "Permiso: {0}": "Permission: {0}",
+  "Envía y lee los mensajes de una cuenta desde tu propio servidor.":
+    "Send and read an account's messages from your own server.",
+  Contenido: "Contents",
+  "En {0}, abre la configuración de la cuenta que va a escribir. Crea una clave en {1} con el permiso «Enviar mensajes» y úsala así:":
+    "In {0}, open the settings of the account that will write. Create a key in {1} with the “Send messages” permission and use it like this:",
+  Petición: "Request",
+  "Si no había una conversación con esa persona, se crea. Si nunca ha entrado, le avisamos por SMS o correo que tiene un mensaje.":
+    "If there was no conversation with that person, it's created. If they've never signed in, we let them know by SMS or email that they have a message.",
+  "Envía la clave en cada petición, en el encabezado {0}. Cada clave pertenece a una sola cuenta: escribe como esa cuenta y solo ve sus conversaciones.":
+    "Send the key with every request, in the {0} header. Each key belongs to a single account: it writes as that account and only sees its conversations.",
+  "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real.":
+    "Read messages: view conversations and messages, mark them as read and receive them in real time.",
+  "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.":
+    "Send messages: write, edit, delete, forward, react, upload files and give a customer a name.",
+  "Guarda la clave solo en tu servidor. Quien la tenga puede escribir como tu cuenta. Si se filtra, revócala en la configuración y deja de funcionar de inmediato.":
+    "Keep the key only on your server. Whoever has it can write as your account. If it leaks, revoke it in the settings and it stops working immediately.",
+  "Di a quién le escribes con {0} o con {1}.": "Say who you're writing to with {0} or {1}.",
+  Campo: "Field",
+  "Cómo lo identificas: {0}, {1} o {2} (documento).": "How you identify them: {0}, {1} or {2} (ID document).",
+  "El teléfono con el indicativo del país (+57…), el correo o el número de documento.":
+    "The phone with its country code (+57…), the email or the document number.",
+  "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
+    "Optional. What your team calls them; the customer doesn't see it. It replaces the previous name.",
+  "Para responder en una conversación que ya existe.": "To reply in a conversation that already exists.",
+  "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos.":
+    "The message, up to 4096 characters. Optional if you send files.",
+  "Hasta 10 archivos, solo con {0}. Mira {1}.": "Up to 10 files, only with {0}. See {1}.",
+  "Un sticker. Va solo, sin {0} ni {1}. Mira {2}.": "A sticker. It goes alone, without {0} or {1}. See {2}.",
+  "Opcional. El mensaje de esa conversación al que respondes; se muestra citado.":
+    "Optional. The message in that conversation you're replying to; it's shown quoted.",
+  "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado.":
+    "Optional. An identifier of your own, different for each message, up to 64 characters. If you repeat the request with the same one, you get the message already sent (with code 200) instead of a duplicate.",
+  "Respuesta 201": "201 response",
+  "{0} pasa de {1} a {2} y a {3} cuando el cliente lo recibe y lo lee.":
+    "{0} goes from {1} to {2} and {3} when the customer receives and reads it.",
+  "Las conversaciones de la cuenta, con la más reciente primero.": "The account's conversations, most recent first.",
+  Parámetro: "Parameter",
+  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
+    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits.",
+  "Cuántas traer, de 1 a 100. Si no lo envías, son 50.": "How many to return, from 1 to 100. If you don't send it, 50.",
+  "El {0} de la respuesta anterior, para traer las que siguen.":
+    "The {0} from the previous response, to get the next ones.",
+  "Respuesta 200": "200 response",
+  "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
+    "{0} only comes when the search matches a message, and {1} only when there are more results. {2} says who wrote last and whether it's been read.",
+  "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
+  "Cambia el nombre del cliente. Envía {0} para quitarlo.": "Changes the customer's name. Send {0} to remove it.",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
+    "Returns the most recent messages, ordered from oldest to newest. Accepts {0} (1 to 100) and {1}, with the {2} from the previous response. The ones the customer wrote have {3}. A message can also include {4}, {5} or {6}; a deleted one no longer includes its content.",
+  "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
+    "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
+  "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
+    "Marks everything the customer wrote as read. Responds with {0}, the messages that changed.",
+  "Marca un solo mensaje del cliente. Envía {0} o {1}.": "Marks a single message from the customer. Send {0} or {1}.",
+  "Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía {0}. Responde {1}.":
+    "Marks what the customer wrote in up to 100 conversations as delivered, without marking it as read. Send {0}. Responds {1}.",
+  "Cambia el texto de un mensaje de tu cuenta, con {0}, hasta 15 minutos después de enviarlo.":
+    "Changes the text of a message from your account, with {0}, up to 15 minutes after sending it.",
+  "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
+    "Deletes a message from your account for everyone, up to 48 hours after sending it. It also deletes its files.",
+  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
+    "Forwards a message to 1 to 5 conversations. Send {0}. Each copy counts as a sent message.",
+  "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
+    "Shows the customer “typing…” for a few seconds. Send {0}, or {1} for “recording audio…”.",
+  "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
+    "Reacts to a message. The account has a single reaction per message: a new one replaces the previous one, and {0} removes it. Messages include both sides' reactions in {1}.",
+  "Los paquetes que se pueden usar en una conversación: los de tu organización y los de Mensaju. Envía el {0} de un sticker en {1}.":
+    "The packs that can be used in a conversation: your organization's and Mensaju's. Send a sticker's {0} in {1}.",
+  "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.":
+    "{0} is relative to this site's address, public and permanent. Messages with a sticker include it in {1}. Create your own in {2}.",
+  "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.":
+    "They're sent in a conversation that already exists, in three steps: you ask for a link, upload the file and send the message.",
+  "1. Pide el enlace de subida": "1. Ask for the upload link",
+  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.": "Responds with {0}, {1} and {2}. The link lasts 5 minutes.",
+  "2. Sube el archivo, con el mismo tipo": "2. Upload the file, with the same type",
+  "3. Envía el mensaje": "3. Send the message",
+  Tipo: "Type",
+  "Hasta 15 MB": "Up to 15 MB",
+  "Hasta 100 MB": "Up to 100 MB",
+  "Hasta 25 MB": "Up to 25 MB",
+  "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC.":
+    "Up to 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP and HEIC.",
+  "Un documento necesita también {0}, con su extensión, tanto al pedir el enlace como al enviar el mensaje. Su {1} debe ser el de esa extensión.":
+    "A document also needs {0}, with its extension, both when asking for the link and when sending the message. Its {1} must match that extension.",
+  "Al leer mensajes, cada archivo trae una {0} temporal para descargarlo. Si venció, pide otra con {1}.":
+    "When you read messages, each file includes a temporary {0} to download it. If it expired, ask for another with {1}.",
+  "Los mensajes nuevos se reciben por Ably. Esta ruta devuelve el permiso temporal que pide su cliente en {0}. Solo sirve para escuchar; para escribir usa {1}.":
+    "New messages arrive through Ably. This route returns the temporary permission its client asks for in {0}. It only works for listening; to write, use {1}.",
+  Canal: "Channel",
+  "Avisa con {0} y {1}, que traen {2} y, si es por un mensaje nuevo, quién lo escribió ({3}), {4}, {5} y {6}. Cuando alguien de tu equipo lee la conversación llega {7}. Cuando el cliente recibe o lee el último mensaje llega {8}, y cuando está escribiendo, {9}.":
+    "Notifies with {0} and {1}, which include {2} and, if it's about a new message, who wrote it ({3}), {4}, {5} and {6}. When someone on your team reads the conversation, {7} arrives. When the customer receives or reads the last message, {8} arrives, and while they're typing, {9}.",
+  "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
+    "Delivers each message in {0}, and status changes in {1}, {2} and {3}. Reactions arrive in {4}, and edited or deleted messages in {5}.",
+  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.":
+    "The permission covers the 200 most recent conversations. When {0} arrives, renew it with {1} to be able to listen to that conversation. To listen to just one, send {2} when asking for it. We don't send webhooks yet: if you don't use Ably, check {3} every so often.",
+  "En {0}, abre la configuración de la cuenta y entra a {1}.": "In {0}, open the account's settings and go to {1}.",
+  "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
+    "Without verification, 20 messages per hour across all the organization's accounts.",
+  "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
+    "Your plan's limits, also across all accounts: messages per day and contacts per month. A contact is each different customer you write to in the month. {0}.",
+  "Ver tu plan y lo que llevas": "See your plan and what you've used",
+  "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
+    "600 requests per minute with each key. Those that arrive without a valid key are counted by IP address.",
+  "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":
+    "Through MCP, 300 requests and 10 inbox-wide searches per minute with each key.",
+  "Al pasar un límite la respuesta es {0}. Espera antes de intentarlo otra vez.":
+    "When you go over a limit, the response is {0}. Wait before trying again.",
+  "El código HTTP dice qué tipo de error fue y {0} dice cuál:":
+    "The HTTP code says what kind of error it was and {0} says which one:",
+  "Respuesta 403": "403 response",
+  Error: "Error",
+  "Falta un dato o no es válido. {0} dice cuál.": "Something is missing or not valid. {0} says what.",
+  "El archivo no se ha subido al enlace del paso 1.": "The file hasn't been uploaded to the link from step 1.",
+  "El {0} no corresponde al {1}, o ese documento no se permite.":
+    "The {0} doesn't match the {1}, or that document isn't allowed.",
+  "El mensaje no tiene texto que cambiar.": "The message has no text to change.",
+  "Los archivos necesitan {0}.": "Files need {0}.",
+  "Ese sticker no existe, se quitó o es de otra organización.":
+    "That sticker doesn't exist, was removed or belongs to another organization.",
+  "El mensaje de {0} no está en esa conversación.": "The message in {0} isn't in that conversation.",
+  "La clave no existe, venció o fue revocada.": "The key doesn't exist, expired or was revoked.",
+  "La clave no tiene ese permiso, o la conversación es de otra cuenta.":
+    "The key doesn't have that permission, or the conversation belongs to another account.",
+  "Solo puedes cambiar los mensajes que escribió tu cuenta.": "You can only change messages your account wrote.",
+  "La cuenta está suspendida o no fue aprobada.": "The account is suspended or wasn't approved.",
+  "No existe.": "It doesn't exist.",
+  "Ya pasó el tiempo para editar o eliminar ese mensaje.": "It's too late to edit or delete that message.",
+  "El archivo pasa del tamaño permitido.": "The file is over the allowed size.",
+  "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
+    "You've reached the 20 messages per hour of an unverified account.",
+  "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia.":
+    "You've used all of today's messages in your plan. They reset at midnight, Colombian time.",
+  "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
+    "You've used all of the month's new contacts. You can keep writing to customers you've already messaged this month.",
+  // app/panel/organizations/[id]/profile/page.tsx
+  "Perfil de la organización": "Organization profile",
+  "Hasta 5 MB. También la usan las cuentas que no tengan foto propia.":
+    "Up to 5 MB. Accounts without a photo of their own use it too.",
+  // app/panel/organizations/[id]/stickers/page.tsx
+  "Sticker agregado.": "Sticker added.",
+  "Stickers agregados.": "Stickers added.",
+  "Los paquetes que crees aparecen en todas las conversaciones de la organización, y tus clientes también pueden usarlos. Los de Mensaju siempre están disponibles.":
+    "The packs you create appear in all the organization's conversations, and your customers can use them too. Mensaju's are always available.",
+  "Paquete creado. Ahora agrégale stickers.": "Pack created. Now add stickers to it.",
+  "Nombre del nuevo paquete": "Name of the new pack",
+  "Crear paquete": "Create pack",
+  "Paquete {0}": "Pack {0}",
+  "{0} de {1} stickers": "{0} of {1} stickers",
+  "Agrega imágenes PNG, JPG, WebP o GIF de hasta 5 MB. Se ven mejor cuadradas y con fondo transparente. El nombre del archivo describe el sticker a quienes no pueden verlo.":
+    "Add PNG, JPG, WebP or GIF images of up to 5 MB. They look best square and with a transparent background. The file name describes the sticker to people who can't see it.",
+  "Quitar sticker {0}": "Remove sticker {0}",
+  "Sticker quitado. Sigue viéndose en los mensajes donde ya se envió.":
+    "Sticker removed. It still shows in messages where it was already sent.",
+  "Subiendo {0} de {1}…": "Uploading {0} of {1}…",
+  "Agregar stickers": "Add stickers",
+  "¿Eliminar el paquete {0}? Los mensajes ya enviados conservan sus stickers.":
+    "Delete the pack {0}? Messages already sent keep their stickers.",
+  "Paquete eliminado.": "Pack deleted.",
+  "Eliminar paquete": "Delete pack",
+  // app/panel/organizations/[id]/team/page.tsx
+  "Quien administra controla todas las cuentas. Los miembros solo ven las cuentas a las que les des acceso.":
+    "Admins control all the accounts. Members only see the accounts you give them access to.",
+  "Es la única persona que administra": "They're the only admin",
+  "Rol de {0}": "Role of {0}",
+  "Rol actualizado.": "Role updated.",
+  "Quitar a {0}": "Remove {0}",
+  "¿Quitar a {0} de {1}?": "Remove {0} from {1}?",
+  "{0} ya no está en la organización.": "{0} is no longer in the organization.",
+  "Invitar a alguien": "Invite someone",
+  "Invitación enviada. Vence en 7 días.": "Invitation sent. It expires in 7 days.",
+  Rol: "Role",
+  "Enviar invitación": "Send invitation",
+  // app/panel/organizations/[id]/verification/page.tsx
+  "Cuéntanos sobre tu organización": "Tell us about your organization",
+  // components/Plans.tsx
+  "{0} contactos al mes": "{0} contacts per month",
+  "{0} mensajes por día": "{0} messages per day",
+  "{0} cuenta por organización": "{0} account per organization",
+  "{0} cuentas por organización": "{0} accounts per organization",
+  "Empieza gratis y crece con tus clientes.": "Start free and grow with your customers.",
+  "Un solo plan cubre a toda la organización. Tus clientes no pagan por escribirte.":
+    "A single plan covers the whole organization. Your customers don't pay to write to you.",
+  "Para empezar a atender hoy.": "To start replying today.",
+  "Para equipos que conversan todo el día.": "For teams that chat all day long.",
+  "Pedir Premium": "Ask for Premium",
+  "Para cuando ya no caben en un plan.": "For when a plan is no longer enough.",
+  "{0} Cuentas ilimitadas. Acordamos contigo los contactos y los mensajes.":
+    "{0} Unlimited accounts. We agree on contacts and messages with you.",
+  "A tu medida": "Made to measure",
+  Contáctanos: "Contact us",
+  "Cada punto son {0} contactos.": "Each dot is {0} contacts.",
+  "Cómo se cuenta": "How it's counted",
+  Contactos: "Contacts",
+  "Cada cliente distinto al que le escribes en el mes. Aunque hablen todos los días, sigue siendo uno.":
+    "Each different customer you write to in the month. Even if you talk every day, it's still one.",
+  "Los que envía tu equipo, también desde la API. Los que te escriben tus clientes no cuentan.":
+    "The ones your team sends, including through the API. The ones your customers write to you don't count.",
+  "Cada área con la que hablan tus clientes, como Ventas o Soporte, con su propio nombre y su foto.":
+    "Each area your customers talk to, like Sales or Support, with its own name and photo.",
+  "Si llegas al límite": "If you reach the limit",
+  "Tus clientes te siguen escribiendo. Los mensajes se renuevan a la medianoche y los contactos, el primer día del mes, hora de Colombia.":
+    "Your customers can keep writing to you. Messages reset at midnight and contacts on the first day of the month, Colombian time.",
+  "Antes de verificarte": "Before you're verified",
+  "En cualquier plan puedes enviar hasta 20 mensajes por hora mientras revisamos tu organización.":
+    "On any plan you can send up to 20 messages per hour while we review your organization.",
+  "Cuéntanos de tu empresa": "Tell us about your company",
+  "Con estos datos te escribimos para acordar el plan.":
+    "We'll use these details to write to you and agree on the plan.",
+  "Recibimos tus datos. Te escribiremos al correo que nos dejaste.":
+    "We got your details. We'll write to the email you left us.",
+  Empresa: "Company",
+  "Tu nombre": "Your name",
+  "Teléfono (opcional)": "Phone (optional)",
+  "Sitio web (opcional)": "Website (optional)",
+  "¿Qué necesitas? (opcional)": "What do you need? (optional)",
+  "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
+    "For example, how many customers you serve per month and how many messages you send.",
+  "Enviar datos": "Send details",
+  // app/precios/page.tsx
+  "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
+    "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",
+};

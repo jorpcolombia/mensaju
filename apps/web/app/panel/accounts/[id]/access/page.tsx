@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
 import { PermissionBoxes } from "../../../../../components/settings/PermissionBoxes";
 import { ROLE_LABELS } from "../../../../../lib/labels";
+import { useT } from "../../../../../components/I18n";
 
 export default function AccountAccessPage() {
+  const t = useT();
   const { account, path, call, run, fail } = useAccountSettings();
   const [access, setAccess] = useState<AccountAccessEntry[]>([]);
   const isOrg = account.ownerType === "organization";
@@ -19,23 +21,23 @@ export default function AccountAccessPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!isOrg) return <p className="nota">Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.</p>;
+  if (!isOrg) return <p className="nota">{t("Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.")}</p>;
 
   return (
     <section>
-      <h2>Quién puede usar esta cuenta</h2>
+      <h2>{t("Quién puede usar esta cuenta")}</h2>
       <p className="muted">
-        Quien administra la organización siempre tiene acceso. Un miembro sin permisos no ve la cuenta.
+        {t("Quien administra la organización siempre tiene acceso. Un miembro sin permisos no ve la cuenta.")}
       </p>
       <ul className="lista">
         {access.map((e) => (
           <li key={e.userId}>
             <div className="crece">
               <strong>{e.displayName}</strong>
-              <div className="muted">{ROLE_LABELS[e.orgRole]}</div>
+              <div className="muted">{t(ROLE_LABELS[e.orgRole])}</div>
             </div>
             {e.implicit ? (
-              <span className="muted">Acceso completo</span>
+              <span className="muted">{t("Acceso completo")}</span>
             ) : (
               <div>
                 <PermissionBoxes
@@ -44,7 +46,7 @@ export default function AccountAccessPage() {
                     void run(async () => {
                       await call(`${path}/access/${e.userId}`, "PUT", { permissions });
                       await load();
-                    }, "Permisos guardados.")
+                    }, t("Permisos guardados."))
                   }
                 />
               </div>

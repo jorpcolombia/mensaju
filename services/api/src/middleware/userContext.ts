@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { Admin } from "@messages/db";
 import type { HydratedDocument } from "mongoose";
 import type { UserDoc, AdminDoc } from "@messages/db";
+import { rememberLanguage } from "../lib/language.js";
 import { ensureUser } from "../lib/users.js";
 
 declare global {
@@ -24,6 +25,7 @@ export async function loadUser(req: Request, res: Response, next: NextFunction) 
     if (!user) {
       return res.status(403).json({ error: "no_user_record" });
     }
+    await rememberLanguage(user, req);
     req.user = user;
     next();
   } catch (err) {

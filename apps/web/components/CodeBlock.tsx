@@ -2,13 +2,20 @@
 
 import { useState, useSyncExternalStore } from "react";
 
+import { useT } from "./I18n";
+
 const noop = () => () => {};
 
-/** Code to copy. `{API}` becomes the address of the API on the site being visited. */
+/** Code to copy. `{API}` becomes the address of the API on the site being visited, and TU_CLAVE is translated. */
 export function CodeBlock({ label, children }: { label: string; children: string }) {
-  const origin = useSyncExternalStore(noop, () => window.location.origin, () => "");
+  const t = useT();
+  const origin = useSyncExternalStore(
+    noop,
+    () => window.location.origin,
+    () => "",
+  );
   const [copied, setCopied] = useState(false);
-  const code = children.trim().replaceAll("{API}", `${origin}/api`);
+  const code = children.trim().replaceAll("{API}", `${origin}/api`).replaceAll("TU_CLAVE", t("TU_CLAVE"));
 
   return (
     <figure className="codigo-bloque">
@@ -23,7 +30,7 @@ export function CodeBlock({ label, children }: { label: string; children: string
             });
           }}
         >
-          <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+          <span aria-live="polite">{copied ? t("Copiado") : t("Copiar")}</span>
         </button>
       </figcaption>
       {/* Focusable so long lines can be scrolled with the keyboard. */}

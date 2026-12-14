@@ -9,6 +9,7 @@ import { permissionsText } from "../../lib/labels";
 import { Avatar } from "../Avatar";
 import { StatusBadge } from "../StatusBadge";
 import { SettingsPending, SettingsShell, useSettings, type SettingsActions } from "./SettingsShell";
+import { useT } from "../I18n";
 
 const AccountContext = createContext<(SettingsActions & { account: MyAccount; path: string }) | null>(null);
 
@@ -20,25 +21,28 @@ export function useAccountSettings() {
 }
 
 export function AccountSettings({ children }: { children: ReactNode }) {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const path = `/accounts/${id}`;
-  const { data: account, message, ...actions } = useSettings(
-    async (token) => (await apiFetch<GetAccountResponse>(path, token)).account,
-  );
+  const {
+    data: account,
+    message,
+    ...actions
+  } = useSettings(async (token) => (await apiFetch<GetAccountResponse>(path, token)).account);
   if (!account) return <SettingsPending message={message} />;
 
   const isOrg = account.ownerType === "organization";
   const header = (
     <>
       <Link href={isOrg ? `/panel/organizations/${account.organizationId}` : "/panel"}>
-        {isOrg ? "Volver a la organización" : "Volver a cuentas"}
+        {isOrg ? t("Volver a la organización") : t("Volver a cuentas")}
       </Link>
       <div className="cabeza">
         <Avatar name={account.name} url={account.avatarUrl} />
         <h1>{account.name}</h1>
         <div className="insignias">
           <StatusBadge status={account.approvalStatus} />
-          <span className="badge">{isOrg ? "De una organización" : "Personal"}</span>
+          <span className="badge">{isOrg ? t("De una organización") : t("Personal")}</span>
         </div>
       </div>
     </>
@@ -49,8 +53,10 @@ export function AccountSettings({ children }: { children: ReactNode }) {
       <main>
         {header}
         <p className="nota">
-          Puedes usar esta cuenta ({permissionsText(account.permissions).toLowerCase()}), pero solo quien administra la
-          organización puede cambiarla.
+          {t(
+            "Puedes usar esta cuenta ({0}), pero solo quien administra la organización puede cambiarla.",
+            permissionsText(t, account.permissions).toLowerCase(),
+          )}
         </p>
       </main>
     );
@@ -62,12 +68,12 @@ export function AccountSettings({ children }: { children: ReactNode }) {
       header={header}
       message={message}
       sections={[
-        { href: base, label: "Perfil" },
-        { href: `${base}/link`, label: "Enlace" },
-        { href: `${base}/verification`, label: "Verificación" },
-        isOrg ? { href: `${base}/access`, label: "Quién la usa" } : { href: `${base}/plan`, label: "Plan" },
-        { href: `${base}/tokens`, label: "Claves de API" },
-        { href: `${base}/mcp`, label: "IA y MCP" },
+        { href: base, label: t("Perfil") },
+        { href: `${base}/link`, label: t("Enlace") },
+        { href: `${base}/verification`, label: t("Verificación") },
+        isOrg ? { href: `${base}/access`, label: t("Quién la usa") } : { href: `${base}/plan`, label: t("Plan") },
+        { href: `${base}/tokens`, label: t("Claves de API") },
+        { href: `${base}/mcp`, label: t("IA y MCP") },
       ]}
     >
       <AccountContext.Provider value={{ account, path, ...actions }}>{children}</AccountContext.Provider>

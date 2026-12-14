@@ -36,6 +36,8 @@ export const authRateLimit = rateLimit({
   keyGenerator: clientKey,
   standardHeaders: true,
   legacyHeaders: false,
+  // These take no code or password to guess, and people on one network share an address.
+  skip: (req) => req.path === "/methods" || (req.path === "/clerk" && !req.body?.code),
   store: redisStore("ratelimit:auth:"),
 });
 

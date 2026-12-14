@@ -1,6 +1,6 @@
 import { clerk } from "@clerk/testing/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, disconnect, E2E_PREFIX } from "../cleanup.js";
+import { cleanUp, disconnect, E2E_PREFIX, setPremium } from "../cleanup.js";
 import { openAsCustomer } from "../customer.js";
 import { env } from "../env.js";
 
@@ -45,6 +45,9 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
 
     await page.getByLabel("Nombre de la nueva cuenta").fill("Soporte E2E");
     await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tu plan no permite más cuentas" })).toBeVisible();
+    await setPremium(orgName);
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
     await expect(page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" })).toBeVisible();
   });
 
@@ -68,6 +71,17 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByLabel("Subir foto").setInputFiles(photo);
     await expect(page.getByRole("button", { name: "Quitar foto" })).toBeVisible();
     await expect.poll(loaded).toBe(1);
+
+    // Up to five websites, and the language of those who use the account.
+    for (let i = 1; i <= 5; i++) {
+      await page.getByLabel(`Sitio web ${i}`, { exact: true }).fill(`e2e${i}.example.com`);
+      if (i < 5) await page.getByRole("button", { name: "Agregar otro sitio web" }).click();
+    }
+    await expect(page.getByRole("button", { name: "Agregar otro sitio web" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByRole("status")).toHaveText("Perfil guardado.");
+    await page.reload();
+    await expect(page.getByLabel("Sitio web 5", { exact: true })).toHaveValue("https://e2e5.example.com/");
 
     for (const [link, heading] of [
       ["Verificación", "Verificación"],
@@ -147,7 +161,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByRole("button", { name: "Escribir" }).click();
     await page.getByLabel("Desde la cuenta").selectOption({ label: "Soporte E2E" });
     await page.getByLabel("Buscar al cliente por").selectOption("govId");
-    await page.getByLabel("Documento del cliente").fill(`${E2E_PREFIX}${runId}`);
+    await page.getByLabel("Documento de identidad del cliente").fill(`${E2E_PREFIX}${runId}`);
     await page.getByLabel("Nombre (opcional)").fill("José Peña");
     await page.locator("form.nuevo").getByLabel("Mensaje").fill("Hola, tu pedido ya salió.");
     await page.getByRole("button", { name: "Enviar mensaje" }).click();
@@ -480,19 +494,34 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     const visitor = await browser.newPage();
     await visitor.goto(link!);
     await expect(visitor.getByRole("heading", { name: "Entra para escribirle" })).toBeVisible();
-    await expect(visitor.getByLabel("Número de teléfono")).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "Entrar con Google o correo" })).toBeVisible();
     await visitor.goto(`${new URL(link!).origin}/m/nadie-${runId}`);
     await expect(visitor.getByRole("heading", { name: "Este enlace no está disponible" })).toBeVisible();
     await visitor.close();
+
+    // Whoever is signed in to Clerk continues with one click, but has to give a phone first.
+    await page.goto(link!);
+    await page.getByRole("button", { name: /^Continuar como / }).click();
+    await expect(page.getByRole("heading", { name: "Confirma tu teléfono" })).toBeVisible();
+    await page.getByLabel("Número de teléfono").fill("300 123 4567");
+    await page.getByRole("button", { name: "Enviar código" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "indicativo del país" })).toBeVisible();
   });
 
   await test.step("quien administra ve el plan y lo que ha usado", async () => {
     await page.goto("/panel");
     await page.getByRole("link", { name: `Configuración de la organización ${orgName}` }).click();
     await page.getByRole("navigation", { name: "Configuración" }).getByRole("link", { name: "Plan" }).click();
-    await expect(page.getByRole("heading", { name: "Plan Gratis" })).toBeVisible();
-    await expect(page.getByText("1 de 500")).toBeVisible();
-    await expect(page.getByText(/^\d+ de 100$/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Plan Premium" })).toBeVisible();
+    await expect(page.getByText("1 de 5.000")).toBeVisible();
+    await expect(page.getByText(/^\d+ de 1\.000$/)).toBeVisible();
+    await expect(page.getByText("2 de 5", { exact: true })).toBeVisible();
+
+    // From the panel, straight to the messages of one account.
+    await page.goto("/panel");
+    await page.getByRole("link", { name: "Ver los mensajes de Soporte E2E" }).click();
+    await expect(page.getByRole("button", { name: "Cambiar de cuenta. Ahora: Soporte E2E" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Laura Gómez/ }).first()).toBeVisible();
   });
 
   await customer.context().close();

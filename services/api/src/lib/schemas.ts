@@ -1,8 +1,29 @@
-import { isCountry, isLinkName, isTimeZone, MAX_FORWARD_TARGETS, PLANS } from "@messages/shared-types";
+import {
+  isCountry,
+  isLinkName,
+  isTimeZone,
+  LANGUAGES,
+  MAX_FORWARD_TARGETS,
+  MAX_WEBSITES,
+  PLANS,
+  websiteUrl,
+} from "@messages/shared-types";
 import { z } from "zod";
 import { isPushServiceUrl } from "./webPush.js";
 
 export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
+
+/** Customers open these, so `javascript:` and the like stay out. Repeated ones are kept once. */
+const websites = z
+  .array(
+    z.string().transform((text, ctx) => {
+      const url = websiteUrl(text);
+      if (!url) ctx.addIssue({ code: "custom", message: "invalid_website" });
+      return url ?? "";
+    }),
+  )
+  .max(MAX_WEBSITES, "too_many_websites")
+  .transform((urls) => [...new Set(urls)]);
 
 const attachmentType = z.enum(["image", "video", "audio", "document"]);
 const fileName = z.string().trim().min(1).max(255);
@@ -20,11 +41,19 @@ const attachment = z.object({
 });
 
 const accountPermission = z.enum(["messages:read", "messages:send"]);
-const permissionList = z.array(accountPermission).max(2).transform((p) => [...new Set(p)]);
+const permissionList = z
+  .array(accountPermission)
+  .max(2)
+  .transform((p) => [...new Set(p)]);
 
 /** Text for one line of an email: no line breaks. */
 const oneLine = (max: number) =>
-  z.string().trim().min(1).max(max).transform((text) => text.replace(/\s+/g, " "));
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .transform((text) => text.replace(/\s+/g, " "));
 
 export const salesContactSchema = z.object({
   plan: z.enum(["premium", "enterprise"]),
@@ -39,13 +68,13 @@ export const salesContactSchema = z.object({
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(1000).optional(),
-  websiteUrl: z.string().trim().url().max(2048).optional(),
+  websites: websites.optional(),
 });
 
 export const updateOrganizationProfileSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(1000).optional(),
-  websiteUrl: z.string().trim().url().max(2048).optional(),
+  websites: websites.optional(),
   avatarKey: z.string().min(1).max(1024).nullable().optional(),
 });
 
@@ -75,6 +104,8 @@ export const updateAccountSchema = z
     linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
     country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
+    language: z.enum(LANGUAGES).nullable().optional(),
+    websites: websites.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
@@ -164,6 +195,12 @@ export const presignAttachmentSchema = z.object({
   conversationId: objectId,
 });
 
+/** The phone and the code sent to it go together, or neither. */
+export const clerkSignInSchema = z
+  .object({ phone: z.string().trim().min(1), code: z.string().trim().min(1) })
+  .or(z.strictObject({}))
+  .default({});
+
 export const requestOtpSchema = z.object({
   channel: z.enum(["sms", "whatsapp"]),
   phone: z.string().trim().min(1),
@@ -176,11 +213,6 @@ export const verifyOtpSchema = z.object({
 
 export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),
-});
-
-export const linkIdentifierSchema = z.object({
-  type: z.enum(["phone", "email", "govId"]),
-  value: z.string().trim().min(1),
 });
 
 export const startConversationSchema = z.object({

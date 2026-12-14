@@ -1,12 +1,13 @@
 "use client";
 
+import type { Text } from "../lib/i18n";
 import type { ApprovalStatus } from "@messages/shared-types";
 import { useState } from "react";
 import { formatDate } from "../lib/labels";
+import { useT } from "./I18n";
 
-const EXPLANATION: Record<ApprovalStatus, string> = {
-  pending:
-    "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.",
+const EXPLANATION: Record<ApprovalStatus, Text> = {
+  pending: "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.",
   approved: "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.",
   rejected: "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.",
   suspended: "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.",
@@ -17,21 +18,22 @@ const EXPLANATION: Record<ApprovalStatus, string> = {
  * platform reviewers to verify them. `onRequest` should POST the request and reload.
  */
 export function VerificationCard({
-  subject,
+  about,
   status,
   requestedAt,
   decisionNote,
   canRequest,
   onRequest,
 }: {
-  /** What is being verified, e.g. "tu organización". */
-  subject: string;
+  /** Asks about what is being verified. */
+  about: Text;
   status: ApprovalStatus;
   requestedAt?: string;
   decisionNote?: string;
   canRequest: boolean;
   onRequest: (note: string) => Promise<void>;
 }) {
+  const t = useT();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const waiting = status === "pending" && Boolean(requestedAt);
@@ -39,16 +41,19 @@ export function VerificationCard({
 
   return (
     <section>
-      <h2>Verificación</h2>
-      <p>{EXPLANATION[status]}</p>
+      <h2>{t("Verificación")}</h2>
+      <p>{t(EXPLANATION[status])}</p>
       {decisionNote && status !== "pending" && (
         <p className="nota">
-          <strong>Nota de la revisión:</strong> {decisionNote}
+          <strong>{t("Nota de la revisión:")}</strong> {decisionNote}
         </p>
       )}
       {waiting && (
         <p className="nota">
-          En revisión desde el {formatDate(requestedAt!)}. Te avisaremos por correo cuando haya una decisión.
+          {t(
+            "En revisión desde el {0}. Te avisaremos por correo cuando haya una decisión.",
+            formatDate(t, requestedAt!),
+          )}
         </p>
       )}
       {canAsk && (
@@ -66,13 +71,13 @@ export function VerificationCard({
           }}
         >
           <label className="field">
-            <span>Cuéntanos sobre {subject}</span>
+            <span>{t(about)}</span>
             <textarea value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-            <small>A qué se dedica, su sitio web y qué mensajes va a enviar.</small>
+            <small>{t("A qué se dedica, su sitio web y qué mensajes va a enviar.")}</small>
           </label>
           <div>
             <button className="btn primary" disabled={busy}>
-              {status === "rejected" ? "Pedir otra revisión" : "Pedir verificación"}
+              {status === "rejected" ? t("Pedir otra revisión") : t("Pedir verificación")}
             </button>
           </div>
         </form>

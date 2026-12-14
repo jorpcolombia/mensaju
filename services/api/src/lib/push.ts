@@ -1,4 +1,5 @@
-import { ConversationPreference, Device } from "@messages/db";
+import { ConversationPreference, Customer, Device, User } from "@messages/db";
+import { DEFAULT_LANGUAGE, type Language } from "@messages/shared-types";
 import type { HydratedDocument } from "mongoose";
 import type { AccountDoc } from "@messages/db";
 import { listUserIdsWithReadAccess } from "./accessControl.js";
@@ -53,13 +54,35 @@ export async function pushToDevice(deviceId: string, payload: PushPayload): Prom
   }
 }
 
+/** A notification about a conversation, written in the language of whoever gets it. */
+export interface MessageNotice {
+  conversationId: string;
+  url: string;
+  title(language: Language): string;
+  body(language: Language): string;
+}
+
 /** One job per device, so that trying one again does not repeat the notification on the others. */
-async function queueForDevices(filter: Record<string, unknown>, messageId: string, payload: PushPayload) {
-  const devices = await Device.find(filter).select("_id");
+async function queueForDevices(
+  ownerType: "customer" | "user",
+  ownerIds: (Types.ObjectId | string)[],
+  messageId: string,
+  { conversationId, url, title, body }: MessageNotice,
+) {
+  const devices = await Device.find({ ownerType, ownerId: { $in: ownerIds } }).select("ownerId");
+  if (!devices.length) return;
+  const byId = { _id: { $in: devices.map((d) => d.ownerId) } };
+  const owners =
+    ownerType === "user" ? await User.find(byId).select("language") : await Customer.find(byId).select("language");
+  const languages = new Map(owners.map((owner) => [String(owner._id), owner.language]));
+  const payload = (ownerId: unknown): PushPayload => {
+    const language = languages.get(String(ownerId)) ?? DEFAULT_LANGUAGE;
+    return { title: title(language), body: body(language), data: { conversationId, url } };
+  };
   await enqueue(
     ...devices.map((d) => ({
       name: "push" as const,
-      data: { deviceId: String(d._id), payload },
+      data: { deviceId: String(d._id), payload: payload(d.ownerId) },
       id: `push-${messageId}-${d._id}`,
     })),
   );
@@ -77,20 +100,19 @@ async function mutedBy(conversationId: string): Promise<Set<string>> {
 export async function pushToCustomer(
   customerId: Types.ObjectId | string,
   messageId: string,
-  payload: PushPayload,
+  notice: MessageNotice,
 ) {
-  if ((await mutedBy(payload.data.conversationId)).has(String(customerId))) return;
-  await queueForDevices({ ownerType: "customer", ownerId: customerId }, messageId, payload);
+  if ((await mutedBy(notice.conversationId)).has(String(customerId))) return;
+  await queueForDevices("customer", [customerId], messageId, notice);
 }
 
 /** Notifies every user who may read the account's messages. */
 export async function pushToAccountStaff(
   account: HydratedDocument<AccountDoc>,
   messageId: string,
-  payload: PushPayload,
+  notice: MessageNotice,
 ) {
-  const muted = await mutedBy(payload.data.conversationId);
+  const muted = await mutedBy(notice.conversationId);
   const userIds = (await listUserIdsWithReadAccess(account)).filter((id) => !muted.has(id));
-  if (userIds.length === 0) return;
-  await queueForDevices({ ownerType: "user", ownerId: { $in: userIds } }, messageId, payload);
+  await queueForDevices("user", userIds, messageId, notice);
 }

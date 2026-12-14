@@ -19,6 +19,7 @@ import type {
   StickerPack,
   User,
 } from "./models.js";
+import type { Language } from "./languages.js";
 import type { Plan, PlanLimits, PlanStatus } from "./plans.js";
 
 // ---- Staff-scoped (Clerk session) ----
@@ -44,7 +45,8 @@ export interface RequestAccountVerificationResponse {
 export interface CreateOrganizationRequest {
   name: string;
   description?: string;
-  websiteUrl?: string;
+  /** At most MAX_WEBSITES. */
+  websites?: string[];
 }
 export interface CreateOrganizationResponse {
   organization: Organization;
@@ -53,7 +55,8 @@ export interface CreateOrganizationResponse {
 export interface UpdateOrganizationProfileRequest {
   name?: string;
   description?: string;
-  websiteUrl?: string;
+  /** At most MAX_WEBSITES. */
+  websites?: string[];
   /** S3 key from a previous avatar presign; null removes the photo. */
   avatarKey?: string | null;
 }
@@ -109,6 +112,10 @@ export interface UpdateAccountRequest {
   linkName?: string | null;
   country?: string | null;
   timeZone?: string | null;
+  /** null shows the app to each person in their own. */
+  language?: Language | null;
+  /** At most MAX_WEBSITES. */
+  websites?: string[];
 }
 export interface UpdateAccountResponse {
   account: MyAccount;
@@ -341,8 +348,26 @@ export interface ResolveCustomerResponse {
 
 // ---- Customer-scoped ----
 
+export type OtpChannel = "sms" | "whatsapp";
+
+/** GET /auth/methods — the ways to get a code that this server has configured. Clerk is always there. */
+export interface AuthMethodsResponse {
+  otpChannels: OtpChannel[];
+}
+
+/**
+ * POST /auth/clerk, with a Clerk session token — a customer session for that person. Answers
+ * `409 phone_required` until they prove a phone: verified in Clerk, or with a code from
+ * /auth/otp/request sent here.
+ */
+export type ClerkSignInRequest = VerifyOtpRequest | { phone?: undefined; code?: undefined };
+export interface ClerkSignInResponse {
+  token: string;
+  customer: Customer;
+}
+
 export interface RequestOtpRequest {
-  channel: "sms" | "whatsapp";
+  channel: OtpChannel;
   phone: string;
 }
 
@@ -356,17 +381,12 @@ export interface VerifyOtpResponse {
 }
 
 export interface OAuthCallbackRequest {
-  provider: Extract<CustomerAuthProviderName, "google" | "apple" | "facebook">;
+  provider: Extract<CustomerAuthProviderName, "google" | "apple">;
   providerToken: string;
 }
 export interface OAuthCallbackResponse {
   token: string;
   customer: Customer;
-}
-
-export interface LinkIdentifierRequest {
-  type: IdentifierType;
-  value: string;
 }
 
 export interface AccountDirectoryEntry {
@@ -381,7 +401,15 @@ export interface ListAccountDirectoryResponse {
 
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */
 export interface AccountLinkResponse {
-  account: AccountDirectoryEntry & { linkName?: string; verified: boolean; country?: string; timeZone?: string };
+  account: AccountDirectoryEntry & {
+    linkName?: string;
+    verified: boolean;
+    country?: string;
+    timeZone?: string;
+    language?: Language;
+    /** Its own, or its organization's. */
+    websites: string[];
+  };
 }
 
 export interface StartConversationRequest {

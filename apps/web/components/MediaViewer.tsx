@@ -5,16 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import { useAttachmentUrl, type AttachmentSource } from "../lib/attachmentUrl";
 import { formatDateTime } from "../lib/labels";
 import { BackIcon, CloseIcon, DownloadIcon } from "./Icons";
+import { useT } from "./I18n";
 
 function Medium({ source, caption }: { source: AttachmentSource; caption: string }) {
+  const t = useT();
   const { url, failed, retry, onError } = useAttachmentUrl(source);
   if (failed) {
     return (
       <p>
-        No pudimos cargar el archivo.{" "}
-        <button type="button" className="btn small on-dark" onClick={retry}>
-          Reintentar
-        </button>
+        {t.rich(
+          "No pudimos cargar el archivo. {0}",
+          <button type="button" className="btn small on-dark" onClick={retry}>
+            {t("Reintentar")}
+          </button>,
+        )}
       </p>
     );
   }
@@ -23,9 +27,16 @@ function Medium({ source, caption }: { source: AttachmentSource; caption: string
       {source.attachment.type === "video" ? (
         <video src={url} controls autoPlay playsInline onError={onError} />
       ) : (
-        <img src={url} alt={caption || "Imagen adjunta"} onError={onError} />
+        <img src={url} alt={caption || t("Imagen adjunta")} onError={onError} />
       )}
-      <a className="redondo bajar-archivo" href={url} target="_blank" rel="noopener noreferrer" download aria-label="Descargar">
+      <a
+        className="redondo bajar-archivo"
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        download
+        aria-label={t("Descargar")}
+      >
         <DownloadIcon />
       </a>
     </>
@@ -47,6 +58,7 @@ export function MediaViewer({
   getToken: () => Promise<string | null>;
   onClose: () => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(start);
   const [swipeFrom, setSwipeFrom] = useState<number | null>(null);
@@ -77,7 +89,7 @@ export function MediaViewer({
     <dialog
       ref={ref}
       className="visor"
-      aria-label="Fotos y videos"
+      aria-label={t("Fotos y videos")}
       onClose={onClose}
       onKeyDown={(e) => {
         // In a video the arrows move through it.
@@ -87,12 +99,12 @@ export function MediaViewer({
       }}
     >
       <header>
-        <button type="button" className="redondo" aria-label="Cerrar" onClick={() => ref.current!.close()}>
+        <button type="button" className="redondo" aria-label={t("Cerrar")} onClick={() => ref.current!.close()}>
           <CloseIcon />
         </button>
         <div>
           <strong>{authorOf(message.senderType)}</strong>
-          <small>{formatDateTime(message.createdAt)}</small>
+          <small>{formatDateTime(t, message.createdAt)}</small>
         </div>
       </header>
       <div
@@ -114,12 +126,12 @@ export function MediaViewer({
         />
       </div>
       {index > 0 && (
-        <button type="button" className="redondo anterior" aria-label="Anterior" onClick={() => go(-1)}>
+        <button type="button" className="redondo anterior" aria-label={t("Anterior")} onClick={() => go(-1)}>
           <BackIcon />
         </button>
       )}
       {index < media.length - 1 && (
-        <button type="button" className="redondo siguiente" aria-label="Siguiente" onClick={() => go(1)}>
+        <button type="button" className="redondo siguiente" aria-label={t("Siguiente")} onClick={() => go(1)}>
           <BackIcon />
         </button>
       )}

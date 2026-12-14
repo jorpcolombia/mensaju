@@ -10,7 +10,6 @@ import type {
 } from "@messages/shared-types";
 import { useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
-import { friendlyError } from "./errors";
 import { uploadAttachment, type VoiceInfo } from "./upload";
 
 type GetToken = () => Promise<string | null>;
@@ -108,7 +107,7 @@ function queue(item: OutgoingMessage) {
       getTokens.delete(item.clientId);
     } catch (err) {
       // If it was cancelled, it is no longer in the list and this changes nothing.
-      patch(item, { error: friendlyError(err, "No se pudo enviar."), progress: undefined });
+      patch(item, { error: err instanceof Error ? err.message : String(err), progress: undefined });
     }
   };
   const last = queues.get(item.conversationId) ?? Promise.resolve();

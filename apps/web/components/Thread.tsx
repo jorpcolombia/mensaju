@@ -12,15 +12,7 @@ import {
   type ReactToMessageRequest,
   type ReactToMessageResponse,
 } from "@messages/shared-types";
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../lib/api";
 import { createAblyClient, type AblyChannel, type AblyRealtimeInstance } from "../lib/ably";
 import { friendlyError } from "../lib/errors";
@@ -45,6 +37,7 @@ import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
 import { ThreadSearch } from "./ThreadSearch";
+import { useT } from "./I18n";
 
 /** Whether someone can be looking at the page. */
 function useVisible() {
@@ -82,6 +75,7 @@ export function Thread({
   searching: boolean;
   onSearchEnd: () => void;
 }) {
+  const t = useT();
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
   const { messages, olderCursor, loaded } = list;
   const outgoing = useOutbox(conversationId);
@@ -184,9 +178,9 @@ export function Thread({
 
   useEffect(() => {
     loadLatest().catch((err) =>
-      setError(friendlyError(err, "No pudimos cargar la conversación. Recarga la página.")),
+      setError(friendlyError(t, err, t("No pudimos cargar la conversación. Recarga la página."))),
     );
-  }, [loadLatest]);
+  }, [t, loadLatest]);
 
   const loadingOlder = useRef(false);
   const loadOlder = useCallback(async () => {
@@ -196,11 +190,11 @@ export function Thread({
       const page = await fetchPage({ before: olderCursor });
       setList((current) => withOlder(current, page));
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(t, err));
     } finally {
       loadingOlder.current = false;
     }
-  }, [olderCursor, fetchPage]);
+  }, [t, olderCursor, fetchPage]);
 
   // They load before the reader gets to the top. The button stays for when that fails.
   useEffect(() => {
@@ -223,7 +217,7 @@ export function Thread({
       }
       setTarget(messageId);
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(t, err));
     }
   }
   useEffect(() => {
@@ -238,8 +232,7 @@ export function Thread({
   useEffect(() => {
     let closed = false;
     let ably: AblyRealtimeInstance | undefined;
-    const isPeer = ({ clientId }: { clientId: string }) =>
-      clientId.startsWith("customer:") === (viewer === "agent");
+    const isPeer = ({ clientId }: { clientId: string }) => clientId.startsWith("customer:") === (viewer === "agent");
     const connect = async () => {
       const client = await createAblyClient(getToken, conversationId);
       if (closed) return client.close();
@@ -349,7 +342,7 @@ export function Thread({
       setList((current) => withUpdated(current, saved));
     } catch (err) {
       setList((current) => withChange(current, message.id, message));
-      setError(friendlyError(err, problem));
+      setError(friendlyError(t, err, problem));
     }
   }
   function saveEdit(text: string) {
@@ -361,7 +354,7 @@ export function Thread({
       message,
       { text, editedAt: new Date().toISOString() },
       { method: "PATCH", body: JSON.stringify(body) },
-      "No pudimos cambiar el mensaje. Inténtalo de nuevo.",
+      t("No pudimos cambiar el mensaje. Inténtalo de nuevo."),
     );
   }
   const remove = (message: Message) =>
@@ -369,7 +362,7 @@ export function Thread({
       message,
       { deletedAt: new Date().toISOString() },
       { method: "DELETE" },
-      "No pudimos eliminar el mensaje. Inténtalo de nuevo.",
+      t("No pudimos eliminar el mensaje. Inténtalo de nuevo."),
     );
 
   useEffect(() => {
@@ -380,8 +373,7 @@ export function Thread({
 
   async function react(message: Message, emoji: string | null) {
     const before = message.reactions;
-    const show = (reactions?: MessageReactions) =>
-      setList((current) => withChange(current, message.id, { reactions }));
+    const show = (reactions?: MessageReactions) => setList((current) => withChange(current, message.id, { reactions }));
     show({ ...before, [viewer]: emoji ?? undefined });
     try {
       const body: ReactToMessageRequest = { emoji };
@@ -393,12 +385,12 @@ export function Thread({
       show(reactions);
     } catch (err) {
       show(before);
-      setError(friendlyError(err, "No pudimos guardar tu reacción. Inténtalo de nuevo."));
+      setError(friendlyError(t, err, t("No pudimos guardar tu reacción. Inténtalo de nuevo.")));
     }
   }
 
   const closeViewer = useCallback(() => setViewing(null), []);
-  const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? "Tú" : peerName);
+  const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
   const menuIsMine = menuMessage?.senderType === viewer;
   const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
   const rows = [
@@ -424,7 +416,7 @@ export function Thread({
         composerRef.current?.attach(Array.from(e.dataTransfer.files));
       }}
     >
-      {dropping && <p className="soltar">Suelta aquí los archivos para enviarlos</p>}
+      {dropping && <p className="soltar">{t("Suelta aquí los archivos para enviarlos")}</p>}
       {searching && (
         <ThreadSearch
           conversationId={conversationId}
@@ -436,26 +428,26 @@ export function Thread({
       <div className="hilo-mensajes" ref={scrollRef} onScroll={rememberScroll}>
         {olderCursor && (
           <button type="button" ref={olderRef} className="btn small anteriores" onClick={() => void loadOlder()}>
-            Ver mensajes anteriores
+            {t("Ver mensajes anteriores")}
           </button>
         )}
         {rows.length === 0 && !error && (
-          <p className="hilo-vacio">{loaded ? "Escribe el primer mensaje de esta conversación." : "Cargando…"}</p>
+          <p className="hilo-vacio">{loaded ? t("Escribe el primer mensaje de esta conversación.") : t("Cargando…")}</p>
         )}
         <ol aria-live="polite" ref={listRef}>
           {rows.map(({ key, message, pending: item }, i) => {
             const { createdAt } = message ?? item;
             const prev = rows[i - 1];
             const prevAt = prev && (prev.message ?? prev.pending).createdAt;
-            const newDay = !prevAt || formatDay(prevAt) !== formatDay(createdAt);
+            const newDay = !prevAt || formatDay(t, prevAt) !== formatDay(t, createdAt);
             const sender = message?.senderType ?? viewer;
             const changes = Boolean(prev) && !newDay && (prev!.message?.senderType ?? viewer) !== sender;
             return (
               <Fragment key={key}>
-                {newDay && <li className="dia">{formatDay(createdAt)}</li>}
+                {newDay && <li className="dia">{formatDay(t, createdAt)}</li>}
                 {message && message.id === unread?.id && (
                   <li id="sin-leer" className="dia sin-leer-aviso">
-                    {unread.count === 1 ? "1 mensaje sin leer" : `${unread.count} mensajes sin leer`}
+                    {unread.count === 1 ? t("1 mensaje sin leer") : t("{0} mensajes sin leer", unread.count)}
                   </li>
                 )}
                 {message ? (
@@ -479,7 +471,12 @@ export function Thread({
         </ol>
       </div>
       {away && (
-        <button type="button" className="redondo bajar" aria-label="Ir al mensaje más reciente" onClick={() => toBottom()}>
+        <button
+          type="button"
+          className="redondo bajar"
+          aria-label={t("Ir al mensaje más reciente")}
+          onClick={() => toBottom()}
+        >
           <ChevronIcon />
         </button>
       )}
@@ -509,7 +506,9 @@ export function Thread({
           onFavorite={(favorite) =>
             void stickers
               .setFavorite(menuMessage.sticker!, favorite)
-              .catch((err) => setError(friendlyError(err, "No pudimos cambiar tus favoritos. Inténtalo de nuevo.")))
+              .catch((err) =>
+                setError(friendlyError(t, err, t("No pudimos cambiar tus favoritos. Inténtalo de nuevo."))),
+              )
           }
           onClose={() => setMenu(null)}
         />
@@ -532,11 +531,9 @@ export function Thread({
         onPanel={setPanel}
         context={
           editing ? (
-            <Quote author="Editar mensaje" reply={{ preview: messagePreview(editing) }} />
+            <Quote author={t("Editar mensaje")} reply={{ preview: messagePreview(editing) }} />
           ) : (
-            replyTo && (
-              <Quote author={authorOf(replyTo.senderType)} reply={{ preview: messagePreview(replyTo) }} />
-            )
+            replyTo && <Quote author={authorOf(replyTo.senderType)} reply={{ preview: messagePreview(replyTo) }} />
           )
         }
         editing={editing}
@@ -563,7 +560,7 @@ export function Thread({
           viewer={viewer}
           sendableAccounts={sendableAccounts}
           getToken={getToken}
-          onSent={() => setNotice("Mensaje reenviado.")}
+          onSent={() => setNotice(t("Mensaje reenviado."))}
           onClose={() => setForwarding(null)}
         />
       )}

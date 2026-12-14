@@ -1,5 +1,5 @@
 import type { HydratedDocument, Types } from "mongoose";
-import { ApprovalAuditLog, Organization } from "@messages/db";
+import { Account as AccountModel, ApprovalAuditLog, Organization } from "@messages/db";
 import type { AccountDoc, OrganizationDoc } from "@messages/db";
 import { PLAN_LIMITS, PLAN_TIME_ZONE, type Plan, type PlanLimits, type PlanStatus } from "@messages/shared-types";
 import { rateLimitScope } from "./accessControl.js";
@@ -18,6 +18,14 @@ const DAY = 24 * 60 * 60;
 function limitsOf(doc: Pick<OrganizationDoc, "plan" | "planLimits">): PlanLimits {
   if (doc.plan !== "enterprise") return PLAN_LIMITS[doc.plan ?? "free"];
   return { contactsPerMonth: doc.planLimits?.contactsPerMonth, messagesPerDay: doc.planLimits?.messagesPerDay };
+}
+
+/** Those there already are stay when the plan changes to a smaller one; only new ones are refused. */
+export async function assertCanAddAccount(organization: HydratedDocument<OrganizationDoc>): Promise<void> {
+  const { accounts } = limitsOf(organization);
+  if (!accounts) return;
+  const used = await AccountModel.countDocuments({ organizationId: organization._id });
+  if (used >= accounts) throw new HttpError(409, "account_limit_reached");
 }
 
 /** Counters start over by having the date in their key. en-CA writes it as 2026-12-31. */
@@ -101,11 +109,15 @@ export async function reserveSend(account: Account, unverified: boolean, custome
 
 export async function planStatus({ kind, doc }: PlanOwner): Promise<PlanStatus> {
   const keys = usageKeys(`${kind === "organization" ? "org" : "account"}:${doc._id}`);
-  const [messages, contacts] = await Promise.all([redis.get(keys.messages), redis.scard(keys.contacts)]);
+  const [messages, contacts, accounts] = await Promise.all([
+    redis.get(keys.messages),
+    redis.scard(keys.contacts),
+    kind === "organization" ? AccountModel.countDocuments({ organizationId: doc._id }) : undefined,
+  ]);
   return {
     plan: doc.plan ?? "free",
     limits: limitsOf(doc),
-    usage: { messagesToday: Number(messages ?? 0), contactsThisMonth: contacts },
+    usage: { messagesToday: Number(messages ?? 0), contactsThisMonth: contacts, accounts },
   };
 }
 

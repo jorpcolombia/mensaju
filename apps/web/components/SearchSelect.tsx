@@ -2,12 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Option } from "../lib/places";
+import { Flag } from "./Flag";
+import { useT } from "./I18n";
 
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Every word has to appear; the ones that start with what was typed go first. */
 function search(options: Option[], query: string): Option[] {
@@ -38,6 +36,7 @@ export function SearchSelect({
   value: string | null;
   onChange: (value: string | null) => void;
 }) {
+  const t = useT();
   const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
   /** What is being typed; null while the list is closed. */
@@ -46,13 +45,20 @@ export function SearchSelect({
   const open = query !== null;
   const selected = options.find((option) => option.value === value);
   const selectedText = selected?.label ?? "";
+  // It stands for the choice, so not while another one is being typed.
+  const flag = query === null || query === selectedText ? selected?.flag : undefined;
   // Opening it shows everything: what is written then is the choice, not a search.
   const shown = open ? search(options, query === selectedText ? "" : query) : [];
 
   function show() {
     if (open) return;
     setQuery(selectedText);
-    setActive(Math.max(0, options.findIndex((option) => option.value === value)));
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((option) => option.value === value),
+      ),
+    );
   }
   function choose(option: Option) {
     onChange(option.value);
@@ -91,7 +97,8 @@ export function SearchSelect({
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <div>
+      <div data-bandera={Boolean(flag)}>
+        {flag && <Flag country={flag} />}
         <input
           id={id}
           role="combobox"
@@ -130,17 +137,20 @@ export function SearchSelect({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(option)}
                 >
-                  {option.label}
-                  {option.detail && <small>{option.detail}</small>}
+                  {option.flag && <Flag country={option.flag} />}
+                  <span>
+                    {option.label}
+                    {option.detail && <small>{option.detail}</small>}
+                  </span>
                 </li>
               ))}
             </ul>
-            {shown.length === 0 && <p className="muted">Nada coincide con «{query}».</p>}
+            {shown.length === 0 && <p className="muted">{t("Nada coincide con «{0}».", query)}</p>}
           </div>
         )}
       </div>
       <span className="visually-hidden" aria-live="polite">
-        {open && query !== selectedText ? `${shown.length} resultados` : ""}
+        {open && query !== selectedText ? t("{0} resultados", shown.length) : ""}
       </span>
       {hint && <small id={`${id}-ayuda`}>{hint}</small>}
     </div>

@@ -20,6 +20,8 @@ export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): P
     linkName: a.linkName,
     country: a.country,
     timeZone: a.timeZone,
+    language: a.language,
+    websites: [...(a.websites ?? [])],
     avatarUrl: avatars[i]!.url,
     avatarInherited: avatars[i]!.inherited || undefined,
     approvalStatus: statuses[i]!,

@@ -4,8 +4,10 @@ import type { ListOrganizationMembersResponse, OrganizationMember, OrgRole } fro
 import { useEffect, useState } from "react";
 import { useOrganizationSettings } from "../../../../../components/settings/OrganizationSettings";
 import { ROLE_LABELS } from "../../../../../lib/labels";
+import { useT } from "../../../../../components/I18n";
 
 export default function OrganizationTeamPage() {
+  const t = useT();
   const { organization, path, call, run, fail } = useOrganizationSettings();
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -29,9 +31,9 @@ export default function OrganizationTeamPage() {
 
   return (
     <section>
-      <h2>Equipo</h2>
+      <h2>{t("Equipo")}</h2>
       <p className="muted">
-        Quien administra controla todas las cuentas. Los miembros solo ven las cuentas a las que les des acceso.
+        {t("Quien administra controla todas las cuentas. Los miembros solo ven las cuentas a las que les des acceso.")}
       </p>
       <ul className="lista">
         {members.map((m) => {
@@ -40,43 +42,43 @@ export default function OrganizationTeamPage() {
             <li key={m.userId}>
               <div className="crece">
                 <strong>{m.displayName}</strong>
-                {lastAdmin && <div className="muted">Es la única persona que administra</div>}
+                {lastAdmin && <div className="muted">{t("Es la única persona que administra")}</div>}
               </div>
               <label className="field corto">
-                <span className="visually-hidden">Rol de {m.displayName}</span>
+                <span className="visually-hidden">{t("Rol de {0}", m.displayName)}</span>
                 <select
                   value={m.role}
                   disabled={lastAdmin}
                   onChange={(e) =>
-                    void change(`/members/${m.userId}`, "PATCH", "Rol actualizado.", { role: e.target.value })
+                    void change(`/members/${m.userId}`, "PATCH", t("Rol actualizado."), { role: e.target.value })
                   }
                 >
-                  <option value="admin">{ROLE_LABELS.admin}</option>
-                  <option value="member">{ROLE_LABELS.member}</option>
+                  <option value="admin">{t(ROLE_LABELS.admin)}</option>
+                  <option value="member">{t(ROLE_LABELS.member)}</option>
                 </select>
               </label>
               <button
                 className="btn small danger"
                 disabled={lastAdmin}
-                aria-label={`Quitar a ${m.displayName}`}
+                aria-label={t("Quitar a {0}", m.displayName)}
                 onClick={() => {
-                  if (window.confirm(`¿Quitar a ${m.displayName} de ${organization.name}?`)) {
+                  if (window.confirm(t("¿Quitar a {0} de {1}?", m.displayName, organization.name))) {
                     void change(
                       `/members/${m.userId}`,
                       "DELETE",
-                      `${m.displayName} ya no está en la organización.`,
+                      t("{0} ya no está en la organización.", m.displayName),
                     );
                   }
                 }}
               >
-                Quitar
+                {t("Quitar")}
               </button>
             </li>
           );
         })}
       </ul>
 
-      <h3>Invitar a alguien</h3>
+      <h3>{t("Invitar a alguien")}</h3>
       <form
         className="row"
         onSubmit={(e) => {
@@ -87,22 +89,22 @@ export default function OrganizationTeamPage() {
               role: inviteRole,
             });
             setInviteEmail("");
-          }, "Invitación enviada. Vence en 7 días.");
+          }, t("Invitación enviada. Vence en 7 días."));
         }}
       >
         <label className="field">
-          <span>Correo</span>
+          <span>{t("Correo")}</span>
           <input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
         </label>
         <label className="field corto">
-          <span>Rol</span>
+          <span>{t("Rol")}</span>
           <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as OrgRole)}>
-            <option value="member">{ROLE_LABELS.member}</option>
-            <option value="admin">{ROLE_LABELS.admin}</option>
+            <option value="member">{t(ROLE_LABELS.member)}</option>
+            <option value="admin">{t(ROLE_LABELS.admin)}</option>
           </select>
         </label>
         <button className="btn primary" disabled={!inviteEmail.trim()}>
-          Enviar invitación
+          {t("Enviar invitación")}
         </button>
       </form>
     </section>

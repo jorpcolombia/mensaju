@@ -18,6 +18,22 @@ export default defineConfig({
     // A microphone that hums, allowed without asking.
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
     locale: "es-CO",
+    // The test user keeps the language of their last visit, which may not be this one.
+    storageState: {
+      cookies: [
+        {
+          name: "lang",
+          value: "es",
+          domain: new URL(env.baseUrl).hostname,
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
     screenshot: "only-on-failure",
   },
   webServer: {

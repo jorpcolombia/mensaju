@@ -11,8 +11,10 @@ import { ThreadHeader } from "../../../components/ThreadHeader";
 import { apiFetch } from "../../../lib/api";
 import { customerLabel } from "../../../lib/labels";
 import { useMe } from "../../../lib/me";
+import { useT } from "../../../components/I18n";
 
 export default function ConversationThreadPage() {
+  const t = useT();
   const { id: conversationId } = useParams<{ id: string }>();
   const { getToken } = useAuth();
   const { me } = useMe();
@@ -46,8 +48,8 @@ export default function ConversationThreadPage() {
         backHref="/conversations"
         searching={searching}
         onSearch={() => setSearching(!searching)}
-        {...(current ? customerLabel(current) : { title: "Conversación" })}
-        subtitle={current?.accountName ? `Respondes como ${current.accountName}` : undefined}
+        {...(current ? customerLabel(t, current) : { title: t("Conversación") })}
+        subtitle={current?.accountName ? t("Respondes como {0}", current.accountName) : undefined}
       >
         {canName && (
           <CustomerName
@@ -64,7 +66,7 @@ export default function ConversationThreadPage() {
         conversationId={conversationId}
         getToken={() => getToken()}
         viewer="agent"
-        peerName={current ? customerLabel(current).title : "Cliente"}
+        peerName={current ? customerLabel(t, current).title : t("Cliente")}
         sendableAccounts={sendable}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
