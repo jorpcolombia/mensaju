@@ -2,8 +2,8 @@
   "$schema": "https://railway.app/railway.schema.json",
   "$comment": "Railway service settings: Root Directory = repo root; Config Path = services/api/railway.json. Build runs from the repo root so pnpm workspace deps (@messages/db, @messages/shared-types, @messages/web) resolve. The API process also serves the Next.js app from apps/web.",
   "build": {
-    "builder": "NIXPACKS",
-    "buildCommand": "pnpm install --frozen-lockfile && pnpm --filter @messages/api... build"
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "services/api/Dockerfile"
   },
   "deploy": {
     "startCommand": "node services/api/dist/server.js",

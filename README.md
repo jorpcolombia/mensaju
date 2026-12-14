@@ -236,3 +236,5 @@ Next.js app from `apps/web` (org console, customer app at `/c`, admin panel at
 `/admin`) from one process on one port. Target is **Railway** (see
 `services/api/railway.json` / `Dockerfile`) with **MongoDB Atlas** (`MONGODB_URI`),
 Railway Redis (keep its `maxmemory-policy` at `noeviction`: it holds the queue of notifications and emails), and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.
+
+The Railway service `Mensaju-App` builds `services/api/Dockerfile` from the repo root. Its health check, draining time and restart policy are set on the service itself, with the same values as `railway.json` (Railway no longer reads that file for new services).

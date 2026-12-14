@@ -5,3 +5,7 @@ node_modules
 **/.turbo
 **/*.tsbuildinfo
 .git
+**/.env
+**/.env.local
+packages/e2e/test-results
+packages/e2e/playwright-report
