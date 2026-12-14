@@ -6,3 +6,4 @@ allowBuilds:
   '@clerk/shared': true
   esbuild: true
   mongodb-memory-server: false
+  msgpackr-extract: false

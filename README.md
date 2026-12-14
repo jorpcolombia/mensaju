@@ -20,6 +20,7 @@ Customers talk to **accounts**: a name, photo and description, like a WhatsApp b
 - An organization has **one or more organization admins** and any number of plain members. Admins use the organization panel (`/panel`) to manage every account of the organization: change its photo, name and description, choose **which members may read (and optionally send) its messages**, and manage its API tokens. Plain members see only the accounts they were granted access to; members without a grant can't see the account at all.
 - An **individual** has a single personal account that only that one user can access (no sharing). Its photo is the user's own profile photo in Clerk.
 - Each account can have **many API tokens** (`Authorization: Bearer snd_…`) for server-to-server use. Every token has its own permissions (`messages:read`, `messages:send`), can expire and can be revoked; the secret is shown once at creation.
+- An account can be connected to an **AI assistant** (any MCP client that can send a fixed header) with one of those tokens, to read, search and answer its conversations within the token's permissions (see [MCP server](#mcp-server)).
 - Login is Clerk, but **Clerk Organizations are not used**: every user signs in independently and all organization / membership / account access control lives in this application.
 - A newly registered organization starts **unapproved**.
 - A platform **admin** must manually verify and approve an organization before it gets full sending privileges (see [Approval & Rate Limiting](#approval--rate-limiting)). The status applies to all of the organization's accounts.
@@ -61,10 +62,28 @@ Whichever identifier is used, the platform resolves it to a single customer prof
 To prevent spam and abuse before an organization is verified:
 
 - **Unapproved organizations** are limited to sending **no more than 20 messages per hour** — in total, across all of their accounts and tokens. An unapproved individual account has its own 20/hour cap.
-- Once an **admin approves** the organization, this limit is lifted and the organization can message freely.
+- Once an **admin approves** the organization, this limit is lifted and the organization can message up to what its plan allows.
 - If an organization is later suspended or rejected, it reverts to the rate-limited (or blocked) state.
 - Individual accounts are verified the same way, from the admin panel's "Personal accounts" queue.
 - **Asking for verification:** an organization admin (or the owner of a personal account) presses *Request verification* in `/panel`, with an optional note for the reviewers. The platform admins are emailed, the request shows first in their queue, and the owners are emailed the decision (with the reviewer's note). A rejected organization can ask again; a suspended one has to be reinstated first.
+
+## Account links
+
+Each account has a link, like WhatsApp's `wa.me`, for its website or social networks: `/m/<name>`. The name is chosen in the account's **Enlace** section; the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in with their phone if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+
+## Plans
+
+Each organization (with all its accounts) or personal account has a plan. The public page is `/precios`.
+
+| Plan | Contacts per month | Messages per day |
+|---|---|---|
+| **Free** (default) | 500 | 100 |
+| **Premium** | 5,000 | 1,000 |
+| **Enterprise** | As agreed, or no limit | As agreed, or no limit |
+
+- A contact is each different customer the team writes to in a calendar month. Messages are those the team sends, API tokens and MCP included; what customers write never counts and is never blocked.
+- At the limit, new messages are refused; with the monthly contacts used up, the team can still write to those already contacted that month. Days and months follow Colombian time.
+- There is no online payment: the page's form emails the platform admins, who assign the plan in the admin panel. Organization admins see their plan and usage in its **Plan** section.
 
 ## Admin Panel
 
@@ -73,7 +92,8 @@ A separate **admin session**, isolated from regular organization/customer accoun
 - Review organizations and personal accounts that asked to be verified (requests are listed first, oldest request first), including the accounts an organization verification covers.
 - Approve or reject a verification request, with a note that is emailed to the owners.
 - View and revoke (suspend) the approval status of an already-approved organization or personal account, and reinstate it later.
-- Every request and decision is kept in an audit trail.
+- Choose the plan of an organization or personal account, with its own limits for Enterprise.
+- Every request, decision and change of plan is kept in an audit trail.
 
 ## User Roles Summary
 
@@ -177,7 +197,7 @@ Implemented and covered by tests (API) / built (web, admin): organizations, agen
 and invites, customers (phone OTP, Google/Apple/Facebook token exchange), agent- and
 customer-initiated conversations, media attachments, delivery/read status, the
 20-messages-per-hour cap for unapproved organizations, the admin approval workflow,
-realtime via Ably, and FCM/APNs push delivery.
+realtime via Ably, FCM/APNs push delivery, and the MCP server.
 
 Not done / not verifiable without more tooling:
 
@@ -190,10 +210,29 @@ Not done / not verifiable without more tooling:
   through fakes in tests; the in-house SMS API contract for outreach notifications
   (`POST {CUSTOM_SMS_API_URL}/sms/send`) is an assumption.
 
+## MCP server
+
+`/api/mcp` is a remote [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, stateless) built with the
+official TypeScript SDK. It takes an account's API token in `Authorization: Bearer snd_…` and offers only the tools
+that token allows: `get_account`; with `messages:read`, `list_conversations`, `get_messages`, `search_messages` and
+`mark_as_read`; with `messages:send`, `reply`, `start_conversation` and `edit_message`.
+
+Any MCP client that can send a fixed header works. For example, in Claude Code:
+
+```bash
+claude mcp add --transport http mensaju https://YOUR_HOST/api/mcp --header "Authorization: Bearer snd_…"
+```
+
+In claude.ai and the Claude apps, add it as a custom connector with the **API key** sign-in method; the server must be
+reachable from the internet over HTTPS. Clients that only support OAuth, such as ChatGPT, can't connect yet. The guide for users, in
+Spanish, is "IA y MCP" in each account's settings and in the organization's API documentation.
+
+Tests drive it with a real MCP client, and Claude Code has connected to it. It has not been tried from claude.ai.
+
 ## Deployment
 
 Single deployable: `services/api` runs the REST API (under `/api`) and serves the
 Next.js app from `apps/web` (org console, customer app at `/c`, admin panel at
 `/admin`) from one process on one port. Target is **Railway** (see
 `services/api/railway.json` / `Dockerfile`) with **MongoDB Atlas** (`MONGODB_URI`),
-Railway Redis, and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.
+Railway Redis (keep its `maxmemory-policy` at `noeviction`: it holds the queue of notifications and emails), and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.

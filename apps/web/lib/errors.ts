@@ -1,6 +1,8 @@
 /** API error codes (and the thrown messages of `lib/upload.ts`) in the reader's words. */
 const MESSAGES: [code: string, text: string][] = [
   ["rate_limit_exceeded", "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo."],
+  ["daily_messages_exceeded", "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan."],
+  ["monthly_contacts_exceeded", "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan."],
   ["account_blocked", "Esta cuenta no puede enviar mensajes porque está suspendida o no fue aprobada."],
   ["attachment_too_large", "El archivo es demasiado grande."],
   ["attachment_type_mismatch", "Ese tipo de archivo no se puede enviar."],
@@ -30,6 +32,10 @@ const MESSAGES: [code: string, text: string][] = [
   ["invite_expired_or_invalid", "Esta invitación no es válida o ya venció. Pide que te envíen otra."],
   ["too_many_attempts", "Demasiados intentos. Espera unos minutos y pide un código nuevo."],
   ["invalid_code", "El código no es correcto o ya venció."],
+  ["link_name_taken", "Otra cuenta ya usa ese nombre. Prueba con otro."],
+  ["invalid_link_name", "Usa solo letras sin tilde, números y guiones, entre 3 y 30."],
+  ["contact_not_sent", "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos."],
+  ["invalid_email", "Revisa el correo: parece que está incompleto."],
   ["not_admin", "Tu usuario no tiene acceso a la revisión de organizaciones."],
   ["suspended", "Está suspendida. Escribe a soporte para reactivarla."],
   ["Failed to fetch", "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."],

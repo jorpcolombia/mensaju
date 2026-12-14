@@ -1,10 +1,12 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PhotoField } from "../../../../components/PhotoField";
+import { SearchSelect } from "../../../../components/SearchSelect";
 import { useAccountSettings } from "../../../../components/settings/AccountSettings";
 import { syncProfile } from "../../../../lib/me";
+import { countryOptions, likelyTimeZone, timeZoneOptions } from "../../../../lib/places";
 import { assertPhoto, uploadAvatar } from "../../../../lib/upload";
 
 export default function AccountProfilePage() {
@@ -13,6 +15,9 @@ export default function AccountProfilePage() {
   const personal = account.ownerType === "individual";
   const [name, setName] = useState(account.name);
   const [description, setDescription] = useState(account.description ?? "");
+  const [country, setCountry] = useState(account.country ?? null);
+  const [timeZone, setTimeZone] = useState(account.timeZone ?? null);
+  const timeZones = useMemo(() => timeZoneOptions(country), [country]);
 
   // A personal account shows the photo of its owner's user, which lives in Clerk.
   async function savePhoto(file: File | null) {
@@ -49,7 +54,7 @@ export default function AccountProfilePage() {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => call(path, "PATCH", { name, description }), "Perfil guardado.");
+            void run(() => call(path, "PATCH", { name, description, country, timeZone }), "Perfil guardado.");
           }}
         >
           <label className="field">
@@ -60,6 +65,26 @@ export default function AccountProfilePage() {
             <span>Descripción</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
+          <SearchSelect
+            label="País"
+            placeholder="Escribe para buscar"
+            hint="Tus clientes lo ven en tu enlace."
+            options={countryOptions()}
+            value={country}
+            onChange={(next) => {
+              if (next === country) return;
+              setCountry(next);
+              if (next) setTimeZone(likelyTimeZone(next));
+            }}
+          />
+          <SearchSelect
+            label="Zona horaria"
+            placeholder="Busca por ciudad, país o GMT"
+            hint="Si un cliente abre tu enlace desde otra zona, le decimos qué hora es allá."
+            options={timeZones}
+            value={timeZone}
+            onChange={setTimeZone}
+          />
           <div>
             <button className="btn primary" disabled={!name.trim()}>
               Guardar perfil

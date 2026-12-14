@@ -37,7 +37,7 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
     <SettingsShell
       header={
         <>
-          <Link href="/panel">Volver a organizaciones y cuentas</Link>
+          <Link href="/panel">Volver a cuentas</Link>
           <div className="cabeza">
             <Avatar name={organization.name} url={organization.avatarUrl} />
             <h1>{organization.name}</h1>
@@ -57,6 +57,7 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
               { href: `${base}/profile`, label: "Perfil" },
               { href: `${base}/stickers`, label: "Stickers" },
               { href: `${base}/verification`, label: "Verificación" },
+              { href: `${base}/plan`, label: "Plan" },
               { href: `${base}/api`, label: "Documentación de la API" },
             ]
           : []),

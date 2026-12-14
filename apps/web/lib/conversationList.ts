@@ -1,0 +1,58 @@
+import type { Conversation, ConversationChangedEvent, MessageSenderType } from "@messages/shared-types";
+
+type NewMessageEvent = ConversationChangedEvent & Required<Pick<ConversationChangedEvent, "senderType" | "lastMessageAt">>;
+
+/** New messages say who wrote them and when; other changes do not. */
+export const isNewMessage = (event: ConversationChangedEvent): event is NewMessageEvent =>
+  Boolean(event.senderType && event.lastMessageAt);
+
+/** Puts a row where its date says, under the pinned ones, which keep their order. */
+function place(list: Conversation[], row: Conversation): Conversation[] {
+  const at = list.findIndex((c) => !c.pinned && (c.lastMessageAt ?? "") <= (row.lastMessageAt ?? ""));
+  return at < 0 ? [...list, row] : [...list.slice(0, at), row, ...list.slice(at)];
+}
+
+/**
+ * Shows a new message in its row, without asking the server for the list. `sorted` is false for the
+ * results of a search and the archived ones, whose rows stay where they are.
+ */
+export function withNewMessage(
+  list: Conversation[],
+  event: NewMessageEvent,
+  { viewer, reading, sorted }: { viewer: MessageSenderType; reading: boolean; sorted: boolean },
+): Conversation[] {
+  const current = list.find((c) => c.id === event.conversationId);
+  // A list loaded after the message was sent already counts it.
+  if (!current || (current.lastMessageAt ?? "") >= event.lastMessageAt) return list;
+  const unread = event.senderType !== viewer && !reading;
+  const row: Conversation = {
+    ...current,
+    lastMessageAt: event.lastMessageAt,
+    lastMessagePreview: event.lastMessagePreview,
+    lastMessage: { senderType: event.senderType, status: "sent" },
+    unreadCount: (current.unreadCount ?? 0) + (unread ? 1 : 0),
+  };
+  if (!sorted || row.pinned) return list.map((c) => (c === current ? row : c));
+  return place(list.filter((c) => c !== current), row);
+}
+
+/** Adds or replaces a conversation as the server has it. */
+export function withConversation(list: Conversation[], row: Conversation, sorted: boolean): Conversation[] {
+  const current = list.find((c) => c.id === row.id);
+  // Another message arrived while this was on its way.
+  if (current && (current.lastMessageAt ?? "") > (row.lastMessageAt ?? "")) return list;
+  if (current && (!sorted || row.pinned || current.lastMessageAt === row.lastMessageAt)) {
+    return list.map((c) => (c === current ? row : c));
+  }
+  return place(list.filter((c) => c !== current), row);
+}
+
+/** The list just loaded, keeping the rows that got a message while it was on its way. */
+export function mergeLoaded(list: Conversation[], loaded: Conversation[]): Conversation[] {
+  return loaded.map((row) => {
+    const shown = list.find((c) => c.id === row.id);
+    return shown && (shown.lastMessageAt ?? "") > (row.lastMessageAt ?? "")
+      ? { ...shown, pinned: row.pinned, muted: row.muted, archived: row.archived, customerName: row.customerName }
+      : row;
+  });
+}

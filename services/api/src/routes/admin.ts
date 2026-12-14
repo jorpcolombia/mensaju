@@ -8,17 +8,20 @@ import type {
   ListPendingOrganizationsResponse,
   ListStickerPacksResponse,
   OrganizationApprovalActionRequest,
+  PlanResponse,
+  SetPlanRequest,
 } from "@messages/shared-types";
 import { requireAdminSession } from "../middleware/auth.js";
 import { loadAdmin } from "../middleware/userContext.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { toAuditLogDto } from "../lib/dto.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
+import { planStatus, setPlan, type PlanOwner } from "../lib/plans.js";
 import { applyDecision, type VerificationTarget } from "../lib/verification.js";
 import { organizationPacks } from "../lib/stickers.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
-import { organizationApprovalActionSchema } from "../lib/schemas.js";
+import { organizationApprovalActionSchema, setPlanSchema } from "../lib/schemas.js";
 
 export const adminRouter: ExpressRouter = Router();
 
@@ -176,6 +179,41 @@ adminRouter.get(
     res.json({ entries: entries.map(toAuditLogDto) });
   }),
 );
+
+// ---- Plans (same for both) --------------------------------------------------------
+
+async function findPlanOwner(kind: string, id: string | undefined): Promise<PlanOwner | null> {
+  if (kind === "organizations") {
+    const doc = await findOrganization(id);
+    return doc && { kind: "organization", doc };
+  }
+  const doc = await findIndividualAccount(id);
+  return doc && { kind: "account", doc };
+}
+
+for (const kind of ["organizations", "accounts"]) {
+  adminRouter.get(
+    `/${kind}/:id/plan`,
+    asyncHandler(async (req, res) => {
+      const owner = await findPlanOwner(kind, req.params.id);
+      if (!owner) return res.status(404).json({ error: "not_found" });
+      const body: PlanResponse = { plan: await planStatus(owner) };
+      res.json(body);
+    }),
+  );
+  adminRouter.put(
+    `/${kind}/:id/plan`,
+    validateBody(setPlanSchema),
+    asyncHandler(async (req, res) => {
+      const { plan, limits } = req.body as SetPlanRequest;
+      const owner = await findPlanOwner(kind, req.params.id);
+      if (!owner) return res.status(404).json({ error: "not_found" });
+      await setPlan(owner, plan, limits, req.admin!._id);
+      const body: PlanResponse = { plan: await planStatus(owner) };
+      res.json(body);
+    }),
+  );
+}
 
 // ---- Decisions (same four for both) -----------------------------------------------
 

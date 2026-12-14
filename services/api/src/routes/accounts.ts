@@ -9,6 +9,7 @@ import {
   User,
 } from "@messages/db";
 import type {
+  AccountLinkResponse,
   CreateAccountRequest,
   CreateAccountResponse,
   CreateApiTokenRequest,
@@ -17,6 +18,7 @@ import type {
   ListAccountAccessResponse,
   ListAccountDirectoryResponse,
   ListApiTokensResponse,
+  PlanResponse,
   PresignAvatarRequest,
   RequestAccountVerificationResponse,
   RequestVerificationRequest,
@@ -29,9 +31,11 @@ import { ACCOUNT_PERMISSIONS } from "@messages/shared-types";
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
+import { isBlockedStatus } from "../lib/accessControl.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto } from "../lib/dto.js";
+import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
@@ -81,6 +85,35 @@ accountsRouter.get(
   }),
 );
 
+/**
+ * Who is behind a public link, by its name or the account's id. Public, like the directory, but
+ * unverified accounts open too: whoever has the link got it from them, and is told they are not verified.
+ */
+accountsRouter.get(
+  "/link/:name",
+  asyncHandler(async (req, res) => {
+    const name = req.params.name!.toLowerCase();
+    const account =
+      (await Account.findOne({ linkName: name })) ?? (Types.ObjectId.isValid(name) ? await Account.findById(name) : null);
+    const [dto] = account ? await toAccountDtos([account]) : [];
+    if (!dto || isBlockedStatus(dto.approvalStatus)) return res.status(404).json({ error: "not_found" });
+    const { id, name: accountName, description, avatarUrl, linkName, country, timeZone, approvalStatus } = dto;
+    const body: AccountLinkResponse = {
+      account: {
+        id,
+        name: accountName,
+        description,
+        avatarUrl,
+        linkName,
+        country,
+        timeZone,
+        verified: approvalStatus === "approved",
+      },
+    };
+    res.json(body);
+  }),
+);
+
 accountsRouter.use(requireOrgSession(), loadUser);
 
 /** Creates the caller's personal (individual) account. Each user can have only one. */
@@ -122,20 +155,28 @@ accountsRouter.get(
   }),
 );
 
-/** Edits the profile: name, description and photo. */
+/** Edits the profile: name, description, photo, public link, country and time zone. */
 accountsRouter.patch(
   "/:id",
   loadAccount({ manage: true }),
   validateBody(updateAccountSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, avatarKey } = req.body as UpdateAccountRequest;
+    const { name, description, avatarKey, linkName, country, timeZone } = req.body as UpdateAccountRequest;
     const account = req.account!;
 
     if (avatarKey !== undefined) assertUploadsPhoto(account);
     await applyAvatarKey(account, avatarKey);
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    await account.save();
+    if (linkName !== undefined) account.linkName = linkName ?? undefined;
+    if (country !== undefined) account.country = country ?? undefined;
+    if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
+    try {
+      await account.save();
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) return res.status(409).json({ error: "link_name_taken" });
+      throw err;
+    }
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
@@ -171,6 +212,18 @@ accountsRouter.post(
     const [dto] = await toAccountDtos([account]);
     const body: RequestAccountVerificationResponse = { account: { ...dto!, ...req.accountAccess! } };
     res.status(201).json(body);
+  }),
+);
+
+/** The plan of a personal account and what it has used. Organization accounts share their organization's. */
+accountsRouter.get(
+  "/:id/plan",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const account = req.account!;
+    if (account.ownerType !== "individual") return res.status(400).json({ error: "plan_of_the_organization" });
+    const body: PlanResponse = { plan: await planStatus({ kind: "account", doc: account }) };
+    res.json(body);
   }),
 );
 

@@ -1,15 +1,32 @@
-import type { Conversation, MessageSenderType, MessageStatus, TypingKind } from "@messages/shared-types";
+import type {
+  Conversation,
+  ConversationChangedEvent,
+  ConversationReadEvent,
+  GetConversationResponse,
+  MessageSenderType,
+  MessageStatus,
+  TypingKind,
+} from "@messages/shared-types";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createAblyClient, type AblyRealtimeInstance } from "./ably";
+import { apiFetch } from "./api";
+import { isNewMessage, withConversation, withNewMessage } from "./conversationList";
+import { reportDelivered } from "./delivered";
 import { showTyping } from "./live";
 import { clearNotifications, playMessageSound, useUnreadBadge } from "./notifications";
 
 const RANK: Record<MessageStatus, number> = { sent: 0, delivered: 1, read: 2 };
 
+/** What needs the server is asked for together this often, however much happens in between. */
+const SYNC_EVERY_MS = 500;
+/** More conversations than this to load at once, and the whole list costs less. */
+const MAX_SINGLE_LOADS = 3;
+
 /**
- * What an inbox does while it is open, on either side: reload when something happens in any of its
- * conversations, keep the ticks true, show who is writing, make a sound and count what is unread.
+ * What an inbox does while it is open, on either side: show in its row what happens in each
+ * conversation, keep the ticks true, show who is writing, make a sound and count what is unread.
+ * A message brings all that its row needs, so a busy team does not load the list with each one.
  * `channels` are the notification channels to listen to, separated by commas.
  */
 export function useInboxEvents({
@@ -18,6 +35,7 @@ export function useInboxEvents({
   activeId,
   conversations,
   complete,
+  shows = () => true,
   setConversations,
   getToken,
   refresh,
@@ -28,39 +46,90 @@ export function useInboxEvents({
   conversations: Conversation[];
   /** False while `conversations` is the result of a search or the archived ones. */
   complete: boolean;
+  /** Whether the conversations of an account belong in the list. */
+  shows?: (accountId: string) => boolean;
   setConversations: (update: (list: Conversation[]) => Conversation[]) => void;
   getToken: () => Promise<string | null>;
   refresh: () => Promise<void>;
 }): void {
   const router = useRouter();
   // Realtime handlers outlive a render; they need what is on screen now.
-  const now = useRef({ activeId, conversations, getToken, refresh });
-  now.current = { activeId, conversations, getToken, refresh };
+  const now = useRef({ activeId, conversations, complete, shows, getToken, refresh });
+  now.current = { activeId, conversations, complete, shows, getToken, refresh };
 
   useEffect(() => {
     if (!channels) return;
     let client: AblyRealtimeInstance | undefined;
     let closed = false;
     let pending: ReturnType<typeof setTimeout> | undefined;
-    /** Several things can happen at once; one reload covers them. */
-    const reload = () => {
-      pending ??= setTimeout(() => {
-        pending = undefined;
-        now.current.refresh().catch(() => {});
-      }, 150);
+    let wantsList = false;
+    /** Conversations to load, and whether each got a message that deserves a sound. */
+    let toLoad = new Map<string, boolean>();
+    let arrived = new Map<string, Conversation>();
+
+    async function load(id: string, announce: boolean, token: string | null) {
+      const { conversation } = await apiFetch<GetConversationResponse>(`/conversations/${id}`, token);
+      const { complete, shows } = now.current;
+      if (closed || !shows(conversation.accountId)) return;
+      setConversations((list) =>
+        list.some((c) => c.id === id) || (complete && !conversation.archived)
+          ? withConversation(list, conversation, complete)
+          : list,
+      );
+      if (announce && !conversation.archived && !conversation.muted) void playMessageSound();
+      void reportDelivered([conversation], now.current.activeId, token);
+    }
+
+    async function sync() {
+      pending = undefined;
+      const { activeId, getToken, refresh } = now.current;
+      const ids = [...toLoad];
+      const received = [...arrived.values()];
+      const all = wantsList || ids.length > MAX_SINGLE_LOADS;
+      toLoad = new Map();
+      arrived = new Map();
+      wantsList = false;
+      if (all) return refresh();
+      const token = await getToken();
+      if (received.length) void reportDelivered(received, activeId, token);
+      await Promise.all(ids.map(([id, announce]) => load(id, announce, token)));
+    }
+    const syncSoon = () => {
+      // Without it the inbox still works; it catches up when moving between threads.
+      pending ??= setTimeout(() => void sync().catch(() => {}), SYNC_EVERY_MS);
     };
 
-    const onChange = (isNew: boolean) => ({ data }: { data: unknown }) => {
-      const { conversationId, senderType } = data as { conversationId: string; senderType?: MessageSenderType };
-      reload();
-      // An edited or deleted message comes without its sender: nothing new to announce.
-      if (!senderType || senderType === viewer) return;
-      showTyping(conversationId);
-      const { activeId, conversations } = now.current;
-      const reading = activeId === conversationId && document.visibilityState === "visible";
-      // Those not in the list are archived, or have been quiet for long.
+    const onChange = ({ data }: { data: unknown }) => {
+      const event = data as ConversationChangedEvent;
+      const { conversationId } = event;
+      const { activeId, conversations, complete, shows } = now.current;
+      if (!shows(event.accountId)) return;
       const known = conversations.find((c) => c.id === conversationId);
-      if (!reading && (isNew || (known && !known.muted))) void playMessageSound();
+
+      // Edited or deleted: only the server knows what is left unread.
+      if (!isNewMessage(event)) {
+        if (known) {
+          toLoad.set(conversationId, toLoad.get(conversationId) ?? false);
+          syncSoon();
+        }
+        return;
+      }
+
+      const reading = activeId === conversationId && document.visibilityState === "visible";
+      const received = event.senderType !== viewer;
+      if (received) showTyping(conversationId);
+      if (known) {
+        setConversations((list) => withNewMessage(list, event, { viewer, reading, sorted: complete }));
+        if (received) {
+          arrived.set(conversationId, { ...known, lastMessageAt: event.lastMessageAt, unreadCount: 1 });
+          syncSoon();
+          if (!reading && !known.muted) void playMessageSound();
+        }
+      } else if (complete) {
+        // New, archived, or quiet for so long that it is further down than what is loaded.
+        toLoad.set(conversationId, toLoad.get(conversationId) || (received && !reading));
+        syncSoon();
+      }
     };
 
     createAblyClient(() => now.current.getToken(), null)
@@ -70,13 +139,22 @@ export function useInboxEvents({
         // Connected again: the list may have changed meanwhile.
         let connected = false;
         ably.connection.on("connected", () => {
-          if (connected) reload();
+          if (connected) {
+            wantsList = true;
+            syncSoon();
+          }
           connected = true;
         });
         for (const name of channels.split(",")) {
           const channel = ably.channels.get(name);
-          channel.subscribe("conversation.created", onChange(true));
-          channel.subscribe("conversation.updated", onChange(false));
+          channel.subscribe("conversation.created", onChange);
+          channel.subscribe("conversation.updated", onChange);
+          channel.subscribe("conversation.read", ({ data }) => {
+            const { conversationId } = data as ConversationReadEvent;
+            setConversations((list) =>
+              list.map((c) => (c.id === conversationId && c.unreadCount ? { ...c, unreadCount: 0 } : c)),
+            );
+          });
           channel.subscribe("conversation.status", ({ data }) => {
             const { conversationId, status } = data as { conversationId: string; status: MessageStatus };
             setConversations((list) =>
@@ -93,7 +171,6 @@ export function useInboxEvents({
           });
         }
       })
-      // Without realtime the inbox still works; it catches up when moving between threads.
       .catch(() => {});
     return () => {
       closed = true;

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { verifyToken } from "@clerk/backend";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
+import { limitIdentity } from "../lib/httpRateLimit.js";
 import { isAdminUserId } from "../config/admins.js";
 
 declare global {
@@ -29,10 +30,10 @@ function clerkSessionMiddleware(secretKey: string | undefined) {
     try {
       const { sub } = await verifyToken(token, { secretKey });
       req.clerkUserId = sub;
-      next();
     } catch {
-      res.status(401).json({ error: "invalid_session" });
+      return res.status(401).json({ error: "invalid_session" });
     }
+    limitIdentity(`user:${req.clerkUserId}`, req, res, next);
   };
 }
 
@@ -68,9 +69,9 @@ export function requireCustomerSession() {
     }
     try {
       req.customerId = verifyCustomerToken(token);
-      next();
     } catch {
-      res.status(401).json({ error: "invalid_session" });
+      return res.status(401).json({ error: "invalid_session" });
     }
+    limitIdentity(`customer:${req.customerId}`, req, res, next);
   };
 }

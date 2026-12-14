@@ -2,6 +2,14 @@ import { Schema, model, Types } from "mongoose";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "suspended";
 
+export type Plan = "free" | "premium" | "enterprise";
+export const PLAN_NAMES: Plan[] = ["free", "premium", "enterprise"];
+/** A missing number means there is no limit. */
+export interface PlanLimits {
+  contactsPerMonth?: number;
+  messagesPerDay?: number;
+}
+
 export interface OrganizationDoc {
   name: string;
   description?: string;
@@ -18,9 +26,18 @@ export interface OrganizationDoc {
   /** The reviewer note of the latest admin decision, shown back to the owner. */
   decisionNote?: string;
   decidedAt?: Date;
+  /** Unset on the ones from before there were plans, which are free. */
+  plan?: Plan;
+  /** Agreed with an Enterprise customer. */
+  planLimits?: PlanLimits;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export const planLimitsSchema = new Schema<PlanLimits>(
+  { contactsPerMonth: { type: Number, min: 1 }, messagesPerDay: { type: Number, min: 1 } },
+  { _id: false },
+);
 
 const organizationSchema = new Schema<OrganizationDoc>(
   {
@@ -40,6 +57,8 @@ const organizationSchema = new Schema<OrganizationDoc>(
     verificationNote: { type: String, maxlength: 2000 },
     decisionNote: { type: String, maxlength: 2000 },
     decidedAt: { type: Date },
+    plan: { type: String, enum: PLAN_NAMES, default: "free" },
+    planLimits: { type: planLimitsSchema },
   },
   { timestamps: true },
 );

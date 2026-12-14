@@ -31,7 +31,7 @@ export function AccountSettings({ children }: { children: ReactNode }) {
   const header = (
     <>
       <Link href={isOrg ? `/panel/organizations/${account.organizationId}` : "/panel"}>
-        {isOrg ? "Volver a la organización" : "Volver a organizaciones y cuentas"}
+        {isOrg ? "Volver a la organización" : "Volver a cuentas"}
       </Link>
       <div className="cabeza">
         <Avatar name={account.name} url={account.avatarUrl} />
@@ -63,9 +63,11 @@ export function AccountSettings({ children }: { children: ReactNode }) {
       message={message}
       sections={[
         { href: base, label: "Perfil" },
+        { href: `${base}/link`, label: "Enlace" },
         { href: `${base}/verification`, label: "Verificación" },
-        ...(isOrg ? [{ href: `${base}/access`, label: "Quién la usa" }] : []),
+        isOrg ? { href: `${base}/access`, label: "Quién la usa" } : { href: `${base}/plan`, label: "Plan" },
         { href: `${base}/tokens`, label: "Claves de API" },
+        { href: `${base}/mcp`, label: "IA y MCP" },
       ]}
     >
       <AccountContext.Provider value={{ account, path, ...actions }}>{children}</AccountContext.Provider>

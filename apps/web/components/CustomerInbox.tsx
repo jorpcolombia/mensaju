@@ -12,6 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { useCustomerSession } from "../lib/customerAuth";
+import { mergeLoaded } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { useInboxEvents } from "../lib/inboxEvents";
@@ -52,7 +53,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     const page = await apiFetch<ListConversationsResponse>(`/conversations${wanted ? "?archived=true" : ""}`, token);
     void reportDelivered(page.conversations, activeIdRef.current, token);
     if (wanted !== archivedRef.current) return;
-    setConversations(page.conversations);
+    setConversations((shown) => mergeLoaded(shown, page.conversations));
     if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
   }
 

@@ -6,6 +6,7 @@ import type { AccountDoc, ApiTokenDoc } from "@messages/db";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
 import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
+import { limitIdentity } from "../lib/httpRateLimit.js";
 import { ensureUser } from "../lib/users.js";
 
 declare global {
@@ -20,7 +21,7 @@ declare global {
   }
 }
 
-function bearerToken(req: Request): string | undefined {
+export function bearerToken(req: Request): string | undefined {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return undefined;
   return header.slice("Bearer ".length);
@@ -37,6 +38,9 @@ const LAST_USED_GRANULARITY_MS = 60_000;
  * and sets exactly one of those.
  */
 export async function resolveRequester(req: Request, res: Response, next: NextFunction) {
+  // Two routers share "/conversations", so a request may come through here twice.
+  if (req.user || req.apiToken || req.customerId) return next();
+
   const token = bearerToken(req);
   if (!token) {
     return res.status(401).json({ error: "unauthenticated" });
@@ -63,7 +67,7 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
       }
       req.apiToken = apiToken;
       req.apiAccount = account;
-      return next();
+      return limitIdentity(`token:${apiToken._id}`, req, res, next);
     } catch (err) {
       return next(err);
     }
@@ -76,7 +80,7 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
       if (user) {
         req.clerkUserId = sub;
         req.user = user;
-        return next();
+        return limitIdentity(`user:${sub}`, req, res, next);
       }
     } catch {
       // fall through to customer-token attempt
@@ -85,10 +89,10 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
 
   try {
     req.customerId = verifyCustomerToken(token);
-    return next();
   } catch {
     return res.status(401).json({ error: "invalid_session" });
   }
+  return limitIdentity(`customer:${req.customerId}`, req, res, next);
 }
 
 /** True for a signed-in user or an API token (as opposed to a customer). */

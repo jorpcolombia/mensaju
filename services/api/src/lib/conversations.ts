@@ -1,0 +1,124 @@
+import { Account, Conversation, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
+import type { Conversation as ConversationDto, ListConversationsResponse } from "@messages/shared-types";
+import type { Request } from "express";
+import type { HydratedDocument } from "mongoose";
+import type { z } from "zod";
+import { isStaff } from "../middleware/requester.js";
+import { accountAvatars } from "./avatars.js";
+import { staffAccountIds } from "./conversationAccess.js";
+import { listPreferences, type Preference } from "./conversationPreferences.js";
+import { accountIdsOfOrganization, searchConversations } from "./conversationSearch.js";
+import { toConversationDto } from "./dto.js";
+import type { listConversationsQuerySchema } from "./schemas.js";
+
+/**
+ * Adds what each side needs to recognise a thread: unread count, account, how far the last message
+ * got, their own preferences and (staff only) the customer's name.
+ */
+export async function presentConversations(
+  conversations: HydratedDocument<ConversationDoc>[],
+  staff: boolean,
+  preferences: Preference[],
+): Promise<ConversationDto[]> {
+  // Unread = messages from the other party that the requester has not read.
+  const counts = await Message.aggregate<{ _id: unknown; count: number }>([
+    {
+      $match: {
+        conversationId: { $in: conversations.map((c) => c._id) },
+        senderType: staff ? "customer" : "agent",
+        status: { $ne: "read" },
+        deletedAt: { $exists: false },
+      },
+    },
+    { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+  ]);
+  const unreadById = new Map(counts.map((c) => [String(c._id), c.count]));
+
+  const accounts = await Account.find({
+    _id: { $in: [...new Set(conversations.map((c) => String(c.accountId)))] },
+  });
+  const accountById = new Map(accounts.map((a) => [String(a._id), a]));
+  const avatars = await accountAvatars(accounts);
+  const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
+
+  const last = await Message.find({
+    _id: { $in: conversations.flatMap((c) => c.lastMessageId ?? []) },
+    deletedAt: { $exists: false },
+  }).select("conversationId senderType status");
+  const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
+  const preferenceById = new Map(preferences.map((p) => [String(p.conversationId), p]));
+
+  return conversations.map((c) => ({
+    ...toConversationDto(c, unreadById.get(String(c._id)) ?? 0),
+    ...presentPreference(preferenceById.get(String(c._id))),
+    lastMessage: presentLastMessage(lastById.get(String(c._id))),
+    accountName: accountById.get(String(c.accountId))?.name,
+    accountAvatarUrl: avatarById.get(String(c.accountId)),
+    customerName: staff ? c.customerName : undefined,
+  }));
+}
+
+function presentPreference(p: Preference | undefined) {
+  return { pinned: Boolean(p?.pinnedAt), archived: Boolean(p?.archived), muted: Boolean(p?.muted) };
+}
+
+function presentLastMessage(m?: Pick<MessageDoc, "senderType" | "status">): ConversationDto["lastMessage"] {
+  return m && { senderType: m.senderType, status: m.status };
+}
+
+/** A page of the requester's inbox, newest first. Shared by the REST route and the MCP server. */
+export async function listConversations(
+  req: Request,
+  { limit, before, accountId, organizationId, q, archived }: z.output<typeof listConversationsQuerySchema>,
+): Promise<ListConversationsResponse> {
+  const staff = isStaff(req);
+
+  let filter: Record<string, unknown> = {};
+  let textById: Map<string, string> | undefined;
+  if (staff) {
+    // Staff see the conversations of every account they may read, or of one account or organization.
+    let ids = await staffAccountIds(req, "messages:read");
+    if (accountId) ids = ids.filter((id) => id === accountId);
+    if (organizationId) ids = await accountIdsOfOrganization(ids, organizationId);
+    filter.accountId = { $in: ids };
+    if (q) {
+      const search = await searchConversations(ids, q);
+      filter = { ...filter, ...search.filter };
+      textById = search.textById;
+    }
+  } else {
+    filter.customerId = req.customerId;
+  }
+
+  // A search looks everywhere and goes by date. The list keeps the archived ones apart, and the
+  // pinned ones on top of the first page whatever their date.
+  const preferences = await listPreferences(req);
+  const archivedIds = preferences.filter((p) => p.archived).map((p) => p.conversationId);
+  const pinnedIds = q || archived ? [] : preferences.filter((p) => p.pinnedAt).map((p) => p.conversationId);
+  let pinned: HydratedDocument<ConversationDoc>[] = [];
+  let archivedCount: number | undefined;
+  if (!before && !q && !archived) {
+    const found = await Conversation.find({ ...filter, _id: { $in: pinnedIds } });
+    pinned = pinnedIds.flatMap((id) => found.find((c) => c._id.equals(id)) ?? []);
+    archivedCount = await Conversation.countDocuments({ ...filter, _id: { $in: archivedIds } });
+  }
+
+  if (!q) filter._id = archived ? { $in: archivedIds } : { $nin: [...archivedIds, ...pinnedIds] };
+  if (before) filter.lastMessageAt = { $lt: new Date(before) };
+
+  const page = await Conversation.find(filter)
+    .sort({ lastMessageAt: -1 })
+    .limit(limit + 1);
+  const hasMore = page.length > limit;
+  const conversations = page.slice(0, limit);
+
+  const last = conversations[conversations.length - 1];
+  return {
+    archivedCount,
+    conversations: (await presentConversations([...pinned, ...conversations], staff, preferences)).map((c) => ({
+      ...c,
+      matchedText: textById?.get(c.id),
+    })),
+    nextCursor: hasMore && last?.lastMessageAt ? last.lastMessageAt.toISOString() : undefined,
+  };
+}

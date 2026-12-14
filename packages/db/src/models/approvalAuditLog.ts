@@ -1,11 +1,11 @@
 import { Schema, model, Types } from "mongoose";
-import type { ApprovalStatus } from "./organization.js";
+import { PLAN_NAMES, type ApprovalStatus, type Plan } from "./organization.js";
 
-/** `request` is made by an organization admin / account owner; the rest are platform-admin decisions. */
-export type ApprovalAction = "request" | "approve" | "reject" | "suspend" | "reinstate";
+/** `request` is made by an organization admin / account owner; the rest are done by platform admins. */
+export type ApprovalAction = "request" | "approve" | "reject" | "suspend" | "reinstate" | "plan";
 
 /**
- * One entry per verification step of an organization or of an individual account
+ * One entry per verification step or change of plan of an organization or of an individual account
  * (exactly one of organizationId / accountId is set).
  */
 export interface ApprovalAuditLogDoc {
@@ -18,6 +18,8 @@ export interface ApprovalAuditLogDoc {
   action: ApprovalAction;
   previousStatus: ApprovalStatus;
   newStatus: ApprovalStatus;
+  /** Only for `plan`, which leaves the status as it was. */
+  newPlan?: Plan;
   note?: string;
   createdAt: Date;
 }
@@ -32,11 +34,12 @@ const approvalAuditLogSchema = new Schema<ApprovalAuditLogDoc>(
     requestedBy: { type: Schema.Types.ObjectId, ref: "User" },
     action: {
       type: String,
-      enum: ["request", "approve", "reject", "suspend", "reinstate"],
+      enum: ["request", "approve", "reject", "suspend", "reinstate", "plan"],
       required: true,
     },
     previousStatus: { type: String, enum: STATUSES, required: true },
     newStatus: { type: String, enum: STATUSES, required: true },
+    newPlan: { type: String, enum: PLAN_NAMES },
     note: { type: String },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

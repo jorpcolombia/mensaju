@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { SignInGate } from "../../components/SignInGate";
 import { StaffBar } from "../../components/StaffBar";
 
-export const metadata: Metadata = { title: "Organizaciones y cuentas" };
+export const metadata: Metadata = { title: "Cuentas" };
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (

@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { Account, Conversation } from "@messages/db";
 import type { AccountPermission } from "@messages/shared-types";
 import { getUserAccountAccess, listUserAccounts } from "./accessControl.js";
+import { HttpError } from "./httpError.js";
 
 /** Whether the requester (user or API token) holds `permission` on the account. */
 export async function staffHasPermission(
@@ -68,4 +69,12 @@ export async function loadAuthorizedConversation(
   }
 
   return { conversation, forbidden: false } as const;
+}
+
+/** The same, or an error the API can answer with. */
+export async function requireConversation(req: Request, conversationId: string, permission: AccountPermission) {
+  const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId, permission);
+  if (forbidden) throw new HttpError(403, "forbidden");
+  if (!conversation) throw new HttpError(404, "not_found");
+  return conversation;
 }

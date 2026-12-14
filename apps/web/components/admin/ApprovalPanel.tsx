@@ -10,7 +10,9 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
 import { formatDateTime } from "../../lib/labels";
+import { PLAN_LABELS } from "../../lib/plans";
 import { STATUS_LABELS, StatusBadge } from "../StatusBadge";
+import { PlanPanel } from "./PlanPanel";
 
 const ACTIONS: { action: ApprovalDecision; label: string; allowedFrom: ApprovalStatus[] }[] = [
   { action: "approve", label: "Verificar", allowedFrom: ["pending", "rejected", "suspended"] },
@@ -25,11 +27,12 @@ const ACTION_LABELS: Record<ApprovalAuditLogEntry["action"], string> = {
   reject: "No aprobada",
   suspend: "Suspendida",
   reinstate: "Reactivada sin verificar",
+  plan: "Cambio de plan",
 };
 
 /**
  * The reviewer's side of verification, shared by organizations and individual accounts:
- * the open request, the four decisions with an optional note, and the audit trail.
+ * the open request, the four decisions with an optional note, the plan and the audit trail.
  * `basePath` is e.g. `/admin/organizations/<id>`; `onDecided` lets the page reload itself.
  */
 export function ApprovalPanel({
@@ -123,15 +126,20 @@ export function ApprovalPanel({
         )}
       </section>
 
+      <PlanPanel basePath={basePath} onChanged={loadLog} />
+
       <section>
         <h2>Historial</h2>
-        {entries.length === 0 && <p className="muted">Todavía no hay solicitudes ni decisiones.</p>}
+        {entries.length === 0 && <p className="muted">Todavía no hay solicitudes, decisiones ni cambios de plan.</p>}
         {entries.length > 0 && (
           <ul className="lista">
             {entries.map((e) => (
               <li key={e.id}>
                 <div className="crece">
-                  <strong>{ACTION_LABELS[e.action]}</strong>
+                  <strong>
+                    {ACTION_LABELS[e.action]}
+                    {e.newPlan && ` a ${PLAN_LABELS[e.newPlan]}`}
+                  </strong>
                   {e.previousStatus !== e.newStatus && (
                     <span className="muted"> · antes: {STATUS_LABELS[e.previousStatus]}</span>
                   )}

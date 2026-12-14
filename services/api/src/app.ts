@@ -9,12 +9,14 @@ import { webhooksRouter } from "./routes/webhooks.js";
 import { organizationsRouter } from "./routes/organizations.js";
 import { usersRouter } from "./routes/users.js";
 import { accountsRouter } from "./routes/accounts.js";
+import { contactRouter } from "./routes/contact.js";
 import { conversationsRouter } from "./routes/conversations.js";
 import { messagesRouter } from "./routes/messages.js";
 import { ablyRouter } from "./routes/ably.js";
 import { attachmentsRouter } from "./routes/attachments.js";
 import { devicesRouter } from "./routes/devices.js";
 import { stickerImagesRouter, stickersRouter } from "./routes/stickers.js";
+import { mcpRouter } from "./routes/mcp.js";
 import { adminRouter } from "./routes/admin.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
@@ -34,6 +36,8 @@ export function createApp(): Express {
   app.use("/stickers", stickerImagesRouter);
 
   app.use(express.json());
+  // Before the general rate limit, which is per IP: hosted MCP clients share a few addresses.
+  app.use("/mcp", mcpRouter);
   app.use(generalRateLimit);
 
   app.get("/health", (_req, res) => {
@@ -41,6 +45,7 @@ export function createApp(): Express {
   });
 
   app.use("/auth", authRateLimit, authRouter);
+  app.use("/contact", contactRouter);
   app.use("/organizations", organizationsRouter);
   app.use("/users", usersRouter);
   app.use("/accounts", accountsRouter);

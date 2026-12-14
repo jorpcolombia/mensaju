@@ -10,3 +10,14 @@ export function connectDb(uri: string, dbName?: string): Promise<typeof mongoose
   }
   return connectPromise;
 }
+
+/** Fails when the database does not answer. */
+export async function pingDb(): Promise<void> {
+  if (!mongoose.connection.db) throw new Error("Not connected to the database");
+  await mongoose.connection.db.admin().ping();
+}
+
+export async function disconnectDb(): Promise<void> {
+  connectPromise = null;
+  await mongoose.disconnect();
+}

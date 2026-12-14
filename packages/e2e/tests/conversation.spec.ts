@@ -29,6 +29,7 @@ test.afterAll(async () => {
  * customer by document, the only identifier that triggers no SMS or email.
  */
 test("una organización y un cliente conversan en tiempo real", async ({ page, browser }) => {
+  test.setTimeout(240_000);
   const runId = Date.now();
   const orgName = `${E2E_PREFIX}Organización ${runId}`;
 
@@ -72,6 +73,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
       ["Verificación", "Verificación"],
       ["Quién la usa", "Quién puede usar esta cuenta"],
       ["Claves de API", "Claves de API"],
+      ["IA y MCP", "IA y MCP"],
     ] as const) {
       await sections.getByRole("link", { name: link }).click();
       await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
@@ -393,11 +395,21 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
 
   await test.step("al volver se ve desde dónde falta leer", async () => {
     await customer.goto("/c/conversations");
+    const row = customer.getByRole("link", { name: /Soporte E2E/ });
+    await expect(row).toBeVisible();
     await send(page, "Primero pendiente");
+    await expect(row).toContainText("Primero pendiente");
+    // From here on the message itself must be enough: loading the list with each one does not scale.
+    const loads: string[] = [];
+    customer.on("request", (r) => {
+      if (r.method() === "GET" && new URL(r.url()).pathname.startsWith("/api/conversations")) loads.push(r.url());
+    });
     await send(page, "Segundo pendiente");
+    await expect(row).toContainText("Segundo pendiente");
     await expect(bubble(page, "Segundo pendiente").locator(".pie")).toContainText("Entregado");
     await expect(customer).toHaveTitle(/^\(2\) /);
-    await customer.getByRole("link", { name: /Soporte E2E/ }).click();
+    expect(loads).toEqual([]);
+    await row.click();
     await expect(customer.getByText("2 mensajes sin leer")).toBeVisible();
     await expect(customer).not.toHaveTitle(/^\(/);
   });
@@ -420,6 +432,67 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByRole("button", { name: "Guardar nombre" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Laura Gómez" })).toBeVisible();
     await expect(inbox.getByRole("link", { name: /Laura Gómez/ })).toBeVisible();
+  });
+
+  await test.step("la cuenta elige país, zona horaria y enlace, y el cliente le escribe desde él", async () => {
+    await page.goto("/panel");
+    await page.getByRole("link", { name: `Configuración de la organización ${orgName}` }).click();
+    await page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" }).click();
+    const country = page.getByRole("combobox", { name: "País" });
+    const timeZone = page.getByRole("combobox", { name: "Zona horaria" });
+    await country.fill("mexico");
+    await country.press("Enter");
+    await expect(country).toHaveValue("México");
+    await timeZone.fill("tijuana");
+    await page.getByRole("option", { name: /^Tijuana/ }).click();
+    // The only zone of a country comes with it.
+    await country.fill("COLOM");
+    await page.getByRole("option", { name: "Colombia" }).click();
+    await expect(timeZone).toHaveValue("Bogotá");
+    await timeZone.fill("japon");
+    await timeZone.press("Enter");
+    await expect(timeZone).toHaveValue("Tokio");
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Perfil guardado." })).toBeVisible();
+    await page.reload();
+    await expect(country).toHaveValue("Colombia");
+    await expect(timeZone).toHaveValue("Tokio");
+
+    await page.getByRole("navigation", { name: "Configuración" }).getByRole("link", { name: "Enlace" }).click();
+    await page.getByLabel("Nombre del enlace").fill(`E2E-${runId}`);
+    await page.getByRole("button", { name: "Guardar nombre" }).click();
+    await expect(page.getByText("Enlace guardado.")).toBeVisible();
+    await page.getByLabel("Mensaje ya escrito (opcional)").fill("Hola, ¿tienen cita?");
+    const link = await page.getByRole("link", { name: "Abrir" }).getAttribute("href");
+    expect(link).toContain(`/m/e2e-${runId}?text=`);
+
+    await customer.goto(link!);
+    await expect(customer).toHaveTitle(/^Escríbele a Soporte E2E/);
+    await expect(customer.getByText("Todavía no hemos verificado quién es.")).toBeVisible();
+    await expect(customer.getByText(/^Hora local allá/)).toBeVisible();
+    await customer.getByRole("button", { name: "Escribirle a Soporte E2E" }).click();
+    await customer.waitForURL("**/c/conversations/*");
+    await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveValue("Hola, ¿tienen cita?");
+    await customer.getByRole("textbox", { name: "Mensaje", exact: true }).press("Enter");
+    await expect(bubble(customer, "Hola, ¿tienen cita?")).toBeVisible();
+
+    // Someone new is asked to sign in there.
+    const visitor = await browser.newPage();
+    await visitor.goto(link!);
+    await expect(visitor.getByRole("heading", { name: "Entra para escribirle" })).toBeVisible();
+    await expect(visitor.getByLabel("Número de teléfono")).toBeVisible();
+    await visitor.goto(`${new URL(link!).origin}/m/nadie-${runId}`);
+    await expect(visitor.getByRole("heading", { name: "Este enlace no está disponible" })).toBeVisible();
+    await visitor.close();
+  });
+
+  await test.step("quien administra ve el plan y lo que ha usado", async () => {
+    await page.goto("/panel");
+    await page.getByRole("link", { name: `Configuración de la organización ${orgName}` }).click();
+    await page.getByRole("navigation", { name: "Configuración" }).getByRole("link", { name: "Plan" }).click();
+    await expect(page.getByRole("heading", { name: "Plan Gratis" })).toBeVisible();
+    await expect(page.getByText("1 de 500")).toBeVisible();
+    await expect(page.getByText(/^\d+ de 100$/)).toBeVisible();
   });
 
   await customer.context().close();

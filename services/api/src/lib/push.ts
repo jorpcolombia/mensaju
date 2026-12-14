@@ -3,6 +3,7 @@ import type { HydratedDocument } from "mongoose";
 import type { AccountDoc } from "@messages/db";
 import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
+import { enqueue } from "./jobs.js";
 import { InvalidPushTokenError } from "./pushErrors.js";
 
 export interface PushPayload {
@@ -39,24 +40,28 @@ export function setPushTransport(next: PushTransport): void {
   transport = next;
 }
 
-async function sendToDevices(
-  filter: Record<string, unknown>,
-  payload: PushPayload,
-): Promise<void> {
-  const devices = await Device.find(filter);
-  await Promise.allSettled(
-    devices.map(async (d) => {
-      try {
-        await transport.send({ platform: d.platform, token: d.token, keys: d.keys }, payload);
-      } catch (err) {
-        if (err instanceof InvalidPushTokenError) {
-          // The provider says this token is dead (app uninstalled or token rotated).
-          await Device.deleteOne({ _id: d._id });
-        } else {
-          console.error("[push] send failed", err);
-        }
-      }
-    }),
+/** Sends a notification to one device, and forgets the device if it is gone. */
+export async function pushToDevice(deviceId: string, payload: PushPayload): Promise<void> {
+  const device = await Device.findById(deviceId);
+  if (!device) return;
+  try {
+    await transport.send({ platform: device.platform, token: device.token, keys: device.keys }, payload);
+  } catch (err) {
+    if (!(err instanceof InvalidPushTokenError)) throw err;
+    // The provider says this token is dead (app uninstalled or token rotated).
+    await Device.deleteOne({ _id: device._id });
+  }
+}
+
+/** One job per device, so that trying one again does not repeat the notification on the others. */
+async function queueForDevices(filter: Record<string, unknown>, messageId: string, payload: PushPayload) {
+  const devices = await Device.find(filter).select("_id");
+  await enqueue(
+    ...devices.map((d) => ({
+      name: "push" as const,
+      data: { deviceId: String(d._id), payload },
+      id: `push-${messageId}-${d._id}`,
+    })),
   );
 }
 
@@ -69,18 +74,23 @@ async function mutedBy(conversationId: string): Promise<Set<string>> {
   return new Set(muted.map((p) => String(p.ownerId)));
 }
 
-export async function pushToCustomer(customerId: Types.ObjectId | string, payload: PushPayload) {
+export async function pushToCustomer(
+  customerId: Types.ObjectId | string,
+  messageId: string,
+  payload: PushPayload,
+) {
   if ((await mutedBy(payload.data.conversationId)).has(String(customerId))) return;
-  await sendToDevices({ ownerType: "customer", ownerId: customerId }, payload);
+  await queueForDevices({ ownerType: "customer", ownerId: customerId }, messageId, payload);
 }
 
 /** Notifies every user who may read the account's messages. */
 export async function pushToAccountStaff(
   account: HydratedDocument<AccountDoc>,
+  messageId: string,
   payload: PushPayload,
 ) {
   const muted = await mutedBy(payload.data.conversationId);
   const userIds = (await listUserIdsWithReadAccess(account)).filter((id) => !muted.has(id));
   if (userIds.length === 0) return;
-  await sendToDevices({ ownerType: "user", ownerId: { $in: userIds } }, payload);
+  await queueForDevices({ ownerType: "user", ownerId: { $in: userIds } }, messageId, payload);
 }

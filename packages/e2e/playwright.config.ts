@@ -21,7 +21,8 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm --filter @messages/api dev",
+    // Not "dev": "tsx watch" reads its input, and on Windows that blocks the MCP library from loading.
+    command: "pnpm --filter @messages/api exec tsx src/server.ts",
     cwd: fileURLToPath(new URL("../..", import.meta.url)),
     url: `${env.baseUrl}/health`,
     reuseExistingServer: true,

@@ -8,7 +8,7 @@ import { Brand } from "./Brand";
 
 const STAFF_LINKS = [
   { href: "/conversations", label: "Mensajes" },
-  { href: "/panel", label: "Organizaciones" },
+  { href: "/panel", label: "Cuentas" },
 ];
 const ADMIN_LINKS = [
   { href: "/admin/organizations", label: "Organizaciones" },

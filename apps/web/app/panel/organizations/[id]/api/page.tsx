@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { CodeBlock } from "../../../../../components/CodeBlock";
+import { Fields } from "../../../../../components/settings/Fields";
+import { McpGuide } from "../../../../../components/settings/McpGuide";
 import { useOrganizationSettings } from "../../../../../components/settings/OrganizationSettings";
 
 const SECTIONS = [
@@ -14,6 +15,7 @@ const SECTIONS = [
   ["stickers", "Stickers"],
   ["archivos", "Archivos"],
   ["tiempo-real", "Tiempo real"],
+  ["mcp", "IA y MCP"],
   ["limites", "Límites"],
   ["errores", "Errores"],
 ] as const;
@@ -24,31 +26,6 @@ function Endpoint({ method, path, needs }: { method: string; path: string; needs
       <span className="badge">{method}</span> <code>{path}</code>
       <small className="muted">Permiso: {needs}</small>
     </h3>
-  );
-}
-
-function Fields({ title, rows }: { title: string; rows: [name: string, text: ReactNode][] }) {
-  return (
-    <div className="tabla">
-      <table>
-        <thead>
-          <tr>
-            <th>{title}</th>
-            <th>Qué es</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, text]) => (
-            <tr key={name}>
-              <td>
-                <code>{name}</code>
-              </td>
-              <td>{text}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -368,7 +345,7 @@ curl -X POST {API}/messages \\
         <Fields
           title="Canal"
           rows={[
-            ["account:ID:notifications", <>Avisa con <code>conversation.created</code> y <code>conversation.updated</code>, que traen <code>conversationId</code>. Cuando el cliente recibe o lee el último mensaje llega <code>conversation.status</code>, y cuando está escribiendo, <code>typing</code>.</>],
+            ["account:ID:notifications", <>Avisa con <code>conversation.created</code> y <code>conversation.updated</code>, que traen <code>conversationId</code> y, si es por un mensaje nuevo, quién lo escribió (<code>senderType</code>), <code>messageId</code>, <code>lastMessageAt</code> y <code>lastMessagePreview</code>. Cuando alguien de tu equipo lee la conversación llega <code>conversation.read</code>. Cuando el cliente recibe o lee el último mensaje llega <code>conversation.status</code>, y cuando está escribiendo, <code>typing</code>.</>],
             ["conversation:ID", <>Trae cada mensaje en <code>message.new</code>, y los cambios de estado en <code>message.status</code>, <code>messages.delivered</code> y <code>messages.read</code>. Las reacciones llegan en <code>message.reaction</code>, y los mensajes editados o eliminados en <code>message.updated</code>.</>],
           ]}
         />
@@ -380,12 +357,21 @@ curl -X POST {API}/messages \\
         </p>
       </section>
 
+      <McpGuide>
+        En <Link href={`/panel/organizations/${organization.id}`}>Cuentas</Link>, abre la configuración de la cuenta y
+        entra a <strong>Claves de API</strong>.
+      </McpGuide>
+
       <section id="limites">
         <h2>Límites</h2>
         <ul>
           <li>Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.</li>
-          <li>Con la verificación aprobada, sin límite de mensajes por hora.</li>
-          <li>600 peticiones por minuto desde una misma dirección IP, en cualquier caso.</li>
+          <li>
+            Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada
+            cliente distinto al que le escribes en el mes. <Link href={`/panel/organizations/${organization.id}/plan`}>Ver tu plan y lo que llevas</Link>.
+          </li>
+          <li>600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.</li>
+          <li>Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.</li>
         </ul>
         <p>
           Al pasar un límite la respuesta es <code>429</code>. Espera antes de intentarlo otra vez.
@@ -417,6 +403,8 @@ curl -X POST {API}/messages \\
             ["409 too_late", "Ya pasó el tiempo para editar o eliminar ese mensaje."],
             ["413 attachment_too_large", "El archivo pasa del tamaño permitido."],
             ["429 rate_limit_exceeded", "Llegaste a los 20 mensajes por hora de una cuenta sin verificar."],
+            ["429 daily_messages_exceeded", "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia."],
+            ["429 monthly_contacts_exceeded", "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes."],
           ]}
         />
       </section>

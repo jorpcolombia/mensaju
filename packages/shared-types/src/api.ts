@@ -19,6 +19,7 @@ import type {
   StickerPack,
   User,
 } from "./models.js";
+import type { Plan, PlanLimits, PlanStatus } from "./plans.js";
 
 // ---- Staff-scoped (Clerk session) ----
 
@@ -104,6 +105,10 @@ export interface UpdateAccountRequest {
    * only: a personal account shows its owner's Clerk photo.
    */
   avatarKey?: string | null;
+  /** null goes back to the link with the id. */
+  linkName?: string | null;
+  country?: string | null;
+  timeZone?: string | null;
 }
 export interface UpdateAccountResponse {
   account: MyAccount;
@@ -299,6 +304,23 @@ export interface AblyTokenRequest {
    */
   conversationId?: string | null;
 }
+/**
+ * `conversation.created` and `conversation.updated` on a notifications channel. A new message comes
+ * with what an inbox shows of it; without `messageId`, something already there changed.
+ */
+export interface ConversationChangedEvent {
+  conversationId: string;
+  accountId: string;
+  messageId?: string;
+  senderType?: MessageSenderType;
+  lastMessageAt?: string;
+  lastMessagePreview?: string;
+}
+/** `conversation.read`, only to the side that read it, for their other devices and teammates. */
+export interface ConversationReadEvent {
+  conversationId: string;
+}
+
 export interface AblyTokenResponse {
   keyName: string;
   clientId: string;
@@ -357,6 +379,11 @@ export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
 }
 
+/** GET /accounts/link/:name — what anyone who opens an account's link sees. */
+export interface AccountLinkResponse {
+  account: AccountDirectoryEntry & { linkName?: string; verified: boolean; country?: string; timeZone?: string };
+}
+
 export interface StartConversationRequest {
   accountId: string;
 }
@@ -374,6 +401,30 @@ export interface ListAdminAccountsResponse {
   accounts: Account[];
 }
 
+/** `limits` only for Enterprise; without a number, that limit does not apply. */
+export interface SetPlanRequest {
+  plan: Plan;
+  limits?: PlanLimits;
+}
+/** GET …/plan of an organization or a personal account, and the admin's PUT. */
+export interface PlanResponse {
+  plan: PlanStatus;
+}
+
 export interface OrganizationApprovalActionRequest {
   note?: string;
+}
+
+// ---- Public site ----
+
+/** A company asking for a paid plan from the pricing page. */
+export interface SalesContactRequest {
+  plan: "premium" | "enterprise";
+  company: string;
+  website?: string;
+  contactName: string;
+  email: string;
+  phone?: string;
+  /** What they need, in their own words. */
+  message?: string;
 }

@@ -156,6 +156,7 @@ export function toAuditLogDto(doc: WithId<ApprovalAuditLogDoc>): ApprovalAuditLo
     action: doc.action,
     previousStatus: doc.previousStatus,
     newStatus: doc.newStatus,
+    newPlan: doc.newPlan,
     note: doc.note,
     createdAt: doc.createdAt.toISOString(),
   };

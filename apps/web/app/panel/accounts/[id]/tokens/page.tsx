@@ -35,8 +35,11 @@ export default function AccountTokensPage() {
         Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado{" "}
         <code>Authorization: Bearer snd_…</code>.{" "}
         {account.organizationId && (
-          <Link href={`/panel/organizations/${account.organizationId}/api`}>Ver la documentación</Link>
+          <>
+            <Link href={`/panel/organizations/${account.organizationId}/api`}>Ver la documentación</Link>.{" "}
+          </>
         )}
+        También puedes usarlas para <Link href={`/panel/accounts/${account.id}/mcp`}>conectar un asistente de IA</Link>.
       </p>
       {newSecret && (
         <div className="secreto" role="status">

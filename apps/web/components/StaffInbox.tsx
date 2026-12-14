@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
+import { mergeLoaded } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { useInboxEvents } from "../lib/inboxEvents";
@@ -73,7 +74,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     void reportDelivered(page.conversations, activeIdRef.current, token);
     // The filters changed while this was loading: a newer request has the right list.
     if (wanted !== filtersRef.current) return;
-    setConversations(page.conversations);
+    setConversations((shown) => mergeLoaded(shown, page.conversations));
     setNextCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
     setShown(wanted);
@@ -121,6 +122,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     activeId,
     conversations,
     complete: !query && !archived,
+    shows: (accountId) => accounts.some((a) => a.id === accountId && inScope(scope, a)),
     setConversations,
     getToken,
     refresh,

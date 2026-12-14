@@ -1,9 +1,16 @@
-import { Account, Customer, Message } from "@messages/db";
+import { Account, Conversation, Customer, Message } from "@messages/db";
 import type { ConversationDoc, MessageDoc } from "@messages/db";
-import { messagePreview, type MessageSenderType, type MessageStatus } from "@messages/shared-types";
+import {
+  messagePreview,
+  type ConversationChangedEvent,
+  type ConversationReadEvent,
+  type MessageSenderType,
+  type MessageStatus,
+} from "@messages/shared-types";
 import type { HydratedDocument, Types } from "mongoose";
 import { conversationChannelName, notificationsChannelName, publish } from "./ably.js";
 import { toMessageDto } from "./dto.js";
+import { enqueue } from "./jobs.js";
 import { pushToAccountStaff, pushToCustomer } from "./push.js";
 
 type ConversationRef = Pick<ConversationDoc, "accountId" | "customerId"> & { _id: Types.ObjectId };
@@ -27,30 +34,47 @@ export async function storeMessage(
 
   const event = conversationCreated ? "conversation.created" : "conversation.updated";
   const conversationId = String(conversation._id);
-  const news = { conversationId, messageId: String(message._id), senderType: message.senderType };
+  const messageId = String(message._id);
+  const news: ConversationChangedEvent = {
+    conversationId,
+    accountId: String(conversation.accountId),
+    messageId,
+    senderType: message.senderType,
+    lastMessageAt: message.createdAt.toISOString(),
+    lastMessagePreview: conversation.lastMessagePreview,
+  };
   await Promise.allSettled([
     publish(conversationChannelName(conversationId), "message.new", toMessageDto(message)),
     publish(notificationsChannelName(conversation, "agent"), event, news),
     publish(notificationsChannelName(conversation, "customer"), event, news),
+    enqueue({ name: "messageNotification", data: { messageId }, id: `message-${messageId}` }),
   ]);
-  // Not waited for: push services can be slow and the sender should not be.
-  void notifyDevices(conversation, message).catch((err: unknown) => console.error("[push]", err));
   return message;
 }
 
-async function notifyDevices(conversation: HydratedDocument<ConversationDoc>, message: MessageDoc) {
+/** Past this, a notification that could not be sent before is no longer news. */
+const NOTIFY_WITHIN_MS = 60 * 60 * 1000;
+
+/** Leaves a push notification for each device of those who receive the message. */
+export async function notifyMessage(messageId: string): Promise<void> {
+  const message = await Message.findById(messageId);
+  if (!message || message.deletedAt || message.status === "read") return;
+  if (Date.now() - message.createdAt.getTime() > NOTIFY_WITHIN_MS) return;
+  const conversation = await Conversation.findById(message.conversationId);
+  const account = await Account.findById(message.accountId);
+  if (!conversation || !account) return;
+
   const conversationId = String(conversation._id);
   const body = messagePreview(message);
-  const account = await Account.findById(conversation.accountId);
   if (message.senderType === "agent") {
-    await pushToCustomer(conversation.customerId, {
-      title: account?.name ?? "Mensaje nuevo",
+    await pushToCustomer(conversation.customerId, messageId, {
+      title: account.name,
       body,
       data: { conversationId, url: `/c/conversations/${conversationId}` },
     });
-  } else if (account) {
+  } else {
     const customer = await Customer.findById(conversation.customerId).select("displayName");
-    await pushToAccountStaff(account, {
+    await pushToAccountStaff(account, messageId, {
       title: conversation.customerName ?? customer?.displayName ?? "Mensaje de un cliente",
       body,
       data: { conversationId, url: `/conversations/${conversationId}` },
@@ -70,6 +94,12 @@ export function announceStatus(
   });
 }
 
+/** Tells the rest of a side's inboxes that someone there has read the conversation. */
+export function announceRead(conversation: ConversationRef, side: MessageSenderType): Promise<void> {
+  const event: ConversationReadEvent = { conversationId: String(conversation._id) };
+  return publish(notificationsChannelName(conversation, side), "conversation.read", event);
+}
+
 /** Saves a change to a message already sent, in the thread and, if it was the last one, in the inboxes. */
 export async function saveChangedMessage(
   conversation: HydratedDocument<ConversationDoc>,
@@ -77,12 +107,13 @@ export async function saveChangedMessage(
 ): Promise<void> {
   await message.save();
   const conversationId = String(conversation._id);
+  const event: ConversationChangedEvent = { conversationId, accountId: String(conversation.accountId) };
   const news = [publish(conversationChannelName(conversationId), "message.updated", toMessageDto(message))];
   if (conversation.lastMessageAt?.getTime() === message.createdAt.getTime()) {
     conversation.lastMessagePreview = messagePreview(message);
     await conversation.save();
     for (const side of ["agent", "customer"] as const) {
-      news.push(publish(notificationsChannelName(conversation, side), "conversation.updated", { conversationId }));
+      news.push(publish(notificationsChannelName(conversation, side), "conversation.updated", event));
     }
   }
   await Promise.allSettled(news);

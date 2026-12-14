@@ -12,6 +12,7 @@ import type {
   InviteMemberResponse,
   ListAccountsResponse,
   ListOrganizationMembersResponse,
+  PlanResponse,
   PresignAvatarRequest,
   RequestOrganizationVerificationResponse,
   RequestVerificationRequest,
@@ -29,6 +30,7 @@ import { listUserAccounts } from "../lib/accessControl.js";
 import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
+import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { stickerPacksRouter } from "./stickerPacks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
@@ -177,6 +179,16 @@ organizationsRouter.post(
       organization: await presentOrganization(req.organization!),
     };
     res.status(201).json(body);
+  }),
+);
+
+/** The plan and what the organization has used of it. */
+organizationsRouter.get(
+  "/:id/plan",
+  loadOrganization({ admin: true }),
+  asyncHandler(async (req, res) => {
+    const body: PlanResponse = { plan: await planStatus({ kind: "organization", doc: req.organization! }) };
+    res.json(body);
   }),
 );
 

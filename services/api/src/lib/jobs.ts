@@ -1,0 +1,81 @@
+import { Queue, Worker, type JobsOptions } from "bullmq";
+import type { IdentifierType } from "@messages/shared-types";
+import { env } from "../env.js";
+import type { sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import type { PushPayload } from "./push.js";
+import { redis } from "./redis.js";
+import type { DecisionNotice, RequestNotice } from "./verification.js";
+
+/** Work that goes on after the request was answered, with the data each kind needs. */
+export interface Jobs {
+  /** Finds the devices to notify of a message, and leaves a `push` for each. */
+  messageNotification: { messageId: string };
+  push: { deviceId: string; payload: PushPayload };
+  customerOutreach: { type: IdentifierType; value: string; senderName: string };
+  verificationRequest: RequestNotice;
+  verificationRequestEmail: Parameters<typeof sendVerificationRequestEmail>[0];
+  verificationDecision: DecisionNotice;
+  verificationDecisionEmail: Parameters<typeof sendVerificationDecisionEmail>[0];
+}
+export type JobName = keyof Jobs;
+export type JobHandlers = { [K in JobName]: (data: Jobs[K]) => Promise<void> };
+export type NewJob = {
+  [K in JobName]: {
+    name: K;
+    data: Jobs[K];
+    /** Adding the same id twice does the work once. */
+    id?: string;
+  };
+}[JobName];
+
+const QUEUE = "jobs";
+// Environments may share a Redis server, and must not take each other's work.
+const PREFIX = `mensaju:${env.mongoDbName ?? "default"}`;
+const CONCURRENCY = 20;
+
+const OPTIONS: JobsOptions = {
+  // Waits 2, 4, 8 and 16 seconds between tries.
+  attempts: 5,
+  backoff: { type: "exponential", delay: 2000 },
+  // Kept a little so that a repeated id is recognised, and the failed ones so they can be looked into.
+  removeOnComplete: { age: 10 * 60 },
+  removeOnFail: { age: 24 * 60 * 60, count: 1000 },
+};
+
+let queue: Queue | undefined;
+
+/**
+ * Leaves work to be done in the background. It is in Redis before this returns, so it survives a
+ * restart, and is tried again when it fails. Never throws: what caused it is already done.
+ */
+export async function enqueue(...jobs: NewJob[]): Promise<void> {
+  if (!jobs.length) return;
+  try {
+    queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
+    await queue.addBulk(jobs.map(({ name, data, id }) => ({ name, data, opts: { jobId: id } })));
+  } catch (err) {
+    console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
+  }
+}
+
+/** Starts doing the queued work in this process. The returned function finishes what is at hand and stops. */
+export function startWorker(handlers: JobHandlers): () => Promise<void> {
+  const connection = redis.duplicate({ maxRetriesPerRequest: null });
+  const worker = new Worker(
+    QUEUE,
+    async (job) => {
+      const handler = handlers[job.name as JobName] as ((data: unknown) => Promise<void>) | undefined;
+      if (!handler) throw new Error(`Unknown job: ${job.name}`);
+      await handler(job.data);
+    },
+    { connection, prefix: PREFIX, concurrency: CONCURRENCY },
+  );
+  worker.on("failed", (job, err) => {
+    console.error(`[jobs] ${job?.name} failed, try ${job?.attemptsMade} of ${job?.opts.attempts}`, err);
+  });
+  worker.on("error", (err) => console.error("[jobs]", err));
+  return async () => {
+    await worker.close();
+    connection.disconnect();
+  };
+}

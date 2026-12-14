@@ -1,5 +1,5 @@
 import { Schema, model, Types } from "mongoose";
-import type { ApprovalStatus } from "./organization.js";
+import { PLAN_NAMES, planLimitsSchema, type ApprovalStatus, type Plan, type PlanLimits } from "./organization.js";
 
 export type AccountOwnerType = "organization" | "individual";
 
@@ -18,6 +18,12 @@ export interface AccountDoc {
   description?: string;
   /** S3 key of the profile photo. */
   avatarKey?: string;
+  /** The name in its public link, /m/<linkName>. */
+  linkName?: string;
+  /** ISO code, e.g. "CO". */
+  country?: string;
+  /** IANA name, e.g. "America/Bogota". */
+  timeZone?: string;
   /**
    * Only meaningful for individual accounts. Organization accounts are approved
    * through their organization, so this is ignored for them.
@@ -30,6 +36,10 @@ export interface AccountDoc {
   /** The reviewer note of the latest admin decision, shown back to the owner. */
   decisionNote?: string;
   decidedAt?: Date;
+  /** Unset on the ones from before there were plans, which are free. */
+  plan?: Plan;
+  /** Agreed with an Enterprise customer. */
+  planLimits?: PlanLimits;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +52,9 @@ const accountSchema = new Schema<AccountDoc>(
     name: { type: String, required: true, maxlength: 200 },
     description: { type: String, maxlength: 1000 },
     avatarKey: { type: String, maxlength: 1024 },
+    linkName: { type: String, maxlength: 30 },
+    country: { type: String, maxlength: 2 },
+    timeZone: { type: String, maxlength: 64 },
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],
@@ -52,11 +65,14 @@ const accountSchema = new Schema<AccountDoc>(
     verificationNote: { type: String, maxlength: 2000 },
     decisionNote: { type: String, maxlength: 2000 },
     decidedAt: { type: Date },
+    plan: { type: String, enum: PLAN_NAMES, default: "free" },
+    planLimits: { type: planLimitsSchema },
   },
   { timestamps: true },
 );
 
 accountSchema.index({ organizationId: 1 });
+accountSchema.index({ linkName: 1 }, { unique: true, sparse: true });
 // A user can own at most one individual account.
 accountSchema.index(
   { ownerUserId: 1 },

@@ -4,8 +4,60 @@ test("la portada lleva a cada quien a su entrada", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sabes quién te escribe.");
   await expect(page.getByRole("button", { name: "Entrar como organización" })).toBeVisible();
-  await page.getByRole("link", { name: "Ver mis mensajes como cliente" }).click();
+  await page.getByRole("link", { name: "Ver mis mensajes" }).click();
   await expect(page.getByLabel("Número de teléfono")).toBeVisible();
+});
+
+test("la portada tiene una sección para organizaciones y otra para personas", async ({ page }) => {
+  await page.goto("/");
+  const sections = page.getByRole("navigation", { name: "Secciones" });
+
+  await sections.getByRole("link", { name: "Organizaciones" }).click();
+  const organizations = page.getByRole("region", { name: /^Para organizaciones/ });
+  await expect(organizations.getByRole("heading", { level: 2 })).toBeInViewport();
+  await organizations.getByRole("button", { name: "Crear mi organización" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.goto("/");
+  await sections.getByRole("link", { name: "Personas" }).click();
+  const people = page.getByRole("region", { name: /^Para personas/ });
+  await expect(people.getByRole("heading", { level: 2 })).toBeInViewport();
+  await people.getByRole("link", { name: "Entrar con mi teléfono" }).click();
+  await expect(page.getByLabel("Número de teléfono")).toBeVisible();
+});
+
+test("la página de precios muestra los planes y envía los datos de la empresa", async ({ page }) => {
+  // Answered here: the real one sends an email.
+  let failing = true;
+  let sent: unknown;
+  await page.route("**/api/contact/sales", async (route) => {
+    sent = route.request().postDataJSON();
+    if (failing) await route.fulfill({ status: 502, json: { error: "contact_not_sent" } });
+    else await route.fulfill({ status: 202, json: { ok: true } });
+  });
+
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Precios" }).click();
+  await expect(page.getByRole("region", { name: "Gratis" })).toContainText(/500 contactos al mes.*100 mensajes por día/s);
+  const premium = page.getByRole("region", { name: "Premium" });
+  await expect(premium).toContainText(/5\.000 contactos al mes.*1\.000 mensajes por día/s);
+
+  await premium.getByRole("link", { name: "Pedir Premium" }).click();
+  await expect(page.getByLabel("Plan")).toHaveValue("premium");
+  await page.getByRole("link", { name: "Contáctanos" }).click();
+  await expect(page.getByLabel("Plan")).toHaveValue("enterprise");
+  await expect(page.getByRole("heading", { name: "Cuéntanos de tu empresa" })).toBeInViewport();
+
+  await page.getByRole("textbox", { name: "Empresa" }).fill("E2E-Clínica");
+  await page.getByLabel("Tu nombre").fill("Ana");
+  await page.getByLabel("Correo").fill("ana@example.com");
+  await page.getByRole("button", { name: "Enviar datos" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "No pudimos enviar tus datos" })).toBeVisible();
+
+  failing = false;
+  await page.getByRole("button", { name: "Enviar datos" }).click();
+  await expect(page.getByText("Recibimos tus datos.")).toBeVisible();
+  expect(sent).toEqual({ plan: "enterprise", company: "E2E-Clínica", contactName: "Ana", email: "ana@example.com" });
 });
 
 test("sin sesión no se entra a las páginas del equipo ni del cliente", async ({ page }) => {

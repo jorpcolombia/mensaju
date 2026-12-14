@@ -65,7 +65,7 @@ export default function PanelHomePage() {
 
   return (
     <main>
-      <h1>Organizaciones y cuentas</h1>
+      <h1>Cuentas</h1>
       <p className="muted">Entraste como {me.user.displayName}</p>
       {error && (
         <p className="alert" role="alert">

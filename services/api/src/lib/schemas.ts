@@ -1,8 +1,8 @@
-import { MAX_FORWARD_TARGETS } from "@messages/shared-types";
+import { isCountry, isLinkName, isTimeZone, MAX_FORWARD_TARGETS, PLANS } from "@messages/shared-types";
 import { z } from "zod";
 import { isPushServiceUrl } from "./webPush.js";
 
-const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
+export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
 
 const attachmentType = z.enum(["image", "video", "audio", "document"]);
 const fileName = z.string().trim().min(1).max(255);
@@ -21,6 +21,20 @@ const attachment = z.object({
 
 const accountPermission = z.enum(["messages:read", "messages:send"]);
 const permissionList = z.array(accountPermission).max(2).transform((p) => [...new Set(p)]);
+
+/** Text for one line of an email: no line breaks. */
+const oneLine = (max: number) =>
+  z.string().trim().min(1).max(max).transform((text) => text.replace(/\s+/g, " "));
+
+export const salesContactSchema = z.object({
+  plan: z.enum(["premium", "enterprise"]),
+  company: oneLine(200),
+  website: oneLine(300).optional(),
+  contactName: oneLine(200),
+  email: z.string().trim().max(320).email("invalid_email"),
+  phone: oneLine(40).optional(),
+  message: z.string().trim().min(1).max(2000).optional(),
+});
 
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -58,6 +72,9 @@ export const updateAccountSchema = z
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).optional(),
     avatarKey: z.string().min(1).max(1024).nullable().optional(),
+    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
+    timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
@@ -83,6 +100,9 @@ export const updateApiTokenSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
+export const messageText = z.string().trim().min(1).max(4096);
+export const customerName = z.string().trim().min(1).max(120);
+
 export const sendMessageSchema = z
   .object({
     conversationId: objectId.optional(),
@@ -91,10 +111,10 @@ export const sendMessageSchema = z
       .object({
         type: z.enum(["phone", "email", "govId"]),
         value: z.string().trim().min(1).max(320),
-        name: z.string().trim().min(1).max(120).optional(),
+        name: customerName.optional(),
       })
       .optional(),
-    text: z.string().trim().min(1).max(4096).optional(),
+    text: messageText.optional(),
     attachments: z.array(attachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
     replyToId: objectId.optional(),
@@ -175,6 +195,13 @@ export const organizationApprovalActionSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 });
 
+const planLimit = z.number().int().positive().max(1_000_000_000).optional();
+
+export const setPlanSchema = z.object({
+  plan: z.enum(PLANS),
+  limits: z.object({ contactsPerMonth: planLimit, messagesPerDay: planLimit }).optional(),
+});
+
 export const registerDeviceSchema = z
   .object({
     platform: z.enum(["ios", "android", "web"]),
@@ -191,7 +218,7 @@ export const ablyTokenSchema = z.object({ conversationId: objectId.nullable().op
 
 export const typingSchema = z.object({ kind: z.enum(["text", "audio"]) });
 
-export const editMessageSchema = z.object({ text: z.string().trim().min(1).max(4096) });
+export const editMessageSchema = z.object({ text: messageText });
 
 export const forwardMessageSchema = z.object({
   conversationIds: z
@@ -224,7 +251,7 @@ export const listConversationsQuerySchema = z.object({
 });
 
 export const updateConversationSchema = z.object({
-  customerName: z.string().trim().min(1).max(120).nullable(),
+  customerName: customerName.nullable(),
 });
 
 export const attachmentUrlQuerySchema = z.object({

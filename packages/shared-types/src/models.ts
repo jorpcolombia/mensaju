@@ -1,3 +1,5 @@
+import type { Plan } from "./plans.js";
+
 export type ObjectIdString = string;
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "suspended";
@@ -55,6 +57,12 @@ export interface Account {
   description?: string;
   /** Short-lived presigned URL of the profile photo. */
   avatarUrl?: string;
+  /** The name in its public link; without one, the link uses the id. */
+  linkName?: string;
+  /** ISO code, e.g. "CO". */
+  country?: string;
+  /** IANA name, e.g. "America/Bogota". */
+  timeZone?: string;
   /** The photo is the organization's, because the account has none of its own. */
   avatarInherited?: boolean;
   /** Only in admin responses: the display name of an individual account's owner. */
@@ -231,9 +239,9 @@ export interface Admin {
   createdAt: string;
 }
 
-/** `request` comes from the organization / account owner; the rest are platform-admin decisions. */
-export type ApprovalAction = "request" | "approve" | "reject" | "suspend" | "reinstate";
-export type ApprovalDecision = Exclude<ApprovalAction, "request">;
+/** `request` comes from the organization / account owner; the rest are done by platform admins. */
+export type ApprovalAction = "request" | "approve" | "reject" | "suspend" | "reinstate" | "plan";
+export type ApprovalDecision = Exclude<ApprovalAction, "request" | "plan">;
 
 export interface ApprovalAuditLogEntry {
   id: ObjectIdString;
@@ -245,6 +253,8 @@ export interface ApprovalAuditLogEntry {
   action: ApprovalAction;
   previousStatus: ApprovalStatus;
   newStatus: ApprovalStatus;
+  /** Only for `plan`. */
+  newPlan?: Plan;
   note?: string;
   createdAt: string;
 }

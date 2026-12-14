@@ -1,6 +1,7 @@
+import type { SalesContactRequest } from "@messages/shared-types";
 import { env } from "../env.js";
 
-async function sendEmail(params: { to: string; subject: string; text: string }): Promise<void> {
+async function sendEmail(params: { to: string; subject: string; text: string; replyTo?: string }): Promise<void> {
   if (!env.resendApiKey || !env.emailFrom) {
     // No provider configured (local dev): surface the message in the logs instead.
     console.log(`[email] to=${params.to} subject="${params.subject}"\n${params.text}`);
@@ -17,6 +18,7 @@ async function sendEmail(params: { to: string; subject: string; text: string }):
       to: [params.to],
       subject: params.subject,
       text: params.text,
+      reply_to: params.replyTo,
     }),
   });
   if (!res.ok) {
@@ -94,6 +96,26 @@ ${params.note}` : ""
     }
 
 ${params.link}`,
+  });
+}
+
+/** A company that asked for a paid plan. Answering the email writes to them. */
+export async function sendSalesContactEmail({ to, ...contact }: SalesContactRequest & { to: string }): Promise<void> {
+  const plan = contact.plan === "enterprise" ? "Enterprise" : "Premium";
+  const lines = [
+    `Plan: ${plan}`,
+    `Empresa: ${contact.company}`,
+    contact.website && `Sitio web: ${contact.website}`,
+    `Contacto: ${contact.contactName}`,
+    `Correo: ${contact.email}`,
+    contact.phone && `Teléfono: ${contact.phone}`,
+    contact.message && `\nQué necesita:\n${contact.message}`,
+  ];
+  await sendEmail({
+    to,
+    subject: `${contact.company} quiere el plan ${plan}`,
+    text: lines.filter(Boolean).join("\n"),
+    replyTo: contact.email,
   });
 }
 

@@ -114,7 +114,8 @@ const messageSchema = new Schema<MessageDoc>(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-messageSchema.index({ conversationId: 1, createdAt: 1 });
+// Serves a thread page by page, newest first.
+messageSchema.index({ conversationId: 1, _id: -1 });
 // Serves unread-count aggregation per conversation.
 messageSchema.index({ conversationId: 1, senderType: 1, status: 1 });
 // Narrows the text search of an account's inbox, newest first.

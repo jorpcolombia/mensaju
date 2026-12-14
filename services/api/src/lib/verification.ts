@@ -1,12 +1,12 @@
 import type { HydratedDocument, Types } from "mongoose";
-import { ApprovalAuditLog, OrganizationMember, User } from "@messages/db";
+import { Account, ApprovalAuditLog, OrganizationMember, User } from "@messages/db";
 import type { AccountDoc, OrganizationDoc } from "@messages/db";
 import type { ApprovalDecision } from "@messages/shared-types";
 import { env } from "../env.js";
 import { listAdminUserIds } from "../config/admins.js";
 import { getVerifiedEmails } from "./clerkUsers.js";
-import { sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
 import { HttpError } from "./httpError.js";
+import { enqueue } from "./jobs.js";
 
 /**
  * What can be verified: an organization (which covers all its accounts) or an individual
@@ -69,7 +69,10 @@ export async function requestVerification(
     note,
   });
 
-  void notifyAdminsOfRequest(target, note);
+  await enqueue({
+    name: "verificationRequest",
+    data: { kind: target.kind, name: doc.name, link: adminLink(target), note },
+  });
 }
 
 /** A platform admin decides. Any decision closes the open request. */
@@ -103,21 +106,38 @@ export async function applyDecision(
     note,
   });
 
-  void notifyOwnersOfDecision(target, action, note);
+  await enqueue({
+    name: "verificationDecision",
+    data: { kind: target.kind, id: String(doc._id), name: doc.name, link: panelLink(target), action, note },
+  });
 }
 
-// ---- Notifications (best effort: the decision itself is already stored) ----------------
+// ---- Notifications, sent in the background: the decision itself is already stored ---------
+
+interface NoticeTarget {
+  kind: VerificationTarget["kind"];
+  name: string;
+  link: string;
+  note?: string;
+}
+export type RequestNotice = NoticeTarget;
+export interface DecisionNotice extends NoticeTarget {
+  id: string;
+  action: ApprovalDecision;
+}
 
 async function firstVerifiedEmail(clerkUserId: string): Promise<string | undefined> {
   try {
     return (await getVerifiedEmails(clerkUserId))[0];
-  } catch {
-    return undefined;
+  } catch (err) {
+    // Someone who is no longer in Clerk must not keep the others from being told.
+    if ((err as { status?: number }).status === 404) return undefined;
+    throw err;
   }
 }
 
-/** Platform admins to tell about new requests: ADMIN_NOTIFY_EMAILS plus each admin's Clerk email. */
-async function adminRecipients(): Promise<string[]> {
+/** Platform admins to tell about verification requests and companies asking for a plan: ADMIN_NOTIFY_EMAILS plus each admin's Clerk email. */
+export async function adminRecipients(): Promise<string[]> {
   const emails = new Set<string>(env.adminNotifyEmails);
   for (const clerkUserId of listAdminUserIds()) {
     const email = await firstVerifiedEmail(clerkUserId);
@@ -127,63 +147,35 @@ async function adminRecipients(): Promise<string[]> {
 }
 
 /** Everyone who is responsible for the target: the organization's admins, or the account's owner. */
-async function ownerRecipients(target: VerificationTarget): Promise<string[]> {
+async function ownerRecipients({ kind, id }: DecisionNotice): Promise<string[]> {
   let userIds: Types.ObjectId[];
-  if (target.kind === "organization") {
-    const admins = await OrganizationMember.find({
-      organizationId: target.doc._id,
-      role: "admin",
-    });
+  if (kind === "organization") {
+    const admins = await OrganizationMember.find({ organizationId: id, role: "admin" });
     userIds = admins.map((m) => m.userId);
   } else {
-    userIds = target.doc.ownerUserId ? [target.doc.ownerUserId] : [];
+    const account = await Account.findById(id);
+    userIds = account?.ownerUserId ? [account.ownerUserId] : [];
   }
   const users = await User.find({ _id: { $in: userIds } });
   const emails = await Promise.all(users.map((u) => firstVerifiedEmail(u.clerkUserId)));
   return [...new Set(emails.filter((e): e is string => Boolean(e)))];
 }
 
-async function notifyAdminsOfRequest(target: VerificationTarget, note?: string): Promise<void> {
-  try {
-    const recipients = await adminRecipients();
-    if (recipients.length === 0) {
-      console.warn("[verification] request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
-    }
-    await Promise.all(
-      recipients.map((to) =>
-        sendVerificationRequestEmail({
-          to,
-          kind: target.kind,
-          name: target.doc.name,
-          note,
-          link: adminLink(target),
-        }).catch((err) => console.error("[verification] admin email failed", err)),
-      ),
-    );
-  } catch (err) {
-    console.error("[verification] notifying admins failed", err);
+export async function notifyAdminsOfRequest(notice: RequestNotice): Promise<void> {
+  const recipients = await adminRecipients();
+  if (recipients.length === 0) {
+    console.warn("[verification] request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
   }
+  await enqueue(...recipients.map((to) => ({ name: "verificationRequestEmail" as const, data: { to, ...notice } })));
 }
 
-async function notifyOwnersOfDecision(
-  target: VerificationTarget,
-  action: ApprovalDecision,
-  note?: string,
-): Promise<void> {
-  try {
-    const recipients = await ownerRecipients(target);
-    await Promise.all(
-      recipients.map((to) =>
-        sendVerificationDecisionEmail({
-          to,
-          name: target.doc.name,
-          action,
-          note,
-          link: panelLink(target),
-        }).catch((err) => console.error("[verification] decision email failed", err)),
-      ),
-    );
-  } catch (err) {
-    console.error("[verification] notifying owners failed", err);
-  }
+export async function notifyOwnersOfDecision(notice: DecisionNotice): Promise<void> {
+  const recipients = await ownerRecipients(notice);
+  const { name, action, note, link } = notice;
+  await enqueue(
+    ...recipients.map((to) => ({
+      name: "verificationDecisionEmail" as const,
+      data: { to, name, action, note, link },
+    })),
+  );
 }

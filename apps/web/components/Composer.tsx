@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { drafts } from "../lib/drafts";
 import { forgetTyping, reportTyping } from "../lib/live";
 import type { useStickers } from "../lib/stickers";
 import { attachmentTypeFor, preparePhoto, type VoiceInfo } from "../lib/upload";
@@ -24,9 +25,6 @@ const MAX_TEXT = 4096;
 const ACCEPT = ["image/*", "video/*", "audio/*", ...Object.keys(DOCUMENT_TYPES).map((ext) => `.${ext}`)].join();
 
 const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
-
-/** What was left half written, until the page is closed. */
-const drafts = new Map<string, string>();
 
 export type Panel = "emojis" | "stickers" | null;
 export interface ComposerHandle {
