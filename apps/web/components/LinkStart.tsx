@@ -77,7 +77,7 @@ export function LinkStart({
             }}
           >
             <h2>{t("Entra para escribirle")}</h2>
-            <p className="muted">{t("La primera vez te pedimos tu teléfono y lo confirmas con un código.")}</p>
+            <p className="muted">{t("Escribe tu número de celular y te enviamos un código para entrar.")}</p>
           </CustomerLogin>
         </div>
       )}

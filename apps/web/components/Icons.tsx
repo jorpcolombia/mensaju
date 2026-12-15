@@ -70,6 +70,17 @@ const line = {
   "aria-hidden": true,
 } as const;
 
+export const ChatIcon = () => (
+  <svg {...line}>
+    <path d="M4 19.5l1.4-4.2A8 8 0 1 1 8.7 18.6z" />
+  </svg>
+);
+export const PhoneIcon = () => (
+  <svg {...line}>
+    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+    <path d="M11 18h2" />
+  </svg>
+);
 export const BackIcon = () => (
   <svg {...line}>
     <path d="M15 5l-7 7 7 7" />

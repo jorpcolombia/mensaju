@@ -296,31 +296,39 @@ export const en = {
   "Mis mensajes": "My messages",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
-  "Mensaje de texto": "Text message",
   "No pudimos entrar. Inténtalo de nuevo.": "We couldn't sign you in. Try again.",
   "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.":
     "We couldn't send the code. Check the number and try again.",
-  "Número de teléfono": "Phone number",
-  "Con el indicativo del país, por ejemplo +57 300 123 4567":
-    "With the country code, for example +57 300 123 4567",
-  "Recibir el código por": "Get the code by",
   "Enviando…": "Sending…",
-  "Enviar código": "Send code",
-  "Enviar código por WhatsApp": "Send code by WhatsApp",
   "Entrando…": "Signing in…",
   "Continuar como {0}": "Continue as {0}",
   "Entrar con otro usuario": "Sign in as another user",
+  "Recibir código por WhatsApp": "Get the code on WhatsApp",
+  "Recibir código por SMS": "Get the code by SMS",
+  "Tu número de celular": "Your mobile number",
+  "o con tu número de celular": "or with your mobile number",
+  "o si lo prefieres": "or if you prefer",
+  "Escribe tu número de celular y te enviamos un código para entrar.": "Type your mobile number and we'll send you a code to sign in.",
+  "Te lo enviamos por {0} al {1}.": "We sent it by {0} to {1}.",
+  "¿No te llegó?": "Didn't get it?",
+  "Puedes pedir otro en {0} segundos.": "You can ask for another in {0} seconds.",
+  "Enviar otro código": "Send another code",
+  "Aquí llegan tus mensajes": "Your messages arrive here",
+  "Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.": "When an organization writes to you, you'll see it here. You can also write to one yourself: pick one below.",
+  "Cuando una organización te escriba, lo verás aquí y te avisaremos.": "When an organization writes to you, you'll see it here and we'll let you know.",
+  "¿A quién quieres escribirle?": "Who do you want to write to?",
+  "Toca una organización para empezar a chatear.": "Tap an organization to start chatting.",
+  "Buscar una organización": "Search for an organization",
+  "No encontramos ninguna con ese nombre.": "We found none with that name.",
   "Entrar con Google o correo": "Sign in with Google or email",
-  "o solo con tu teléfono": "or just with your phone",
+  "¿Prefieres no esperar un código?": "Rather not wait for a code?",
+  "Entra escribiendo por WhatsApp": "Sign in by writing on WhatsApp",
   "Confirma tu teléfono": "Confirm your phone",
   "Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.":
     "We only ask for it once. That way you'll find what organizations write to your number.",
   "Escribe el código": "Enter the code",
-  "Lo enviamos a {0} por {1}.": "We sent it to {0} by {1}.",
   "mensaje de texto": "text message",
   Código: "Code",
-  "Entrar escribiendo por WhatsApp": "Sign in by writing on WhatsApp",
-  "o recibe un código": "or get a code",
   "No pudimos crear el código. Inténtalo de nuevo.": "We couldn't create the code. Try again.",
   "Envíanos este código por WhatsApp": "Send us this code on WhatsApp",
   "Ábrelo, envía el mensaje que ya está escrito y vuelve aquí. Entrarás sin hacer nada más.":
@@ -333,8 +341,6 @@ export const en = {
   "Usar otro número": "Use another number",
   // app/c/page.tsx
   "Entra a tus mensajes": "Sign in to your messages",
-  "La primera vez te pedimos tu teléfono y lo confirmas con un código.":
-    "The first time, we ask for your phone and you confirm it with a code.",
   // components/ThreadHeader.tsx
   "grabando audio…": "recording audio…",
   "Volver a los mensajes": "Back to messages",
@@ -372,8 +378,6 @@ export const en = {
   Salir: "Sign out",
   Conversaciones: "Conversations",
   "No hay conversaciones archivadas.": "There are no archived conversations.",
-  "Aún no tienes conversaciones. Elige abajo a quién escribirle.":
-    "You don't have any conversations yet. Choose who to write to below.",
   "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
     "You don't have any conversations yet. When an organization writes to you, it will show up here.",
   "Escríbele a alguien más": "Write to someone else",

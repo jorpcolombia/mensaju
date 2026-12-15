@@ -23,7 +23,7 @@ import { Avatar } from "./Avatar";
 import { Brand } from "./Brand";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { InboxTabs, type InboxTab } from "./InboxTabs";
-import { Seal } from "./Icons";
+import { ChatIcon, SearchIcon, Seal } from "./Icons";
 import { NotificationPrompt } from "./NotificationPrompt";
 import { useT } from "./I18n";
 
@@ -57,6 +57,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const [requests, setRequests] = useState<Conversation[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [find, setFind] = useState("");
   // Realtime handlers outlive a render; they need the thread open now.
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
@@ -164,6 +165,10 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const showingRequests = tab === "requests" && !archived;
   const others = archived || showingRequests ? [] : directory.filter((a) => !talkingTo.has(a.id));
   const shown = showingRequests ? requests : conversations;
+  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const wanted = plain(find.trim());
+  const found = wanted ? others.filter((a) => plain(`${a.name} ${a.description ?? ""}`).includes(wanted)) : others;
+  const firstTime = loaded && !archived && !showingRequests && shown.length === 0;
 
   return (
     <div className="mensajero" data-hilo={Boolean(activeId)}>
@@ -208,14 +213,19 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
             <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />
           )}
           {!loaded && !error && <p className="muted">{t("Cargando…")}</p>}
-          {loaded && shown.length === 0 && !showingRequests && (
-            <p className="muted">
-              {archived
-                ? t("No hay conversaciones archivadas.")
-                : others.length > 0
-                  ? t("Aún no tienes conversaciones. Elige abajo a quién escribirle.")
-                  : t("Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.")}
-            </p>
+          {loaded && archived && shown.length === 0 && (
+            <p className="muted">{t("No hay conversaciones archivadas.")}</p>
+          )}
+          {firstTime && (
+            <div className="bienvenida">
+              <ChatIcon />
+              <h2>{t("Aquí llegan tus mensajes")}</h2>
+              <p className="muted">
+                {others.length > 0
+                  ? t("Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.")
+                  : t("Cuando una organización te escriba, lo verás aquí y te avisaremos.")}
+              </p>
+            </div>
           )}
           <ul>
             {shown.map((c) => (
@@ -233,10 +243,27 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
             ))}
           </ul>
           {others.length > 0 && (
-            <>
-              <h2>{t("Escríbele a alguien más")}</h2>
+            <section className="directorio" aria-labelledby="directorio-titulo">
+              <h2 id="directorio-titulo">
+                {firstTime ? t("¿A quién quieres escribirle?") : t("Escríbele a alguien más")}
+              </h2>
+              <p className="muted">{t("Toca una organización para empezar a chatear.")}</p>
+              {others.length > 6 && (
+                <label className="buscar-directorio">
+                  <SearchIcon />
+                  <input
+                    type="search"
+                    className="input"
+                    aria-label={t("Buscar una organización")}
+                    placeholder={t("Buscar una organización")}
+                    value={find}
+                    onChange={(e) => setFind(e.target.value)}
+                  />
+                </label>
+              )}
+              {found.length === 0 && <p className="muted">{t("No encontramos ninguna con ese nombre.")}</p>}
               <ul>
-                {others.map((a) => (
+                {found.map((a) => (
                   <li key={a.id}>
                     <button className="fila" onClick={() => void startConversation(a.id)}>
                       <Avatar name={a.name} url={a.avatarUrl} />
@@ -251,11 +278,14 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
                           </span>
                         )}
                       </span>
+                      <span className="escribir" aria-hidden="true">
+                        {t("Escribir")}
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
-            </>
+            </section>
           )}
         </aside>
         <main className="lienzo">
