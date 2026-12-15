@@ -69,6 +69,8 @@ export const env = {
 
   atriaClientId: process.env.ATRIA_CLIENT_ID,
   atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
+  /** What Atria sends to prove that a message the line received comes from it. */
+  atriaWebhookSecret: process.env.ATRIA_WEBHOOK_SECRET,
 };
 
 export { required };

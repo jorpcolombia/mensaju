@@ -81,6 +81,20 @@ They come from Mensaju's line through [Atria](https://tryatria.ai), in the templ
 
 It needs `ATRIA_CLIENT_ID` and `ATRIA_CLIENT_SECRET`, from Atria's panel (**Configuración → API Tokens**). The app offers WhatsApp as soon as both are there. A code that Atria accepted but never arrived shows its state in Atria's panel.
 
+### Signing in by writing to WhatsApp
+
+The page shows a code (`MJ-…`), the person sends it to Mensaju's WhatsApp from their phone, and the page gets in by itself. It needs no template. It appears once `ATRIA_WEBHOOK_SECRET` is set (a long random text), and Atria has to call Mensaju for **each message the line receives** (never for those it sends):
+
+```http
+POST https://mensaju.com/api/webhooks/atria
+Authorization: Bearer <ATRIA_WEBHOOK_SECRET>
+Content-Type: application/json
+
+{ "contactid": "573001234567", "text": "Quiero entrar a Mensaju con mi código MJ-7K2QXP…" }
+```
+
+`contactid` must be the number WhatsApp says the message comes from, never something the person can write. Mensaju answers `{ "handled": true, "reply": "…" }` when it was a code, and Atria sends `reply` back to the person; with `{ "handled": false }` the message is for someone else. Whoever has the secret can sign in as any customer, so keep it only in Doppler and Atria.
+
 ## Languages
 
 The web app, emails and notifications are in Spanish, English and Portuguese. Each person sees the app in their browser's language until they choose another from the menu with the flag. Each account can also set one: it applies to those who use the account and to customers who open its link, and anyone can still choose their own. Emails and notifications go out in the language the person last used.

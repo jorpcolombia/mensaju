@@ -1,7 +1,12 @@
-import { Router, raw, type Router as ExpressRouter, type Request as ExpressRequest } from "express";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { json, Router, raw, type Router as ExpressRouter, type Request as ExpressRequest } from "express";
 import { verifyWebhook } from "@clerk/backend/webhooks";
 import { env } from "../env.js";
+import { asyncHandler } from "../lib/asyncHandler.js";
 import { handleClerkEvent } from "../lib/clerkEvents.js";
+import { atriaMessageSchema } from "../lib/schemas.js";
+import { validateBody } from "../lib/validate.js";
+import { receiveWhatsAppMessage } from "../lib/whatsappLogin.js";
 
 export const webhooksRouter: ExpressRouter = Router();
 
@@ -27,9 +32,7 @@ webhooksRouter.post("/clerk", raw({ type: "application/json" }), async (req, res
       signingSecret: env.clerkWebhookSigningSecret,
     });
   } catch (err) {
-    return res
-      .status(400)
-      .json({ error: "webhook_verification_failed", detail: (err as Error).message });
+    return res.status(400).json({ error: "webhook_verification_failed", detail: (err as Error).message });
   }
   try {
     await handleClerkEvent(event as unknown as Parameters<typeof handleClerkEvent>[0]);
@@ -40,3 +43,28 @@ webhooksRouter.post("/clerk", raw({ type: "application/json" }), async (req, res
     res.status(500).json({ error: "webhook_handler_failed" });
   }
 });
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest();
+
+/**
+ * Atria calls this for each message that Mensaju's WhatsApp receives, with who wrote it. Whoever has
+ * the secret can sign in as anyone, so it is checked before reading the body. When the answer carries
+ * a `reply`, Atria sends it back to the person.
+ */
+webhooksRouter.post(
+  "/atria",
+  (req, res, next) => {
+    const secret = env.atriaWebhookSecret;
+    const given = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
+    if (!secret || !given || !timingSafeEqual(sha256(given), sha256(secret))) {
+      return res.status(401).json({ error: "unauthorized" });
+    }
+    next();
+  },
+  json(),
+  validateBody(atriaMessageSchema),
+  asyncHandler(async (req, res) => {
+    const { contactid, text } = req.body as { contactid: string; text: string };
+    res.json(await receiveWhatsAppMessage(contactid, text));
+  }),
+);

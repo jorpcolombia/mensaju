@@ -1305,7 +1305,7 @@ describeDb("codes by WhatsApp", () => {
   });
 
   it("sends the code in the person's language, signing in to Atria once", async () => {
-    expect((await request(app).get("/auth/methods")).body).toEqual({ otpChannels: ["whatsapp"] });
+    expect((await request(app).get("/auth/methods")).body).toMatchObject({ otpChannels: ["whatsapp"] });
     expect((await ask()).status).toBe(202);
     expect(sent[0]!.body).toEqual({
       contactid: "573001112233",
@@ -1377,6 +1377,96 @@ describeDb("codes by WhatsApp", () => {
   });
 });
 
+describeDb("signing in by writing to WhatsApp", () => {
+  const SECRET = "atria-secret";
+  const start = async (lang = "es") =>
+    (await request(app).post("/auth/whatsapp/start").set("cookie", `lang=${lang}`)).body as {
+      id: string;
+      code: string;
+      url: string;
+    };
+  const status = (id: string) => request(app).post("/auth/whatsapp/status").send({ id });
+  const enter = (whatsappLoginId: string) => request(app).post("/auth/otp/verify").send({ whatsappLoginId });
+  const receive = (contactid: string, text: string, secret = SECRET) =>
+    request(app).post("/webhooks/atria").set(auth(secret)).send({ contactid, text, other: "ignored" });
+  const setSecret = async (atriaWebhookSecret?: string) => {
+    const { env } = await import("../env.js");
+    Object.assign(env, { atriaWebhookSecret });
+  };
+  beforeEach(() => setSecret(SECRET));
+  afterEach(() => setSecret());
+
+  it("lets in the page that showed the code, once, as the phone that sent it", async () => {
+    const { token } = await makeOrg("approved");
+    const accountId = accountByToken.get(token);
+    const customer = { type: "phone", value: "+573001112233" };
+    await request(app).post("/messages").set(auth(token)).send({ accountId, customer, text: "hola" });
+
+    const login = await start();
+    expect(login.code).toMatch(/^MJ-[2-9A-Z]{6}$/);
+    const message = new URL(login.url).searchParams.get("text")!;
+    expect(message).toContain(login.code);
+    expect(login.url).not.toContain(login.id);
+    expect((await status(login.id)).body).toEqual({ ready: false });
+    expect((await enter(login.id)).body.error).toBe("login_not_ready");
+
+    const received = await receive("573001112233", message);
+    expect(received.body).toMatchObject({ handled: true, reply: expect.stringContaining("Listo") });
+    expect((await status(login.id)).body).toEqual({ ready: true });
+    const entered = await enter(login.id);
+    expect(entered.status).toBe(200);
+    const threads = await request(app).get("/conversations").set(auth(entered.body.token));
+    expect(threads.body.conversations).toHaveLength(1);
+
+    expect((await enter(login.id)).status).toBe(410);
+    expect((await receive("573009998877", message)).body.reply).toContain("venció");
+  });
+
+  it("understands the code written by hand, and answers in the person's language", async () => {
+    const login = await start("en");
+    const received = await receive("573001112233", `hi ${login.code.toLowerCase().replace("-", " ")}`);
+    expect(received.body.reply).toContain("Done");
+    expect((await status(login.id)).body.ready).toBe(true);
+    expect((await receive("573001112233", "Hola, ¿qué es MJ?")).body).toEqual({ handled: false });
+  });
+
+  it("believes only Atria, and gives nothing to who only knows the code", async () => {
+    const login = await start();
+    expect((await receive("573001112233", login.code, "wrong")).status).toBe(401);
+    expect(
+      (await request(app).post("/webhooks/atria").send({ contactid: "573001112233", text: login.code })).status,
+    ).toBe(401);
+    expect((await status(login.id)).body.ready).toBe(false);
+    expect((await receive("573001112233", login.code)).status).toBe(200);
+    expect((await enter(login.code)).status).toBe(410);
+
+    await setSecret();
+    expect((await receive("573001112233", login.code, "undefined")).status).toBe(401);
+    expect((await request(app).post("/auth/whatsapp/start")).body.error).toBe("channel_not_available");
+  });
+
+  it("also proves the phone of who signs in with Clerk", async () => {
+    clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
+    const signIn = (body?: object) => request(app).post("/auth/clerk").set(auth("clerk:ana")).send(body);
+    const login = await start();
+    await receive("573001112233", login.code);
+    const entered = await signIn({ whatsappLoginId: login.id });
+    expect(entered.status).toBe(200);
+    expect((await signIn()).body.customer.id).toBe(entered.body.customer.id);
+    const again = await start();
+    await receive("573001112233", again.code);
+    expect((await enter(again.id)).body.customer.id).toBe(entered.body.customer.id);
+  });
+
+  it("knows the numbers WhatsApp writes the old way", async () => {
+    const { phoneOfContact } = await import("../lib/whatsappLogin.js");
+    expect(phoneOfContact("5215512345678")).toBe("+525512345678");
+    expect(phoneOfContact("551187654321")).toBe("+5511987654321");
+    expect(phoneOfContact("5511987654321")).toBe("+5511987654321");
+    expect(phoneOfContact("573001112233")).toBe("+573001112233");
+  });
+});
+
 describeDb("customers who sign in with Clerk", () => {
   const signIn = (id: string) =>
     request(app)
@@ -1443,7 +1533,7 @@ describeDb("customers who sign in with Clerk", () => {
   });
 
   it("offers only the codes it can send, and has no way to claim data without proof", async () => {
-    expect((await request(app).get("/auth/methods")).body).toEqual({ otpChannels: [] });
+    expect((await request(app).get("/auth/methods")).body).toEqual({ otpChannels: [], whatsappLogin: false });
     const asked = await request(app).post("/auth/otp/request").send({ channel: "sms", phone: "+573001112233" });
     expect(asked.body.error).toBe("channel_not_available");
     const tried = await request(app).post("/auth/otp/verify").send({ phone: "+573001112233", code: "123456" });

@@ -195,21 +195,27 @@ export const presignAttachmentSchema = z.object({
   conversationId: objectId,
 });
 
-/** The phone and the code sent to it go together, or neither. */
-export const clerkSignInSchema = z
-  .object({ phone: z.string().trim().min(1), code: z.string().trim().min(1) })
-  .or(z.strictObject({}))
-  .default({});
+const whatsappLoginId = z.string().min(1).max(100);
+const phoneProof = z
+  .strictObject({ phone: z.string().trim().min(1), code: z.string().trim().min(1) })
+  .or(z.strictObject({ whatsappLoginId }));
+
+export const clerkSignInSchema = phoneProof.or(z.strictObject({})).default({});
+
+export const whatsappLoginStatusSchema = z.object({ id: whatsappLoginId });
+
+/** What Atria sends for each message the line receives. */
+export const atriaMessageSchema = z.object({
+  contactid: z.string().regex(/^\+?\d{8,15}$/),
+  text: z.string().max(10_000),
+});
 
 export const requestOtpSchema = z.object({
   channel: z.enum(["sms", "whatsapp"]),
   phone: z.string().trim().min(1),
 });
 
-export const verifyOtpSchema = z.object({
-  phone: z.string().trim().min(1),
-  code: z.string().trim().min(1),
-});
+export const verifyOtpSchema = phoneProof;
 
 export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),

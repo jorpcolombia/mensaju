@@ -37,7 +37,8 @@ export const authRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   // These take no code or password to guess, and people on one network share an address.
-  skip: (req) => req.path === "/methods" || (req.path === "/clerk" && !req.body?.code),
+  // A page asks for the status every few seconds, with an id that is too long to guess.
+  skip: (req) => ["/methods", "/whatsapp/status"].includes(req.path) || (req.path === "/clerk" && !req.body?.code),
   store: redisStore("ratelimit:auth:"),
 });
 

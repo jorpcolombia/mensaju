@@ -10,12 +10,14 @@ import type {
   RequestOtpRequest,
   VerifyOtpRequest,
   VerifyOtpResponse,
+  WhatsAppLogin,
 } from "@messages/shared-types";
 import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { friendlyError } from "../lib/errors";
 import { useT } from "./I18n";
+import { WhatsAppWait } from "./WhatsAppWait";
 
 /** Clerk also sends codes, by SMS, but only to add a phone to someone who signed in with it. */
 type CodeSender = OtpChannel | "clerk";
@@ -24,11 +26,15 @@ const SENDERS: Record<CodeSender, Text> = { whatsapp: "WhatsApp", sms: "Mensaje 
 /** Set when the person asks to sign in, which may take them to Google and back to this page. */
 const ENTERING = "mensaju.entering";
 
+/** The sign-in by WhatsApp under way: a phone may unload this page while the person is there. */
+const WAITING = "mensaju.whatsapp";
+type Waiting = { login: WhatsAppLogin; after: "start" | "phone" };
+
+/** "phone": signed in to Clerk for the first time, so they still have to give their phone. */
 type Step =
-  | { name: "start" }
-  /** Signed in to Clerk for the first time: they still have to give their phone. */
-  | { name: "phone" }
-  | { name: "code"; phone: string; by: CodeSender; after: "start" | "phone" };
+  | { name: "start" | "phone" }
+  | { name: "code"; phone: string; by: CodeSender; after: "start" | "phone" }
+  | ({ name: "whatsapp" } & Waiting);
 
 /**
  * Signs a customer in, with Clerk or, where the server can send codes, with their phone alone.
@@ -42,6 +48,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
   // Clerk asks who they are again before changing a user who signed in a while ago.
   const addPhone = useReverification((phoneNumber: string) => user!.createPhoneNumber({ phoneNumber }));
   const [channels, setChannels] = useState<OtpChannel[]>([]);
+  const [whatsappLogin, setWhatsappLogin] = useState(false);
   const [chosen, setChosen] = useState<CodeSender | null>(null);
   const [step, setStep] = useState<Step>({ name: "start" });
   const [phone, setPhone] = useState("");
@@ -51,10 +58,16 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
 
   useEffect(() => {
     apiFetch<AuthMethodsResponse>("/auth/methods", null).then(
-      ({ otpChannels }) => setChannels(otpChannels),
+      (methods) => {
+        setChannels(methods.otpChannels);
+        setWhatsappLogin(methods.whatsappLogin);
+      },
       // Clerk is still there.
       () => {},
     );
+    const saved = sessionStorage.getItem(WAITING);
+    const waiting = saved && (JSON.parse(saved) as Waiting);
+    if (waiting && new Date(waiting.login.expiresAt) > new Date()) setStep({ name: "whatsapp", ...waiting });
   }, []);
 
   async function attempt(work: () => Promise<void>, fallback: string) {
@@ -117,6 +130,40 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
       }
     }, t("No pudimos enviar el código. Revisa el número e inténtalo de nuevo."));
 
+  async function enterWithPhone(proof: VerifyOtpRequest) {
+    const res = await apiFetch<VerifyOtpResponse>("/auth/otp/verify", null, {
+      method: "POST",
+      body: JSON.stringify(proof),
+    });
+    saveCustomerSession({ token: res.token, customerId: res.customer.id });
+    onDone();
+  }
+
+  const startWhatsApp = () =>
+    attempt(async () => {
+      const login = await apiFetch<WhatsAppLogin>("/auth/whatsapp/start", null, { method: "POST" });
+      const waiting: Waiting = { login, after: step.name === "phone" ? "phone" : "start" };
+      sessionStorage.setItem(WAITING, JSON.stringify(waiting));
+      setStep({ name: "whatsapp", ...waiting });
+    }, t("No pudimos crear el código. Inténtalo de nuevo."));
+
+  const leaveWhatsApp = (after: Waiting["after"]) => {
+    sessionStorage.removeItem(WAITING);
+    setStep({ name: after });
+  };
+
+  const finishWhatsApp = ({ login, after }: Waiting) =>
+    attempt(async () => {
+      const proof = { whatsappLoginId: login.id };
+      try {
+        await (after === "phone" ? enterWithClerk(proof) : enterWithPhone(proof));
+        sessionStorage.removeItem(WAITING);
+      } catch (err) {
+        leaveWhatsApp(after);
+        throw err;
+      }
+    }, t("No pudimos entrar. Inténtalo de nuevo."));
+
   const verifyCode = () =>
     attempt(async () => {
       if (step.name !== "code") return;
@@ -129,14 +176,14 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
         return enterWithClerk();
       }
       const body: VerifyOtpRequest = { phone: step.phone, code: code.trim() };
-      if (step.after === "phone") return enterWithClerk(body);
-      const res = await apiFetch<VerifyOtpResponse>("/auth/otp/verify", null, {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
-      saveCustomerSession({ token: res.token, customerId: res.customer.id });
-      onDone();
+      await (step.after === "phone" ? enterWithClerk(body) : enterWithPhone(body));
     }, t("El código no es correcto o ya venció."));
+
+  const whatsAppButton = whatsappLogin && (
+    <button type="button" className="btn" disabled={busy} onClick={() => void startWhatsApp()}>
+      {t("Entrar escribiendo por WhatsApp")}
+    </button>
+  );
 
   const phoneForm = (
     <form
@@ -218,6 +265,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
                 </button>
               </SignInButton>
             )}
+            {whatsAppButton}
           </div>
           {channels.length > 0 && (
             <>
@@ -233,8 +281,29 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
           <p className="muted">
             {t("Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.")}
           </p>
+          {whatsAppButton && (
+            <>
+              <div className="pila">{whatsAppButton}</div>
+              <p className="o-bien">{t("o recibe un código")}</p>
+            </>
+          )}
           {phoneForm}
         </>
+      )}
+      {step.name === "whatsapp" && isLoaded && (
+        <WhatsAppWait
+          login={step.login}
+          entering={busy}
+          onReady={() => void finishWhatsApp(step)}
+          onExpired={() => {
+            leaveWhatsApp(step.after);
+            setError(t("El código ya venció. Pide uno nuevo."));
+          }}
+          onCancel={() => {
+            leaveWhatsApp(step.after);
+            setError(null);
+          }}
+        />
       )}
       {step.name === "code" && (
         <>
@@ -266,7 +335,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
               type="button"
               className="link-btn"
               onClick={() => {
-                setStep(step.after === "phone" ? { name: "phone" } : { name: "start" });
+                setStep({ name: step.after });
                 setCode("");
                 setError(null);
               }}

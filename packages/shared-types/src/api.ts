@@ -353,14 +353,37 @@ export type OtpChannel = "sms" | "whatsapp";
 /** GET /auth/methods — the ways to get a code that this server has configured. Clerk is always there. */
 export interface AuthMethodsResponse {
   otpChannels: OtpChannel[];
+  /** Whether a person can get in by sending a code to Mensaju's WhatsApp. */
+  whatsappLogin: boolean;
 }
 
 /**
- * POST /auth/clerk, with a Clerk session token — a customer session for that person. Answers
- * `409 phone_required` until they prove a phone: verified in Clerk, or with a code from
- * /auth/otp/request sent here.
+ * POST /auth/whatsapp/start — `code` goes to Mensaju's WhatsApp, which `url` opens with the message
+ * written. `id` is a secret of the browser that asked: with it, /auth/whatsapp/status says when the
+ * message arrived and /auth/otp/verify or /auth/clerk let in.
  */
-export type ClerkSignInRequest = VerifyOtpRequest | { phone?: undefined; code?: undefined };
+export interface WhatsAppLogin {
+  id: string;
+  code: string;
+  url: string;
+  expiresAt: string;
+}
+/** POST /auth/whatsapp/status, with `{ id }`. Answers `410 login_expired` after a few minutes. */
+export interface WhatsAppLoginStatusResponse {
+  ready: boolean;
+}
+
+/** That a phone is theirs: the code we sent to it, or the sign-in they confirmed from its WhatsApp. */
+export type PhoneProof =
+  | { phone: string; code: string; whatsappLoginId?: undefined }
+  | { whatsappLoginId: string; phone?: undefined; code?: undefined };
+type NoProof = { phone?: undefined; code?: undefined; whatsappLoginId?: undefined };
+
+/**
+ * POST /auth/clerk, with a Clerk session token — a customer session for that person. Answers
+ * `409 phone_required` until they prove a phone, in Clerk or here.
+ */
+export type ClerkSignInRequest = PhoneProof | NoProof;
 export interface ClerkSignInResponse {
   token: string;
   customer: Customer;
@@ -371,10 +394,7 @@ export interface RequestOtpRequest {
   phone: string;
 }
 
-export interface VerifyOtpRequest {
-  phone: string;
-  code: string;
-}
+export type VerifyOtpRequest = PhoneProof;
 export interface VerifyOtpResponse {
   token: string;
   customer: Customer;

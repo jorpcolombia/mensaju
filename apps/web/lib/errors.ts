@@ -39,6 +39,7 @@ const MESSAGES: [code: string, text: Text][] = [
   ["invite_email_mismatch", "Esta invitación se envió a otro correo. Entra con ese correo para aceptarla."],
   ["invite_expired_or_invalid", "Esta invitación no es válida o ya venció. Pide que te envíen otra."],
   ["too_many_attempts", "Demasiados intentos. Espera unos minutos y pide un código nuevo."],
+  ["login_expired", "El código ya venció. Pide uno nuevo."],
   ["invalid_code", "El código no es correcto o ya venció."],
   ["missing_country_code", "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567."],
   // These come from Clerk.
