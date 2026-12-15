@@ -1074,6 +1074,21 @@ export const en = {
   "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
     "For example, how many customers you serve per month and how many messages you send.",
   "Enviar datos": "Send details",
+  "ONG": "NGO",
+  "Fundación": "Foundation",
+  "Cooperativa": "Cooperative",
+  "Empresa social o B": "Social enterprise or B Corp",
+  "Institución educativa": "Educational institution",
+  "Otra": "Other",
+  "¿Tu organización transforma su comunidad?": "Does your organization transform its community?",
+  "Si eres una ONG o una organización que genera un impacto social relevante, te ofrecemos planes sin costo o con descuentos significativos.": "If you're an NGO or an organization with a meaningful social impact, we offer free plans or significant discounts.",
+  "Solicitar plan de impacto social": "Apply for a social impact plan",
+  "Somos una ONG u organización de impacto social": "We're an NGO or social impact organization",
+  "Tipo de organización": "Type of organization",
+  "Elige uno": "Choose one",
+  "Registro o NIT (opcional)": "Registration or tax ID (optional)",
+  "¿Qué impacto generan?": "What impact do you make?",
+  "A quiénes atienden, dónde y cuántas personas se benefician.": "Whom you serve, where, and how many people benefit.",
   // app/precios/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",

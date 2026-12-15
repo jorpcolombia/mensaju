@@ -1078,6 +1078,21 @@ export const pt: Record<Text, string> = {
   "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
     "Por exemplo, quantos clientes você atende por mês e quantas mensagens envia.",
   "Enviar datos": "Enviar dados",
+  "ONG": "ONG",
+  "Fundación": "Fundação",
+  "Cooperativa": "Cooperativa",
+  "Empresa social o B": "Empresa social ou B",
+  "Institución educativa": "Instituição de ensino",
+  "Otra": "Outra",
+  "¿Tu organización transforma su comunidad?": "Sua organização transforma a comunidade?",
+  "Si eres una ONG o una organización que genera un impacto social relevante, te ofrecemos planes sin costo o con descuentos significativos.": "Se você é uma ONG ou uma organização que gera um impacto social relevante, oferecemos planos gratuitos ou com descontos significativos.",
+  "Solicitar plan de impacto social": "Solicitar plano de impacto social",
+  "Somos una ONG u organización de impacto social": "Somos uma ONG ou organização de impacto social",
+  "Tipo de organización": "Tipo de organização",
+  "Elige uno": "Escolha um",
+  "Registro o NIT (opcional)": "Registro ou CNPJ (opcional)",
+  "¿Qué impacto generan?": "Que impacto vocês geram?",
+  "A quiénes atienden, dónde y cuántas personas se benefician.": "Quem vocês atendem, onde e quantas pessoas se beneficiam.",
   // app/precios/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",

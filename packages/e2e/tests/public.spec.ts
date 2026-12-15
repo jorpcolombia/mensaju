@@ -60,6 +60,32 @@ test("la página de precios muestra los planes y envía los datos de la empresa"
   expect(sent).toEqual({ plan: "enterprise", company: "E2E-Clínica", contactName: "Ana", email: "ana@example.com" });
 });
 
+test("una ONG pide su plan contando su impacto social", async ({ page }) => {
+  let sent: unknown;
+  await page.route("**/api/contact/sales", async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 202, json: { ok: true } });
+  });
+
+  await page.goto("/precios");
+  await page.getByRole("link", { name: "Solicitar plan de impacto social" }).click();
+  await expect(page.getByLabel("Somos una ONG u organización de impacto social")).toBeChecked();
+  await page.getByRole("textbox", { name: "Empresa" }).fill("E2E-Fundación");
+  await page.getByLabel("Tu nombre").fill("Ana");
+  await page.getByLabel("Correo").fill("ana@example.com");
+  await page.getByLabel("Tipo de organización").selectOption("foundation");
+  await page.getByLabel("¿Qué impacto generan?").fill("Comedores para 300 niños.");
+  await page.getByRole("button", { name: "Enviar datos" }).click();
+  await expect(page.getByText("Recibimos tus datos.")).toBeVisible();
+  expect(sent).toEqual({
+    plan: "enterprise",
+    company: "E2E-Fundación",
+    contactName: "Ana",
+    email: "ana@example.com",
+    socialImpact: { kind: "foundation", description: "Comedores para 300 niños." },
+  });
+});
+
 test("cada quien ve la página en el idioma de su navegador, o en el que elija", async ({ browser }) => {
   const context = await browser.newContext({ locale: "pt-BR", storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();

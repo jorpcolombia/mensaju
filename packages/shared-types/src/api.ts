@@ -470,6 +470,10 @@ export interface OrganizationApprovalActionRequest {
 
 // ---- Public site ----
 
+/** What kind of social-impact organization asks for a free or discounted plan. */
+export const SOCIAL_IMPACT_KINDS = ["ngo", "foundation", "cooperative", "socialEnterprise", "education", "other"] as const;
+export type SocialImpactKind = (typeof SOCIAL_IMPACT_KINDS)[number];
+
 /** A company asking for a paid plan from the pricing page. */
 export interface SalesContactRequest {
   plan: "premium" | "enterprise";
@@ -480,6 +484,14 @@ export interface SalesContactRequest {
   phone?: string;
   /** What they need, in their own words. */
   message?: string;
+  /** Set by NGOs and other organizations with a relevant social impact, who may get the plan free or discounted. */
+  socialImpact?: {
+    kind: SocialImpactKind;
+    /** Whom they serve and how, in their own words. */
+    description: string;
+    /** Legal registration or tax id, if they gave it. */
+    registration?: string;
+  };
 }
 
 /** Customers of one account who get the same message, each in their own conversation. */

@@ -7,6 +7,7 @@ import {
   MAX_FORWARD_TARGETS,
   MAX_WEBSITES,
   PLANS,
+  SOCIAL_IMPACT_KINDS,
   websiteUrl,
 } from "@messages/shared-types";
 import { z } from "zod";
@@ -64,6 +65,13 @@ export const salesContactSchema = z.object({
   email: z.string().trim().max(320).email("invalid_email"),
   phone: oneLine(40).optional(),
   message: z.string().trim().min(1).max(2000).optional(),
+  socialImpact: z
+    .object({
+      kind: z.enum(SOCIAL_IMPACT_KINDS),
+      description: z.string().trim().min(1).max(2000),
+      registration: oneLine(100).optional(),
+    })
+    .optional(),
 });
 
 export const createOrganizationSchema = z.object({

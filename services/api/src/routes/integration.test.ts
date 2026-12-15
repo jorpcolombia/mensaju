@@ -1893,9 +1893,23 @@ describeDb("companies asking for a plan", () => {
     ]);
   });
 
+  it("passes on what an NGO tells of its social impact", async () => {
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    const socialImpact = { kind: "ngo", description: "Comedores para 300 niños.", registration: "900.123.456-7" };
+    expect((await ask({ ...form, socialImpact })).status).toBe(202);
+    expect(sentEmails).toMatchObject([{ kind: "sales", socialImpact }]);
+  });
+
   it("refuses incomplete details", async () => {
     clerkEmails.set("admin_1", ["reviewer@example.com"]);
-    for (const wrong of [{ plan: "free" }, { company: " " }, { contactName: undefined }, { email: "ana@norte" }]) {
+    for (const wrong of [
+      { plan: "free" },
+      { company: " " },
+      { contactName: undefined },
+      { email: "ana@norte" },
+      { socialImpact: { kind: "ngo", description: " " } },
+      { socialImpact: { kind: "church", description: "Comedores" } },
+    ]) {
       expect((await ask({ ...form, ...wrong })).status).toBe(400);
     }
     expect(sentEmails).toEqual([]);

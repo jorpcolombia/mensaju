@@ -1,16 +1,26 @@
 "use client";
 
 import { Show } from "@clerk/nextjs";
-import { PLAN_LIMITS, type SalesContactRequest } from "@messages/shared-types";
+import { PLAN_LIMITS, type SalesContactRequest, type SocialImpactKind } from "@messages/shared-types";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
+import type { Text } from "../lib/i18n";
 import { allowance } from "../lib/plans";
 import { SignIn } from "./SignIn";
 import { useT } from "./I18n";
 
 type PaidPlan = SalesContactRequest["plan"];
+
+const SOCIAL_IMPACT_KINDS: Record<SocialImpactKind, Text> = {
+  ngo: "ONG",
+  foundation: "Fundación",
+  cooperative: "Cooperativa",
+  socialEnterprise: "Empresa social o B",
+  education: "Institución educativa",
+  other: "Otra",
+};
 
 /** Contacts as dots, ten in each. Both plans use the same scale, so their size can be compared. */
 const COLUMNS = 25;
@@ -53,6 +63,7 @@ function Allowance({ plan }: { plan: "free" | "premium" }) {
 export function Plans() {
   const t = useT();
   const [plan, setPlan] = useState<PaidPlan>("enterprise");
+  const [social, setSocial] = useState(false);
   return (
     <main>
       <div className="precios-portada">
@@ -140,13 +151,37 @@ export function Plans() {
             </li>
           </ul>
         </section>
-        <SalesForm plan={plan} onPlanChange={setPlan} />
+        <section className="impacto" aria-labelledby="titulo-impacto">
+          <div>
+            <h2 id="titulo-impacto">{t("¿Tu organización transforma su comunidad?")}</h2>
+            <p>
+              {t(
+                "Si eres una ONG o una organización que genera un impacto social relevante, te ofrecemos planes sin costo o con descuentos significativos.",
+              )}
+            </p>
+          </div>
+          <a className="btn primary" href="#contacto" onClick={() => setSocial(true)}>
+            {t("Solicitar plan de impacto social")}
+          </a>
+        </section>
+        <SalesForm plan={plan} onPlanChange={setPlan} social={social} onSocialChange={setSocial} />
       </div>
     </main>
   );
 }
 
-function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan: PaidPlan) => void }) {
+function SalesForm({
+  plan,
+  onPlanChange,
+  social,
+  onSocialChange,
+}: {
+  plan: PaidPlan;
+  onPlanChange: (plan: PaidPlan) => void;
+  /** An NGO or social-impact organization, asking for the plan free or discounted. */
+  social: boolean;
+  onSocialChange: (social: boolean) => void;
+}) {
   const t = useT();
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
@@ -163,6 +198,13 @@ function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan
       email: value("email"),
       phone: value("phone") || undefined,
       message: value("message") || undefined,
+      socialImpact: social
+        ? {
+            kind: value("socialKind") as SocialImpactKind,
+            description: value("socialDescription"),
+            registration: value("socialRegistration") || undefined,
+          }
+        : undefined,
     };
     setState("sending");
     setError("");
@@ -214,6 +256,36 @@ function SalesForm({ plan, onPlanChange }: { plan: PaidPlan; onPlanChange: (plan
             <span>{t("Sitio web (opcional)")}</span>
             <input name="website" maxLength={300} autoComplete="url" inputMode="url" />
           </label>
+          <label className="check ancho">
+            <input type="checkbox" checked={social} onChange={(e) => onSocialChange(e.target.checked)} />
+            <span>{t("Somos una ONG u organización de impacto social")}</span>
+          </label>
+          {social && (
+            <>
+              <label className="field">
+                <span>{t("Tipo de organización")}</span>
+                <select name="socialKind" required defaultValue="">
+                  <option value="" disabled>
+                    {t("Elige uno")}
+                  </option>
+                  {Object.entries(SOCIAL_IMPACT_KINDS).map(([kind, label]) => (
+                    <option key={kind} value={kind}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{t("Registro o NIT (opcional)")}</span>
+                <input name="socialRegistration" maxLength={100} />
+              </label>
+              <label className="field ancho">
+                <span>{t("¿Qué impacto generan?")}</span>
+                <textarea name="socialDescription" required maxLength={2000} />
+                <small>{t("A quiénes atienden, dónde y cuántas personas se benefician.")}</small>
+              </label>
+            </>
+          )}
           <label className="field ancho">
             <span>{t("¿Qué necesitas? (opcional)")}</span>
             <textarea name="message" maxLength={2000} />
