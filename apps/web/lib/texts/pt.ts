@@ -1548,4 +1548,7 @@ export const pt: Record<Text, string> = {
     "Enviar uma mesma mensagem de texto para uma lista inteira. Cada pessoa a recebe na própria conversa, e conta como uma mensagem do plano.",
   "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
     "As listas são criadas e excluídas no aplicativo, em Mensagens, Transmissão. Para enviar para uma lista ou alterá-la, a chave precisa da permissão “Enviar mensagens”.",
+  "Más opciones": "Mais opções",
+  "Bloquear a {0}": "Bloquear {0}",
+  "Desbloquear a {0}": "Desbloquear {0}",
 };

@@ -47,7 +47,7 @@ function EventBoxes({ value, onChange }: { value: WebhookEvent[]; onChange: (eve
 
 export default function AccountWebhooksPage() {
   const t = useT();
-  const { account, path, call, run, fail } = useAccountSettings();
+  const { account, path, call, run, fail, setMessage } = useAccountSettings();
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(["message.created"]);
@@ -126,14 +126,27 @@ export default function AccountWebhooksPage() {
             <button
               className="btn small"
               onClick={() =>
-                void run(async () => {
-                  const result = await call<{ ok: boolean; statusCode?: number; error?: string }>(
-                    `${path}/webhooks/${hook.id}/test`,
-                    "POST",
-                  );
-                  await load();
-                  if (!result.ok) throw new Error(t("Tu servidor no aceptó la prueba: {0}", result.error ?? `HTTP ${result.statusCode}`));
-                }, t("Tu servidor recibió la prueba."))
+                void (async () => {
+                  setMessage(null);
+                  try {
+                    const result = await call<{ ok: boolean; statusCode?: number; error?: string }>(
+                      `${path}/webhooks/${hook.id}/test`,
+                      "POST",
+                    );
+                    await load();
+                    // Not through run(): what the server answered says more than a generic error.
+                    setMessage(
+                      result.ok
+                        ? { text: t("Tu servidor recibió la prueba.") }
+                        : {
+                            text: t("Tu servidor no aceptó la prueba: {0}", result.error ?? `HTTP ${result.statusCode}`),
+                            error: true,
+                          },
+                    );
+                  } catch (err) {
+                    fail(err);
+                  }
+                })()
               }
             >
               {t("Enviar una prueba")}

@@ -1542,4 +1542,7 @@ export const en = {
     "Send the same text message to a whole list. Each person gets it in their own conversation, and it counts as one message of the plan.",
   "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
     "Lists are created and deleted in the app, under Messages, Broadcast. To send to a list or change it, the key needs the “Send messages” permission.",
+  "Más opciones": "More options",
+  "Bloquear a {0}": "Block {0}",
+  "Desbloquear a {0}": "Unblock {0}",
 };

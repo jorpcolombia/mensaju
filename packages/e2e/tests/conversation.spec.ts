@@ -1,6 +1,6 @@
 import { clerk } from "@clerk/testing/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { cleanUp, disconnect, E2E_PREFIX, setPremium } from "../cleanup.js";
+import { addReport, cleanUp, disconnect, E2E_PREFIX, setPremium } from "../cleanup.js";
 import { openAsCustomer } from "../customer.js";
 import { env } from "../env.js";
 
@@ -184,11 +184,31 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await target.getByRole("button", { name: "Opciones del mensaje" }).click();
   };
 
-  await test.step("el cliente lo recibe y el equipo lo ve leído", async () => {
+  await test.step("al cliente le llega como solicitud, aparte de sus chats", async () => {
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    await expect(inbox.getByRole("link", { name: /José Peña/ })).toContainText("Sin aceptar");
+    await expect(page.getByText(/^Esta persona aún no acepta tus mensajes/)).toBeVisible();
+
     await customer.goto("/c/conversations");
+    const requests = customer.getByRole("tab", { name: /^Solicitudes/ });
+    await expect(requests).toContainText("1");
+    await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toHaveCount(0);
+    await requests.click();
     await customer.getByRole("link", { name: /Soporte E2E/ }).click();
     await expect(bubble(customer, "Hola, tu pedido ya salió.")).toBeVisible();
+    await expect(customer.getByRole("region", { name: "Solicitud de mensaje" })).toBeVisible();
+    // Opening a request tells the account nothing.
+    await expect(bubble(page, "Hola, tu pedido ya salió.").locator(".pie")).toContainText("Entregado");
+  });
+
+  await test.step("al aceptarla, el equipo la ve leída y puede seguir escribiendo", async () => {
+    await customer.getByRole("button", { name: "Aceptar", exact: true }).click();
+    await expect(customer.getByRole("region", { name: "Solicitud de mensaje" })).toHaveCount(0);
+    await expect(customer.getByRole("tab", { name: /^Solicitudes/ })).toHaveCount(0);
     await expect(bubble(page, "Hola, tu pedido ya salió.").locator(".pie")).toContainText("Leído");
+    const inbox = page.getByRole("complementary", { name: "Conversaciones" });
+    await expect(inbox.getByRole("link", { name: /José Peña/ })).not.toContainText("Sin aceptar");
+    await expect(page.getByText(/^Esta persona aún no acepta tus mensajes/)).toHaveCount(0);
   });
 
   await test.step("un mensaje llega sin abrir la conversación: entregado, pero no leído", async () => {
@@ -522,6 +542,90 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.getByRole("link", { name: "Ver los mensajes de Soporte E2E" }).click();
     await expect(page.getByRole("button", { name: "Cambiar de cuenta. Ahora: Soporte E2E" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Laura Gómez/ }).first()).toBeVisible();
+  });
+
+  await test.step("la cuenta agrega un webhook, lo prueba y ve la entrega fallida", async () => {
+    await page.goto("/panel");
+    await page.getByRole("link", { name: `Configuración de la organización ${orgName}` }).click();
+    await page.getByRole("link", { name: "Configuración de la cuenta Soporte E2E" }).click();
+    await page.getByRole("navigation", { name: "Configuración" }).getByRole("link", { name: "Webhooks" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Webhooks" })).toBeVisible();
+    const address = page.getByLabel("Dirección de tu servidor");
+    await address.fill("https://10.0.0.5/hook");
+    await page.getByRole("button", { name: "Agregar webhook" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "no es pública" })).toBeVisible();
+
+    // A name that never resolves (.invalid), so nothing leaves this computer.
+    await address.fill("https://e2e-hook.invalid/mensaju");
+    await page.getByRole("button", { name: "Agregar webhook" }).click();
+    const secret = page.locator(".secreto");
+    await expect(secret.locator("code")).toHaveText(/^whsec_/);
+    await secret.getByRole("button", { name: "Ya lo guardé" }).click();
+    await expect(secret).toHaveCount(0);
+
+    const hook = page.locator(".webhook").filter({ hasText: "e2e-hook.invalid" });
+    await expect(hook.getByText("Activo")).toBeVisible();
+    await hook.getByRole("button", { name: "Enviar una prueba" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tu servidor no aceptó la prueba" })).toBeVisible();
+    await hook.getByRole("button", { name: "Ver entregas" }).click();
+    await expect(hook.getByRole("cell", { name: "webhook.test" })).toBeVisible();
+    await hook.getByRole("button", { name: "Apagar" }).click();
+    await expect(hook.getByText("Apagado", { exact: true })).toBeVisible();
+    page.once("dialog", (dialog) => void dialog.accept());
+    await hook.getByRole("button", { name: "Eliminar" }).click();
+    await expect(hook).toHaveCount(0);
+  });
+
+  await test.step("el cliente bloquea la cuenta desde el chat y la desbloquea en Tu cuenta", async () => {
+    await customer.goto("/c/conversations");
+    await customer.getByRole("link", { name: /Soporte E2E/ }).click();
+    await page.goto("/conversations");
+    const row = page.getByRole("complementary", { name: "Conversaciones" }).getByRole("link", { name: /Laura Gómez/ });
+    await row.click();
+
+    // Reporting opens a form; closed without sending, since it emails the platform admins.
+    await customer.getByRole("button", { name: "Más opciones" }).click();
+    await customer.getByRole("button", { name: "Reportar a Soporte E2E" }).click();
+    const report = customer.getByRole("dialog", { name: "Reportar a Soporte E2E" });
+    await expect(report.getByRole("checkbox", { name: "Bloquear también a esta cuenta" })).toBeChecked();
+    await report.getByRole("button", { name: "Cancelar" }).click();
+    await expect(report).toHaveCount(0);
+
+    await customer.getByRole("button", { name: "Más opciones" }).click();
+    await customer.getByRole("button", { name: "Bloquear a Soporte E2E" }).click();
+    await expect(customer.getByRole("region", { name: "Cuenta bloqueada" })).toBeVisible();
+    await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveCount(0);
+    await expect(row).toContainText("Bloqueada");
+    await expect(page.getByText(/^Esta persona bloqueó la cuenta\./)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveCount(0);
+
+    await customer.goto("/c/conversations");
+    await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toHaveCount(0);
+    await customer.getByRole("link", { name: "Tu cuenta" }).click();
+    const blocked = customer.getByRole("listitem").filter({ hasText: "Soporte E2E" });
+    await blocked.getByRole("button", { name: "Desbloquear" }).click();
+    await expect(customer.getByText("No has bloqueado ninguna cuenta.")).toBeVisible();
+    await expect(row).not.toContainText("Bloqueada");
+    await send(page, "Gracias por desbloquearnos.");
+    await expect(bubble(page, "Gracias por desbloquearnos.").locator(".pie")).toContainText(/Enviado|Entregado/);
+  });
+
+  await test.step("quien revisa la plataforma ve los reportes y los cierra", async () => {
+    await addReport("Soporte E2E", customerId);
+    await page.goto("/admin/reports");
+    const notAdmin = page.getByText("Tu usuario no tiene acceso a la revisión de organizaciones.");
+    const card = page.locator(".reporte").filter({ hasText: `${E2E_PREFIX}No pedí estos mensajes` });
+    await expect(card.or(notAdmin)).toBeVisible();
+    if (await notAdmin.isVisible()) {
+      test.info().annotations.push({ type: "skip", description: "El usuario de prueba no es administrador." });
+      return;
+    }
+    await expect(card.getByText("Mensajes que no pidió (spam)")).toBeVisible();
+    await expect(card.getByText("Hola, tu pedido ya salió.")).toBeVisible();
+    await card.getByRole("button", { name: "Descartar" }).click();
+    await expect(card).toHaveCount(0);
+    await page.getByRole("button", { name: "Descartados" }).click();
+    await expect(card).toBeVisible();
   });
 
   await customer.context().close();

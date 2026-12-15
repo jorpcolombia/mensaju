@@ -197,6 +197,22 @@ export const ArchiveIcon = () => (
     <path d="M3.500 5h17v4h-17zM5 9v8.500A1.500 1.500 0 0 0 6.500 19h11a1.500 1.500 0 0 0 1.500-1.500V9M10 13h4" />
   </svg>
 );
+export const MoreIcon = () => (
+  <svg {...line}>
+    <path d="M12 5.500v.010M12 12v.010M12 18.500v.010" strokeWidth="3" />
+  </svg>
+);
+export const BlockIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M6.500 6.500l11 11" />
+  </svg>
+);
+export const FlagIcon = () => (
+  <svg {...line}>
+    <path d="M6 20.500V4.500M6 5h11l-2 4 2 4H6" />
+  </svg>
+);
 export const AttachIcon = () => (
   <svg {...line}>
     <path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700" />

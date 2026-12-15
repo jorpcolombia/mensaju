@@ -17,6 +17,7 @@ import { rememberCustomerLanguage } from "../lib/language.js";
 import { listPreferences, type Preference } from "../lib/conversationPreferences.js";
 import { favoriteOwner } from "../lib/stickers.js";
 import { acceptRequest, setBlocked } from "../lib/messageRequests.js";
+import { markConversationRead } from "../lib/messages.js";
 import { reportConversation } from "../lib/reports.js";
 import { toConversationDto } from "../lib/dto.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
@@ -169,6 +170,8 @@ conversationsRouter.post(
     if (!conversation) return;
     if (conversation.blockedAt) return res.status(409).json({ error: "account_blocked_by_you" });
     await acceptRequest(conversation);
+    // Accepted from the open thread: what it holds has been read, and now the account may know.
+    await markConversationRead(req, req.params.id!);
     await answerWith(req, res, conversation);
   }),
 );
