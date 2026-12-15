@@ -2,7 +2,7 @@
 
 import type { Text } from "../lib/i18n";
 import { useAuth } from "@clerk/nextjs";
-import type { IdentifierType, MyAccount, SendMessageResponse } from "@messages/shared-types";
+import { MAX_REQUEST_MESSAGES, type IdentifierType, type MyAccount, type SendMessageResponse } from "@messages/shared-types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
@@ -102,6 +102,13 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
         <input type={selected.inputType} value={idValue} onChange={(e) => setIdValue(e.target.value)} />
         <small>{t(selected.example)}</small>
       </label>
+      {idType === "govId" && (
+        <p className="alert" role="note">
+          {t(
+            "Por documento la persona no recibe ningún aviso, y todavía no hay forma de que confirme que es suyo, así que no podrá ver el mensaje. Si tienes su teléfono o correo, escríbele por ahí.",
+          )}
+        </p>
+      )}
       <label className="field">
         <span>{t("Nombre (opcional)")}</span>
         <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
@@ -110,6 +117,12 @@ export function NewMessage({ accounts, onSent }: { accounts: MyAccount[]; onSent
       <label className="field">
         <span>{t("Mensaje")}</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} />
+        <small>
+          {t(
+            "Si es la primera vez que le escribes, le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.",
+            MAX_REQUEST_MESSAGES,
+          )}
+        </small>
       </label>
       {error && (
         <p className="alert" role="alert">

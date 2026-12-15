@@ -15,9 +15,12 @@ import { HttpError } from "./httpError.js";
 import { findCustomerByIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
 import { announceRead, announceStatus, saveChangedMessage, storeMessage } from "./messageDelivery.js";
+import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccepted } from "./messageRequests.js";
 import { reserveSend, type Reservation } from "./plans.js";
+import { accountLanguage } from "./language.js";
 import { getObjectSize } from "./s3.js";
 import { favoriteOwner, findSendableSticker } from "./stickers.js";
+import { emitWebhookEvent } from "./webhooks.js";
 
 // What the requester (staff, API token or customer) does with messages, whether it arrives
 // through the REST routes or the MCP server. Anything not allowed throws an HttpError.
@@ -123,6 +126,7 @@ export async function sendMessage(
   } else if (accountId && req.customerId) {
     account = await Account.findById(accountId);
     if (!account) throw new HttpError(404, "account_not_found");
+    conversation = await Conversation.findOne({ accountId: account._id, customerId: req.customerId });
   } else {
     throw new HttpError(400, "conversationId_or_accountId_required");
   }
@@ -130,6 +134,14 @@ export async function sendMessage(
 
   const earlier = await findEarlierTry();
   if (earlier) return { message: toMessageDto(earlier), created: false };
+
+  // A customer who blocked the account, or a request they have not accepted yet, stop the team.
+  const known = outreach ? await findCustomerByIdentifier(outreach.type, outreach.value) : null;
+  if (known && account) conversation = await Conversation.findOne({ accountId: account._id, customerId: known._id });
+  if (conversation) {
+    if (staff) await assertTeamMayWrite(conversation);
+    else assertCustomerMayWrite(conversation);
+  }
 
   // Approval checks run before anything is created, so a blocked/limited sender leaves no trace.
   // Customers replying inside an existing thread are never blocked by the account's status.
@@ -171,8 +183,8 @@ export async function sendMessage(
 
   let reservation: Reservation | undefined;
   if (staff) {
-    const known = conversation?.customerId ?? (outreach && (await findCustomerByIdentifier(outreach.type, outreach.value))?._id);
-    reservation = await reserveSend(account, approvalStatus === "pending", known ? String(known) : undefined);
+    const customerId = conversation?.customerId ?? known?._id;
+    reservation = await reserveSend(account, approvalStatus === "pending", customerId ? String(customerId) : undefined);
   }
 
   try {
@@ -188,9 +200,12 @@ export async function sendMessage(
         customerId = req.customerId!;
       }
       const existing = await Conversation.findOne({ accountId: account._id, customerId });
+      if (existing && staff) await assertTeamMayWrite(existing);
+      // A team that writes first leaves a request, which the person accepts by writing back.
+      const requestedAt = staff ? new Date() : undefined;
       conversation =
         existing ??
-        (await Conversation.create({ accountId: account._id, customerId }).catch(async (err) => {
+        (await Conversation.create({ accountId: account._id, customerId, requestedAt }).catch(async (err) => {
           // Lost a race with a concurrent create: the unique index guarantees one thread per pair.
           if ((err as { code?: number }).code === 11000) {
             return Conversation.findOne({ accountId: account!._id, customerId });
@@ -202,6 +217,8 @@ export async function sendMessage(
     }
 
     if (outreach?.name) conversation.customerName = outreach.name;
+    // Writing back is how a person accepts what a team wrote first.
+    const accepted = !staff && markAccepted(conversation);
     const message = await storeMessage(
       conversation,
       {
@@ -222,6 +239,7 @@ export async function sendMessage(
       },
       { conversationCreated },
     );
+    if (accepted) await announceAccepted(conversation);
 
     if (outreach && conversationCreated && !customerRegistered) {
       await enqueue({
@@ -231,7 +249,7 @@ export async function sendMessage(
           value: outreach.value,
           senderName: account.name,
           // They have not been here, so there is no better guess than who writes to them.
-          language: account.language ?? req.user?.language,
+          language: (await accountLanguage(account)) ?? req.user?.language,
         },
         id: `outreach-${conversation._id}`,
       });
@@ -286,6 +304,8 @@ export async function editMessage(req: Request, messageId: string, text: string)
 /** Marks every unread message from the other party as read. Returns the ids of those that changed. */
 export async function markConversationRead(req: Request, conversationId: string): Promise<string[]> {
   const conversation = await requireConversation(req, conversationId, "messages:read");
+  // Reading a request tells the team nothing until it is accepted.
+  if (!isStaff(req) && conversation.requestedAt) return [];
 
   const otherParty = isStaff(req) ? "customer" : "agent";
   const unread = await Message.find({
@@ -307,6 +327,13 @@ export async function markConversationRead(req: Request, conversationId: string)
     }).catch(() => {});
     await announceStatus(conversation, otherParty, "read").catch(() => {});
     await announceRead(conversation, isStaff(req) ? "agent" : "customer").catch(() => {});
+    if (!isStaff(req)) {
+      await emitWebhookEvent(conversation.accountId, "conversation.read", {
+        conversationId: String(conversation._id),
+        messageIds: ids.map(String),
+        readAt: now.toISOString(),
+      });
+    }
   }
   return ids.map(String);
 }

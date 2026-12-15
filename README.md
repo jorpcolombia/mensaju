@@ -34,7 +34,7 @@ Customers are the people organizations message. A customer is identified by **an
 
 Whichever identifier is used, the platform resolves it to a single customer profile, so all messages to/from that customer live in one conversation history, regardless of which identifier was used to reach them.
 
-A phone or email is tied to a person only once they verify it (a code, or their verified Clerk email). A customer who has never signed in gets an email or SMS heads-up when a team writes to them first. Identification numbers can't be verified yet, so a thread started only by ID number waits until a later version lets the person prove that ID (see [ROADMAP.md](ROADMAP.md)).
+A phone or email is tied to a person only once they verify it (a code, or their verified Clerk email). A customer who has never signed in gets an email or SMS heads-up when a team writes to them first. Identification numbers can't be verified yet, so nobody can see a thread started only by ID number; the form, the API docs and the MCP tool say so (see [ROADMAP.md](ROADMAP.md)).
 
 A person who works for an organization can also be its customer, or another's: the staff inbox (`/conversations`) shows, next to the conversations of their accounts, those that organizations started with them, once their phone is verified.
 
@@ -63,6 +63,20 @@ A person who works for an organization can also be its customer, or another's: t
 - **Notifications** — web push, sound and an unread count in the tab's title and the installed app's icon. The web app can be installed on phones, separately for customers and for staff.
 - **Organizing** — each person can pin, mute and archive their conversations, and search inside one.
 - **Delivery status** — messages show basic sent / delivered / read status.
+
+## Message requests, blocking and reports
+
+- When an account writes **first** to someone, it reaches them as a **message request**, in a *Solicitudes* tab of their inbox apart from their chats. The account can send at most 3 messages until the person accepts it, by writing back or pressing *Aceptar*, and it doesn't see whether they were read.
+- The person can **block** the account: it can't write to them any more (its sends answer `blocked_by_customer`) until they unblock it from *Tu cuenta* (`/c/cuenta`).
+- They can also **report** it, with a reason and an optional note, and block it at the same time. The platform admins are emailed and review the reports at `/admin/reports`, with the last messages of the conversation as they were when it was reported.
+
+## Webhooks
+
+Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
+
+## A customer's own data
+
+From *Tu cuenta* (`/c/cuenta`) a customer downloads everything Mensaju keeps about them (a JSON file) or deletes it: their phone numbers and emails, and their conversations with every account, files included, also for those accounts. Their sessions end at once. Reports they made stay, without them.
 
 ## Public site
 
@@ -133,6 +147,7 @@ A separate **admin session**, isolated from regular organization/customer accoun
 - View and revoke (suspend) the approval status of an already-approved organization or personal account, and reinstate it later.
 - Choose the plan of an organization or personal account, with its own limits for Enterprise.
 - Take down an organization's sticker that breaks the rules; it disappears everywhere.
+- Review the accounts customers reported, and dismiss the report or act on it (suspending is done on the account's page).
 - Every request, decision and change of plan is kept in an audit trail.
 
 Admins are the Clerk users listed in `services/api/src/config/admins.ts` (plus `ADMIN_CLERK_USER_IDS`).
@@ -141,12 +156,12 @@ Admins are the Clerk users listed in `services/api/src/config/admins.ts` (plus `
 
 | Role | Can do |
 |---|---|
-| **Customer** | Receive messages from organizations; reply with text and media; identified by phone, email, or ID number |
+| **Customer** | Receive messages from organizations; accept, block or report those that write first; reply with text and media; download or delete their data; identified by phone, email, or ID number |
 | **Organization admin** | Everything below for every account of the organization, plus: create accounts, edit account profiles and photos, choose which members can read/send each account, invite/remove members and other admins, create/revoke API tokens |
 | **Organization member** | Read and/or send messages on the accounts they were granted (read-only or read+send) |
 | **Individual** | Owns exactly one personal account that only they can use, with its own API tokens |
 | **API token** | Acts as one account with the scopes it was given (`messages:read`, `messages:send`) |
-| **Admin** | Review, approve, reject, and revoke the verification of organizations and personal accounts; choose plans; take down stickers |
+| **Admin** | Review, approve, reject, and revoke the verification of organizations and personal accounts; choose plans; take down stickers; review reports |
 
 ## Decisions confirmed
 
@@ -252,7 +267,8 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
   edit/delete/forward, delivery/read status, presence and typing, pin/mute/archive, inbox search.
 - Verification requests and decisions, plans with daily/monthly limits, the 20/hour cap for the unverified.
 - Realtime via Ably, Web Push, FCM/APNs transports, a durable job queue (BullMQ).
-- API tokens, the MCP server, hand-written API docs per organization.
+- API tokens, the MCP server, outgoing webhooks, hand-written API docs per organization.
+- Message requests, blocking and reporting accounts, and a customer's download and deletion of their data.
 - Spanish, English and Portuguese across the web, emails, SMS and notifications.
 
 Not done / not verifiable without more tooling:

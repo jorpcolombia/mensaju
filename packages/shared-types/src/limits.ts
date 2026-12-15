@@ -45,3 +45,9 @@ export function documentMimeType(fileName: string): string | null {
 /** People in one broadcast list, and lists one account may keep. */
 export const MAX_BROADCAST_MEMBERS = 100;
 export const MAX_BROADCAST_LISTS = 50;
+
+/** Messages a team may send to someone who has not accepted its request yet. */
+export const MAX_REQUEST_MESSAGES = 3;
+
+/** Webhooks one account may have. */
+export const MAX_WEBHOOKS_PER_ACCOUNT = 5;

@@ -12,7 +12,7 @@ import {
   type ReactToMessageRequest,
   type ReactToMessageResponse,
 } from "@messages/shared-types";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { createAblyClient, type AblyChannel, type AblyRealtimeInstance } from "../lib/ably";
 import { friendlyError } from "../lib/errors";
@@ -65,6 +65,8 @@ export function Thread({
   sendableAccounts,
   searching,
   onSearchEnd,
+  banner,
+  canWrite = true,
 }: {
   conversationId: string;
   getToken: () => Promise<string | null>;
@@ -74,6 +76,10 @@ export function Thread({
   sendableAccounts?: string[];
   searching: boolean;
   onSearchEnd: () => void;
+  /** Shown above the composer: a message request, or a block. */
+  banner?: ReactNode;
+  /** False hides the composer, e.g. when the customer blocked the account. */
+  canWrite?: boolean;
 }) {
   const t = useT();
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
@@ -522,7 +528,8 @@ export function Thread({
       <p className="anuncio" role="status">
         {notice}
       </p>
-      <Composer
+      {banner}
+      {canWrite && <Composer
         ref={composerRef}
         conversationId={conversationId}
         getToken={getToken}
@@ -544,7 +551,7 @@ export function Thread({
         onSend={send}
         onEdit={saveEdit}
         onProblem={setError}
-      />
+      />}
       {viewing && (
         <MediaViewer
           messages={messages}

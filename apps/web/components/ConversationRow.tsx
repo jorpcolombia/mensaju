@@ -101,6 +101,11 @@ export function ConversationRow({
               )}
             </span>
             <span className="marcas">
+              {viewer === "agent" && (c.blocked || c.requestPending) && (
+                <span className="etiqueta" title={c.blocked ? t("Esta persona bloqueó la cuenta") : t("Aún no acepta tus mensajes")}>
+                  {c.blocked ? t("Bloqueada") : t("Sin aceptar")}
+                </span>
+              )}
               {c.muted && (
                 <span title={t("Silenciada")}>
                   <BellOffIcon />

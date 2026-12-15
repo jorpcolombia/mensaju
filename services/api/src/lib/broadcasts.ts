@@ -21,6 +21,9 @@ import { sendMessage } from "./messages.js";
 
 type List = HydratedDocument<BroadcastListDoc>;
 
+/** Answers that concern one member, not the whole list. */
+const MEMBER_ERRORS = new Set(["blocked_by_customer", "request_pending"]);
+
 /** Sends at the same time; enough to reach 100 people in a few seconds without crowding the database. */
 const CONCURRENCY = 5;
 
@@ -161,11 +164,21 @@ export async function sendBroadcast(
     });
 
   // The first alone: a blocked account, a spent plan or a sticker it can't send answer like any send.
-  await send(ids[0]!);
-  let sent = 1;
+  // Someone who blocked the account or has not accepted its request is only left out.
   const failed: SendBroadcastResponse["failed"] = [];
+  let next = 0;
+  let sent = 0;
+  while (!sent && next < ids.length) {
+    const conversationId = ids[next++]!;
+    try {
+      await send(conversationId);
+      sent = 1;
+    } catch (err) {
+      if (!(err instanceof HttpError && MEMBER_ERRORS.has(err.code))) throw err;
+      failed.push({ conversationId, error: err.code });
+    }
+  }
   let stopped: string | undefined;
-  let next = 1;
 
   async function worker() {
     while (next < ids.length) {

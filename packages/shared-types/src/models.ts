@@ -13,6 +13,8 @@ export interface Organization {
   websites: string[];
   /** Short-lived presigned URL of the photo. */
   avatarUrl?: string;
+  /** What the app is shown in to its team; its accounts speak it unless they choose another. */
+  language?: Language;
   approvalStatus: ApprovalStatus;
   approvedAt?: string;
   approvedBy?: ObjectIdString;
@@ -67,7 +69,7 @@ export interface Account {
   country?: string;
   /** IANA name, e.g. "America/Bogota". */
   timeZone?: string;
-  /** What the app is shown in to those who use this account. Unset, to each in their own. */
+  /** What the app is shown in to those who use this account. Unset, that of its organization. */
   language?: Language;
   /** At most MAX_WEBSITES; customers see them in its public link. */
   websites: string[];
@@ -167,6 +169,13 @@ export interface Conversation {
   muted?: boolean;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
+  /**
+   * The team wrote first and the customer has not accepted yet. Writing back accepts; until then the
+   * team may send at most MAX_REQUEST_MESSAGES.
+   */
+  requestPending?: boolean;
+  /** The customer blocked the account: the team can't write to them. */
+  blocked?: boolean;
   createdAt: string;
 }
 

@@ -4,23 +4,24 @@ Revisión del alcance a diciembre de 2026 y funcionalidades propuestas, por prio
 
 ## Dónde estamos
 
-La web está completa como mensajería: organizaciones con varias cuentas y permisos, cuentas personales, clientes que entran con Clerk, código por SMS o WhatsApp, chat con adjuntos, notas de voz, stickers, respuestas, reacciones, edición, reenvío, estados de entrega, presencia, notificaciones web, búsqueda, enlaces públicos `/m/…`, verificación, planes con límites, API con tokens, servidor MCP y tres idiomas.
+La web está completa como mensajería: organizaciones con varias cuentas y permisos, cuentas personales, clientes que entran con Clerk, código por SMS o WhatsApp, chat con adjuntos, notas de voz, stickers, respuestas, reacciones, edición, reenvío, estados de entrega, presencia, notificaciones web, búsqueda, enlaces públicos `/m/…`, listas de difusión, verificación, planes con límites, API con tokens, webhooks, servidor MCP y tres idiomas.
 
-Lo que falta se agrupa en tres frentes:
+## Hecho en diciembre de 2026
 
-1. **Confianza y cumplimiento.** Cualquier organización puede escribir a cualquier teléfono o correo, y el cliente no tiene cómo bloquearla ni reportarla. Tampoco puede descargar ni borrar sus datos.
-2. **Integración.** Quien usa la API tiene que consultar una y otra vez para enterarse de los mensajes nuevos: no hay webhooks salientes.
-3. **Trabajo en equipo.** Varias personas leen la misma bandeja sin asignación, notas internas, etiquetas ni respuestas guardadas.
+- **Solicitudes de mensaje.** Lo que una cuenta escribe primero llega aparte, en la pestaña *Solicitudes*. Hasta que la persona responda o acepte, la cuenta puede enviar 3 mensajes y no ve si se leyeron.
+- **Bloquear y reportar** (antes P0-1). Los reportes guardan los últimos mensajes tal como estaban, avisan por correo a los administradores y se revisan en `/admin/reports`.
+- **Webhooks salientes por cuenta** (antes P0-2): mensajes nuevos y cambiados, lectura, solicitud aceptada, bloqueo y desbloqueo. Van firmados, con reintentos, registro de entregas y protección contra direcciones internas.
+- **Derechos sobre los datos** (antes P0-3): el cliente descarga todo lo que guardamos de él y puede borrarlo desde `/c/cuenta`.
+- **Conversaciones por documento** (antes P0-4): el formulario, la documentación de la API y la herramienta MCP avisan que nadie verá ese mensaje.
 
-## P0: antes de crecer
+## P0: lo que queda antes de crecer
 
 | # | Funcionalidad | Por qué |
 |---|---|---|
-| 1 | **Bloquear y reportar una cuenta** (lado del cliente). Una cuenta bloqueada no puede escribirle más; los reportes llegan a la cola del panel de administración junto con la conversación. | Es la principal defensa contra el spam. Hoy el único freno es el límite de 20/hora de las no verificadas, y los avisos por SMS o correo a quien nunca entró cuestan dinero y reputación del remitente. |
-| 2 | **Webhooks salientes por cuenta**: `message.created`, `message.status`, `conversation.created`, firmados con HMAC, con reintentos en la cola de trabajos (`enqueue`) y un registro de entregas en el panel. | Sin esto, integrar un CRM o un bot exige sondear `GET /conversations`. Es lo primero que pide un cliente empresarial y desbloquea el plan Enterprise. |
-| 3 | **Derechos sobre los datos** (Ley 1581 de 2012): el cliente descarga sus conversaciones y puede borrar su cuenta; el equipo puede borrar una conversación. | La política de datos (`/privacidad`) ya los promete; hoy no hay cómo ejercerlos sin intervención manual. |
-| 4 | **Conversaciones por número de identificación**: o se da una forma de verificar la cédula, o la interfaz avisa que ese mensaje no le llegará a nadie hasta que la persona dé su teléfono o correo. | Hoy se puede escribir a una cédula, pero ese cliente no recibe aviso y no hay ruta para demostrar que es suyo: el mensaje queda en el aire sin que el equipo lo sepa. |
-| 5 | **Operación**: seguimiento de errores (Sentry o similar), alertas sobre `/health` y la cola, copias de seguridad de Atlas verificadas, y separar desarrollo y producción en clústeres distintos. | Desarrollo y producción comparten clúster; un error en `mensaju_dev` puede afectar el rendimiento de producción, y hoy los fallos de trabajos solo quedan en los registros. |
+| 1 | **Operación**: seguimiento de errores (Sentry o similar), alertas sobre `/health` y la cola, copias de seguridad de Atlas verificadas, y separar desarrollo y producción en clústeres distintos. | Desarrollo y producción comparten clúster; un error en `mensaju_dev` puede afectar el rendimiento de producción, y hoy los fallos de trabajos solo quedan en los registros. |
+| 2 | **Verificar el documento de identidad**, o quitar esa opción. | Hoy solo se avisa: un mensaje por cédula no lo ve nadie. Verificarlo exige una fuente confiable (por ejemplo, un proveedor de validación de identidad). |
+| 3 | **Que el equipo pueda borrar una conversación**, y un plazo de conservación de los mensajes. | Lo pide la política de datos para la información que la organización ya no necesita. Falta decidir si borrarla también la quita para el cliente. |
+| 4 | **Cola de reportes con medidas automáticas**: suspender temporalmente una cuenta con varios reportes abiertos hasta que un administrador la revise. | Hoy un administrador tiene que verlos a tiempo. |
 
 ## P1: productividad del equipo y ventas
 

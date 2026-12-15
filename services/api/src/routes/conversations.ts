@@ -1,8 +1,9 @@
-import { Router, type Router as ExpressRouter } from "express";
+import { Router, type Request, type Response, type Router as ExpressRouter } from "express";
 import { Account, Conversation, ConversationPreference } from "@messages/db";
 import { MAX_PINNED_CONVERSATIONS } from "@messages/shared-types";
 import type {
   GetConversationResponse,
+  ReportConversationRequest,
   StartConversationRequest,
   StartConversationResponse,
   UpdateConversationPreferencesRequest,
@@ -15,12 +16,15 @@ import { listConversations, presentConversations } from "../lib/conversations.js
 import { rememberCustomerLanguage } from "../lib/language.js";
 import { listPreferences, type Preference } from "../lib/conversationPreferences.js";
 import { favoriteOwner } from "../lib/stickers.js";
+import { acceptRequest, setBlocked } from "../lib/messageRequests.js";
+import { reportConversation } from "../lib/reports.js";
 import { toConversationDto } from "../lib/dto.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
   conversationPreferencesSchema,
   listConversationsQuerySchema,
+  reportConversationSchema,
   startConversationSchema,
   updateConversationSchema,
 } from "../lib/schemas.js";
@@ -131,5 +135,73 @@ conversationsRouter.post(
 
     const body: StartConversationResponse = { conversation: toConversationDto(conversation) };
     res.status(201).json(body);
+  }),
+);
+
+// ---- What a customer decides about an account that writes to them ----------
+
+/** The conversation of the customer making the request, already presented, or an error answered. */
+async function customerConversation(req: Request, res: Response) {
+  if (!req.customerId) {
+    res.status(403).json({ error: "customers_only" });
+    return null;
+  }
+  const { conversation, forbidden } = await loadAuthorizedConversation(req, req.params.id!, "messages:read");
+  if (forbidden || !conversation) {
+    res.status(404).json({ error: "not_found" });
+    return null;
+  }
+  return conversation;
+}
+
+async function answerWith(req: Request, res: Response, conversation: NonNullable<Awaited<ReturnType<typeof customerConversation>>>) {
+  const preferences = await listPreferences(req, [conversation._id]);
+  const [dto] = await presentConversations([conversation], false, preferences);
+  const body: GetConversationResponse = { conversation: dto! };
+  res.json(body);
+}
+
+/** Accepts a message request: the team may write freely from now on. Writing back does the same. */
+conversationsRouter.post(
+  "/:id/accept",
+  asyncHandler(async (req, res) => {
+    const conversation = await customerConversation(req, res);
+    if (!conversation) return;
+    if (conversation.blockedAt) return res.status(409).json({ error: "account_blocked_by_you" });
+    await acceptRequest(conversation);
+    await answerWith(req, res, conversation);
+  }),
+);
+
+/** The account can't write to the customer any more, until they unblock it. */
+conversationsRouter.post(
+  "/:id/block",
+  asyncHandler(async (req, res) => {
+    const conversation = await customerConversation(req, res);
+    if (!conversation) return;
+    await setBlocked(conversation, true);
+    await answerWith(req, res, conversation);
+  }),
+);
+
+conversationsRouter.delete(
+  "/:id/block",
+  asyncHandler(async (req, res) => {
+    const conversation = await customerConversation(req, res);
+    if (!conversation) return;
+    await setBlocked(conversation, false);
+    await answerWith(req, res, conversation);
+  }),
+);
+
+/** Tells the platform admins the account misbehaves, with its last messages; optionally blocks it too. */
+conversationsRouter.post(
+  "/:id/report",
+  validateBody(reportConversationSchema),
+  asyncHandler(async (req, res) => {
+    const conversation = await customerConversation(req, res);
+    if (!conversation) return;
+    await reportConversation(conversation, req.body as ReportConversationRequest);
+    await answerWith(req, res, conversation);
   }),
 );

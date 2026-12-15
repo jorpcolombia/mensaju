@@ -183,7 +183,7 @@ function registerReadTools(server: McpServer, req: Request) {
     {
       title: "Ver y buscar conversaciones",
       description:
-        "Lista las conversaciones de la cuenta, de la más reciente a la más antigua, con el último mensaje y cuántos hay sin leer. Con `query` busca por nombre del cliente, teléfono o texto de los mensajes en toda la bandeja: es una consulta pesada, con un cupo de 10 por minuto, así que haz una sola búsqueda precisa y no una por cliente o por palabra.",
+        "Lista las conversaciones de la cuenta, de la más reciente a la más antigua, con el último mensaje y cuántos hay sin leer. `requestPending` indica que la cuenta escribió primero y la persona aún no acepta; `blockedByCustomer`, que la persona bloqueó la cuenta. Con `query` busca por nombre del cliente, teléfono o texto de los mensajes en toda la bandeja: es una consulta pesada, con un cupo de 10 por minuto, así que haz una sola búsqueda precisa y no una por cliente o por palabra.",
       inputSchema: z.object({
         query: query
           .optional()
@@ -208,6 +208,8 @@ function registerReadTools(server: McpServer, req: Request) {
             lastMessageAt: c.lastMessageAt,
             matchedText: c.matchedText,
             unreadCount: c.unreadCount,
+            requestPending: c.requestPending,
+            blockedByCustomer: c.blocked,
           })),
           nextCursor,
         });
@@ -275,7 +277,7 @@ function registerSendTools(server: McpServer, req: Request) {
     {
       title: "Responder",
       description:
-        "Envía un mensaje de texto al cliente en una conversación que ya existe. Le llega de inmediato, en nombre de la cuenta.",
+        "Envía un mensaje de texto al cliente en una conversación que ya existe. Le llega de inmediato, en nombre de la cuenta. Si la persona bloqueó la cuenta falla, y mientras no acepte la solicitud (`requestPending`) solo se pueden enviar 3 mensajes en total.",
       inputSchema: z.object({
         conversationId,
         text,
@@ -295,7 +297,7 @@ function registerSendTools(server: McpServer, req: Request) {
     {
       title: "Escribirle a un cliente",
       description:
-        "Le escribe a un cliente por su teléfono, correo o documento. Si ya hay una conversación con esa persona, el mensaje llega ahí. Si nunca ha entrado a Mensaju, también recibe un aviso por SMS o correo, así que confirma el dato con el usuario y no lo adivines.",
+        "Le escribe a un cliente por su teléfono, correo o documento. Si ya hay una conversación con esa persona, el mensaje llega ahí. Si nunca ha entrado a Mensaju, también recibe un aviso por SMS o correo, así que confirma el dato con el usuario y no lo adivines. Si es la primera vez, la persona lo recibe como solicitud: hasta que responda o la acepte solo se pueden enviar 3 mensajes. Por documento no recibe ningún aviso y hoy nadie puede ver ese mensaje: prefiere el teléfono o el correo.",
       inputSchema: z.object({
         customer: z.discriminatedUnion("type", [
           z.object({

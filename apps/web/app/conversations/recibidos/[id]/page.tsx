@@ -9,7 +9,7 @@ import { useInbox } from "../../../../components/StaffInbox";
 export default function ReceivedThreadPage() {
   const t = useT();
   const { id: conversationId } = useParams<{ id: string }>();
-  const { received, customerStatus, getCustomerToken, isVerified } = useInbox();
+  const { received, customerStatus, getCustomerToken, isVerified, refreshReceived } = useInbox();
   if (customerStatus === "loading") return <p className="hilo-vacio">{t("Cargando…")}</p>;
   if (customerStatus !== "ready") {
     return <p className="hilo-vacio">{t("No pudimos abrir la conversación. Inténtalo de nuevo.")}</p>;
@@ -21,6 +21,7 @@ export default function ReceivedThreadPage() {
       backHref="/conversations"
       conversations={received}
       isVerified={isVerified}
+      onChange={() => void refreshReceived()}
     />
   );
 }

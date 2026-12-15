@@ -15,3 +15,5 @@ export * from "./models/device.js";
 export * from "./models/sticker.js";
 export * from "./models/setting.js";
 export * from "./models/broadcastList.js";
+export * from "./models/accountReport.js";
+export * from "./models/webhook.js";

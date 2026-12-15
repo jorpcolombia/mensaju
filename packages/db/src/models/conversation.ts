@@ -8,6 +8,14 @@ export interface ConversationDoc {
   lastMessageAt?: Date;
   lastMessagePreview?: string;
   lastMessageId?: Types.ObjectId;
+  /**
+   * Set while the team wrote first and the customer has not accepted yet: a message request. The
+   * customer accepts by writing back or pressing Accept; until then the team may send only a few.
+   */
+  requestedAt?: Date;
+  acceptedAt?: Date;
+  /** The customer blocked the account: it can't write to them until they unblock it. */
+  blockedAt?: Date;
   createdAt: Date;
 }
 
@@ -19,6 +27,9 @@ const conversationSchema = new Schema<ConversationDoc>(
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
     lastMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
+    requestedAt: { type: Date },
+    acceptedAt: { type: Date },
+    blockedAt: { type: Date },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

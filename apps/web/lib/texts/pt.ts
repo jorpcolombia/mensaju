@@ -675,9 +675,12 @@ export const pt: Record<Text, string> = {
   "Busca por ciudad, país o GMT": "Busque por cidade, país ou GMT",
   "Si un cliente abre tu enlace desde otra zona, le decimos qué hora es allá.":
     "Se um cliente abrir seu link de outro fuso, dizemos que horas são aí.",
-  "El de cada persona": "O de cada pessoa",
-  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes. Cada quien puede elegir otro.":
-    "O aplicativo aparece neste idioma para quem usa a conta, e seu link para seus clientes. Cada um pode escolher outro.",
+  "El del navegador": "O do navegador",
+  "El de la organización": "O da organização",
+  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes.":
+    "O aplicativo aparece neste idioma para quem usa a conta, e seu link para seus clientes.",
+  "La aplicación sale en este idioma a tu equipo, y lo hablan las cuentas que no elijan otro.":
+    "O aplicativo aparece neste idioma para sua equipe, e as contas que não escolherem outro o usam.",
   "Guardar perfil": "Salvar perfil",
   // app/panel/accounts/[id]/access/page.tsx
   "Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.":
@@ -866,8 +869,6 @@ export const pt: Record<Text, string> = {
   Campo: "Campo",
   "Cómo lo identificas: {0}, {1} o {2} (documento).":
     "Como você o identifica: {0}, {1} ou {2} (documento).",
-  "El teléfono con el indicativo del país (+57…), el correo o el número de documento.":
-    "O telefone com o código do país (+57…), o e-mail ou o número do documento.",
   "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
     "Opcional. Como sua equipe o chama; o cliente não vê. Substitui o nome anterior.",
   "Para responder en una conversación que ya existe.":
@@ -947,8 +948,6 @@ export const pt: Record<Text, string> = {
     "Avisa com {0} e {1}, que trazem {2} e, se for por uma mensagem nova, quem a escreveu ({3}), {4}, {5} e {6}. Quando alguém da sua equipe lê a conversa chega {7}. Quando o cliente recebe ou lê a última mensagem chega {8}, e quando está digitando, {9}.",
   "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
     "Traz cada mensagem em {0}, e as mudanças de estado em {1}, {2} e {3}. As reações chegam em {4}, e as mensagens editadas ou apagadas em {5}.",
-  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.":
-    "A permissão inclui as 200 conversas mais recentes. Quando chegar {0}, renove-a com {1} para poder escutar essa conversa. Para escutar só uma, envie {2} ao pedi-la. Ainda não enviamos webhooks: se você não usa Ably, consulte {3} de tempos em tempos.",
   "En {0}, abre la configuración de la cuenta y entra a {1}.":
     "Em {0}, abra as configurações da conta e entre em {1}.",
   "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
@@ -1283,4 +1282,251 @@ export const pt: Record<Text, string> = {
     "A lista está completa. Remova alguém para adicionar outra pessoa.",
   "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
     "Você só pode adicionar quem já tem uma conversa com esta conta.",
+  // Message requests, blocks, reports, webhooks and a customer's own data
+  "Con medidas":
+    "Com medidas",
+  "Descartados":
+    "Descartadas",
+  "Mensajes que no pidió (spam)":
+    "Mensagens que não pediu (spam)",
+  "Mensajes que no pedí (spam)":
+    "Mensagens que eu não pedi (spam)",
+  "Fraude o engaño":
+    "Fraude ou golpe",
+  "Contenido ofensivo o amenazas":
+    "Conteúdo ofensivo ou ameaças",
+  "Otro motivo":
+    "Outro motivo",
+  "No pudimos cargar los reportes. Recarga la página.":
+    "Não conseguimos carregar as denúncias. Recarregue a página.",
+  "Reportes":
+    "Denúncias",
+  "Lo que las personas reportaron de las cuentas que les escriben. Para suspender una cuenta, ábrela y suspéndela desde su página.":
+    "O que as pessoas denunciaram das contas que escrevem para elas. Para suspender uma conta, abra-a e suspenda-a na página dela.",
+  "No hay reportes por revisar.":
+    "Não há denúncias para revisar.",
+  "No hay reportes con este estado.":
+    "Não há denúncias com este status.",
+  "Cuenta eliminada":
+    "Conta excluída",
+  "{0} reportes abiertos de esta cuenta":
+    "{0} denúncias abertas desta conta",
+  "Reportada el {0}":
+    "Denunciada em {0}",
+  "Últimos mensajes":
+    "Últimas mensagens",
+  "La cuenta":
+    "A conta",
+  "La persona":
+    "A pessoa",
+  "Descartar":
+    "Descartar",
+  "Marcar como atendido":
+    "Marcar como atendida",
+  "No pudimos preparar tus datos. Inténtalo de nuevo.":
+    "Não conseguimos preparar seus dados. Tente novamente.",
+  "No pudimos borrar tus datos. Inténtalo de nuevo.":
+    "Não conseguimos apagar seus dados. Tente novamente.",
+  "Volver a mis mensajes":
+    "Voltar às minhas mensagens",
+  "Tu cuenta":
+    "Sua conta",
+  "Cuentas bloqueadas":
+    "Contas bloqueadas",
+  "No pueden escribirte. Si desbloqueas una, vuelve a aparecer en tus mensajes.":
+    "Elas não podem escrever para você. Se desbloquear uma, ela volta a aparecer nas suas mensagens.",
+  "No has bloqueado ninguna cuenta.":
+    "Você não bloqueou nenhuma conta.",
+  "Desbloquear":
+    "Desbloquear",
+  "Descarga tus datos":
+    "Baixe seus dados",
+  "Un archivo con tus teléfonos y correos, tus conversaciones y tus reportes. Los enlaces a tus archivos funcionan durante unas horas.":
+    "Um arquivo com seus telefones e e-mails, suas conversas e suas denúncias. Os links para seus arquivos funcionam por algumas horas.",
+  "Borra tus datos":
+    "Apague seus dados",
+  "Borramos tus teléfonos y correos, tus conversaciones con todas las cuentas y sus archivos, también para esas cuentas. No se puede deshacer.":
+    "Apagamos seus telefones e e-mails e suas conversas com todas as contas e os arquivos delas, também para essas contas. Não dá para desfazer.",
+  "Los reportes que hiciste se quedan, sin tus datos. Si una cuenta vuelve a escribirte, te llegará como una solicitud nueva.":
+    "As denúncias que você fez continuam, sem seus dados. Se uma conta voltar a escrever para você, chegará como uma nova solicitação.",
+  "Entiendo que esto borra todos mis mensajes":
+    "Entendo que isto apaga todas as minhas mensagens",
+  "Borrando…":
+    "Apagando…",
+  "Borrar mis datos":
+    "Apagar meus dados",
+  "Mensaje nuevo, del cliente o del equipo":
+    "Mensagem nova, do cliente ou da equipe",
+  "Mensaje editado o eliminado":
+    "Mensagem editada ou excluída",
+  "El cliente leyó los mensajes":
+    "O cliente leu as mensagens",
+  "El cliente aceptó la solicitud":
+    "O cliente aceitou a solicitação",
+  "El cliente bloqueó la cuenta":
+    "O cliente bloqueou a conta",
+  "El cliente desbloqueó la cuenta":
+    "O cliente desbloqueou a conta",
+  "Eventos":
+    "Eventos",
+  "Webhooks":
+    "Webhooks",
+  "Mensaju avisa a tu servidor, con un POST firmado, de lo que pasa en las conversaciones de esta cuenta: así no tienes que preguntar cada rato si hay mensajes nuevos.":
+    "O Mensaju avisa o seu servidor, com um POST assinado, do que acontece nas conversas desta conta: assim você não precisa perguntar o tempo todo se há mensagens novas.",
+  "Copia ahora el secreto. Con él compruebas que cada aviso viene de Mensaju; no lo volveremos a mostrar.":
+    "Copie o segredo agora. Com ele você confere que cada aviso vem do Mensaju; não vamos mostrá-lo de novo.",
+  "Copiar secreto":
+    "Copiar segredo",
+  "Ya lo guardé":
+    "Já guardei",
+  "Activo":
+    "Ativo",
+  "Apagado por fallos":
+    "Desligado por falhas",
+  "Apagado":
+    "Desligado",
+  "Última entrega: {0}":
+    "Última entrega: {0}",
+  "Último fallo: {0}":
+    "Última falha: {0}",
+  "Todavía no ha recibido nada.":
+    "Ainda não recebeu nada.",
+  "Eventos guardados.":
+    "Eventos salvos.",
+  "Tu servidor no aceptó la prueba: {0}":
+    "Seu servidor não aceitou o teste: {0}",
+  "Tu servidor recibió la prueba.":
+    "Seu servidor recebeu o teste.",
+  "Enviar una prueba":
+    "Enviar um teste",
+  "Ocultar entregas":
+    "Ocultar entregas",
+  "Ver entregas":
+    "Ver entregas",
+  "Webhook apagado.":
+    "Webhook desligado.",
+  "Webhook encendido.":
+    "Webhook ligado.",
+  "Apagar":
+    "Desligar",
+  "Encender":
+    "Ligar",
+  "¿Eliminar el webhook de {0}? Tu servidor dejará de recibir avisos.":
+    "Excluir o webhook de {0}? Seu servidor deixará de receber avisos.",
+  "Webhook eliminado.":
+    "Webhook excluído.",
+  "No hay entregas en los últimos 7 días.":
+    "Não há entregas nos últimos 7 dias.",
+  "Cuándo":
+    "Quando",
+  "Evento":
+    "Evento",
+  "Respuesta":
+    "Resposta",
+  "Agregar un webhook":
+    "Adicionar um webhook",
+  "Dirección de tu servidor":
+    "Endereço do seu servidor",
+  "Con https. Debe responder 2xx en menos de 10 segundos; si no, lo intentamos de nuevo varias veces.":
+    "Com https. Deve responder 2xx em menos de 10 segundos; senão, tentamos de novo várias vezes.",
+  "Agregar webhook":
+    "Adicionar webhook",
+  "Esta persona bloqueó la cuenta":
+    "Esta pessoa bloqueou a conta",
+  "Aún no acepta tus mensajes":
+    "Ainda não aceitou suas mensagens",
+  "Bloqueada":
+    "Bloqueada",
+  "Sin aceptar":
+    "Não aceita",
+  "Solicitudes":
+    "Solicitações",
+  "Cuentas que te escribieron por primera vez. Si respondes, aceptas sus mensajes.":
+    "Contas que escreveram para você pela primeira vez. Se você responder, aceita as mensagens delas.",
+  "Chats":
+    "Conversas",
+  "Por documento la persona no recibe ningún aviso, y todavía no hay forma de que confirme que es suyo, así que no podrá ver el mensaje. Si tienes su teléfono o correo, escríbele por ahí.":
+    "Por documento a pessoa não recebe nenhum aviso, e ainda não há como ela confirmar que é dela, então não poderá ver a mensagem. Se você tem o telefone ou e-mail dela, escreva por lá.",
+  "Si es la primera vez que le escribes, le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "Se for a primeira vez que você escreve, chega como solicitação: até a pessoa responder ou aceitar, você pode enviar {0} mensagens.",
+  "No pudimos enviar el reporte. Inténtalo de nuevo.":
+    "Não conseguimos enviar a denúncia. Tente novamente.",
+  "Reportar a {0}":
+    "Denunciar {0}",
+  "El equipo de Mensaju verá tu reporte y los últimos mensajes de esta conversación. La cuenta no sabrá que la reportaste.":
+    "A equipe do Mensaju verá sua denúncia e as últimas mensagens desta conversa. A conta não saberá que você a denunciou.",
+  "¿Qué pasó?":
+    "O que aconteceu?",
+  "Cuéntanos más (opcional)":
+    "Conte mais (opcional)",
+  "Bloquear también a esta cuenta":
+    "Bloquear também esta conta",
+  "Reportar":
+    "Denunciar",
+  "Esta cuenta":
+    "Esta conta",
+  "Cuenta bloqueada":
+    "Conta bloqueada",
+  "Solicitud de mensaje":
+    "Solicitação de mensagem",
+  "Bloqueaste a {0}. No puede escribirte y tú no puedes escribirle.":
+    "Você bloqueou {0}. A conta não pode escrever para você e você não pode escrever para ela.",
+  "{0} te escribió por primera vez. Si respondes o aceptas, podrá seguir escribiéndote; mientras tanto no sabe si leíste sus mensajes.":
+    "{0} escreveu para você pela primeira vez. Se você responder ou aceitar, poderá continuar escrevendo; enquanto isso não sabe se você leu as mensagens.",
+  "Aceptar":
+    "Aceitar",
+  "Bloquear":
+    "Bloquear",
+  "Esta persona bloqueó la cuenta. No puedes escribirle mientras no te desbloquee.":
+    "Esta pessoa bloqueou a conta. Você não pode escrever enquanto ela não desbloquear.",
+  "Esta persona aún no acepta tus mensajes. Hasta que responda o acepte, puedes enviarle {0} en total y no verás si los leyó.":
+    "Esta pessoa ainda não aceitou suas mensagens. Até ela responder ou aceitar, você pode enviar {0} no total e não verá se ela leu.",
+  "Bloqueaste esta cuenta. Desbloquéala para escribirle.":
+    "Você bloqueou esta conta. Desbloqueie-a para escrever.",
+  "Esta persona bloqueó la cuenta. No puedes escribirle.":
+    "Esta pessoa bloqueou a conta. Você não pode escrever para ela.",
+  "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
+    "Esta pessoa ainda não aceitou suas mensagens. Você poderá escrever de novo quando ela responder ou aceitar a solicitação.",
+  "La dirección debe empezar por https://.":
+    "O endereço deve começar com https://.",
+  "Esa dirección no es pública. Usa la de un servidor accesible desde internet.":
+    "Esse endereço não é público. Use o de um servidor acessível pela internet.",
+  "Revisa la dirección: debe verse como https://miempresa.com/webhooks.":
+    "Confira o endereço: deve ser como https://minhaempresa.com/webhooks.",
+  "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro.":
+    "Esta conta já tem 5 webhooks. Exclua algum para criar outro.",
+  "Solicitudes y bloqueos":
+    "Solicitações e bloqueios",
+  "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
+    "O telefone com o código do país (+57…), o e-mail ou o número do documento. Por documento a pessoa não recebe aviso e ainda não pode confirmá-lo, então não verá a mensagem: use o telefone ou o e-mail.",
+  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
+    "Se a sua conta escreve primeiro para alguém, chega como solicitação ({0}). Até a pessoa responder ou aceitar, você pode enviar {1} mensagens no total; a seguinte responde {2}, e você não verá se ela leu. A pessoa também pode bloquear a conta ({3}); então todo envio responde {4}.",
+  "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
+    "{0} indica que o cliente ainda não aceitou suas mensagens e {1}, que bloqueou a conta.",
+  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.":
+    "A permissão inclui as 200 conversas mais recentes. Quando chegar {0}, renove-a com {1} para poder ouvir essa conversa. Para ouvir só uma, envie {2} ao pedi-la. A partir de um servidor, o mais simples são os {3}.",
+  "Mensaju le hace un {0} a tu servidor cada vez que pasa algo en las conversaciones de una cuenta. Se configuran en la sección {1} de cada cuenta, con la dirección (https) y los eventos que quieres; ahí ves también las entregas de la última semana y puedes enviar una prueba.":
+    "O Mensaju faz um {0} para o seu servidor sempre que algo acontece nas conversas de uma conta. Eles são configurados na seção {1} de cada conta, com o endereço (https) e os eventos que você quer; lá você também vê as entregas da última semana e pode enviar um teste.",
+  "Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.":
+    "Uma mensagem nova, do cliente ou da sua equipe. Traz a mensagem completa, como em Ler mensagens.",
+  "Un mensaje editado o eliminado para todos.":
+    "Uma mensagem editada ou excluída para todos.",
+  "El cliente leyó los mensajes de tu cuenta.":
+    "O cliente leu as mensagens da sua conta.",
+  "El cliente aceptó la solicitud, respondiendo o con el botón.":
+    "O cliente aceitou a solicitação, respondendo ou com o botão.",
+  "El cliente bloqueó la cuenta.":
+    "O cliente bloqueou a conta.",
+  "El cliente la desbloqueó.":
+    "O cliente a desbloqueou.",
+  "Lo que recibe tu servidor":
+    "O que o seu servidor recebe",
+  "¿Me envías la factura?":
+    "Pode me enviar a fatura?",
+  "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
+    "Para saber que vem do Mensaju, calcule o HMAC-SHA256 de {0} com o segredo que mostramos ao criá-lo e compare com {1}. Rejeite os que tiverem um {2} de mais de 5 minutos atrás.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
+    "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 5 vezes no minuto seguinte; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas o webhook é desligado e precisa ser ligado de novo.",
+  "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
+    "Você já enviou 3 mensagens para alguém que ainda não aceitou a solicitação. Espere a pessoa responder.",
 };

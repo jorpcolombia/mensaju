@@ -1,9 +1,12 @@
+import { deleteConversationData } from "./customerData.js";
 import { notifyUnregisteredCustomer } from "./customerNotify.js";
-import { sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
 import type { JobHandlers } from "./jobs.js";
 import { notifyMessage } from "./messageDelivery.js";
 import { pushToDevice } from "./push.js";
+import { notifyAdminsOfReport } from "./reports.js";
 import { notifyAdminsOfRequest, notifyOwnersOfDecision } from "./verification.js";
+import { deliverWebhook } from "./webhooks.js";
 
 /** Each one throws when it fails, to be tried again, so it must be safe to repeat. */
 export const jobHandlers: JobHandlers = {
@@ -14,4 +17,8 @@ export const jobHandlers: JobHandlers = {
   verificationRequestEmail: sendVerificationRequestEmail,
   verificationDecision: notifyOwnersOfDecision,
   verificationDecisionEmail: sendVerificationDecisionEmail,
+  reportNotice: notifyAdminsOfReport,
+  reportEmail: sendReportEmail,
+  webhookDelivery: deliverWebhook,
+  deleteConversationData: ({ conversationId }) => deleteConversationData(conversationId),
 };

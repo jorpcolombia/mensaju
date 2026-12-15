@@ -5,6 +5,7 @@ import { Account, ApiToken } from "@messages/db";
 import type { AccountDoc, ApiTokenDoc } from "@messages/db";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
+import { isCustomerDeleted } from "../lib/customerData.js";
 import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
 import { limitIdentity } from "../lib/httpRateLimit.js";
 import { rememberLanguage } from "../lib/language.js";
@@ -93,6 +94,15 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
     req.customerId = verifyCustomerToken(token);
   } catch {
     return res.status(401).json({ error: "invalid_session" });
+  }
+  // Deleting their data ends every session they had.
+  try {
+    if (await isCustomerDeleted(req.customerId)) {
+      req.customerId = undefined;
+      return res.status(401).json({ error: "invalid_session" });
+    }
+  } catch (err) {
+    return next(err);
   }
   return limitIdentity(`customer:${req.customerId}`, req, res, next);
 }

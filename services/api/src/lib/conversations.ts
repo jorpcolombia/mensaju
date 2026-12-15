@@ -69,7 +69,7 @@ function presentLastMessage(m?: Pick<MessageDoc, "senderType" | "status">): Conv
 /** A page of the requester's inbox, newest first. Shared by the REST route and the MCP server. */
 export async function listConversations(
   req: Request,
-  { limit, before, accountId, organizationId, q, archived }: z.output<typeof listConversationsQuerySchema>,
+  { limit, before, accountId, organizationId, q, archived, requests, blocked }: z.output<typeof listConversationsQuerySchema>,
 ): Promise<ListConversationsResponse> {
   const staff = isStaff(req);
 
@@ -88,6 +88,10 @@ export async function listConversations(
     }
   } else {
     filter.customerId = req.customerId;
+    // Requests and blocked accounts are listed apart, each on its own.
+    if (requests || blocked) return listCustomerApart(req, filter, { limit, before, blocked: Boolean(blocked) });
+    filter.requestedAt = { $exists: false };
+    filter.blockedAt = { $exists: false };
   }
 
   // A search looks everywhere and goes by date. The list keeps the archived ones apart, and the
@@ -97,10 +101,18 @@ export async function listConversations(
   const pinnedIds = q || archived ? [] : preferences.filter((p) => p.pinnedAt).map((p) => p.conversationId);
   let pinned: HydratedDocument<ConversationDoc>[] = [];
   let archivedCount: number | undefined;
+  let requestCount: number | undefined;
   if (!before && !q && !archived) {
     const found = await Conversation.find({ ...filter, _id: { $in: pinnedIds } });
     pinned = pinnedIds.flatMap((id) => found.find((c) => c._id.equals(id)) ?? []);
     archivedCount = await Conversation.countDocuments({ ...filter, _id: { $in: archivedIds } });
+    if (!staff) {
+      requestCount = await Conversation.countDocuments({
+        customerId: req.customerId,
+        requestedAt: { $exists: true },
+        blockedAt: { $exists: false },
+      });
+    }
   }
 
   if (!q) filter._id = archived ? { $in: archivedIds } : { $nin: [...archivedIds, ...pinnedIds] };
@@ -115,10 +127,34 @@ export async function listConversations(
   const last = conversations[conversations.length - 1];
   return {
     archivedCount,
+    requestCount,
     conversations: (await presentConversations([...pinned, ...conversations], staff, preferences)).map((c) => ({
       ...c,
       matchedText: textById?.get(c.id),
     })),
+    nextCursor: hasMore && last?.lastMessageAt ? last.lastMessageAt.toISOString() : undefined,
+  };
+}
+
+/** A customer's message requests, or the accounts they blocked, newest first. */
+async function listCustomerApart(
+  req: Request,
+  filter: Record<string, unknown>,
+  { limit, before, blocked }: { limit: number; before?: string; blocked: boolean },
+): Promise<ListConversationsResponse> {
+  const query: Record<string, unknown> = blocked
+    ? { ...filter, blockedAt: { $exists: true } }
+    : { ...filter, requestedAt: { $exists: true }, blockedAt: { $exists: false } };
+  if (before) query.lastMessageAt = { $lt: new Date(before) };
+  const page = await Conversation.find(query)
+    .sort({ lastMessageAt: -1 })
+    .limit(limit + 1);
+  const hasMore = page.length > limit;
+  const conversations = page.slice(0, limit);
+  const last = conversations[conversations.length - 1];
+  const preferences = await listPreferences(req, conversations.map((c) => c._id));
+  return {
+    conversations: await presentConversations(conversations, false, preferences),
     nextCursor: hasMore && last?.lastMessageAt ? last.lastMessageAt.toISOString() : undefined,
   };
 }

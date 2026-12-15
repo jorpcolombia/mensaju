@@ -77,6 +77,7 @@ export const updateOrganizationProfileSchema = z.object({
   description: z.string().trim().max(1000).optional(),
   websites: websites.optional(),
   avatarKey: z.string().min(1).max(1024).nullable().optional(),
+  language: z.enum(LANGUAGES).nullable().optional(),
 });
 
 export const inviteMemberSchema = z.object({
@@ -314,6 +315,44 @@ export const listConversationsQuerySchema = z.object({
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),
   archived: z.enum(["true"]).optional(),
+  /** Customers only: the message requests waiting for them, or the accounts they blocked. */
+  requests: z.enum(["true"]).optional(),
+  blocked: z.enum(["true"]).optional(),
+});
+
+export const reportConversationSchema = z.object({
+  reason: z.enum(["spam", "scam", "offensive", "other"]),
+  note: z.string().trim().max(1000).optional(),
+  block: z.boolean(),
+});
+
+export const reviewReportSchema = z.object({
+  status: z.enum(["dismissed", "actioned"]),
+});
+
+const webhookEvents = z
+  .array(
+    z.enum([
+      "message.created",
+      "message.updated",
+      "conversation.read",
+      "conversation.accepted",
+      "conversation.blocked",
+      "conversation.unblocked",
+    ]),
+  )
+  .min(1)
+  .transform((events) => [...new Set(events)]);
+
+export const createWebhookSchema = z.object({
+  url: z.string().trim().max(500),
+  events: webhookEvents,
+});
+
+export const updateWebhookSchema = z.object({
+  url: z.string().trim().max(500).optional(),
+  events: webhookEvents.optional(),
+  enabled: z.boolean().optional(),
 });
 
 export const updateConversationSchema = z.object({

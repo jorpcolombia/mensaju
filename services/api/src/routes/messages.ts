@@ -109,7 +109,7 @@ messagesRouter.post(
   resolveRequester,
   validateBody(updateMessageStatusSchema),
   asyncHandler(async (req, res) => {
-    const { status } = req.body as { status: "delivered" | "read" };
+    const { status: wanted } = req.body as { status: "delivered" | "read" };
     const message = await Message.findById(req.params.id);
     if (!message) return res.status(404).json({ error: "not_found" });
 
@@ -124,6 +124,8 @@ messagesRouter.post(
       ? message.senderType === "agent"
       : message.senderType === "customer";
     if (requesterIsSender) return res.status(403).json({ error: "cannot_update_own_message" });
+    // Reading a request tells the team nothing until it is accepted.
+    const status = !isStaff(req) && conversation.requestedAt && wanted === "read" ? "delivered" : wanted;
 
     if (STATUS_RANK[status] > STATUS_RANK[message.status]) {
       message.status = status;

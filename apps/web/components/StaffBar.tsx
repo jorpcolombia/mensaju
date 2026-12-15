@@ -20,6 +20,7 @@ const STAFF_LINKS: StaffLink[] = [
 const ADMIN_LINKS: StaffLink[] = [
   { href: "/admin/organizations", label: "Organizaciones" },
   { href: "/admin/accounts", label: "Cuentas personales" },
+  { href: "/admin/reports", label: "Reportes" },
 ];
 
 /** Top bar for signed-in staff (`admin` switches it to the reviewers' sections). */
@@ -27,7 +28,8 @@ export function StaffBar({ admin }: { admin?: boolean }) {
   const t = useT();
   const pathname = usePathname();
   const { me } = useMe();
-  useAccountLanguage(me);
+  // Reviewers choose theirs in the menu.
+  useAccountLanguage(admin ? null : me);
   return (
     <header className="barra">
       <Brand href={admin ? "/admin" : "/"} />
@@ -41,7 +43,8 @@ export function StaffBar({ admin }: { admin?: boolean }) {
         </nav>
         <div className="fin">
           {!admin && <AccountSwitcher />}
-          <LanguageMenu />
+          {/* Otherwise it is chosen in the settings of the organization or account. */}
+          {(admin || me?.accounts.length === 0) && <LanguageMenu />}
           <UserButton />
         </div>
       </Show>

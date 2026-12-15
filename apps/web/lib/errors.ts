@@ -11,6 +11,17 @@ const MESSAGES: [code: string, text: Text][] = [
     "monthly_contacts_exceeded",
     "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.",
   ],
+  // Before account_blocked, which is inside it.
+  ["account_blocked_by_you", "Bloqueaste esta cuenta. Desbloquéala para escribirle."],
+  ["blocked_by_customer", "Esta persona bloqueó la cuenta. No puedes escribirle."],
+  [
+    "request_pending",
+    "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.",
+  ],
+  ["https_required", "La dirección debe empezar por https://."],
+  ["private_address", "Esa dirección no es pública. Usa la de un servidor accesible desde internet."],
+  ["invalid_url", "Revisa la dirección: debe verse como https://miempresa.com/webhooks."],
+  ["too_many_webhooks", "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro."],
   ["account_blocked", "Esta cuenta no puede enviar mensajes porque está suspendida o no fue aprobada."],
   ["attachment_too_large", "El archivo es demasiado grande."],
   ["attachment_type_mismatch", "Ese tipo de archivo no se puede enviar."],

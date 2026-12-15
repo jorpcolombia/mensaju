@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE, type Language, type SalesContactRequest } from "@messages/shared-types";
+import { DEFAULT_LANGUAGE, type Language, type ReportReason, type SalesContactRequest } from "@messages/shared-types";
 import { env } from "../env.js";
 
 async function sendEmail(params: { to: string; subject: string; text: string; replyTo?: string }): Promise<void> {
@@ -42,6 +42,7 @@ interface Texts {
   outreach(sender: string): Email;
   outreachSms(sender: string): string;
   sales: Record<"subject" | "company" | "website" | "contact" | "email" | "phone" | "needs", string>;
+  report(account: string, reason: ReportReason): Email;
 }
 
 const TEXTS: Record<Language, Texts> = {
@@ -80,6 +81,10 @@ const TEXTS: Record<Language, Texts> = {
       text: `${sender} te envió un mensaje. Entra con este correo para leerlo y responder:`,
     }),
     outreachSms: (sender) => `${sender} te envió un mensaje. Entra con este número para leerlo y responder:`,
+    report: (account, reason) => ({
+      subject: `Reportaron la cuenta ${account}`,
+      text: `Una persona reportó la cuenta «${account}» por ${{ spam: "spam", scam: "fraude", offensive: "contenido ofensivo", other: "otro motivo" }[reason]}.`,
+    }),
     sales: {
       subject: "quiere el plan",
       company: "Empresa",
@@ -125,6 +130,10 @@ const TEXTS: Record<Language, Texts> = {
       text: `${sender} sent you a message. Sign in with this email address to read it and reply:`,
     }),
     outreachSms: (sender) => `${sender} sent you a message. Sign in with this number to read it and reply:`,
+    report: (account, reason) => ({
+      subject: `The account ${account} was reported`,
+      text: `Someone reported the account “${account}” for ${{ spam: "spam", scam: "fraud", offensive: "offensive content", other: "another reason" }[reason]}.`,
+    }),
     sales: {
       subject: "wants the plan",
       company: "Company",
@@ -170,6 +179,10 @@ const TEXTS: Record<Language, Texts> = {
       text: `${sender} enviou uma mensagem para você. Entre com este e-mail para ler e responder:`,
     }),
     outreachSms: (sender) => `${sender} enviou uma mensagem para você. Entre com este número para ler e responder:`,
+    report: (account, reason) => ({
+      subject: `A conta ${account} foi denunciada`,
+      text: `Uma pessoa denunciou a conta “${account}” por ${{ spam: "spam", scam: "fraude", offensive: "conteúdo ofensivo", other: "outro motivo" }[reason]}.`,
+    }),
     sales: {
       subject: "quer o plano",
       company: "Empresa",
@@ -252,3 +265,13 @@ export async function sendCustomerOutreachEmail(params: Recipient & { senderName
 /** The same, as a text message. */
 export const customerOutreachSms = (senderName: string, language?: Language): string =>
   `${textsFor({ language }).outreachSms(senderName)} ${customerLink()}`;
+
+/** Tells a platform admin that a customer reported an account. */
+export async function sendReportEmail(
+  params: Recipient & { accountName: string; reason: ReportReason; note?: string; link: string },
+): Promise<void> {
+  const texts = textsFor(params);
+  const { subject, text } = texts.report(params.accountName, params.reason);
+  const parts = [text, params.note && `${texts.requestNote}\n${params.note}`, `${texts.reviewHere}\n${params.link}`];
+  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
+}

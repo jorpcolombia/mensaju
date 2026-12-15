@@ -13,6 +13,7 @@ import { conversationChannelName, notificationsChannelName, publish } from "./ab
 import { toMessageDto } from "./dto.js";
 import { enqueue } from "./jobs.js";
 import { pushToAccountStaff, pushToCustomer } from "./push.js";
+import { emitWebhookEvent } from "./webhooks.js";
 
 type ConversationRef = Pick<ConversationDoc, "accountId" | "customerId"> & { _id: Types.ObjectId };
 
@@ -49,8 +50,18 @@ export async function storeMessage(
     publish(notificationsChannelName(conversation, "agent"), event, news),
     publish(notificationsChannelName(conversation, "customer"), event, news),
     enqueue({ name: "messageNotification", data: { messageId }, id: `message-${messageId}` }),
+    emitWebhookEvent(conversation.accountId, "message.created", webhookMessage(conversation, message)),
   ]);
   return message;
+}
+
+/** What the account's server is told about a message. */
+function webhookMessage(conversation: ConversationRef, message: HydratedDocument<MessageDoc>) {
+  return {
+    conversationId: String(conversation._id),
+    customerId: String(conversation.customerId),
+    message: toMessageDto(message),
+  };
 }
 
 /** Past this, a notification that could not be sent before is no longer news. */
@@ -117,7 +128,10 @@ export async function saveChangedMessage(
   await message.save();
   const conversationId = String(conversation._id);
   const event: ConversationChangedEvent = { conversationId, accountId: String(conversation.accountId) };
-  const news = [publish(conversationChannelName(conversationId), "message.updated", toMessageDto(message))];
+  const news = [
+    publish(conversationChannelName(conversationId), "message.updated", toMessageDto(message)),
+    emitWebhookEvent(conversation.accountId, "message.updated", webhookMessage(conversation, message)),
+  ];
   if (conversation.lastMessageAt?.getTime() === message.createdAt.getTime()) {
     conversation.lastMessagePreview = messagePreview(message);
     await conversation.save();
