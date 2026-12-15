@@ -1032,6 +1032,9 @@ export const en = {
   // app/panel/organizations/[id]/verification/page.tsx
   "Cuéntanos sobre tu organización": "Tell us about your organization",
   // components/Plans.tsx
+  "Desde gratis": "From free",
+  "Recibir y responder los mensajes de las organizaciones no cuesta nada, nunca. Con tu cuenta personal también puedes escribirle a quien quieras dentro de los límites del plan Gratis.": "Receiving and replying to messages from organizations never costs anything. With your personal account you can also write to anyone you like, within the limits of the Free plan.",
+  "Empiezas sin pagar y pasas a Premium o Enterprise cuando necesitas más contactos, mensajes o cuentas. Estos son los planes:": "Start without paying and move to Premium or Enterprise when you need more contacts, messages or accounts. These are the plans:",
   "{0} contactos al mes": "{0} contacts per month",
   "{0} mensajes por día": "{0} messages per day",
   "{0} cuenta por organización": "{0} account per organization",

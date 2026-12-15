@@ -71,6 +71,26 @@ export function Plans() {
         <p className="bajada">
           {t("Un solo plan cubre a toda la organización. Tus clientes no pagan por escribirte.")}
         </p>
+        <div className="precios-quien">
+          <section aria-labelledby="quien-personas">
+            <h2 id="quien-personas">{t("Para personas")}</h2>
+            <p className="precios-quien-valor">{t("Gratis")}</p>
+            <p>
+              {t(
+                "Recibir y responder los mensajes de las organizaciones no cuesta nada, nunca. Con tu cuenta personal también puedes escribirle a quien quieras dentro de los límites del plan Gratis.",
+              )}
+            </p>
+          </section>
+          <section aria-labelledby="quien-organizaciones">
+            <h2 id="quien-organizaciones">{t("Para organizaciones")}</h2>
+            <p className="precios-quien-valor">{t("Desde gratis")}</p>
+            <p>
+              {t(
+                "Empiezas sin pagar y pasas a Premium o Enterprise cuando necesitas más contactos, mensajes o cuentas. Estos son los planes:",
+              )}
+            </p>
+          </section>
+        </div>
         <div className="planes">
           <section className="plan" aria-labelledby="plan-gratis">
             <h2 id="plan-gratis">{t("Gratis")}</h2>

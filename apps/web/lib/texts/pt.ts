@@ -1036,6 +1036,9 @@ export const pt: Record<Text, string> = {
   // app/panel/organizations/[id]/verification/page.tsx
   "Cuéntanos sobre tu organización": "Conte sobre sua organização",
   // components/Plans.tsx
+  "Desde gratis": "A partir de grátis",
+  "Recibir y responder los mensajes de las organizaciones no cuesta nada, nunca. Con tu cuenta personal también puedes escribirle a quien quieras dentro de los límites del plan Gratis.": "Receber e responder às mensagens das organizações não custa nada, nunca. Com sua conta pessoal você também pode escrever para quem quiser, dentro dos limites do plano Grátis.",
+  "Empiezas sin pagar y pasas a Premium o Enterprise cuando necesitas más contactos, mensajes o cuentas. Estos son los planes:": "Você começa sem pagar e passa para Premium ou Enterprise quando precisa de mais contatos, mensagens ou contas. Estes são os planos:",
   "{0} contactos al mes": "{0} contatos por mês",
   "{0} mensajes por día": "{0} mensagens por dia",
   "{0} cuenta por organización": "{0} conta por organização",

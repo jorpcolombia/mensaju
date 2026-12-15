@@ -186,6 +186,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .precios-portada { padding: clamp(32px, 5vw, 64px) max(clamp(16px, 4vw, 48px), calc((100% - 1240px) / 2 + 48px)) clamp(40px, 5vw, 64px); background: var(--petroleo); color: #fff; }
 .precios h1 { max-width: 13em; font-size: clamp(2.5rem, 5.8vw, 4.6rem); font-weight: 800; letter-spacing: -.035em; line-height: .98; }
 .precios .bajada { max-width: 36em; margin-top: 20px; font-size: 1.15rem; color: #d5e5e1; }
+.precios-quien { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 4vw, 52px); }
+.precios-quien section { padding: clamp(20px, 2.2vw, 28px); border: 1.5px solid rgb(255 255 255 / .25); border-radius: 24px; }
+.precios-quien h2 { font-size: 1rem; font-weight: 700; color: #d5e5e1; }
+.precios-quien-valor { margin: 2px 0 10px; font-family: var(--titular); font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; color: var(--mango); }
+.precios-quien p:last-child { color: #d5e5e1; }
 .planes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 4vw, 52px); }
 /* Each plan is a message: theirs, yours, theirs. */
 .plan { display: flex; flex-direction: column; padding: clamp(22px, 2.4vw, 32px); border-radius: 32px 32px 32px 6px; background: var(--papel); color: var(--tinta); }
@@ -621,7 +626,7 @@ button.cita { cursor: pointer; }
 @media (max-width: 820px) {
   .pie-sitio-cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pie-sitio-marca { grid-column: 1 / -1; }
-  .portada-cuerpo, .audiencia-cuerpo, .planes, .contacto { grid-template-columns: minmax(0, 1fr); }
+  .portada-cuerpo, .audiencia-cuerpo, .precios-quien, .planes, .contacto { grid-template-columns: minmax(0, 1fr); }
   .audiencia.personas .audiencia-intro { order: 0; }
   .muestra { max-width: 460px; }
   .muestra > .sello { right: -4px; width: 84px; height: 84px; }
