@@ -27,24 +27,23 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 
 | # | Funcionalidad | Notas |
 |---|---|---|
-| 6 | **Asignar conversaciones** a un miembro y marcarlas como abiertas o resueltas, con filtros "mías", "sin asignar" y "resueltas". | Encaja con `AccountAccess`: solo se puede asignar a quien tiene `messages:send`. El estado va en `Conversation` (es del equipo), no en `ConversationPreference` (es de cada persona). |
-| 7 | **Respuestas rápidas** por cuenta (atajo `/`), con variables como `{nombre}`. | Muy barato y muy usado. También como herramienta MCP. |
-| 8 | **Notas internas y etiquetas** en la conversación, invisibles para el cliente. | Siguen la regla de `customerName`: nunca salen en las respuestas al cliente. |
-| 9 | **Horario de atención y respuesta automática** fuera de horario o cuando nadie responde en X minutos. | La cuenta ya tiene `timeZone`. La respuesta automática no debe contar en el plan, o debe contar aparte. |
-| 10 | **Pago en línea de los planes** (Wompi o Mercado Pago para Colombia), con cambio de plan automático. | Hoy `/precios` solo manda un correo y un administrador asigna el plan a mano. |
-| 11 | **Métricas por cuenta**: conversaciones nuevas, mensajes, tiempo de primera respuesta, uso del plan en el tiempo. | El uso ya se cuenta en Redis; falta guardar el histórico. |
-| 12 | **Registro de actividad de la organización**: quién invitó, quitó, cambió permisos o creó tokens. | Hoy solo se audita la verificación y los planes (`ApprovalAuditLog`). |
+| 5 | **Asignar conversaciones** a un miembro y marcarlas como abiertas o resueltas, con filtros "mías", "sin asignar" y "resueltas". | Encaja con `AccountAccess`: solo se puede asignar a quien tiene `messages:send`. El estado va en `Conversation` (es del equipo), no en `ConversationPreference` (es de cada persona). |
+| 6 | **Respuestas rápidas** por cuenta (atajo `/`), con variables como `{nombre}`. | Muy barato y muy usado. También como herramienta MCP. |
+| 7 | **Notas internas y etiquetas** en la conversación, invisibles para el cliente. | Siguen la regla de `customerName`: nunca salen en las respuestas al cliente. |
+| 8 | **Horario de atención y respuesta automática** fuera de horario o cuando nadie responde en X minutos. | La cuenta ya tiene `timeZone`. La respuesta automática no debe contar en el plan, o debe contar aparte. |
+| 9 | **Pago en línea de los planes** (Wompi o Mercado Pago para Colombia), con cambio de plan automático. | Hoy `/precios` solo manda un correo y un administrador asigna el plan a mano. |
+| 10 | **Métricas por cuenta**: conversaciones nuevas, mensajes, tiempo de primera respuesta, uso del plan en el tiempo. | El uso ya se cuenta en Redis; falta guardar el histórico. |
+| 11 | **Registro de actividad de la organización**: quién invitó, quitó, cambió permisos o creó tokens. | Hoy solo se audita la verificación y los planes (`ApprovalAuditLog`). |
 
 ## P2: alcance mayor
 
 | # | Funcionalidad | Notas |
 |---|---|---|
-| 13 | **App Android** (antes que iOS: es la mayoría en Colombia). | El esqueleto en `apps/android` no compila. La web instalable cubre mientras tanto; valorar si una app envoltorio (TWA) basta para estar en Play Store. |
-| 14 | **App iOS**. | Necesita Xcode, firma y APNs reales. |
-| 15 | **Asistente de IA dentro de Mensaju**: sugerir respuestas o contestar solo las preguntas frecuentes, con traspaso a una persona. | El MCP ya da las piezas; esto lo pone al alcance de quien no tiene un cliente MCP. |
-| 16 | **OAuth en el servidor MCP**, para clientes que no aceptan un encabezado fijo (ChatGPT). | |
-| 17 | **Mensajes a varios clientes** (difusión) con consentimiento previo y límites del plan. | Solo después del punto 1: sin bloqueo ni reportes es un canal de spam. |
-| 18 | **Doble factor obligatorio para el personal** (configuración de Clerk) y para los administradores de la plataforma. | Casi todo es configuración; falta exigirlo en `requireAdminSession`. |
+| 12 | **App Android** (antes que iOS: es la mayoría en Colombia). | El esqueleto en `apps/android` no compila. La web instalable cubre mientras tanto; valorar si una app envoltorio (TWA) basta para estar en Play Store. |
+| 13 | **App iOS**. | Necesita Xcode, firma y APNs reales. |
+| 14 | **Asistente de IA dentro de Mensaju**: sugerir respuestas o contestar solo las preguntas frecuentes, con traspaso a una persona. | El MCP ya da las piezas; esto lo pone al alcance de quien no tiene un cliente MCP. |
+| 15 | **OAuth en el servidor MCP**, para clientes que no aceptan un encabezado fijo (ChatGPT). | |
+| 16 | **Doble factor obligatorio para el personal** (configuración de Clerk) y para los administradores de la plataforma. | Casi todo es configuración; falta exigirlo en `requireAdminSession`. |
 
 ## Deuda técnica
 

@@ -3286,6 +3286,9 @@ describeDb("message requests", () => {
     expect(accepted.status).toBe(200);
     expect(accepted.body.conversation.requestPending).toBeUndefined();
     expect((await request(app).post(`/conversations/${id}/accept`).set(auth(token))).status).toBe(403);
+    // Accepting is done looking at the thread: the team now sees it read.
+    const unread = await db.Message.countDocuments({ conversationId: id, senderType: "agent", status: { $ne: "read" } });
+    expect(unread).toBe(0);
 
     const other = await makeOrg("approved", "Other");
     const started = await request(app)

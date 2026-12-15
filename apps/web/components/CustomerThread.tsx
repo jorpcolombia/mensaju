@@ -3,7 +3,7 @@
 import type { Conversation, GetConversationResponse } from "@messages/shared-types";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
-import { RequestBanner } from "./RequestBanner";
+import { AccountMenu, RequestBanner } from "./RequestBanner";
 import { Thread } from "./Thread";
 import { ThreadHeader } from "./ThreadHeader";
 import { useT } from "./I18n";
@@ -65,7 +65,18 @@ export function CustomerThread({
         subtitle={verified ? t("Verificada") : undefined}
         searching={searching}
         onSearch={() => setSearching(!searching)}
-      />
+      >
+        {conversation && (
+          <AccountMenu
+            conversation={conversation}
+            getToken={getToken}
+            onChange={(changed) => {
+              setLoaded(changed);
+              onChange?.();
+            }}
+          />
+        )}
+      </ThreadHeader>
       <Thread
         key={conversationId}
         conversationId={conversationId}

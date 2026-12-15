@@ -70,6 +70,17 @@ const line = {
   "aria-hidden": true,
 } as const;
 
+export const ChatIcon = () => (
+  <svg {...line}>
+    <path d="M4 19.5l1.4-4.2A8 8 0 1 1 8.7 18.6z" />
+  </svg>
+);
+export const PhoneIcon = () => (
+  <svg {...line}>
+    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+    <path d="M11 18h2" />
+  </svg>
+);
 export const BackIcon = () => (
   <svg {...line}>
     <path d="M15 5l-7 7 7 7" />
@@ -195,6 +206,22 @@ export const BellOffIcon = () => (
 export const ArchiveIcon = () => (
   <svg {...line}>
     <path d="M3.500 5h17v4h-17zM5 9v8.500A1.500 1.500 0 0 0 6.500 19h11a1.500 1.500 0 0 0 1.500-1.500V9M10 13h4" />
+  </svg>
+);
+export const MoreIcon = () => (
+  <svg {...line}>
+    <path d="M12 5.500v.010M12 12v.010M12 18.500v.010" strokeWidth="3" />
+  </svg>
+);
+export const BlockIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M6.500 6.500l11 11" />
+  </svg>
+);
+export const FlagIcon = () => (
+  <svg {...line}>
+    <path d="M6 20.500V4.500M6 5h11l-2 4 2 4H6" />
   </svg>
 );
 export const AttachIcon = () => (

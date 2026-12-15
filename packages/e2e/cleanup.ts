@@ -1,7 +1,9 @@
 import {
   Account,
   AccountAccess,
+  AccountReport,
   ApiToken,
+  BroadcastList,
   connectDb,
   Conversation,
   ConversationPreference,
@@ -13,6 +15,8 @@ import {
   Sticker,
   StickerFavorite,
   StickerPack,
+  Webhook,
+  WebhookDelivery,
 } from "@messages/db";
 import { env } from "./env.js";
 
@@ -34,6 +38,11 @@ export async function cleanUp(): Promise<void> {
   await Message.deleteMany({ accountId: { $in: accountId } });
   await Conversation.deleteMany({ accountId: { $in: accountId } });
   await ApiToken.deleteMany({ accountId: { $in: accountId } });
+  const webhookId = await Webhook.find({ accountId: { $in: accountId } }).distinct("_id");
+  await WebhookDelivery.deleteMany({ webhookId: { $in: webhookId } });
+  await Webhook.deleteMany({ _id: { $in: webhookId } });
+  await AccountReport.deleteMany({ accountId: { $in: accountId } });
+  await BroadcastList.deleteMany({ accountId: { $in: accountId } });
   await AccountAccess.deleteMany({ accountId: { $in: accountId } });
   await Account.deleteMany({ _id: { $in: accountId } });
   await Sticker.deleteMany({ organizationId: { $in: organizationId } });
@@ -49,6 +58,24 @@ export async function cleanUp(): Promise<void> {
 export async function setPremium(name: string): Promise<void> {
   await connectDb(env.mongoUri, env.mongoDbName);
   await Organization.updateOne({ name }, { plan: "premium" });
+}
+
+/**
+ * A report as a customer would leave it, written straight to the database: reporting from the web
+ * emails the platform admins, and the suite sends no real email.
+ */
+export async function addReport(accountName: string, customerId: string): Promise<void> {
+  await connectDb(env.mongoUri, env.mongoDbName);
+  const account = await Account.findOne({ name: accountName }).orFail();
+  const conversation = await Conversation.findOne({ accountId: account._id, customerId }).orFail();
+  await AccountReport.create({
+    accountId: account._id,
+    customerId,
+    conversationId: conversation._id,
+    reason: "spam",
+    note: `${E2E_PREFIX}No pedí estos mensajes`,
+    messages: [{ senderType: "agent", preview: "Hola, tu pedido ya salió.", createdAt: new Date() }],
+  });
 }
 
 /** `connectDb` connects once per process, so only disconnect when the suite is over. */

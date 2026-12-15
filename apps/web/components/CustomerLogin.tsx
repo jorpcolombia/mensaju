@@ -12,21 +12,27 @@ import type {
   VerifyOtpResponse,
   WhatsAppLogin,
 } from "@messages/shared-types";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { friendlyError } from "../lib/errors";
+import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
+import { Flag } from "./Flag";
+import { ChatIcon, PhoneIcon } from "./Icons";
 import { useT } from "./I18n";
 import { LegalNotice } from "./LegalNotice";
 import { WhatsAppWait } from "./WhatsAppWait";
 
 /** Clerk also sends codes, by SMS, but only to add a phone to someone who signed in with it. */
 type CodeSender = OtpChannel | "clerk";
-const SENDERS: Record<CodeSender, Text> = {
-  whatsapp: "WhatsApp",
-  sms: "Mensaje de texto",
-  clerk: "Mensaje de texto",
+const SEND_BY: Record<CodeSender, Text> = {
+  whatsapp: "Recibir código por WhatsApp",
+  sms: "Recibir código por SMS",
+  clerk: "Recibir código por SMS",
 };
+
+/** How long before another code can be asked for, so a slow one is not replaced at once. */
+const RESEND_AFTER_S = 30;
 
 /** Set when the person asks to sign in, which may take them to Google and back to this page. */
 const ENTERING = "mensaju.entering";
@@ -56,14 +62,19 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
   );
   const [channels, setChannels] = useState<OtpChannel[]>([]);
   const [whatsappLogin, setWhatsappLogin] = useState(false);
-  const [chosen, setChosen] = useState<CodeSender | null>(null);
   const [step, setStep] = useState<Step>({ name: "start" });
+  const [country, setCountry] = useState("CO");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<CodeSender | null>(null);
+  const [sentAt, setSentAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const countries = useMemo(() => phoneCountries(t), [t]);
 
   useEffect(() => {
+    setCountry(guessPhoneCountry());
     apiFetch<AuthMethodsResponse>("/auth/methods", null).then(
       (methods) => {
         setChannels(methods.otpChannels);
@@ -118,16 +129,23 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
 
   const senders: CodeSender[] =
     step.name === "phone" && !channels.includes("sms") ? [...channels, "clerk"] : channels;
-  const sender = senders.find((s) => s === chosen) ?? senders[0] ?? "clerk";
 
-  const sendCode = () =>
+  // Counts down to when another code may be asked for.
+  const waitToResend = Math.max(0, Math.ceil((sentAt + RESEND_AFTER_S * 1000 - now) / 1000));
+  useEffect(() => {
+    if (step.name !== "code" || !waitToResend) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [step.name, waitToResend > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sendCode = (sender: CodeSender) =>
     attempt(async () => {
-      const digits = phone.replace(/\D/g, "");
-      // Most numbers have 10 digits before adding the country, which is easy to forget.
-      if (!phone.trim().startsWith("+") && digits.length <= 10)
-        throw new Error("missing_country_code");
-      const number = `+${digits}`;
-      const after = step.name === "phone" ? "phone" : "start";
+      const number = internationalNumber(phone, country);
+      if (!number) throw new Error("missing_country_code");
+      const after = step.name === "code" ? step.after : step.name === "phone" ? "phone" : "start";
+      setSending(sender);
+      setSentAt(Date.now());
+      setNow(Date.now());
       if (sender === "clerk") {
         const added = ownPhone(number) ?? (await addPhone(number));
         await added.prepareVerification();
@@ -138,7 +156,9 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
         await apiFetch("/auth/otp/request", null, { method: "POST", body: JSON.stringify(body) });
         setStep({ name: "code", phone: number, by: sender, after });
       }
-    }, t("No pudimos enviar el código. Revisa el número e inténtalo de nuevo."));
+    }, t("No pudimos enviar el código. Revisa el número e inténtalo de nuevo.")).finally(() =>
+      setSending(null),
+    );
 
   async function enterWithPhone(proof: VerifyOtpRequest) {
     const res = await apiFetch<VerifyOtpResponse>("/auth/otp/verify", null, {
@@ -189,59 +209,62 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
       await (step.after === "phone" ? enterWithClerk(body) : enterWithPhone(body));
     }, t("El código no es correcto o ya venció."));
 
-  const whatsAppButton = whatsappLogin && (
-    <button type="button" className="btn" disabled={busy} onClick={() => void startWhatsApp()}>
-      {t("Entrar escribiendo por WhatsApp")}
-    </button>
+  const whatsAppOption = whatsappLogin && (
+    <p className="acceso-alterno">
+      {t("¿Prefieres no esperar un código?")}{" "}
+      <button type="button" className="link-btn" disabled={busy} onClick={() => void startWhatsApp()}>
+        {t("Entra escribiendo por WhatsApp")}
+      </button>
+    </p>
   );
 
+  const chosenCountry = countries.find((c) => c.code === country);
   const phoneForm = (
     <form
+      className="acceso-telefono"
       onSubmit={(e) => {
         e.preventDefault();
-        void sendCode();
+        if (senders[0]) void sendCode(senders[0]);
       }}
     >
-      <label className="field">
-        <span>{t("Número de teléfono")}</span>
-        <input
-          type="tel"
-          autoComplete="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          aria-describedby="ayuda-telefono"
-        />
-        <small id="ayuda-telefono">
-          {t("Con el indicativo del país, por ejemplo +57 300 123 4567")}
-        </small>
-      </label>
-      {senders.length > 1 && (
-        <fieldset className="opciones">
-          <legend>{t("Recibir el código por")}</legend>
-          {senders.map((value) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="channel"
-                value={value}
-                checked={sender === value}
-                onChange={() => setChosen(value)}
-              />
-              {t(SENDERS[value])}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <button
-        className={step.name === "phone" ? "btn primary" : "btn"}
-        disabled={busy || !phone.trim()}
-      >
-        {busy
-          ? t("Enviando…")
-          : senders.length === 1 && sender === "whatsapp"
-            ? t("Enviar código por WhatsApp")
-            : t("Enviar código")}
-      </button>
+      <div className="field">
+        <label htmlFor="telefono">{t("Tu número de celular")}</label>
+        <div className="telefono">
+          <label className="telefono-pais">
+            <span aria-hidden="true">
+              {chosenCountry && <Flag country={chosenCountry.code} />}+{chosenCountry?.callingCode}
+            </span>
+            <select aria-label={t("País")} value={country} onChange={(e) => setCountry(e.target.value)}>
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} (+{c.callingCode})
+                </option>
+              ))}
+            </select>
+          </label>
+          <input
+            id="telefono"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            placeholder={country === "CO" ? "300 123 4567" : undefined}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </div>
+      </div>
+      {senders.map((by, i) => (
+        <button
+          key={by}
+          type={i === 0 ? "submit" : "button"}
+          className={i === 0 ? "btn primary grande" : "btn grande"}
+          disabled={busy || !phone.trim()}
+          onClick={i === 0 ? undefined : () => void sendCode(by)}
+        >
+          {by === "whatsapp" ? <ChatIcon /> : <PhoneIcon />}
+          {sending === by ? t("Enviando…") : t(SEND_BY[by])}
+        </button>
+      ))}
     </form>
   );
 
@@ -250,45 +273,46 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
       {step.name === "start" && (
         <>
           {children}
-          <div className="pila">
-            {!isLoaded ? (
-              <button className="btn primary" disabled>
-                {t("Cargando…")}
+          {isLoaded && isSignedIn && (
+            <div className="acceso-cuenta">
+              <button className="btn primary grande" disabled={busy} onClick={() => void enter()}>
+                {busy && !sending
+                  ? t("Entrando…")
+                  : t(
+                      "Continuar como {0}",
+                      user?.fullName || user?.primaryEmailAddress?.emailAddress || "tu usuario",
+                    )}
               </button>
-            ) : isSignedIn ? (
-              <>
-                <button className="btn primary" disabled={busy} onClick={() => void enter()}>
-                  {busy
-                    ? t("Entrando…")
-                    : t(
-                        "Continuar como {0}",
-                        user?.fullName || user?.primaryEmailAddress?.emailAddress || "tu usuario",
-                      )}
-                </button>
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => void clerk.signOut({ redirectUrl: window.location.href })}
-                >
-                  {t("Entrar con otro usuario")}
-                </button>
-              </>
-            ) : (
-              <SignInButton mode="modal">
-                <button
-                  className="btn primary"
-                  onClick={() => sessionStorage.setItem(ENTERING, "1")}
-                >
-                  {t("Entrar con Google o correo")}
-                </button>
-              </SignInButton>
-            )}
-            {whatsAppButton}
-          </div>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => void clerk.signOut({ redirectUrl: window.location.href })}
+              >
+                {t("Entrar con otro usuario")}
+              </button>
+            </div>
+          )}
           {channels.length > 0 && (
             <>
-              <p className="o-bien">{t("o solo con tu teléfono")}</p>
+              {isSignedIn && <p className="o-bien">{t("o con tu número de celular")}</p>}
               {phoneForm}
+            </>
+          )}
+          {whatsAppOption}
+          {!isSignedIn && (
+            <>
+              {channels.length > 0 && <p className="o-bien">{t("o si lo prefieres")}</p>}
+              <div className="acceso-cuenta">
+                <SignInButton mode="modal">
+                  <button
+                    className={channels.length > 0 ? "btn grande" : "btn primary grande"}
+                    disabled={!isLoaded}
+                    onClick={() => sessionStorage.setItem(ENTERING, "1")}
+                  >
+                    {isLoaded ? t("Entrar con Google o correo") : t("Cargando…")}
+                  </button>
+                </SignInButton>
+              </div>
             </>
           )}
           <LegalNotice />
@@ -302,13 +326,8 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
               "Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.",
             )}
           </p>
-          {whatsAppButton && (
-            <>
-              <div className="pila">{whatsAppButton}</div>
-              <p className="o-bien">{t("o recibe un código")}</p>
-            </>
-          )}
           {phoneForm}
+          {whatsAppOption}
         </>
       )}
       {step.name === "whatsapp" && isLoaded && (
@@ -330,10 +349,10 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
         <>
           <h1>{t("Escribe el código")}</h1>
           <p className="muted">
-            {t(
-              "Lo enviamos a {0} por {1}.",
-              step.phone,
+            {t.rich(
+              "Te lo enviamos por {0} al {1}.",
               step.by === "whatsapp" ? "WhatsApp" : t("mensaje de texto"),
+              <strong className="sin-cortar">{step.phone}</strong>,
             )}
           </p>
           <form
@@ -350,12 +369,32 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
                 autoComplete="one-time-code"
                 autoFocus
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
             </label>
-            <button className="btn primary" disabled={busy || !code.trim()}>
-              {busy ? t("Entrando…") : t("Entrar")}
+            <button className="btn primary grande" disabled={busy || !code}>
+              {busy && !sending ? t("Entrando…") : t("Entrar")}
             </button>
+          </form>
+          <p className="acceso-alterno">
+            {t("¿No te llegó?")}{" "}
+            {waitToResend > 0 ? (
+              t("Puedes pedir otro en {0} segundos.", waitToResend)
+            ) : (
+              <button
+                type="button"
+                className="link-btn"
+                disabled={busy}
+                onClick={() => {
+                  setCode("");
+                  void sendCode(step.by);
+                }}
+              >
+                {sending ? t("Enviando…") : t("Enviar otro código")}
+              </button>
+            )}
+          </p>
+          <p className="acceso-alterno">
             <button
               type="button"
               className="link-btn"
@@ -367,7 +406,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
             >
               {t("Usar otro número")}
             </button>
-          </form>
+          </p>
         </>
       )}
       {error && (

@@ -296,31 +296,39 @@ export const pt: Record<Text, string> = {
   "Mis mensajes": "Minhas mensagens",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
-  "Mensaje de texto": "Mensagem de texto",
   "No pudimos entrar. Inténtalo de nuevo.": "Não conseguimos entrar. Tente de novo.",
   "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.":
     "Não conseguimos enviar o código. Confira o número e tente de novo.",
-  "Número de teléfono": "Número de telefone",
-  "Con el indicativo del país, por ejemplo +57 300 123 4567":
-    "Com o código do país, por exemplo +57 300 123 4567",
-  "Recibir el código por": "Receber o código por",
   "Enviando…": "Enviando…",
-  "Enviar código": "Enviar código",
-  "Enviar código por WhatsApp": "Enviar código por WhatsApp",
   "Entrando…": "Entrando…",
   "Continuar como {0}": "Continuar como {0}",
   "Entrar con otro usuario": "Entrar com outro usuário",
+  "Recibir código por WhatsApp": "Receber código pelo WhatsApp",
+  "Recibir código por SMS": "Receber código por SMS",
+  "Tu número de celular": "Seu número de celular",
+  "o con tu número de celular": "ou com seu número de celular",
+  "o si lo prefieres": "ou, se preferir",
+  "Escribe tu número de celular y te enviamos un código para entrar.": "Digite seu número de celular e enviamos um código para você entrar.",
+  "Te lo enviamos por {0} al {1}.": "Enviamos por {0} para {1}.",
+  "¿No te llegó?": "Não chegou?",
+  "Puedes pedir otro en {0} segundos.": "Você pode pedir outro em {0} segundos.",
+  "Enviar otro código": "Enviar outro código",
+  "Aquí llegan tus mensajes": "Suas mensagens chegam aqui",
+  "Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.": "Quando uma organização escrever para você, você verá aqui. Você também pode escrever para uma: escolha abaixo.",
+  "Cuando una organización te escriba, lo verás aquí y te avisaremos.": "Quando uma organização escrever para você, você verá aqui e vamos te avisar.",
+  "¿A quién quieres escribirle?": "Para quem você quer escrever?",
+  "Toca una organización para empezar a chatear.": "Toque em uma organização para começar a conversar.",
+  "Buscar una organización": "Buscar uma organização",
+  "No encontramos ninguna con ese nombre.": "Não encontramos nenhuma com esse nome.",
   "Entrar con Google o correo": "Entrar com Google ou e-mail",
-  "o solo con tu teléfono": "ou só com seu telefone",
+  "¿Prefieres no esperar un código?": "Prefere não esperar um código?",
+  "Entra escribiendo por WhatsApp": "Entre escrevendo pelo WhatsApp",
   "Confirma tu teléfono": "Confirme seu telefone",
   "Solo lo pedimos esta vez. Así encuentras lo que las organizaciones te escriben a tu número.":
     "Só pedimos desta vez. Assim você encontra o que as organizações escrevem para o seu número.",
   "Escribe el código": "Digite o código",
-  "Lo enviamos a {0} por {1}.": "Enviamos para {0} por {1}.",
   "mensaje de texto": "mensagem de texto",
   Código: "Código",
-  "Entrar escribiendo por WhatsApp": "Entrar escrevendo pelo WhatsApp",
-  "o recibe un código": "ou receba um código",
   "No pudimos crear el código. Inténtalo de nuevo.":
     "Não conseguimos criar o código. Tente de novo.",
   "Envíanos este código por WhatsApp": "Envie este código para nós pelo WhatsApp",
@@ -334,8 +342,6 @@ export const pt: Record<Text, string> = {
   "Usar otro número": "Usar outro número",
   // app/c/page.tsx
   "Entra a tus mensajes": "Entre nas suas mensagens",
-  "La primera vez te pedimos tu teléfono y lo confirmas con un código.":
-    "Na primeira vez pedimos seu telefone e você o confirma com um código.",
   // components/ThreadHeader.tsx
   "grabando audio…": "gravando áudio…",
   "Volver a los mensajes": "Voltar para as mensagens",
@@ -374,8 +380,6 @@ export const pt: Record<Text, string> = {
   Salir: "Sair",
   Conversaciones: "Conversas",
   "No hay conversaciones archivadas.": "Não há conversas arquivadas.",
-  "Aún no tienes conversaciones. Elige abajo a quién escribirle.":
-    "Você ainda não tem conversas. Escolha abaixo para quem escrever.",
   "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
     "Você ainda não tem conversas. Quando uma organização escrever para você, ela aparecerá aqui.",
   "Escríbele a alguien más": "Escreva para mais alguém",
@@ -1548,4 +1552,7 @@ export const pt: Record<Text, string> = {
     "Enviar uma mesma mensagem de texto para uma lista inteira. Cada pessoa a recebe na própria conversa, e conta como uma mensagem do plano.",
   "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
     "As listas são criadas e excluídas no aplicativo, em Mensagens, Transmissão. Para enviar para uma lista ou alterá-la, a chave precisa da permissão “Enviar mensagens”.",
+  "Más opciones": "Mais opções",
+  "Bloquear a {0}": "Bloquear {0}",
+  "Desbloquear a {0}": "Desbloquear {0}",
 };
