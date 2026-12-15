@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { Customer } from "@messages/db";
+import { Customer, Organization, type AccountDoc } from "@messages/db";
 import { isLanguage, LANGUAGE_COOKIE, type Language } from "@messages/shared-types";
 
 const COOKIE = new RegExp(`(?:^|;\\s*)${LANGUAGE_COOKIE}=([a-z]{2})(?:;|$)`);
@@ -28,4 +28,12 @@ export async function rememberLanguage(
 export async function rememberCustomerLanguage(customerId: string, req: Request): Promise<void> {
   const language = requestLanguage(req);
   if (language) await Customer.updateOne({ _id: customerId, language: { $ne: language } }, { language });
+}
+
+/** What an account speaks: its own language, or else that of its organization. */
+export async function accountLanguage(
+  account: Pick<AccountDoc, "language" | "organizationId">,
+): Promise<Language | undefined> {
+  if (account.language || !account.organizationId) return account.language;
+  return (await Organization.findById(account.organizationId).select("language"))?.language;
 }

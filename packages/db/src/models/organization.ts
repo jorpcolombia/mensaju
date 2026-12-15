@@ -36,6 +36,8 @@ export interface OrganizationDoc {
   plan?: Plan;
   /** Agreed with an Enterprise customer. */
   planLimits?: PlanLimits;
+  /** What the app is shown in to its team, and its accounts speak unless they choose another. */
+  language?: Language;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,6 +68,7 @@ const organizationSchema = new Schema<OrganizationDoc>(
     decidedAt: { type: Date },
     plan: { type: String, enum: PLAN_NAMES, default: "free" },
     planLimits: { type: planLimitsSchema },
+    language: { type: String, enum: LANGUAGE_NAMES },
   },
   { timestamps: true },
 );

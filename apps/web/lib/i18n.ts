@@ -1,4 +1,4 @@
-import { LOCALES, type Language } from "@messages/shared-types";
+import { LANGUAGES, LOCALES, type Language } from "@messages/shared-types";
 import { createElement, Fragment, type ReactNode } from "react";
 import type { en } from "./texts/en";
 
@@ -34,3 +34,10 @@ export function translator(language: Language, dictionary: Dictionary | null): T
 export const LANGUAGE_NAMES: Record<Language, string> = { es: "Español", en: "English", pt: "Português" };
 /** The country whose flag stands for each one. */
 export const LANGUAGE_COUNTRIES: Record<Language, string> = { es: "ES", en: "US", pt: "BR" };
+
+/** The languages as options of a SearchSelect, each written in its own. */
+export const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({
+  value,
+  label: LANGUAGE_NAMES[value],
+  flag: LANGUAGE_COUNTRIES[value],
+}));
