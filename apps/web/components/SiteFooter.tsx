@@ -28,6 +28,9 @@ export function SiteFooter() {
             <li>
               <Link href="/precios">{t("Precios")}</Link>
             </li>
+            <li>
+              <Link href="/documentacion">{t("Documentación de la API")}</Link>
+            </li>
           </ul>
         </nav>
         <nav aria-labelledby="pie-legal">

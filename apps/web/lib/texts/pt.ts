@@ -957,6 +957,7 @@ export const pt: Record<Text, string> = {
     "Sem verificação, 20 mensagens por hora entre todas as contas da organização.",
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Os do seu plano, também entre todas as contas: mensagens por dia e contatos por mês. Um contato é cada cliente diferente para quem você escreve no mês. {0}.",
+  "Ver los planes": "Ver os planos",
   "Ver tu plan y lo que llevas": "Ver seu plano e o que você já usou",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requisições por minuto com cada chave. As que chegam sem uma chave válida são contadas por endereço IP.",
