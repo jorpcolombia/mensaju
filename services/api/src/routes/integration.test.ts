@@ -1355,6 +1355,21 @@ describeDb("codes by WhatsApp", () => {
     expect(sent.every((s) => s.token === "Bearer token-1")).toBe(true);
   });
 
+  it("takes Atria's answer with the message as sent, and fails on its errors", async () => {
+    answer = () => Response.json({ result: '"Tu código de verificación es *••••••*. Por tu seguridad, no lo compartas."' });
+    expect((await ask()).status).toBe(202);
+    expect((await enter(lastCode())).status).toBe(200);
+
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    answer = () => Response.json({ result: 'Error: "(#132001) Template name does not exist"' }, { status: 500 });
+    expect((await ask()).body.error).toBe("otp_send_failed");
+    answer = () => Response.json({ result: 'Error: "(#132001) Template name does not exist"' });
+    expect((await ask()).body.error).toBe("otp_send_failed");
+    answer = () => Response.json({ error: "template_not_approved", status: "PENDING" }, { status: 409 });
+    expect((await ask()).body.error).toBe("otp_send_failed");
+    errorSpy.mockRestore();
+  });
+
   it("signs in again when Atria no longer takes its token", async () => {
     await ask();
     answer = (token) =>
