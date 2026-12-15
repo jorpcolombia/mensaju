@@ -49,6 +49,22 @@ async function newToken(): Promise<string> {
 }
 
 /**
+ * Atria answers `{"result":"ok"}` or, since December 2026, `{"result":"<the message as sent>"}`;
+ * failures carry `error`, or a `result` that starts with "Error".
+ */
+function tookIt(answer: string): boolean {
+  let body: unknown;
+  try {
+    body = JSON.parse(answer);
+  } catch {
+    return false;
+  }
+  if (typeof body !== "object" || body === null || "error" in body) return false;
+  const { result } = body as { result?: unknown };
+  return typeof result === "string" && result.trim() !== "" && !/^\W*error\b/i.test(result);
+}
+
+/**
  * Mensaju's WhatsApp line, through Atria. It only delivers the message and knows nothing of codes:
  * they are made, kept for a few minutes and checked here.
  */
@@ -73,11 +89,9 @@ class AtriaWhatsAppOtpProvider implements WhatsAppOtpProvider {
     // Revoked before its time.
     if (known && res.status === 401) res = await send(await newToken());
 
-    // "ok" means Atria took it, not that it arrived.
+    // Atria took it, which is not that it arrived.
     const answer = await res.text();
-    if (!res.ok || !/"result"\s*:\s*"ok"/.test(answer)) {
-      throw new Error(`WhatsApp OTP send failed: ${res.status} ${answer}`);
-    }
+    if (!res.ok || !tookIt(answer)) throw new Error(`WhatsApp OTP send failed: ${res.status} ${answer}`);
   }
 
   async verifyCode(phoneE164: string, code: string): Promise<boolean> {
