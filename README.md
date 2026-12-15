@@ -159,7 +159,7 @@ packages/
 
 Requires `pnpm` (`pnpm@11.20.0`) and Node `>=22`. Requires local MongoDB
 and Redis (or point `MONGODB_URI`/`REDIS_URL` at hosted instances), plus
-Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, and the custom SMS/Atria (WhatsApp)
+Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, Onurix (SMS) and Atria (WhatsApp)
 API credentials to exercise auth/messaging end-to-end.
 
 ### Quick start
@@ -235,8 +235,12 @@ Not done / not verifiable without more tooling:
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
 - **Real-service paths** (Clerk, Ably, S3, SMS/WhatsApp, Resend) are only exercised
-  through fakes in tests; the in-house SMS API contract for outreach notifications
-  (`POST {CUSTOM_SMS_API_URL}/sms/send`) is an assumption.
+  through fakes in tests.
+- **SMS go through Onurix** (`services/api/src/lib/onurix.ts`): sign-in codes are made, sent and
+  checked by a 2FA app of type SMS created in Onurix's portal (`ONURIX_APP_NAME`), which sets the
+  text, length and duration of the code, in one language; the heads-up to new customers is a plain
+  SMS in their language. Onurix only answers to registered IPs ("Seguridad API"): the server needs a
+  fixed outgoing IP registered there.
 
 ## MCP server
 

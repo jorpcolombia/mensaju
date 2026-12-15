@@ -11,7 +11,7 @@ const OTP_PROVIDERS = { sms: smsOtpProvider, whatsapp: whatsAppOtpProvider };
 export function otpChannels(): OtpChannel[] {
   const channels: OtpChannel[] = [];
   if (env.atriaClientId && env.atriaClientSecret) channels.push("whatsapp");
-  if (env.customSmsApiUrl && env.customSmsApiKey) channels.push("sms");
+  if (env.onurixClientId && env.onurixKey && env.onurixAppName) channels.push("sms");
   return channels;
 }
 

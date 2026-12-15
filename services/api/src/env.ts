@@ -41,8 +41,10 @@ export const env = {
 
   customerJwtSecret: process.env.CUSTOMER_JWT_SECRET,
 
-  customSmsApiUrl: process.env.CUSTOM_SMS_API_URL,
-  customSmsApiKey: process.env.CUSTOM_SMS_API_KEY,
+  // SMS through Onurix: the account's id and key, and the name of its app for sign-in codes.
+  onurixClientId: process.env.ONURIX_CLIENT_ID,
+  onurixKey: process.env.ONURIX_KEY,
+  onurixAppName: process.env.ONURIX_APP_NAME,
 
   // Push. FCM: the service-account JSON (single line). APNs: .p8 key contents (escaped newlines ok).
   fcmServiceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON,

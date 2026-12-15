@@ -52,7 +52,7 @@ Still need to fill in manually before auth/messaging works end-to-end:
   - services/api/.env: CLERK_SECRET_KEY, CLERK_WEBHOOK_SIGNING_SECRET (one Clerk app; admins in src/config/admins.ts)
   - services/api/.env: ABLY_API_KEY
   - services/api/.env: S3_BUCKET / AWS credentials
-  - services/api/.env: CUSTOM_SMS_API_* / WHATSAPP_CLOUD_API_* (only needed for real sends)
+  - services/api/.env: ONURIX_* / ATRIA_* (only needed for real sends)
   - services/api/.env: CUSTOMER_JWT_SECRET (any random string works locally)
 
 Then:
