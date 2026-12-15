@@ -1484,13 +1484,19 @@ describeDb("customers who sign in with Clerk", () => {
     clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
     const without = await signIn("ana");
     expect(without.status).toBe(409);
-    expect(without.body.error).toBe("phone_required");
+    expect(without.body).toEqual({ error: "phone_required", waiting: false });
     expect(await db.Customer.countDocuments()).toBe(0);
+
+    // An organization writes to her email: she is told it is waiting, and still has to give a phone.
+    const { token } = await makeOrg("approved");
+    await write(token, { type: "email", value: "Ana@Example.com" });
+    const told = await signIn("ana");
+    expect(told.body).toEqual({ error: "phone_required", waiting: true });
 
     clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"], phones: ["+573001112233"] });
     const first = await signIn("ana");
     expect(first.status).toBe(200);
-    expect(await threads(first.body.token)).toEqual([]);
+    expect(await threads(first.body.token)).toHaveLength(1);
 
     clerkProfiles.set("ana", { displayName: "Ana", emails: ["ana@example.com"] });
     const again = await signIn("ana");

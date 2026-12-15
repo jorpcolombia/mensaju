@@ -14,7 +14,7 @@ import { apiFetch } from "./api";
 import { isNewMessage, withConversation, withNewMessage } from "./conversationList";
 import { reportDelivered } from "./delivered";
 import { showTyping } from "./live";
-import { clearNotifications, playMessageSound, useUnreadBadge } from "./notifications";
+import { clearNotifications, playMessageSound } from "./notifications";
 
 const RANK: Record<MessageStatus, number> = { sent: 0, delivered: 1, read: 2 };
 
@@ -25,7 +25,8 @@ const MAX_SINGLE_LOADS = 3;
 
 /**
  * What an inbox does while it is open, on either side: show in its row what happens in each
- * conversation, keep the ticks true, show who is writing, make a sound and count what is unread.
+ * conversation, keep the ticks true, show who is writing and make a sound. Each inbox counts what is
+ * unread itself (`unreadTotal`), since one may show the conversations of both sides.
  * A message brings all that its row needs, so a busy team does not load the list with each one.
  * `channels` are the notification channels to listen to, separated by commas.
  */
@@ -194,9 +195,9 @@ export function useInboxEvents({
     if (activeId) void clearNotifications(activeId);
   }, [activeId]);
 
-  useUnreadBadge(
-    complete
-      ? conversations.reduce((sum, c) => sum + (c.muted || c.id === activeId ? 0 : (c.unreadCount ?? 0)), 0)
-      : null,
-  );
+}
+
+/** What the tab's title and the app's badge count: unread messages in the conversations that are not muted or open. */
+export function unreadTotal(conversations: Conversation[], activeId: string | undefined): number {
+  return conversations.reduce((sum, c) => sum + (c.muted || c.id === activeId ? 0 : (c.unreadCount ?? 0)), 0);
 }

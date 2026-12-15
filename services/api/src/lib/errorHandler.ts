@@ -11,7 +11,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
 
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: err.code });
+    return res.status(err.status).json({ ...err.details, error: err.code });
   }
 
   // Thrown by the body parsers.

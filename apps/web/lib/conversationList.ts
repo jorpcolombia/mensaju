@@ -56,3 +56,28 @@ export function mergeLoaded(list: Conversation[], loaded: Conversation[]): Conve
       : row;
   });
 }
+
+/** A row of the staff inbox: a conversation of one of their accounts, or one where they are the customer. */
+export type InboxRow = { side: MessageSenderType; conversation: Conversation };
+
+const newer = (a: Conversation, b: Conversation) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "");
+
+/**
+ * Both lists in one, the pinned first. Each is loaded a page at a time, so while one has more pages,
+ * the other's rows older than its last one wait for them, or they would show out of order.
+ */
+export function combineInboxes(
+  agent: { list: Conversation[]; more: boolean },
+  customer: { list: Conversation[]; more: boolean },
+): InboxRow[] {
+  const oldest = ({ list }: { list: Conversation[] }) =>
+    list.filter((c) => !c.pinned).at(-1)?.lastMessageAt ?? "";
+  const keep = (other: { list: Conversation[]; more: boolean }) => (c: Conversation) =>
+    c.pinned || !other.more || (c.lastMessageAt ?? "") >= oldest(other);
+  const rows = (side: MessageSenderType, list: Conversation[], other: typeof agent) =>
+    list.filter(keep(other)).map((conversation) => ({ side, conversation }));
+  const all = [...rows("agent", agent.list, customer), ...rows("customer", customer.list, agent)];
+  const pinned = all.filter((r) => r.conversation.pinned);
+  const rest = all.filter((r) => !r.conversation.pinned).sort((a, b) => newer(a.conversation, b.conversation));
+  return [...pinned, ...rest];
+}

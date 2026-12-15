@@ -17,7 +17,8 @@ import { useCustomerSession } from "../lib/customerAuth";
 import { mergeLoaded } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
-import { useInboxEvents } from "../lib/inboxEvents";
+import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
+import { useUnreadBadge } from "../lib/notifications";
 import { Avatar } from "./Avatar";
 import { Brand } from "./Brand";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
@@ -99,6 +100,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     getToken,
     refresh,
   });
+  useUnreadBadge(archived ? null : unreadTotal(conversations, activeId));
 
   async function changePreference(conversationId: string, change: UpdateConversationPreferencesRequest) {
     setError(null);

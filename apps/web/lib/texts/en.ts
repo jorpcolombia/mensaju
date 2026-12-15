@@ -1221,4 +1221,9 @@ export const en = {
   "Ley aplicable y contacto": "Governing law and contact",
   "Estos términos se rigen por las leyes de Colombia y cualquier controversia se resolverá ante los jueces colombianos. Para preguntas o reclamos escríbenos a {0}.":
     "These terms are governed by the laws of Colombia and any dispute will be settled before Colombian judges. For questions or complaints, write to us at {0}.",
+  "Te escribe a ti": "Writes to you",
+  "Para ver aquí lo que te escriben las organizaciones, {0}.": "To see here what organizations write to you, {0}.",
+  "confirma tu teléfono": "confirm your phone",
+  "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
+    "Someone wrote to your email. To see those messages here, {0}.",
 };

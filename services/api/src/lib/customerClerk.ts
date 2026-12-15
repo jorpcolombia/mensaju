@@ -27,7 +27,14 @@ export async function customerOfClerkUser(
     authProviders: { $elemMatch: { provider: "clerk", providerUserId: clerkUserId } },
   });
   if (!customer) {
-    if (!phones.length) throw new HttpError(409, "phone_required");
+    if (!phones.length) {
+      // Whether organizations already wrote to their email, so the page can say it is worth confirming the phone.
+      const written = await CustomerIdentifier.find({ type: "email", value: { $in: emails } });
+      const waiting = Boolean(
+        written.length && (await Conversation.exists({ customerId: { $in: written.map((w) => w.customerId) } })),
+      );
+      throw new HttpError(409, "phone_required", undefined, { waiting });
+    }
     for (const { type, value } of verified) {
       const known = await CustomerIdentifier.findOne({ type, value });
       const owner = known && (await Customer.findById(known.customerId));

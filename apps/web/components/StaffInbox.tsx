@@ -4,20 +4,23 @@ import type { Text } from "../lib/i18n";
 import { useAuth } from "@clerk/nextjs";
 import type {
   Conversation,
+  ListAccountDirectoryResponse,
   ListConversationsResponse,
   MyAccount,
   UpdateConversationPreferencesRequest,
 } from "@messages/shared-types";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
-import { mergeLoaded } from "../lib/conversationList";
+import { combineInboxes, mergeLoaded, type InboxRow } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
-import { useInboxEvents } from "../lib/inboxEvents";
+import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
 import { customerLabel } from "../lib/labels";
 import { useMe } from "../lib/me";
+import { useUnreadBadge } from "../lib/notifications";
+import { useOwnCustomer, type OwnCustomer } from "../lib/ownCustomer";
 import { inScope, useScope } from "../lib/scope";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { SearchIcon } from "./Icons";
@@ -26,9 +29,24 @@ import { NotificationPrompt } from "./NotificationPrompt";
 import { StaffBar } from "./StaffBar";
 import { useT } from "./I18n";
 
-const InboxContext = createContext<{ conversations: Conversation[]; refresh: () => Promise<void> }>({
+interface StaffInboxState {
+  conversations: Conversation[];
+  refresh: () => Promise<void>;
+  /** Where the person is the customer: what organizations write to them. */
+  received: Conversation[];
+  /** Whether they have a customer session yet, and how to use it. */
+  customerStatus: OwnCustomer["status"];
+  getCustomerToken: () => Promise<string | null>;
+  /** The public directory only lists verified accounts, so being in it earns the seal. */
+  isVerified: (accountId: string) => boolean;
+}
+const InboxContext = createContext<StaffInboxState>({
   conversations: [],
   refresh: async () => {},
+  received: [],
+  customerStatus: "loading",
+  getCustomerToken: async () => null,
+  isVerified: () => false,
 });
 /** The conversations the inbox shows, and how to reload them after changing one. */
 export const useInbox = () => useContext(InboxContext);
@@ -38,11 +56,24 @@ const isPartialPhone = (text: string) => /^[\d\s()+.-]+$/.test(text) && text.rep
 const NO_ACCOUNTS: MyAccount[] = [];
 const LOAD_FAILED: Text = "No pudimos cargar tus mensajes. Recarga la página.";
 
-/** Staff messenger: every readable conversation on the left, the open thread on the right. */
+/** Where a conversation in which the signed-in person is the customer opens. */
+export const receivedHref = (id: string) => `/conversations/recibidos/${id}`;
+
+const matches = (c: Conversation, query: string) =>
+  [c.accountName, c.lastMessagePreview].some((text) => text?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+
+/**
+ * The messenger of a signed-in person: every conversation of the accounts they can read and, beside
+ * them, those where they are the customer, on the left; the open thread on the right.
+ */
 export function StaffInbox({ children }: { children: ReactNode }) {
   const t = useT();
   const { getToken } = useAuth();
-  const { id: activeId } = useParams<{ id?: string }>();
+  const { id: openId } = useParams<{ id?: string }>();
+  // The same conversation can be in both lists when someone writes to themself from their account.
+  const receivedOpen = usePathname().startsWith("/conversations/recibidos/");
+  const activeId = receivedOpen ? undefined : openId;
+  const receivedActiveId = receivedOpen ? openId : undefined;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const { me, error: meError } = useMe();
@@ -56,10 +87,18 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [archived, setArchived] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
   const [composing, setComposing] = useState(false);
+  const own = useOwnCustomer();
+  const ownToken = own.status === "ready" ? own.getToken : null;
+  const [received, setReceived] = useState<Conversation[]>([]);
+  const [receivedCursor, setReceivedCursor] = useState<string | undefined>();
+  const [receivedArchived, setReceivedArchived] = useState(0);
+  const [verifiedIds, setVerifiedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   // Realtime handlers outlive a render; they need the thread open now.
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
+  const receivedActiveRef = useRef(receivedActiveId);
+  receivedActiveRef.current = receivedActiveId;
 
   const params = new URLSearchParams();
   if (scope) params.set(`${scope.type}Id`, scope.id);
@@ -69,6 +108,12 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   // Realtime handlers outlive a render; they must reload with the filters in use now.
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
+  // What organizations write to the person is theirs: it shows with all the accounts or with their personal one.
+  const personal =
+    !scope || (scope.type === "account" && accounts.some((a) => a.id === scope.id && a.ownerType === "individual"));
+  const showReceived = own.status === "ready" && personal;
+  const archivedRef = useRef(archived);
+  archivedRef.current = archived;
 
   async function refresh() {
     const wanted = filtersRef.current;
@@ -84,20 +129,48 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setError(null);
   }
 
-  async function loadMore() {
+  async function loadMoreOwn() {
     if (!nextCursor) return;
     const wanted = filters;
+    const page = await apiFetch<ListConversationsResponse>(
+      `/conversations?${wanted}&before=${encodeURIComponent(nextCursor)}`,
+      await getToken(),
+    );
+    if (wanted !== filtersRef.current) return;
+    setConversations((prev) => [...prev, ...page.conversations]);
+    setNextCursor(page.nextCursor);
+  }
+
+  async function loadMore() {
     try {
-      const page = await apiFetch<ListConversationsResponse>(
-        `/conversations?${wanted}&before=${encodeURIComponent(nextCursor)}`,
-        await getToken(),
-      );
-      if (wanted !== filtersRef.current) return;
-      setConversations((prev) => [...prev, ...page.conversations]);
-      setNextCursor(page.nextCursor);
+      await Promise.all([loadMoreOwn(), showReceived && !query ? loadMoreReceived() : null]);
     } catch (err) {
       setError(friendlyError(t, err));
     }
+  }
+
+  async function refreshReceived() {
+    if (!ownToken) return;
+    const wanted = archivedRef.current;
+    const token = await ownToken();
+    const page = await apiFetch<ListConversationsResponse>(`/conversations${wanted ? "?archived=true" : ""}`, token);
+    void reportDelivered(page.conversations, receivedActiveRef.current, token);
+    if (wanted !== archivedRef.current) return;
+    setReceived((shown) => mergeLoaded(shown, page.conversations));
+    setReceivedCursor(page.nextCursor);
+    if (page.archivedCount !== undefined) setReceivedArchived(page.archivedCount);
+  }
+
+  async function loadMoreReceived() {
+    if (!receivedCursor || !ownToken) return;
+    const wanted = archived;
+    const page = await apiFetch<ListConversationsResponse>(
+      `/conversations?${wanted ? "archived=true&" : ""}before=${encodeURIComponent(receivedCursor)}`,
+      await ownToken(),
+    );
+    if (wanted !== archivedRef.current) return;
+    setReceived((prev) => [...prev, ...page.conversations]);
+    setReceivedCursor(page.nextCursor);
   }
 
   useEffect(() => {
@@ -113,7 +186,20 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     if (!ready) return;
     refresh().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, filters, activeId]);
+  }, [ready, filters, openId]);
+
+  useEffect(() => {
+    if (!showReceived) return;
+    refreshReceived().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showReceived, ownToken, archived, openId]);
+
+  useEffect(() => {
+    if (!ownToken) return;
+    apiFetch<ListAccountDirectoryResponse>("/accounts/directory", null)
+      .then(({ accounts }) => setVerifiedIds(new Set(accounts.map((a) => a.id))))
+      .catch(() => {});
+  }, [ownToken]);
 
   // By id, because `accounts` is a new array every time the user's data is renewed.
   const readable = accounts
@@ -131,15 +217,31 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     getToken,
     refresh,
   });
+  useInboxEvents({
+    channels: showReceived && own.status === "ready" ? `customer:${own.customerId}:notifications` : "",
+    viewer: "customer",
+    activeId: receivedActiveId,
+    conversations: received,
+    complete: !query && !archived,
+    setConversations: setReceived,
+    getToken: ownToken ?? (async () => null),
+    refresh: refreshReceived,
+  });
+  const shownReceived = !showReceived ? [] : query ? received.filter((c) => matches(c, query)) : received;
+  useUnreadBadge(
+    query || archived ? null : unreadTotal(conversations, activeId) + unreadTotal(shownReceived, receivedActiveId),
+  );
 
-  async function changePreference(conversationId: string, change: UpdateConversationPreferencesRequest) {
+  async function changePreference(row: InboxRow, change: UpdateConversationPreferencesRequest) {
     setError(null);
+    const customer = row.side === "customer";
     try {
-      await apiFetch(`/conversations/${conversationId}/preferences`, await getToken(), {
-        method: "PUT",
-        body: JSON.stringify(change),
-      });
-      await refresh();
+      await apiFetch(
+        `/conversations/${row.conversation.id}/preferences`,
+        customer ? await ownToken!() : await getToken(),
+        { method: "PUT", body: JSON.stringify(change) },
+      );
+      await (customer ? refreshReceived() : refresh());
     } catch (err) {
       setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
     }
@@ -147,10 +249,21 @@ export function StaffInbox({ children }: { children: ReactNode }) {
 
   const sendable = accounts.filter((a) => a.permissions.includes("messages:send") && inScope(scope, a));
   const loading = !error && !meError && shown !== filters;
+  const rows: InboxRow[] = query
+    ? [
+        ...conversations.map((conversation) => ({ side: "agent" as const, conversation })),
+        ...shownReceived.map((conversation) => ({ side: "customer" as const, conversation })),
+      ]
+    : combineInboxes(
+        { list: conversations, more: Boolean(nextCursor) },
+        { list: shownReceived, more: Boolean(showReceived && receivedCursor) },
+      );
+  const hasMore = Boolean(nextCursor) || Boolean(showReceived && receivedCursor && !query);
+  const anything = accounts.length > 0 || showReceived;
   const problem = error ?? (meError && !me ? friendlyError(t, meError, t(LOAD_FAILED)) : null);
 
   return (
-    <div className="mensajero" data-hilo={Boolean(activeId)}>
+    <div className="mensajero" data-hilo={Boolean(openId)}>
       <StaffBar />
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label={t("Conversaciones")}>
@@ -171,6 +284,14 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               {problem}
             </p>
           )}
+          {own.status === "needsPhone" && own.waiting && (
+            <p className="alert" role="status">
+              {t.rich(
+                "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.",
+                <Link href="/c">{t("confirma tu teléfono")}</Link>,
+              )}
+            </p>
+          )}
           {accounts.length > 0 && <NotificationPrompt owner="staff" getToken={getToken} />}
           {composing && (
             <NewMessage
@@ -183,7 +304,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               }}
             />
           )}
-          {accounts.length > 0 && (
+          {anything && (
             <label className="buscador">
               <span className="visually-hidden">{t("Buscar conversaciones")}</span>
               <SearchIcon />
@@ -196,9 +317,12 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               />
             </label>
           )}
-          {!query && <ArchiveToggle open={archived} count={archivedCount} onToggle={() => setArchived(!archived)} />}
-          {loading && conversations.length === 0 && <p className="muted">{t("Cargando…")}</p>}
-          {!loading && !problem && conversations.length === 0 && !composing && (
+          {!query && <ArchiveToggle
+              open={archived}
+              count={archivedCount + (showReceived ? receivedArchived : 0)}
+              onToggle={() => setArchived(!archived)} />}
+          {loading && rows.length === 0 && <p className="muted">{t("Cargando…")}</p>}
+          {!loading && !problem && rows.length === 0 && !composing && (
             <p className="muted" role="status">
               {query ? (
                 isPartialPhone(query) ? (
@@ -208,6 +332,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
                 )
               ) : archived ? (
                 t("No hay conversaciones archivadas.")
+              ) : accounts.length === 0 && showReceived ? (
+                t("Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.")
               ) : accounts.length === 0 ? (
                 <>
                   {t.rich(
@@ -223,27 +349,63 @@ export function StaffInbox({ children }: { children: ReactNode }) {
             </p>
           )}
           <ul>
-            {conversations.map((c) => (
-              <ConversationRow
-                key={c.id}
-                conversation={c}
-                viewer="agent"
-                href={`/conversations/${c.id}`}
-                {...customerLabel(t, c)}
-                via={scope?.type === "account" ? undefined : c.accountName}
-                active={c.id === activeId}
-                onPreference={(change) => void changePreference(c.id, change)}
-              />
-            ))}
+            {rows.map((row) => {
+              const c = row.conversation;
+              const onPreference = (change: UpdateConversationPreferencesRequest) => void changePreference(row, change);
+              return row.side === "customer" ? (
+                <ConversationRow
+                  key={`customer:${c.id}`}
+                  conversation={c}
+                  viewer="customer"
+                  href={receivedHref(c.id)}
+                  title={c.accountName ?? t("Organización")}
+                  avatarUrl={c.accountAvatarUrl}
+                  verified={verifiedIds.has(c.accountId)}
+                  via={accounts.length > 0 ? t("Te escribe a ti") : undefined}
+                  active={c.id === receivedActiveId}
+                  onPreference={onPreference}
+                />
+              ) : (
+                <ConversationRow
+                  key={`agent:${c.id}`}
+                  conversation={c}
+                  viewer="agent"
+                  href={`/conversations/${c.id}`}
+                  {...customerLabel(t, c)}
+                  via={scope?.type === "account" ? undefined : c.accountName}
+                  active={c.id === activeId}
+                  onPreference={onPreference}
+                />
+              );
+            })}
           </ul>
-          {nextCursor && (
+          {own.status === "needsPhone" && !own.waiting && personal && !query && !archived && (
+            <p className="muted">
+              {t.rich(
+                "Para ver aquí lo que te escriben las organizaciones, {0}.",
+                <Link href="/c">{t("confirma tu teléfono")}</Link>,
+              )}
+            </p>
+          )}
+          {hasMore && (
             <button className="btn small" onClick={() => void loadMore()}>
               {t("Cargar más")}
             </button>
           )}
         </aside>
         <main className="lienzo">
-          <InboxContext.Provider value={{ conversations, refresh }}>{children}</InboxContext.Provider>
+          <InboxContext.Provider
+            value={{
+              conversations,
+              refresh,
+              received,
+              customerStatus: own.status,
+              getCustomerToken: ownToken ?? (async () => null),
+              isVerified: (accountId) => verifiedIds.has(accountId),
+            }}
+          >
+            {children}
+          </InboxContext.Provider>
         </main>
       </div>
     </div>

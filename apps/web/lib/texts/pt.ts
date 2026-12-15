@@ -1227,4 +1227,9 @@ export const pt: Record<Text, string> = {
   "Ley aplicable y contacto": "Lei aplicável e contato",
   "Estos términos se rigen por las leyes de Colombia y cualquier controversia se resolverá ante los jueces colombianos. Para preguntas o reclamos escríbenos a {0}.":
     "Estes termos são regidos pelas leis da Colômbia e qualquer controvérsia será resolvida perante os juízes colombianos. Para perguntas ou reclamações, escreva para {0}.",
+  "Te escribe a ti": "Escreve para você",
+  "Para ver aquí lo que te escriben las organizaciones, {0}.": "Para ver aqui o que as organizações escrevem para você, {0}.",
+  "confirma tu teléfono": "confirme seu telefone",
+  "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
+    "Escreveram para o seu e-mail. Para ver essas mensagens aqui, {0}.",
 };
