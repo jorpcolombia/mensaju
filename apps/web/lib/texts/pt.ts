@@ -119,6 +119,7 @@ export const pt: Record<Text, string> = {
   Secciones: "Seções",
   Organizaciones: "Organizações",
   Personas: "Pessoas",
+  Ingresar: "Entrar",
   Precios: "Preços",
   // app/page.tsx
   "Una cuenta para cada área": "Uma conta para cada área",

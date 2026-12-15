@@ -119,6 +119,7 @@ export const en = {
   Secciones: "Sections",
   Organizaciones: "Organizations",
   Personas: "People",
+  Ingresar: "Sign in",
   Precios: "Pricing",
   // app/page.tsx
   "Una cuenta para cada área": "An account for each area",
