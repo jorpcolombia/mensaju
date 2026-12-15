@@ -716,8 +716,6 @@ export const en = {
   Permiso: "Permission",
   "Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.":
     "Read messages: view and search conversations, read them and mark them as read.",
-  "Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado.":
-    "Send messages: reply, write to a customer and edit a message just sent.",
   "Para que solo consulte, sin escribirle a nadie, marca únicamente «Leer mensajes».":
     "To let it only look things up, without writing to anyone, check only “Read messages”.",
   "2. Conéctala": "2. Connect it",
@@ -1228,7 +1226,6 @@ export const en = {
   // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "One of those people no longer has a conversation with this account. Reload the list.",
-  "Una lista puede tener hasta 100 personas.": "A list can have up to 100 people.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
     "This account already has 50 lists. Delete one to create another.",
   "La lista está vacía. Agrega personas antes de enviar.":
@@ -1236,8 +1233,6 @@ export const en = {
   "Difusión": "Broadcast",
   "Listas de difusión": "Broadcast lists",
   "Lista de difusión": "Broadcast list",
-  "Un mismo mensaje para hasta 100 personas, cada una en su propio chat.":
-    "One message for up to 100 people, each in their own chat.",
   "Necesitas permiso para enviar mensajes en alguna cuenta.":
     "You need permission to send messages on an account.",
   "Quienes están en la lista no se ven entre sí: reciben el mensaje como cualquier otro y te responden en su conversación.":
@@ -1523,4 +1518,28 @@ export const en = {
     "Answer with a 2xx code within 10 seconds. Otherwise we try up to 5 times over the next minute; use {0} so you don't process the same event twice. After 50 failures in a row the webhook turns off and has to be turned on again.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "You already sent 3 messages to someone who hasn't accepted the request yet. Wait for them to reply.",
+  "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
+    "Your plan doesn't allow that many people in a list. Change plans to add more.",
+  "Un mismo mensaje para muchas personas, cada una en su propio chat.":
+    "One message for many people, each in their own chat.",
+  "Listas de difusión de hasta {0} personas":
+    "Broadcast lists of up to {0} people",
+  "Personas por lista de difusión":
+    "People per broadcast list",
+  "Vacío, {0}.":
+    "Empty, {0}.",
+  "Enviar mensajes: responder, escribirle a un cliente, editar un mensaje recién enviado y usar las listas de difusión.":
+    "Send messages: reply, write to a customer, edit a message just sent and use broadcast lists.",
+  "Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan.":
+    "See the account's broadcast lists and how many people each can have under the plan.",
+  "Ver quiénes están en una lista de difusión.":
+    "See who is on a broadcast list.",
+  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
+    "Add to a list people who already have a conversation with the account.",
+  "Quitar personas de una lista. Su conversación no cambia.":
+    "Remove people from a list. Their conversation doesn't change.",
+  "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
+    "Send the same text message to a whole list. Each person gets it in their own conversation, and it counts as one message of the plan.",
+  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
+    "Lists are created and deleted in the app, under Messages, Broadcast. To send to a list or change it, the key needs the “Send messages” permission.",
 };

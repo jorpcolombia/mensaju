@@ -1767,7 +1767,7 @@ describeDb("plans", () => {
     await outreach(token, "b@example.com");
     expect(await usage(org, token)).toEqual({
       plan: "free",
-      limits: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1 },
+      limits: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1, broadcastMembers: 50 },
       usage: { messagesToday: 4, contactsThisMonth: 2, accounts: 2 },
     });
     // What customers write is free.
@@ -2641,7 +2641,16 @@ describeDb("stickers under review", () => {
 // A real MCP client over HTTP, against the same app.
 describeDb("MCP server", () => {
   const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "mark_as_read"];
-  const SEND_TOOLS = ["reply", "start_conversation", "edit_message"];
+  const SEND_TOOLS = [
+    "reply",
+    "start_conversation",
+    "edit_message",
+    "list_broadcast_lists",
+    "get_broadcast_list",
+    "add_to_broadcast_list",
+    "remove_from_broadcast_list",
+    "send_to_broadcast_list",
+  ];
   let http: HttpServer;
   let url: URL;
   const clients: Client[] = [];
@@ -2693,6 +2702,50 @@ describeDb("MCP server", () => {
     expect(sent.status).toBe(201);
     return sent.body.message.id as string;
   }
+
+  it("adds, removes and writes to a broadcast list, within the plan", async () => {
+    const { account, token } = await makeOrg("approved");
+    const a = (await outreach(token, "a@example.com")).body.message.conversationId;
+    const b = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const other = await makeOrg("approved", "Other");
+    const theirs = (await outreach(other.token)).body.message.conversationId;
+    const listId = (
+      await request(app)
+        .post("/broadcast-lists")
+        .set(auth(token))
+        .send({ accountId: String(account._id), name: "VIP", conversationIds: [a] })
+    ).body.list.id;
+    const client = await connect((await apiToken(token)).secret);
+
+    expect(await data(client, "list_broadcast_lists")).toEqual({
+      lists: [{ id: listId, name: "VIP", memberCount: 1 }],
+      maxMembers: 50,
+    });
+    expect((await data(client, "add_to_broadcast_list", { listId, conversationIds: [a, b] })).memberCount).toBe(2);
+    expect((await call(client, "add_to_broadcast_list", { listId, conversationIds: [theirs] })).text).toContain(
+      "no es una conversación de esta cuenta",
+    );
+    const sent = await data(client, "send_to_broadcast_list", { listId, text: "Oferta", retryKey: "1" });
+    expect(sent).toEqual({ sent: 2 });
+    // A retry writes to no one again.
+    await data(client, "send_to_broadcast_list", { listId, text: "Oferta", retryKey: "1" });
+    expect(await db.Message.countDocuments({ text: "Oferta" })).toBe(2);
+
+    expect((await data(client, "remove_from_broadcast_list", { listId, conversationIds: [a] })).memberCount).toBe(1);
+    expect((await data(client, "get_broadcast_list", { listId })).members).toEqual([
+      { conversationId: b },
+    ]);
+    // Another account's list does not exist for this key.
+    const theirList = (
+      await request(app)
+        .post("/broadcast-lists")
+        .set(auth(other.token))
+        .send({ accountId: accountByToken.get(other.token), name: "X", conversationIds: [theirs] })
+    ).body.list.id;
+    expect((await call(client, "send_to_broadcast_list", { listId: theirList, text: "x" })).text).toContain(
+      "No existe",
+    );
+  });
 
   it.each(["auto", "legacy"] as const)("reads and answers a conversation (%s client)", async (mode) => {
     const { token } = await makeOrg("approved");
@@ -2843,8 +2896,15 @@ describeDb("MCP server", () => {
     const { tools } = await (await connect((await apiToken(token)).secret)).listTools();
     const names = (hint: "readOnlyHint" | "destructiveHint") =>
       tools.filter((t) => t.annotations?.[hint]).map((t) => t.name);
-    expect(names("readOnlyHint")).toEqual(["get_account", "list_conversations", "get_messages", "search_messages"]);
-    expect(names("destructiveHint")).toEqual(["edit_message"]);
+    expect(names("readOnlyHint")).toEqual([
+      "get_account",
+      "list_conversations",
+      "get_messages",
+      "search_messages",
+      "list_broadcast_lists",
+      "get_broadcast_list",
+    ]);
+    expect(names("destructiveHint")).toEqual(["edit_message", "remove_from_broadcast_list"]);
     expect(tools.every((t) => t.title && t.description && t.annotations)).toBe(true);
   });
 
@@ -3148,8 +3208,12 @@ describeDb("broadcast lists", () => {
       [],
     );
     expect((await send(other.token, listId, { text: "x", clientId: "c" })).status).toBe(404);
-    const tooMany = Array.from({ length: 101 }, () => String(new db.Conversation()._id));
-    expect((await create(token, tooMany)).status).toBe(400);
+    const ids = (n: number) => Array.from({ length: n }, () => String(new db.Conversation()._id));
+    expect((await create(token, ids(1001))).status).toBe(400);
+    // The free plan allows 50.
+    const overPlan = await create(token, ids(51));
+    expect(overPlan.status).toBe(409);
+    expect(overPlan.body).toMatchObject({ error: "broadcast_members_limit", limit: 50 });
 
     const renamed = await request(app)
       .patch(`/broadcast-lists/${listId}`)

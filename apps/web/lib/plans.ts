@@ -9,10 +9,11 @@ export const formatNumber = (t: T, n: number) =>
 
 /** What a fixed plan allows, ready to show. */
 export function allowance(t: T, plan: "free" | "premium"): Record<keyof PlanLimits, string> {
-  const { contactsPerMonth, messagesPerDay, accounts } = PLAN_LIMITS[plan];
+  const { contactsPerMonth, messagesPerDay, accounts, broadcastMembers } = PLAN_LIMITS[plan];
   return {
     contactsPerMonth: formatNumber(t, contactsPerMonth!),
     messagesPerDay: formatNumber(t, messagesPerDay!),
     accounts: formatNumber(t, accounts!),
+    broadcastMembers: formatNumber(t, broadcastMembers!),
   };
 }

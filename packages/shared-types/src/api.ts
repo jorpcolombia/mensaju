@@ -494,11 +494,15 @@ export interface BroadcastList {
 }
 export interface ListBroadcastListsResponse {
   lists: BroadcastList[];
+  /** People a list may have, by the id of each account where the requester may send: it depends on the plan. */
+  maxMembers: Record<string, number>;
 }
 export interface GetBroadcastListResponse {
   list: BroadcastList;
   /** The conversation with each member, as the staff inbox shows it. */
   members: Conversation[];
+  /** People the list may have, as the plan allows. */
+  maxMembers: number;
 }
 export interface CreateBroadcastListRequest {
   accountId: string;

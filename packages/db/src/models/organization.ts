@@ -12,6 +12,7 @@ export const PLAN_NAMES: Plan[] = ["free", "premium", "enterprise"];
 export interface PlanLimits {
   contactsPerMonth?: number;
   messagesPerDay?: number;
+  broadcastMembers?: number;
 }
 
 export interface OrganizationDoc {
@@ -43,7 +44,11 @@ export interface OrganizationDoc {
 }
 
 export const planLimitsSchema = new Schema<PlanLimits>(
-  { contactsPerMonth: { type: Number, min: 1 }, messagesPerDay: { type: Number, min: 1 } },
+  {
+    contactsPerMonth: { type: Number, min: 1 },
+    messagesPerDay: { type: Number, min: 1 },
+    broadcastMembers: { type: Number, min: 1, max: 1000 },
+  },
   { _id: false },
 );
 

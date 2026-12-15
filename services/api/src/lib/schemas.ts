@@ -266,7 +266,13 @@ const planLimit = z.number().int().positive().max(1_000_000_000).optional();
 
 export const setPlanSchema = z.object({
   plan: z.enum(PLANS),
-  limits: z.object({ contactsPerMonth: planLimit, messagesPerDay: planLimit }).optional(),
+  limits: z
+    .object({
+      contactsPerMonth: planLimit,
+      messagesPerDay: planLimit,
+      broadcastMembers: z.number().int().positive().max(MAX_BROADCAST_MEMBERS).optional(),
+    })
+    .optional(),
 });
 
 export const registerDeviceSchema = z

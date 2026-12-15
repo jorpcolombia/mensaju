@@ -720,8 +720,6 @@ export const pt: Record<Text, string> = {
   Permiso: "Permissão",
   "Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.":
     "Ler mensagens: ver e buscar conversas, lê-las e marcá-las como lidas.",
-  "Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado.":
-    "Enviar mensagens: responder, escrever para um cliente e editar uma mensagem recém-enviada.",
   "Para que solo consulte, sin escribirle a nadie, marca únicamente «Leer mensajes».":
     "Para que ele só consulte, sem escrever para ninguém, marque apenas “Ler mensagens”.",
   "2. Conéctala": "2. Conecte",
@@ -1234,7 +1232,6 @@ export const pt: Record<Text, string> = {
   // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "Alguma dessas pessoas não tem mais conversa com esta conta. Recarregue a lista.",
-  "Una lista puede tener hasta 100 personas.": "Uma lista pode ter até 100 pessoas.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
     "Esta conta já tem 50 listas. Exclua alguma para criar outra.",
   "La lista está vacía. Agrega personas antes de enviar.":
@@ -1242,8 +1239,6 @@ export const pt: Record<Text, string> = {
   "Difusión": "Transmissão",
   "Listas de difusión": "Listas de transmissão",
   "Lista de difusión": "Lista de transmissão",
-  "Un mismo mensaje para hasta 100 personas, cada una en su propio chat.":
-    "Uma mesma mensagem para até 100 pessoas, cada uma no seu próprio chat.",
   "Necesitas permiso para enviar mensajes en alguna cuenta.":
     "Você precisa de permissão para enviar mensagens em alguma conta.",
   "Quienes están en la lista no se ven entre sí: reciben el mensaje como cualquier otro y te responden en su conversación.":
@@ -1529,4 +1524,28 @@ export const pt: Record<Text, string> = {
     "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 5 vezes no minuto seguinte; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas o webhook é desligado e precisa ser ligado de novo.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "Você já enviou 3 mensagens para alguém que ainda não aceitou a solicitação. Espere a pessoa responder.",
+  "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
+    "Seu plano não permite tantas pessoas em uma lista. Mude de plano para adicionar mais.",
+  "Un mismo mensaje para muchas personas, cada una en su propio chat.":
+    "Uma mesma mensagem para muitas pessoas, cada uma no seu próprio chat.",
+  "Listas de difusión de hasta {0} personas":
+    "Listas de transmissão de até {0} pessoas",
+  "Personas por lista de difusión":
+    "Pessoas por lista de transmissão",
+  "Vacío, {0}.":
+    "Vazio, {0}.",
+  "Enviar mensajes: responder, escribirle a un cliente, editar un mensaje recién enviado y usar las listas de difusión.":
+    "Enviar mensagens: responder, escrever para um cliente, editar uma mensagem recém-enviada e usar as listas de transmissão.",
+  "Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan.":
+    "Ver as listas de transmissão da conta e quantas pessoas cada uma pode ter segundo o plano.",
+  "Ver quiénes están en una lista de difusión.":
+    "Ver quem está em uma lista de transmissão.",
+  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
+    "Adicionar a uma lista pessoas que já têm uma conversa com a conta.",
+  "Quitar personas de una lista. Su conversación no cambia.":
+    "Remover pessoas de uma lista. A conversa delas não muda.",
+  "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
+    "Enviar uma mesma mensagem de texto para uma lista inteira. Cada pessoa a recebe na própria conversa, e conta como uma mensagem do plano.",
+  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
+    "As listas são criadas e excluídas no aplicativo, em Mensagens, Transmissão. Para enviar para uma lista ou alterá-la, a chave precisa da permissão “Enviar mensagens”.",
 };

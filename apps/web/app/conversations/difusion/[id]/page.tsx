@@ -222,6 +222,7 @@ export default function BroadcastListPage() {
                   <MemberPicker
                     accountId={data.list.accountId}
                     selected={members}
+                    max={data.maxMembers}
                     onChange={setMembers}
                   />
                   <div className="acciones">

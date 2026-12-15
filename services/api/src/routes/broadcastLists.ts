@@ -35,7 +35,7 @@ broadcastListsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const { accountId } = listBroadcastListsQuerySchema.parse(req.query);
-    const body: ListBroadcastListsResponse = { lists: await listBroadcastLists(req, accountId) };
+    const body: ListBroadcastListsResponse = await listBroadcastLists(req, accountId);
     res.json(body);
   }),
 );

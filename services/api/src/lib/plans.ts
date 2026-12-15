@@ -1,7 +1,7 @@
 import type { HydratedDocument, Types } from "mongoose";
 import { Account as AccountModel, ApprovalAuditLog, Organization } from "@messages/db";
 import type { AccountDoc, OrganizationDoc } from "@messages/db";
-import { PLAN_LIMITS, PLAN_TIME_ZONE, type Plan, type PlanLimits, type PlanStatus } from "@messages/shared-types";
+import { MAX_BROADCAST_MEMBERS, PLAN_LIMITS, PLAN_TIME_ZONE, type Plan, type PlanLimits, type PlanStatus } from "@messages/shared-types";
 import { rateLimitScope } from "./accessControl.js";
 import { HttpError } from "./httpError.js";
 import { checkAndIncrementRateLimit, refundRateLimit } from "./rateLimit.js";
@@ -17,7 +17,23 @@ const DAY = 24 * 60 * 60;
 
 function limitsOf(doc: Pick<OrganizationDoc, "plan" | "planLimits">): PlanLimits {
   if (doc.plan !== "enterprise") return PLAN_LIMITS[doc.plan ?? "free"];
-  return { contactsPerMonth: doc.planLimits?.contactsPerMonth, messagesPerDay: doc.planLimits?.messagesPerDay };
+  return {
+    contactsPerMonth: doc.planLimits?.contactsPerMonth,
+    messagesPerDay: doc.planLimits?.messagesPerDay,
+    broadcastMembers: doc.planLimits?.broadcastMembers ?? MAX_BROADCAST_MEMBERS,
+  };
+}
+
+/** The plan of an account: its organization's, or its own when personal. */
+async function ownerOf(account: Account): Promise<Pick<OrganizationDoc, "plan" | "planLimits">> {
+  if (!account.organizationId) return account;
+  return (await Organization.findById(account.organizationId).select("plan planLimits")) ?? {};
+}
+
+/** How many people one broadcast list of the account may have. */
+export async function broadcastMemberLimit(account: Account): Promise<number> {
+  const { broadcastMembers } = limitsOf(await ownerOf(account));
+  return Math.min(broadcastMembers ?? MAX_BROADCAST_MEMBERS, MAX_BROADCAST_MEMBERS);
 }
 
 /** Those there already are stay when the plan changes to a smaller one; only new ones are refused. */
@@ -62,10 +78,7 @@ export interface Reservation {
  */
 export async function reserveSend(account: Account, unverified: boolean, customerId?: string): Promise<Reservation> {
   const scope = rateLimitScope(account);
-  const owner = account.organizationId
-    ? await Organization.findById(account.organizationId).select("plan planLimits")
-    : account;
-  const limits = limitsOf(owner ?? {});
+  const limits = limitsOf(await ownerOf(account));
 
   if (unverified && !(await checkAndIncrementRateLimit(scope))) throw new HttpError(429, "rate_limit_exceeded");
   const refundHour = async () => {
@@ -132,7 +145,7 @@ export async function setPlan(
   doc.plan = plan;
   doc.planLimits = plan === "enterprise" ? limits : undefined;
   await doc.save();
-  const { contactsPerMonth, messagesPerDay } = limitsOf(doc);
+  const { contactsPerMonth, messagesPerDay, broadcastMembers } = limitsOf(doc);
   await ApprovalAuditLog.create({
     ...(kind === "organization" ? { organizationId: doc._id } : { accountId: doc._id }),
     adminId,
@@ -142,7 +155,7 @@ export async function setPlan(
     newPlan: plan,
     note:
       plan === "enterprise"
-        ? `Contactos al mes: ${contactsPerMonth ?? "sin límite"}. Mensajes por día: ${messagesPerDay ?? "sin límite"}.`
+        ? `Contactos al mes: ${contactsPerMonth ?? "sin límite"}. Mensajes por día: ${messagesPerDay ?? "sin límite"}. Personas por lista de difusión: ${broadcastMembers}.`
         : undefined,
   });
 }

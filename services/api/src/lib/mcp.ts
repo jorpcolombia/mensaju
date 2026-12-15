@@ -1,11 +1,25 @@
 import { createHash, randomUUID } from "node:crypto";
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { Organization } from "@messages/db";
-import { accountLinkPath, APP_NAME, type Message, type MessageSenderType } from "@messages/shared-types";
+import {
+  accountLinkPath,
+  APP_NAME,
+  MAX_BROADCAST_MEMBERS,
+  type BroadcastList,
+  type Message,
+  type MessageSenderType,
+} from "@messages/shared-types";
 import type { Request } from "express";
 import { z } from "zod";
 import { env } from "../env.js";
 import { getApprovalStatus } from "./accessControl.js";
+import {
+  addBroadcastMembers,
+  getBroadcastList,
+  listBroadcastLists,
+  removeBroadcastMembers,
+  sendBroadcast,
+} from "./broadcasts.js";
 import { listConversations } from "./conversations.js";
 import { incrWithTtl } from "./counter.js";
 import { HttpError } from "./httpError.js";
@@ -41,6 +55,14 @@ const ERRORS: Record<string, string> = {
   not_your_message: "Solo se pueden editar los mensajes que escribió la cuenta.",
   only_text_can_be_edited: "Ese mensaje no tiene texto que editar.",
   too_late: "Ya pasaron los 15 minutos para editar ese mensaje.",
+  broadcast_members_limit:
+    "No se guardó: la lista pasaría el máximo de personas que permite el plan (lo dice `maxMembers` en list_broadcast_lists). Quita a alguien o cambia de plan.",
+  invalid_members:
+    "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
+  broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
+  blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
+  request_pending:
+    "La persona no ha aceptado la solicitud de la cuenta y ya recibió los mensajes que se permiten hasta entonces.",
 };
 
 function plain(data: unknown): CallToolResult {
@@ -347,6 +369,108 @@ function registerSendTools(server: McpServer, req: Request) {
       answer(async () => {
         const message = await editMessage(req, messageId, body);
         return plain({ messageId: message.id, conversationId: message.conversationId, editedAt: message.editedAt });
+      }),
+  );
+
+  registerBroadcastTools(server, req);
+}
+
+const listId = objectId.describe("El id de la lista de difusión, de list_broadcast_lists.");
+const members = z
+  .array(objectId)
+  .min(1)
+  .max(MAX_BROADCAST_MEMBERS)
+  .describe("Los ids de las conversaciones de esas personas con la cuenta, de list_conversations.");
+
+/** A list as the model sees it. Its name and the customers' names are written by the team. */
+const presentList = (l: BroadcastList) => ({ id: l.id, name: l.name, memberCount: l.memberCount });
+
+/**
+ * Broadcast lists of the account: the same message to many customers, each in their own conversation.
+ * They need `messages:send`, like the REST routes; lists are made and deleted in the web app.
+ */
+function registerBroadcastTools(server: McpServer, req: Request) {
+  server.registerTool(
+    "list_broadcast_lists",
+    {
+      title: "Ver las listas de difusión",
+      description:
+        "Muestra las listas de difusión de la cuenta: su id, nombre y cuántas personas tienen, y `maxMembers`, cuántas puede tener cada lista según el plan. Las listas se crean en la aplicación web.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () =>
+      answer(async () => {
+        const { lists, maxMembers } = await listBroadcastLists(req);
+        return plain({ lists: lists.map(presentList), maxMembers: maxMembers[String(req.apiAccount!._id)] });
+      }),
+  );
+
+  server.registerTool(
+    "get_broadcast_list",
+    {
+      title: "Ver quiénes están en una lista",
+      description:
+        "Muestra las personas de una lista de difusión: el id de la conversación de cada una y el nombre que le puso el equipo, si tiene.",
+      inputSchema: z.object({ listId }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ listId: id }) =>
+      answer(async () => {
+        const { list, members: people, maxMembers } = await getBroadcastList(req, id);
+        return plain({
+          ...presentList(list),
+          maxMembers,
+          members: people.map((c) => ({ conversationId: c.id, customerName: c.customerName })),
+        });
+      }),
+  );
+
+  server.registerTool(
+    "add_to_broadcast_list",
+    {
+      title: "Agregar personas a una lista",
+      description:
+        "Agrega personas a una lista de difusión por el id de su conversación con la cuenta: solo se puede agregar a quien ya tiene una. Quien ya estaba no se repite. Falla sin cambiar nada si la lista pasaría el máximo del plan.",
+      inputSchema: z.object({ listId, conversationIds: members }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ listId: id, conversationIds }) =>
+      answer(async () => plain(presentList(await addBroadcastMembers(req, id, conversationIds)))),
+  );
+
+  server.registerTool(
+    "remove_from_broadcast_list",
+    {
+      title: "Quitar personas de una lista",
+      description:
+        "Quita personas de una lista de difusión por el id de su conversación. Su conversación con la cuenta no cambia. Los ids que no estaban en la lista se ignoran.",
+      inputSchema: z.object({ listId, conversationIds: members }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ listId: id, conversationIds }) =>
+      answer(async () => plain(presentList(await removeBroadcastMembers(req, id, conversationIds)))),
+  );
+
+  server.registerTool(
+    "send_to_broadcast_list",
+    {
+      title: "Enviar a una lista de difusión",
+      description:
+        "Envía el mismo mensaje de texto a todas las personas de una lista. A cada una le llega en su propia conversación con la cuenta, sin que vea a las demás, y cuenta como un mensaje del plan por persona. Puede tardar unos segundos. Si se acaba el cupo del plan a mitad, se detiene: `failed` dice a quiénes no llegó y por qué. Repetir la llamada con el mismo `retryKey` y el mismo texto solo le escribe a quienes faltaron. Confirma el texto y la lista con el usuario antes de enviar.",
+      inputSchema: z.object({ listId, text, retryKey }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ listId: id, text: body, retryKey: key }) =>
+      answer(async () => {
+        // Each member's message carries it plus their conversation id, which must fit in 64 characters.
+        const clientId = retryId(key, `broadcast:${id}`, body)?.slice(0, 32) ?? randomUUID();
+        const { sent: reached, failed } = await sendBroadcast(req, id, { text: body, clientId });
+        return plain({
+          sent: reached,
+          failed: failed.length
+            ? failed.map((f) => ({ ...f, reason: ERRORS[f.error] ?? f.error }))
+            : undefined,
+        });
       }),
   );
 }

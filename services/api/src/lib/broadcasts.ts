@@ -1,9 +1,10 @@
-import { Account, BroadcastList, Conversation, type BroadcastListDoc } from "@messages/db";
+import { Account, BroadcastList, Conversation, type AccountDoc, type BroadcastListDoc } from "@messages/db";
 import { MAX_BROADCAST_LISTS } from "@messages/shared-types";
 import type {
   BroadcastList as BroadcastListDto,
   CreateBroadcastListRequest,
   GetBroadcastListResponse,
+  ListBroadcastListsResponse,
   SendBroadcastRequest,
   SendBroadcastResponse,
   UpdateBroadcastListRequest,
@@ -14,18 +15,20 @@ import { staffAccountIds, staffHasPermission } from "./conversationAccess.js";
 import { presentConversations } from "./conversations.js";
 import { HttpError } from "./httpError.js";
 import { sendMessage } from "./messages.js";
+import { broadcastMemberLimit } from "./plans.js";
 
-// Broadcast lists: one account writes the same message to up to 100 of its customers, each in
-// their own conversation, so nobody in the list sees the others. Only staff with
-// `messages:send` on the account may see, change or use its lists.
+// Broadcast lists: one account writes the same message to many of its customers (as many as its
+// plan allows), each in their own conversation, so nobody in the list sees the others. Only staff
+// or API tokens with `messages:send` on the account may see, change or use its lists; the REST
+// routes are for signed-in staff, and tokens reach them through the MCP server.
 
 type List = HydratedDocument<BroadcastListDoc>;
 
 /** Answers that concern one member, not the whole list. */
 const MEMBER_ERRORS = new Set(["blocked_by_customer", "request_pending"]);
 
-/** Sends at the same time; enough to reach 100 people in a few seconds without crowding the database. */
-const CONCURRENCY = 5;
+/** Sends at the same time; reaches a full list in seconds without crowding the database. */
+const CONCURRENCY = 10;
 
 function toDto(list: List, accountName?: string): BroadcastListDto {
   return {
@@ -53,25 +56,52 @@ export async function loadBroadcastList(req: Request, id: string): Promise<List>
   return list;
 }
 
-/** Every member must be a conversation of the list's own account. */
-async function assertMembers(accountId: Types.ObjectId, conversationIds: string[]): Promise<void> {
+/**
+ * Every member must be a conversation of the list's own account, and there can't be more than the
+ * plan allows. A list that already has more, from a bigger plan, keeps them but can't grow.
+ */
+async function assertMembers(
+  account: HydratedDocument<AccountDoc>,
+  conversationIds: string[],
+  before = 0,
+): Promise<void> {
+  const limit = await broadcastMemberLimit(account);
+  if (conversationIds.length > Math.max(limit, before)) {
+    throw new HttpError(409, "broadcast_members_limit", undefined, { limit });
+  }
   if (!conversationIds.length) return;
-  const found = await Conversation.countDocuments({ _id: { $in: conversationIds }, accountId });
+  const found = await Conversation.countDocuments({ _id: { $in: conversationIds }, accountId: account._id });
   if (found !== conversationIds.length) throw new HttpError(400, "invalid_members");
+}
+
+async function accountOf(list: List): Promise<HydratedDocument<AccountDoc>> {
+  const account = await Account.findById(list.accountId);
+  if (!account) throw new HttpError(404, "not_found");
+  return account;
+}
+
+/** Replaces the members, checking them. */
+async function saveMembers(list: List, conversationIds: string[]): Promise<void> {
+  await assertMembers(await accountOf(list), conversationIds, list.conversationIds.length);
+  list.conversationIds = conversationIds.map((c) => new Types.ObjectId(c));
 }
 
 export async function listBroadcastLists(
   req: Request,
   accountId?: string,
-): Promise<BroadcastListDto[]> {
+): Promise<ListBroadcastListsResponse> {
   let ids = await staffAccountIds(req, "messages:send");
   if (accountId) ids = ids.filter((id) => id === accountId);
   const [lists, accounts] = await Promise.all([
     BroadcastList.find({ accountId: { $in: ids } }).sort({ name: 1 }),
-    Account.find({ _id: { $in: ids } }).select("name"),
+    Account.find({ _id: { $in: ids } }),
   ]);
   const names = new Map(accounts.map((a) => [String(a._id), a.name]));
-  return lists.map((l) => toDto(l, names.get(String(l.accountId))));
+  const limits = await Promise.all(accounts.map(async (a) => [String(a._id), await broadcastMemberLimit(a)] as const));
+  return {
+    lists: lists.map((l) => toDto(l, names.get(String(l.accountId)))),
+    maxMembers: Object.fromEntries(limits),
+  };
 }
 
 export async function getBroadcastList(
@@ -87,9 +117,11 @@ export async function getBroadcastList(
   const conversations = list.conversationIds.flatMap(
     (cid) => found.find((c) => c._id.equals(cid)) ?? [],
   );
+  const account = await accountOf(list);
   return {
-    list: toDto(list, await accountName(list.accountId)),
+    list: toDto(list, account.name),
     members: await presentConversations(conversations, true, []),
+    maxMembers: await broadcastMemberLimit(account),
   };
 }
 
@@ -107,7 +139,7 @@ export async function createBroadcastList(
   if ((await BroadcastList.countDocuments({ accountId: account._id })) >= MAX_BROADCAST_LISTS) {
     throw new HttpError(409, "broadcast_list_limit_reached");
   }
-  await assertMembers(account._id, input.conversationIds);
+  await assertMembers(account, input.conversationIds);
   const list = await BroadcastList.create({
     accountId: account._id,
     name: input.name,
@@ -124,10 +156,33 @@ export async function updateBroadcastList(
 ): Promise<BroadcastListDto> {
   const list = await loadBroadcastList(req, id);
   if (input.name !== undefined) list.name = input.name;
-  if (input.conversationIds) {
-    await assertMembers(list.accountId, input.conversationIds);
-    list.conversationIds = input.conversationIds.map((c) => new Types.ObjectId(c));
-  }
+  if (input.conversationIds) await saveMembers(list, input.conversationIds);
+  await list.save();
+  return toDto(list, await accountName(list.accountId));
+}
+
+/** Adds people to a list; those already in it stay where they were. */
+export async function addBroadcastMembers(
+  req: Request,
+  id: string,
+  conversationIds: string[],
+): Promise<BroadcastListDto> {
+  const list = await loadBroadcastList(req, id);
+  const current = list.conversationIds.map(String);
+  await saveMembers(list, [...new Set([...current, ...conversationIds])]);
+  await list.save();
+  return toDto(list, await accountName(list.accountId));
+}
+
+/** Takes people out of a list. Who was not in it is ignored. */
+export async function removeBroadcastMembers(
+  req: Request,
+  id: string,
+  conversationIds: string[],
+): Promise<BroadcastListDto> {
+  const list = await loadBroadcastList(req, id);
+  const gone = new Set(conversationIds);
+  list.conversationIds = list.conversationIds.filter((c) => !gone.has(String(c)));
   await list.save();
   return toDto(list, await accountName(list.accountId));
 }

@@ -34,7 +34,7 @@ function Dots({ id, rows, endless = false }: { id: string; rows: number; endless
 
 function Allowance({ plan }: { plan: "free" | "premium" }) {
   const t = useT();
-  const { contactsPerMonth, messagesPerDay, accounts } = allowance(t, plan);
+  const { contactsPerMonth, messagesPerDay, accounts, broadcastMembers } = allowance(t, plan);
   return (
     <ul className="plan-cupo">
       <li>{t.rich("{0} contactos al mes", <strong>{contactsPerMonth}</strong>)}</li>
@@ -44,6 +44,7 @@ function Allowance({ plan }: { plan: "free" | "premium" }) {
           ? t.rich("{0} cuenta por organización", <strong>{accounts}</strong>)
           : t.rich("{0} cuentas por organización", <strong>{accounts}</strong>)}
       </li>
+      <li>{t.rich("Listas de difusión de hasta {0} personas", <strong>{broadcastMembers}</strong>)}</li>
     </ul>
   );
 }

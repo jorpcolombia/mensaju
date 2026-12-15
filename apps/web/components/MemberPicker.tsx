@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { MAX_BROADCAST_MEMBERS } from "@messages/shared-types";
 import type { Conversation, ListConversationsResponse } from "@messages/shared-types";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
@@ -17,10 +16,13 @@ import { useT } from "./I18n";
 export function MemberPicker({
   accountId,
   selected,
+  max,
   onChange,
 }: {
   accountId: string;
   selected: Conversation[];
+  /** People a list may have, as the plan allows. */
+  max: number;
   onChange: (members: Conversation[]) => void;
 }) {
   const t = useT();
@@ -28,7 +30,7 @@ export function MemberPicker({
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
-  const full = selected.length >= MAX_BROADCAST_MEMBERS;
+  const full = selected.length >= max;
 
   useEffect(() => {
     let current = true;
@@ -82,7 +84,7 @@ export function MemberPicker({
   return (
     <div className="miembros">
       <p className="muted" role="status">
-        {t("{0} de {1} personas", String(selected.length), String(MAX_BROADCAST_MEMBERS))}
+        {t("{0} de {1} personas", String(selected.length), String(max))}
       </p>
       {selected.length > 0 && <ul>{selected.map(row)}</ul>}
       <label className="buscador">

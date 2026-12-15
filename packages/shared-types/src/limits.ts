@@ -42,8 +42,12 @@ export function documentMimeType(fileName: string): string | null {
   return Object.hasOwn(DOCUMENT_TYPES, extension) ? DOCUMENT_TYPES[extension]! : null;
 }
 
-/** People in one broadcast list, and lists one account may keep. */
-export const MAX_BROADCAST_MEMBERS = 100;
+/**
+ * The most people one broadcast list can have in any plan (each plan has its own `broadcastMembers`):
+ * a broadcast is sent while its sender waits. Also the limit of an Enterprise plan that sets none.
+ */
+export const MAX_BROADCAST_MEMBERS = 1000;
+/** Lists one account may keep. */
 export const MAX_BROADCAST_LISTS = 50;
 
 /** Messages a team may send to someone who has not accepted its request yet. */

@@ -29,6 +29,7 @@ export default function BroadcastListsPage() {
     (a) => a.permissions.includes("messages:send") && inScope(scope, a),
   );
   const [lists, setLists] = useState<BroadcastList[] | null>(null);
+  const [maxMembers, setMaxMembers] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
   const [accountId, setAccountId] = useState("");
   const [name, setName] = useState("");
@@ -43,7 +44,10 @@ export default function BroadcastListsPage() {
     if (!me) return;
     getToken()
       .then((token) => apiFetch<ListBroadcastListsResponse>("/broadcast-lists", token))
-      .then(({ lists }) => setLists(lists))
+      .then(({ lists, maxMembers }) => {
+        setLists(lists);
+        setMaxMembers(maxMembers);
+      })
       .catch((err) => setError(friendlyError(t, err)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me !== null]);
@@ -79,7 +83,7 @@ export default function BroadcastListsPage() {
         <div>
           <h2>{t("Listas de difusión")}</h2>
           <div className="muted">
-            {t("Un mismo mensaje para hasta 100 personas, cada una en su propio chat.")}
+            {t("Un mismo mensaje para muchas personas, cada una en su propio chat.")}
           </div>
         </div>
       </header>
@@ -171,6 +175,7 @@ export default function BroadcastListsPage() {
                     <MemberPicker
                       accountId={fromAccount}
                       selected={members}
+                      max={maxMembers[fromAccount] ?? 0}
                       onChange={setMembers}
                     />
                   )}
