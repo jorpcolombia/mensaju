@@ -14,3 +14,4 @@ export * from "./models/approvalAuditLog.js";
 export * from "./models/device.js";
 export * from "./models/sticker.js";
 export * from "./models/setting.js";
+export * from "./models/broadcastList.js";

@@ -248,6 +248,7 @@ beforeEach(async () => {
       db.Sticker,
       db.StickerFavorite,
       db.ConversationPreference,
+      db.BroadcastList,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -3017,5 +3018,109 @@ describeDb("languages", () => {
     } finally {
       setPushTransport(new LoggingPushTransport());
     }
+  });
+});
+
+describeDb("broadcast lists", () => {
+  const send = (token: string, listId: string, body: object) =>
+    request(app).post(`/broadcast-lists/${listId}/messages`).set(auth(token)).send(body);
+
+  it("writes to each member in their own conversation, once, and counts every message", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const a = (await outreach(token, "a@example.com")).body.message.conversationId;
+    const b = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const created = await request(app)
+      .post("/broadcast-lists")
+      .set(auth(token))
+      .send({ accountId: String(account._id), name: "Clientes VIP", conversationIds: [a, b, a] });
+    expect(created.status).toBe(201);
+    expect(created.body.list).toMatchObject({
+      name: "Clientes VIP",
+      memberCount: 2,
+      accountName: "Acme support",
+    });
+    const listId = created.body.list.id;
+
+    const res = await send(token, listId, { text: "Promoción", clientId: "b1" });
+    expect(res.body).toEqual({ sent: 2, failed: [] });
+    // A retry writes to no one again.
+    expect((await send(token, listId, { text: "Promoción", clientId: "b1" })).body.sent).toBe(2);
+    expect(await db.Message.countDocuments({ text: "Promoción" })).toBe(2);
+    expect(await db.Message.countDocuments({ conversationId: a, text: "Promoción" })).toBe(1);
+    const plan = (await request(app).get(`/organizations/${org._id}/plan`).set(auth(token))).body
+      .plan;
+    expect(plan.usage.messagesToday).toBe(4);
+
+    // Each customer sees only their own conversation.
+    const customer = await customerTokenFor("a@example.com");
+    const mine = await request(app).get("/conversations").set(auth(customer));
+    expect(mine.body.conversations.map((c: { id: string }) => c.id)).toEqual([a]);
+
+    const detail = await request(app).get(`/broadcast-lists/${listId}`).set(auth(token));
+    expect(detail.body.members.map((c: { id: string }) => c.id)).toEqual([a, b]);
+  });
+
+  it("stops at the plan's limit and says who it did not reach", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const ids = [];
+    for (const email of ["a@example.com", "b@example.com", "c@example.com"]) {
+      ids.push((await outreach(token, email)).body.message.conversationId);
+    }
+    await request(app)
+      .put(`/admin/organizations/${org._id}/plan`)
+      .set(auth("clerk:admin_1"))
+      .send({ plan: "enterprise", limits: { messagesPerDay: 4 } });
+    const { list } = (
+      await request(app)
+        .post("/broadcast-lists")
+        .set(auth(token))
+        .send({ accountId: String(account._id), name: "Todos", conversationIds: ids })
+    ).body;
+    const res = await send(token, list.id, { text: "hola", clientId: "b2" });
+    expect(res.body.sent).toBe(1);
+    expect(res.body.failed).toHaveLength(2);
+    expect(res.body.failed[0].error).toBe("daily_messages_exceeded");
+    // Nothing at all could be sent: the same answer as any send.
+    const none = await send(token, list.id, { text: "otra", clientId: "b3" });
+    expect(none.status).toBe(429);
+  });
+
+  it("keeps lists to those who may send, with members of the same account only", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const other = await makeOrg("approved", "Other");
+    const mine = (await outreach(token)).body.message.conversationId;
+    const theirs = (await outreach(other.token)).body.message.conversationId;
+    const create = (t: string, conversationIds: string[], accountId = String(account._id)) =>
+      request(app)
+        .post("/broadcast-lists")
+        .set(auth(t))
+        .send({ accountId, name: "L", conversationIds });
+
+    expect((await create(token, [theirs])).body.error).toBe("invalid_members");
+    expect((await create(other.token, [mine])).status).toBe(403);
+    const reader = await makeMember(org._id, "Reader");
+    await grant(account._id, reader.user._id, ["messages:read"]);
+    expect((await create(reader.token, [mine])).status).toBe(403);
+
+    const listId = (await create(token, [mine])).body.list.id;
+    expect(
+      (await request(app).get(`/broadcast-lists/${listId}`).set(auth(reader.token))).status,
+    ).toBe(404);
+    expect((await request(app).get("/broadcast-lists").set(auth(reader.token))).body.lists).toEqual(
+      [],
+    );
+    expect((await send(other.token, listId, { text: "x", clientId: "c" })).status).toBe(404);
+    const tooMany = Array.from({ length: 101 }, () => String(new db.Conversation()._id));
+    expect((await create(token, tooMany)).status).toBe(400);
+
+    const renamed = await request(app)
+      .patch(`/broadcast-lists/${listId}`)
+      .set(auth(token))
+      .send({ name: "Nuevo" });
+    expect(renamed.body.list.name).toBe("Nuevo");
+    expect((await request(app).delete(`/broadcast-lists/${listId}`).set(auth(token))).status).toBe(
+      204,
+    );
+    expect(await db.BroadcastList.countDocuments()).toBe(0);
   });
 });

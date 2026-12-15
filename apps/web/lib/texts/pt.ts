@@ -1232,4 +1232,55 @@ export const pt: Record<Text, string> = {
   "confirma tu teléfono": "confirme seu telefone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Escreveram para o seu e-mail. Para ver essas mensagens aqui, {0}.",
+  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
+    "Alguma dessas pessoas não tem mais conversa com esta conta. Recarregue a lista.",
+  "Una lista puede tener hasta 100 personas.": "Uma lista pode ter até 100 pessoas.",
+  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
+    "Esta conta já tem 50 listas. Exclua alguma para criar outra.",
+  "La lista está vacía. Agrega personas antes de enviar.":
+    "A lista está vazia. Adicione pessoas antes de enviar.",
+  "Difusión": "Transmissão",
+  "Listas de difusión": "Listas de transmissão",
+  "Lista de difusión": "Lista de transmissão",
+  "Un mismo mensaje para hasta 100 personas, cada una en su propio chat.":
+    "Uma mesma mensagem para até 100 pessoas, cada uma no seu próprio chat.",
+  "Necesitas permiso para enviar mensajes en alguna cuenta.":
+    "Você precisa de permissão para enviar mensagens em alguma conta.",
+  "Quienes están en la lista no se ven entre sí: reciben el mensaje como cualquier otro y te responden en su conversación.":
+    "Quem está na lista não vê os outros: recebe a mensagem como qualquer outra e responde na própria conversa.",
+  "Aún no tienes listas de difusión.": "Você ainda não tem listas de transmissão.",
+  "{0} personas · {1}": "{0} pessoas · {1}",
+  "{0} personas": "{0} pessoas",
+  "Nueva lista": "Nova lista",
+  "No pudimos crear la lista. Inténtalo de nuevo.":
+    "Não conseguimos criar a lista. Tente novamente.",
+  "Nombre de la lista": "Nome da lista",
+  "Solo lo ve tu equipo.": "Só a sua equipe vê.",
+  "Crear lista": "Criar lista",
+  "Volver a las listas": "Voltar para as listas",
+  "Todas las listas": "Todas as listas",
+  "Mensaje para todos": "Mensagem para todos",
+  "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
+    "Cada pessoa recebe no próprio chat, e conta como uma mensagem do seu plano.",
+  "Llegó a {0} de {1} personas. {2}": "Chegou a {0} de {1} pessoas. {2}",
+  "Puedes enviarlo otra vez: nadie lo recibirá dos veces.":
+    "Você pode enviar de novo: ninguém vai receber duas vezes.",
+  "Enviado a {0} personas.": "Enviada para {0} pessoas.",
+  "Enviar a la lista": "Enviar para a lista",
+  "No pudimos enviar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos enviar a mensagem. Tente novamente.",
+  "Editar lista": "Editar lista",
+  Guardar: "Salvar",
+  "Eliminar lista": "Excluir lista",
+  "La lista está vacía. Edítala para agregar personas.":
+    "A lista está vazia. Edite-a para adicionar pessoas.",
+  "¿Eliminar esta lista? Los mensajes ya enviados se quedan en cada conversación.":
+    "Excluir esta lista? As mensagens já enviadas continuam em cada conversa.",
+  "Buscar clientes": "Buscar clientes",
+  "{0} de {1} personas": "{0} de {1} pessoas",
+  "La lista está completa. Quita a alguien para agregar a otra persona.":
+    "A lista está completa. Remova alguém para adicionar outra pessoa.",
+  "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
+    "Você só pode adicionar quem já tem uma conversa com esta conta.",
 };

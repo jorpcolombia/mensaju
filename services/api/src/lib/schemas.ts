@@ -3,6 +3,7 @@ import {
   isLinkName,
   isTimeZone,
   LANGUAGES,
+  MAX_BROADCAST_MEMBERS,
   MAX_FORWARD_TARGETS,
   MAX_WEBSITES,
   PLANS,
@@ -160,6 +161,33 @@ export const sendMessageSchema = z
   .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
     message: "sticker_goes_alone",
   });
+
+const broadcastName = z.string().trim().min(1).max(80);
+const broadcastMembers = z
+  .array(objectId)
+  .max(MAX_BROADCAST_MEMBERS, "too_many_members")
+  .transform((ids) => [...new Set(ids)]);
+
+export const createBroadcastListSchema = z.object({
+  accountId: objectId,
+  name: broadcastName,
+  conversationIds: broadcastMembers,
+});
+
+export const updateBroadcastListSchema = z
+  .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.optional() });
+
+export const sendBroadcastSchema = z
+  .object({
+    text: messageText.optional(),
+    stickerId: z.string().min(1).max(64).optional(),
+    // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
+    clientId: z.string().min(1).max(36),
+  })
+  .refine((v) => Boolean(v.text) !== Boolean(v.stickerId), { message: "text_or_sticker_required" });
 
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),

@@ -41,3 +41,7 @@ export function documentMimeType(fileName: string): string | null {
   const extension = fileName.split(".").pop()!.toLowerCase();
   return Object.hasOwn(DOCUMENT_TYPES, extension) ? DOCUMENT_TYPES[extension]! : null;
 }
+
+/** People in one broadcast list, and lists one account may keep. */
+export const MAX_BROADCAST_MEMBERS = 100;
+export const MAX_BROADCAST_LISTS = 50;

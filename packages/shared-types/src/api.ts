@@ -476,3 +476,48 @@ export interface SalesContactRequest {
   /** What they need, in their own words. */
   message?: string;
 }
+
+/** Customers of one account who get the same message, each in their own conversation. */
+export interface BroadcastList {
+  id: string;
+  accountId: string;
+  accountName?: string;
+  name: string;
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface ListBroadcastListsResponse {
+  lists: BroadcastList[];
+}
+export interface GetBroadcastListResponse {
+  list: BroadcastList;
+  /** The conversation with each member, as the staff inbox shows it. */
+  members: Conversation[];
+}
+export interface CreateBroadcastListRequest {
+  accountId: string;
+  name: string;
+  /** Conversations of that account, one per member. */
+  conversationIds: string[];
+}
+export interface UpdateBroadcastListRequest {
+  name?: string;
+  conversationIds?: string[];
+}
+export interface BroadcastListResponse {
+  list: BroadcastList;
+}
+export interface SendBroadcastRequest {
+  text?: string;
+  /** Sent alone, without text. */
+  stickerId?: string;
+  /** Unique to this broadcast: sending it again never writes twice to anyone. */
+  clientId: string;
+}
+export interface SendBroadcastResponse {
+  /** Members who got it (or already had it from an earlier try). */
+  sent: number;
+  /** Members it did not reach, with the error code. */
+  failed: { conversationId: string; error: string }[];
+}

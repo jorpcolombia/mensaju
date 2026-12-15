@@ -71,8 +71,11 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const { getToken } = useAuth();
   const { id: openId } = useParams<{ id?: string }>();
   // The same conversation can be in both lists when someone writes to themself from their account.
-  const receivedOpen = usePathname().startsWith("/conversations/recibidos/");
-  const activeId = receivedOpen ? undefined : openId;
+  const pathname = usePathname();
+  const receivedOpen = pathname.startsWith("/conversations/recibidos/");
+  // Broadcast lists open on the right too, without a conversation.
+  const broadcasts = pathname.startsWith("/conversations/difusion");
+  const activeId = receivedOpen || broadcasts ? undefined : openId;
   const receivedActiveId = receivedOpen ? openId : undefined;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
@@ -263,20 +266,30 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const problem = error ?? (meError && !me ? friendlyError(t, meError, t(LOAD_FAILED)) : null);
 
   return (
-    <div className="mensajero" data-hilo={Boolean(openId)}>
+    <div className="mensajero" data-hilo={Boolean(openId) || broadcasts}>
       <StaffBar />
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label={t("Conversaciones")}>
           <div className="bandeja-cabeza">
             <h1>{archived && !query ? t("Archivados") : t("Mensajes")}</h1>
             {sendable.length > 0 && (
-              <button
-                className={composing ? "btn small" : "btn small primary"}
-                aria-expanded={composing}
-                onClick={() => setComposing(!composing)}
-              >
-                {composing ? t("Cerrar") : t("Escribir")}
-              </button>
+              <div className="acciones">
+                <Link
+                  className="btn small"
+                  href="/conversations/difusion"
+                  aria-current={broadcasts ? "page" : undefined}
+                  title={t("Listas de difusión")}
+                >
+                  {t("Difusión")}
+                </Link>
+                <button
+                  className={composing ? "btn small" : "btn small primary"}
+                  aria-expanded={composing}
+                  onClick={() => setComposing(!composing)}
+                >
+                  {composing ? t("Cerrar") : t("Escribir")}
+                </button>
+              </div>
             )}
           </div>
           {problem && (

@@ -18,6 +18,7 @@ import { devicesRouter } from "./routes/devices.js";
 import { stickerImagesRouter, stickersRouter } from "./routes/stickers.js";
 import { mcpRouter } from "./routes/mcp.js";
 import { adminRouter } from "./routes/admin.js";
+import { broadcastListsRouter } from "./routes/broadcastLists.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
@@ -50,6 +51,7 @@ export function createApp(): Express {
   app.use("/users", usersRouter);
   app.use("/accounts", accountsRouter);
   app.use("/conversations", conversationsRouter);
+  app.use("/broadcast-lists", broadcastListsRouter);
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
   app.use("/ably", ablyRouter);
   app.use("/attachments", attachmentsRouter);

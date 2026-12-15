@@ -1226,4 +1226,55 @@ export const en = {
   "confirma tu teléfono": "confirm your phone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Someone wrote to your email. To see those messages here, {0}.",
+  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
+    "One of those people no longer has a conversation with this account. Reload the list.",
+  "Una lista puede tener hasta 100 personas.": "A list can have up to 100 people.",
+  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
+    "This account already has 50 lists. Delete one to create another.",
+  "La lista está vacía. Agrega personas antes de enviar.":
+    "The list is empty. Add people before sending.",
+  "Difusión": "Broadcast",
+  "Listas de difusión": "Broadcast lists",
+  "Lista de difusión": "Broadcast list",
+  "Un mismo mensaje para hasta 100 personas, cada una en su propio chat.":
+    "One message for up to 100 people, each in their own chat.",
+  "Necesitas permiso para enviar mensajes en alguna cuenta.":
+    "You need permission to send messages on an account.",
+  "Quienes están en la lista no se ven entre sí: reciben el mensaje como cualquier otro y te responden en su conversación.":
+    "People on the list don't see each other: they get the message like any other and reply in their own conversation.",
+  "Aún no tienes listas de difusión.": "You don't have any broadcast lists yet.",
+  "{0} personas · {1}": "{0} people · {1}",
+  "{0} personas": "{0} people",
+  "Nueva lista": "New list",
+  "No pudimos crear la lista. Inténtalo de nuevo.":
+    "We couldn't create the list. Please try again.",
+  "Nombre de la lista": "List name",
+  "Solo lo ve tu equipo.": "Only your team sees it.",
+  "Crear lista": "Create list",
+  "Volver a las listas": "Back to the lists",
+  "Todas las listas": "All lists",
+  "Mensaje para todos": "Message for everyone",
+  "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
+    "Each person gets it in their own chat, and it counts as one message of your plan.",
+  "Llegó a {0} de {1} personas. {2}": "It reached {0} of {1} people. {2}",
+  "Puedes enviarlo otra vez: nadie lo recibirá dos veces.":
+    "You can send it again: nobody will get it twice.",
+  "Enviado a {0} personas.": "Sent to {0} people.",
+  "Enviar a la lista": "Send to the list",
+  "No pudimos enviar el mensaje. Inténtalo de nuevo.":
+    "We couldn't send the message. Please try again.",
+  "Editar lista": "Edit list",
+  Guardar: "Save",
+  "Eliminar lista": "Delete list",
+  "La lista está vacía. Edítala para agregar personas.":
+    "The list is empty. Edit it to add people.",
+  "¿Eliminar esta lista? Los mensajes ya enviados se quedan en cada conversación.":
+    "Delete this list? Messages already sent stay in each conversation.",
+  "Buscar clientes": "Search customers",
+  "{0} de {1} personas": "{0} of {1} people",
+  "La lista está completa. Quita a alguien para agregar a otra persona.":
+    "The list is full. Remove someone to add another person.",
+  "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
+    "You can only add people who already have a conversation with this account.",
 };
