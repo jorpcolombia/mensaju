@@ -13,26 +13,32 @@ export const pt: Record<Text, string> = {
     "Esta conta não pode enviar mensagens porque está suspensa ou não foi aprovada.",
   "El archivo es demasiado grande.": "O arquivo é grande demais.",
   "Ese tipo de archivo no se puede enviar.": "Esse tipo de arquivo não pode ser enviado.",
-  "El archivo no terminó de subir. Adjúntalo de nuevo.": "O arquivo não terminou de ser enviado. Anexe-o de novo.",
-  "El archivo no se pudo subir. Inténtalo de nuevo.": "Não foi possível enviar o arquivo. Tente de novo.",
+  "El archivo no terminó de subir. Adjúntalo de nuevo.":
+    "O arquivo não terminou de ser enviado. Anexe-o de novo.",
+  "El archivo no se pudo subir. Inténtalo de nuevo.":
+    "Não foi possível enviar o arquivo. Tente de novo.",
   "Ese sticker ya no está disponible.": "Essa figurinha não está mais disponível.",
   "Usa una imagen PNG, JPG, WebP o GIF.": "Use uma imagem PNG, JPG, WebP ou GIF.",
   "La imagen es demasiado pesada para un sticker. Prueba con una más corta o sencilla.":
     "A imagem é pesada demais para uma figurinha. Tente uma mais curta ou mais simples.",
   "El paquete ya tiene 30 stickers. Crea otro para agregar más.":
     "O pacote já tem 30 figurinhas. Crie outro para adicionar mais.",
-  "Ya tienes 20 paquetes. Elimina alguno para crear otro.": "Você já tem 20 pacotes. Exclua algum para criar outro.",
+  "Ya tienes 20 paquetes. Elimina alguno para crear otro.":
+    "Você já tem 20 pacotes. Exclua algum para criar outro.",
   "La imagen debe pesar 5 MB o menos.": "A imagem deve ter no máximo 5 MB.",
-  "El mensaje al que respondes ya no existe.": "A mensagem que você está respondendo não existe mais.",
+  "El mensaje al que respondes ya no existe.":
+    "A mensagem que você está respondendo não existe mais.",
   "Ya pasó el tiempo para cambiar este mensaje.": "O prazo para alterar esta mensagem já passou.",
   "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
     "Você pode fixar até 5 conversas. Desafixe uma para fixar outra.",
   "La foto debe pesar 5 MB o menos.": "A foto deve ter no máximo 5 MB.",
-  "La foto no terminó de subir. Inténtalo de nuevo.": "A foto não terminou de ser enviada. Tente de novo.",
+  "La foto no terminó de subir. Inténtalo de nuevo.":
+    "A foto não terminou de ser enviada. Tente de novo.",
   "La foto debe ser una imagen.": "A foto deve ser uma imagem.",
   "La organización necesita al menos una persona que la administre.":
     "A organização precisa de pelo menos uma pessoa que a administre.",
-  "Ya hay una solicitud de verificación en revisión.": "Já existe um pedido de verificação em análise.",
+  "Ya hay una solicitud de verificación en revisión.":
+    "Já existe um pedido de verificação em análise.",
   "Ya está verificada.": "Já está verificada.",
   "Ya tienes una cuenta personal.": "Você já tem uma conta pessoal.",
   "Esta cuenta tiene demasiadas claves activas. Revoca alguna primero.":
@@ -69,7 +75,8 @@ export const pt: Record<Text, string> = {
   "Revisa el correo: parece que está incompleto.": "Confira o e-mail: parece que está incompleto.",
   "Tu usuario no tiene acceso a la revisión de organizaciones.":
     "Seu usuário não tem acesso à análise de organizações.",
-  "Está suspendida. Escribe a soporte para reactivarla.": "Está suspensa. Escreva para o suporte para reativá-la.",
+  "Está suspendida. Escribe a soporte para reactivarla.":
+    "Está suspensa. Escreva para o suporte para reativá-la.",
   "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.":
     "Sem conexão com o servidor. Verifique sua internet e tente de novo.",
   "No tienes permiso para hacer esto.": "Você não tem permissão para fazer isso.",
@@ -156,7 +163,8 @@ export const pt: Record<Text, string> = {
     "Olá, Laura. Os exames da Canela deram certo. Você vem buscá-la hoje?",
   "¡Qué alivio! Paso a las 5.": "Que alívio! Passo aí às 5.",
   "Perfecto, aquí te espera.": "Perfeito, ela espera você aqui.",
-  "{0} Todo tu equipo atiende desde un mismo lugar.": "{0} Toda a sua equipe atende em um só lugar.",
+  "{0} Todo tu equipo atiende desde un mismo lugar.":
+    "{0} Toda a sua equipe atende em um só lugar.",
   "Para organizaciones": "Para organizações",
   "Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las conversaciones que le tocan y el historial se queda contigo.":
     "As mensagens dos seus clientes deixam de viver no celular de uma só pessoa. Cada um vê as conversas que lhe cabem e o histórico fica com você.",
@@ -174,12 +182,14 @@ export const pt: Record<Text, string> = {
   "Hola, Laura. Tu pedido ya salió.": "Olá, Laura. Seu pedido já saiu.",
   "Tu asistente de IA, como Claude o Cursor, lee la bandeja y responde con los permisos que le des.":
     "Seu assistente de IA, como Claude ou Cursor, lê a caixa de entrada e responde com as permissões que você der.",
-  "Ejemplo de una conversación con un asistente de IA": "Exemplo de uma conversa com um assistente de IA",
+  "Ejemplo de una conversación con un asistente de IA":
+    "Exemplo de uma conversa com um assistente de IA",
   "¿Quién está esperando respuesta?": "Quem está esperando resposta?",
   "Laura pregunta si hay cita el jueves. ¿Le respondo que sí, a las 10?":
     "A Laura pergunta se há horário na quinta. Respondo que sim, às 10?",
   "Sí, envíaselo.": "Sim, pode enviar.",
-  "{0} Habla con quien te atiende, sin hacer fila.": "{0} Fale com quem atende você, sem pegar fila.",
+  "{0} Habla con quien te atiende, sin hacer fila.":
+    "{0} Fale com quem atende você, sem pegar fila.",
   "Para personas": "Para pessoas",
   "Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando puedes y la respuesta te queda escrita.":
     "Sua veterinária, seu banco ou a escola dos seus filhos, cada um na sua própria conversa. Você pergunta quando pode e a resposta fica por escrito.",
@@ -189,7 +199,8 @@ export const pt: Record<Text, string> = {
   "El colegio": "A escola",
   Secretaría: "Secretaria",
   "Permiso de salida.pdf": "Autorização de saída.pdf",
-  "Aquí está el permiso para el paseo del viernes.": "Aqui está a autorização para o passeio de sexta.",
+  "Aquí está el permiso para el paseo del viernes.":
+    "Aqui está a autorização para o passeio de sexta.",
   "Nota de voz de 9 segundos": "Mensagem de voz de 9 segundos",
   "Qué significa el sello": "O que significa o selo",
   "Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.":
@@ -225,7 +236,8 @@ export const pt: Record<Text, string> = {
   "Creada el {0}": "Criada em {0}",
   "No ha pedido verificación": "Não pediu verificação",
   // app/admin/accounts/page.tsx
-  "No pudimos cargar las cuentas. Recarga la página.": "Não conseguimos carregar as contas. Recarregue a página.",
+  "No pudimos cargar las cuentas. Recarga la página.":
+    "Não conseguimos carregar as contas. Recarregue a página.",
   "Las cuentas de una organización se verifican con ella, no aquí.":
     "As contas de uma organização são verificadas com ela, não aqui.",
   // components/PlanUsage.tsx
@@ -253,10 +265,12 @@ export const pt: Record<Text, string> = {
   "No dejó ninguna nota.": "Não deixou nenhuma nota.",
   "Nota de la última decisión: {0}": "Nota da última decisão: {0}",
   Decisión: "Decisão",
-  "Nota para quien pidió la verificación (opcional)": "Nota para quem pediu a verificação (opcional)",
+  "Nota para quien pidió la verificación (opcional)":
+    "Nota para quem pediu a verificação (opcional)",
   "La recibe en el correo con la decisión.": "A pessoa recebe no e-mail com a decisão.",
   Historial: "Histórico",
-  "Todavía no hay solicitudes, decisiones ni cambios de plan.": "Ainda não há pedidos, decisões nem mudanças de plano.",
+  "Todavía no hay solicitudes, decisiones ni cambios de plan.":
+    "Ainda não há pedidos, decisões nem mudanças de plano.",
   "Cambio a {0}": "Mudança para {0}",
   "antes: {0}": "antes: {0}",
   // app/admin/accounts/[id]/page.tsx
@@ -268,7 +282,8 @@ export const pt: Record<Text, string> = {
   // app/admin/organizations/[id]/page.tsx
   "¿Retirar el sticker «{0}»? Dejará de verse también en los mensajes ya enviados.":
     "Remover a figurinha “{0}”? Ela também deixará de aparecer nas mensagens já enviadas.",
-  "No pudimos retirar el sticker. Inténtalo de nuevo.": "Não conseguimos remover a figurinha. Tente de novo.",
+  "No pudimos retirar el sticker. Inténtalo de nuevo.":
+    "Não conseguimos remover a figurinha. Tente de novo.",
   "Volver a organizaciones": "Voltar para organizações",
   "Cuentas que quedan verificadas con ella": "Contas que são verificadas com ela",
   "Aún no tiene cuentas.": "Ainda não tem contas.",
@@ -286,7 +301,8 @@ export const pt: Record<Text, string> = {
   "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.":
     "Não conseguimos enviar o código. Confira o número e tente de novo.",
   "Número de teléfono": "Número de telefone",
-  "Con el indicativo del país, por ejemplo +57 300 123 4567": "Com o código do país, por exemplo +57 300 123 4567",
+  "Con el indicativo del país, por ejemplo +57 300 123 4567":
+    "Com o código do país, por exemplo +57 300 123 4567",
   "Recibir el código por": "Receber o código por",
   "Enviando…": "Enviando…",
   "Enviar código": "Enviar código",
@@ -305,12 +321,15 @@ export const pt: Record<Text, string> = {
   Código: "Código",
   "Entrar escribiendo por WhatsApp": "Entrar escrevendo pelo WhatsApp",
   "o recibe un código": "ou receba um código",
-  "No pudimos crear el código. Inténtalo de nuevo.": "Não conseguimos criar o código. Tente de novo.",
+  "No pudimos crear el código. Inténtalo de nuevo.":
+    "Não conseguimos criar o código. Tente de novo.",
   "Envíanos este código por WhatsApp": "Envie este código para nós pelo WhatsApp",
-  "Ábrelo, envía el mensaje que ya está escrito y vuelve aquí. Entrarás sin hacer nada más.": "Abra, envie a mensagem que já está escrita e volte aqui. Você entra sem fazer mais nada.",
+  "Ábrelo, envía el mensaje que ya está escrito y vuelve aquí. Entrarás sin hacer nada más.":
+    "Abra, envie a mensagem que já está escrita e volte aqui. Você entra sem fazer mais nada.",
   "Abrir WhatsApp": "Abrir WhatsApp",
   "Esperando tu mensaje…": "Aguardando sua mensagem…",
-  "También puedes escribir el código desde tu teléfono al {0}. No lo compartas con nadie.": "Você também pode enviar o código do seu celular para {0}. Não compartilhe com ninguém.",
+  "También puedes escribir el código desde tu teléfono al {0}. No lo compartas con nadie.":
+    "Você também pode enviar o código do seu celular para {0}. Não compartilhe com ninguém.",
   "Entrar de otra forma": "Entrar de outra forma",
   "Usar otro número": "Usar outro número",
   // app/c/page.tsx
@@ -335,7 +354,8 @@ export const pt: Record<Text, string> = {
   Desarchivar: "Desarquivar",
   Archivar: "Arquivar",
   // components/NotificationPrompt.tsx
-  "No pudimos activar las notificaciones en este navegador.": "Não conseguimos ativar as notificações neste navegador.",
+  "No pudimos activar las notificaciones en este navegador.":
+    "Não conseguimos ativar as notificações neste navegador.",
   "Para recibir notificaciones en tu iPhone, pulsa Compartir y luego Agregar a inicio.":
     "Para receber notificações no seu iPhone, toque em Compartilhar e depois em Adicionar à Tela de Início.",
   "Activa las notificaciones para enterarte cuando te escriban.":
@@ -345,9 +365,12 @@ export const pt: Record<Text, string> = {
   "Ahora no": "Agora não",
   Entendido: "Entendi",
   // components/CustomerInbox.tsx
-  "No pudimos cargar tus mensajes. Recarga la página.": "Não conseguimos carregar suas mensagens. Recarregue a página.",
-  "No pudimos guardar el cambio. Inténtalo de nuevo.": "Não conseguimos salvar a alteração. Tente de novo.",
-  "No pudimos abrir la conversación. Inténtalo de nuevo.": "Não conseguimos abrir a conversa. Tente de novo.",
+  "No pudimos cargar tus mensajes. Recarga la página.":
+    "Não conseguimos carregar suas mensagens. Recarregue a página.",
+  "No pudimos guardar el cambio. Inténtalo de nuevo.":
+    "Não conseguimos salvar a alteração. Tente de novo.",
+  "No pudimos abrir la conversación. Inténtalo de nuevo.":
+    "Não conseguimos abrir a conversa. Tente de novo.",
   Salir: "Sair",
   Conversaciones: "Conversas",
   "No hay conversaciones archivadas.": "Não há conversas arquivadas.",
@@ -398,14 +421,16 @@ export const pt: Record<Text, string> = {
   // components/VoiceRecorder.tsx
   "Permite el micrófono en tu navegador para grabar una nota de voz.":
     "Permita o microfone no seu navegador para gravar uma mensagem de voz.",
-  "No encontramos un micrófono en este dispositivo.": "Não encontramos um microfone neste dispositivo.",
+  "No encontramos un micrófono en este dispositivo.":
+    "Não encontramos um microfone neste dispositivo.",
   "No pudimos grabar en este navegador.": "Não conseguimos gravar neste navegador.",
   "Nota de voz": "Mensagem de voz",
   "Descartar nota de voz": "Descartar mensagem de voz",
   "Preparando el micrófono…": "Preparando o microfone…",
   "Enviar nota de voz": "Enviar mensagem de voz",
   // components/Composer.tsx
-  "Puedes enviar hasta {0} archivos por mensaje.": "Você pode enviar até {0} arquivos por mensagem.",
+  "Puedes enviar hasta {0} archivos por mensaje.":
+    "Você pode enviar até {0} arquivos por mensagem.",
   "No se puede enviar «{0}»: ese tipo de archivo no está permitido.":
     "Não é possível enviar “{0}”: esse tipo de arquivo não é permitido.",
   "«{0}» pasa del límite de {1}.": "“{0}” passa do limite de {1}.",
@@ -423,13 +448,15 @@ export const pt: Record<Text, string> = {
   "Guardar cambio": "Salvar alteração",
   Enviar: "Enviar",
   "Grabar nota de voz": "Gravar mensagem de voz",
-  "Este navegador no permite grabar notas de voz.": "Este navegador não permite gravar mensagens de voz.",
+  "Este navegador no permite grabar notas de voz.":
+    "Este navegador não permite gravar mensagens de voz.",
   "Qué mostrar": "O que mostrar",
   Emojis: "Emojis",
   // components/ForwardDialog.tsx
   "No pudimos cargar tus conversaciones. Inténtalo de nuevo.":
     "Não conseguimos carregar suas conversas. Tente de novo.",
-  "No pudimos reenviar el mensaje. Inténtalo de nuevo.": "Não conseguimos encaminhar a mensagem. Tente de novo.",
+  "No pudimos reenviar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos encaminhar a mensagem. Tente de novo.",
   "Reenviar a…": "Encaminhar para…",
   Cerrar: "Fechar",
   "Buscar a quién reenviar": "Buscar para quem encaminhar",
@@ -485,10 +512,14 @@ export const pt: Record<Text, string> = {
   "Resultado más reciente": "Resultado mais recente",
   "Cerrar la búsqueda": "Fechar a busca",
   // components/Thread.tsx
-  "No pudimos cargar la conversación. Recarga la página.": "Não conseguimos carregar a conversa. Recarregue a página.",
-  "No pudimos cambiar el mensaje. Inténtalo de nuevo.": "Não conseguimos alterar a mensagem. Tente de novo.",
-  "No pudimos eliminar el mensaje. Inténtalo de nuevo.": "Não conseguimos apagar a mensagem. Tente de novo.",
-  "No pudimos guardar tu reacción. Inténtalo de nuevo.": "Não conseguimos salvar sua reação. Tente de novo.",
+  "No pudimos cargar la conversación. Recarga la página.":
+    "Não conseguimos carregar a conversa. Recarregue a página.",
+  "No pudimos cambiar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos alterar a mensagem. Tente de novo.",
+  "No pudimos eliminar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos apagar a mensagem. Tente de novo.",
+  "No pudimos guardar tu reacción. Inténtalo de nuevo.":
+    "Não conseguimos salvar sua reação. Tente de novo.",
   Tú: "Você",
   "Suelta aquí los archivos para enviarlos": "Solte os arquivos aqui para enviá-los",
   "Ver mensajes anteriores": "Ver mensagens anteriores",
@@ -496,7 +527,8 @@ export const pt: Record<Text, string> = {
   "1 mensaje sin leer": "1 mensagem não lida",
   "{0} mensajes sin leer": "{0} mensagens não lidas",
   "Ir al mensaje más reciente": "Ir para a mensagem mais recente",
-  "No pudimos cambiar tus favoritos. Inténtalo de nuevo.": "Não conseguimos alterar seus favoritos. Tente de novo.",
+  "No pudimos cambiar tus favoritos. Inténtalo de nuevo.":
+    "Não conseguimos alterar seus favoritos. Tente de novo.",
   "Editar mensaje": "Editar mensagem",
   "Mensaje reenviado.": "Mensagem encaminhada.",
   // app/c/conversations/[id]/page.tsx
@@ -516,7 +548,8 @@ export const pt: Record<Text, string> = {
   "Desde la cuenta": "Da conta",
   "Buscar al cliente por": "Buscar o cliente por",
   "Nombre (opcional)": "Nome (opcional)",
-  "Solo lo ve tu equipo. Sirve para encontrar la conversación.": "Só sua equipe vê. Serve para encontrar a conversa.",
+  "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
+    "Só sua equipe vê. Serve para encontrar a conversa.",
   "Enviar mensaje": "Enviar mensagem",
   // components/StaffInbox.tsx
   Escribir: "Escrever",
@@ -525,7 +558,8 @@ export const pt: Record<Text, string> = {
   "Para buscar por teléfono escribe al menos los últimos 7 números.":
     "Para buscar por telefone, digite pelo menos os últimos 7 números.",
   "No hay conversaciones con «{0}».": "Não há conversas com “{0}”.",
-  "Para enviar mensajes necesitas una cuenta. {0}.": "Para enviar mensagens você precisa de uma conta. {0}.",
+  "Para enviar mensajes necesitas una cuenta. {0}.":
+    "Para enviar mensagens você precisa de uma conta. {0}.",
   "Crea la primera": "Crie a primeira",
   "Aún no hay conversaciones. Pulsa Escribir para empezar la primera.":
     "Ainda não há conversas. Toque em Escrever para começar a primeira.",
@@ -533,13 +567,15 @@ export const pt: Record<Text, string> = {
   "Cargar más": "Carregar mais",
   // app/conversations/layout.tsx
   "Entra para ver tus mensajes": "Entre para ver suas mensagens",
-  "Aquí respondes a los clientes de tus cuentas.": "Aqui você responde aos clientes das suas contas.",
+  "Aquí respondes a los clientes de tus cuentas.":
+    "Aqui você responde aos clientes das suas contas.",
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
   // components/CustomerName.tsx
   "Cambiar nombre": "Alterar nome",
   "Poner nombre": "Colocar nome",
-  "No pudimos guardar el nombre. Inténtalo de nuevo.": "Não conseguimos salvar o nome. Tente de novo.",
+  "No pudimos guardar el nombre. Inténtalo de nuevo.":
+    "Não conseguimos salvar o nome. Tente de novo.",
   "Nombre del cliente, solo lo ve tu equipo": "Nome do cliente, só sua equipe vê",
   "Nombre del cliente": "Nome do cliente",
   "Guardando…": "Salvando…",
@@ -579,8 +615,10 @@ export const pt: Record<Text, string> = {
   "Ver los mensajes de {0}": "Ver as mensagens de {0}",
   "Ver mensajes": "Ver mensagens",
   // app/panel/page.tsx
-  "No pudimos crear la organización. Inténtalo de nuevo.": "Não conseguimos criar a organização. Tente de novo.",
-  "No pudimos crear la cuenta. Inténtalo de nuevo.": "Não conseguimos criar a conta. Tente de novo.",
+  "No pudimos crear la organización. Inténtalo de nuevo.":
+    "Não conseguimos criar a organização. Tente de novo.",
+  "No pudimos crear la cuenta. Inténtalo de nuevo.":
+    "Não conseguimos criar a conta. Tente de novo.",
   "No pudimos cargar tus organizaciones. Recarga la página.":
     "Não conseguimos carregar suas organizações. Recarregue a página.",
   "Entraste como {0}": "Você entrou como {0}",
@@ -621,7 +659,8 @@ export const pt: Record<Text, string> = {
   "Agregar otro sitio web": "Adicionar outro site",
   "Hasta {0}. Tus clientes los ven en tu enlace.": "Até {0}. Seus clientes os veem no seu link.",
   // app/panel/accounts/[id]/page.tsx
-  "Es lo que ven tus clientes cuando les escribes.": "É o que seus clientes veem quando você escreve para eles.",
+  "Es lo que ven tus clientes cuando les escribes.":
+    "É o que seus clientes veem quando você escreve para eles.",
   "Es la misma foto de tu usuario. Hasta 5 MB.": "É a mesma foto do seu usuário. Até 5 MB.",
   "Usa la foto de la organización.": "Usa a foto da organização.",
   "Hasta 5 MB.": "Até 5 MB.",
@@ -660,8 +699,10 @@ export const pt: Record<Text, string> = {
     "Seu cliente a encontra pronta para enviar e pode alterá-la. Você pode fazer um link por produto.",
   "Nombre del enlace": "Nome do link",
   "Enlace guardado.": "Link salvo.",
-  "De {0} a {1} letras sin tilde, números o guiones.": "De {0} a {1} letras sem acento, números ou hifens.",
-  "Si lo cambias, el enlace anterior deja de funcionar.": "Se você alterar, o link anterior deixa de funcionar.",
+  "De {0} a {1} letras sin tilde, números o guiones.":
+    "De {0} a {1} letras sem acento, números ou hifens.",
+  "Si lo cambias, el enlace anterior deja de funcionar.":
+    "Se você alterar, o link anterior deixa de funcionar.",
   // components/CodeBlock.tsx
   TU_CLAVE: "SUA_CHAVE",
   // components/settings/Fields.tsx
@@ -685,7 +726,8 @@ export const pt: Record<Text, string> = {
     "Adicione um servidor MCP no seu assistente com o endereço acima e o cabeçalho {0} com o valor {1}. Troque {2} pela chave completa.",
   "{0}, como Cursor, suele ser así. En VS Code, escribe {1} en lugar de {2}.":
     "{0}, como o Cursor, costuma ser assim. No VS Code, escreva {1} em vez de {2}.",
-  "En los programas que usan un archivo de configuración": "Nos programas que usam um arquivo de configuração",
+  "En los programas que usan un archivo de configuración":
+    "Nos programas que usam um arquivo de configuração",
   "{0} en los ajustes de conectores, agrega un conector personalizado y pega la dirección del servidor. Como forma de inicio de sesión elige {1}, pega la clave y envíala como {2}. Si no ves esa opción, elige {3} y agrega el encabezado en {4}. En los planes Team y Enterprise lo agrega un propietario de la organización en Claude, y todo el equipo usa la misma clave.":
     "{0} nos ajustes de conectores, adicione um conector personalizado e cole o endereço do servidor. Como forma de login escolha {1}, cole a chave e envie-a como {2}. Se não vir essa opção, escolha {3} e adicione o cabeçalho em {4}. Nos planos Team e Enterprise, quem adiciona é um proprietário da organização no Claude, e toda a equipe usa a mesma chave.",
   "En Claude, en la web o en la aplicación:": "No Claude, na web ou no aplicativo:",
@@ -719,14 +761,16 @@ export const pt: Record<Text, string> = {
     "As mensagens são renovadas à meia-noite e os contatos no primeiro dia do mês, horário da Colômbia.",
   "Ver otros planes": "Ver outros planos",
   // app/panel/accounts/[id]/plan/page.tsx
-  "Las cuentas comparten el plan de su organización.": "As contas compartilham o plano da sua organização.",
+  "Las cuentas comparten el plan de su organización.":
+    "As contas compartilham o plano da sua organização.",
   "Ver el plan de la organización": "Ver o plano da organização",
   // app/panel/accounts/[id]/tokens/page.tsx
   "Sirven para enviar o leer mensajes de esta cuenta desde tu propio servidor, con el encabezado {0}. También puedes usarlas para {1}.":
     "Servem para enviar ou ler mensagens desta conta a partir do seu próprio servidor, com o cabeçalho {0}. Você também pode usá-las para {1}.",
   "conectar un asistente de IA": "conectar um assistente de IA",
   "Ver la documentación": "Ver a documentação",
-  "Copia ahora la clave «{0}». No la volveremos a mostrar.": "Copie agora a chave “{0}”. Não a mostraremos de novo.",
+  "Copia ahora la clave «{0}». No la volveremos a mostrar.":
+    "Copie agora a chave “{0}”. Não a mostraremos de novo.",
   "Copiar clave": "Copiar chave",
   "Ya la guardé": "Já guardei",
   Clave: "Chave",
@@ -760,13 +804,15 @@ export const pt: Record<Text, string> = {
   "Nota de la revisión:": "Nota da análise:",
   "En revisión desde el {0}. Te avisaremos por correo cuando haya una decisión.":
     "Em análise desde {0}. Avisaremos por e-mail quando houver uma decisão.",
-  "A qué se dedica, su sitio web y qué mensajes va a enviar.": "O que faz, seu site e que mensagens vai enviar.",
+  "A qué se dedica, su sitio web y qué mensajes va a enviar.":
+    "O que faz, seu site e que mensagens vai enviar.",
   "Pedir otra revisión": "Pedir outra análise",
   "Pedir verificación": "Pedir verificação",
   // app/panel/accounts/[id]/verification/page.tsx
   "Esta cuenta está verificada porque su organización lo está.":
     "Esta conta está verificada porque sua organização está.",
-  "Las cuentas se verifican junto con su organización.": "As contas são verificadas junto com sua organização.",
+  "Las cuentas se verifican junto con su organización.":
+    "As contas são verificadas junto com sua organização.",
   "Ver la verificación de la organización": "Ver a verificação da organização",
   "Cuéntanos sobre tu cuenta": "Conte sobre sua conta",
   "Solicitud enviada. Te avisaremos por correo cuando haya una decisión.":
@@ -779,7 +825,8 @@ export const pt: Record<Text, string> = {
   // app/panel/organizations/[id]/page.tsx
   "Mientras no esté verificada, puede enviar hasta 20 mensajes por hora.":
     "Enquanto não for verificada, pode enviar até 20 mensagens por hora.",
-  "Cada cuenta es un contacto distinto para tus clientes.": "Cada conta é um contato diferente para seus clientes.",
+  "Cada cuenta es un contacto distinto para tus clientes.":
+    "Cada conta é um contato diferente para seus clientes.",
   "Crea la primera, por ejemplo Ventas o Soporte. Es el contacto que verán tus clientes.":
     "Crie a primeira, por exemplo Vendas ou Suporte. É o contato que seus clientes verão.",
   "Todavía no tienes acceso a ninguna cuenta. Pídeselo a quien administra la organización.":
@@ -787,7 +834,8 @@ export const pt: Record<Text, string> = {
   "Cuenta creada.": "Conta criada.",
   "Nombre de la nueva cuenta": "Nome da nova conta",
   "Crear cuenta": "Criar conta",
-  "¿Salir de {0}? Perderás el acceso a sus cuentas.": "Sair de {0}? Você perderá o acesso às suas contas.",
+  "¿Salir de {0}? Perderás el acceso a sus cuentas.":
+    "Sair de {0}? Você perderá o acesso às suas contas.",
   "Saliste de la organización.": "Você saiu da organização.",
   "Salir de la organización": "Sair da organização",
   // app/panel/organizations/[id]/api/page.tsx
@@ -816,16 +864,19 @@ export const pt: Record<Text, string> = {
     "Guarde a chave só no seu servidor. Quem a tiver pode escrever como sua conta. Se vazar, revogue-a nas configurações e ela deixa de funcionar na hora.",
   "Di a quién le escribes con {0} o con {1}.": "Diga para quem você escreve com {0} ou com {1}.",
   Campo: "Campo",
-  "Cómo lo identificas: {0}, {1} o {2} (documento).": "Como você o identifica: {0}, {1} ou {2} (documento).",
+  "Cómo lo identificas: {0}, {1} o {2} (documento).":
+    "Como você o identifica: {0}, {1} ou {2} (documento).",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento.":
     "O telefone com o código do país (+57…), o e-mail ou o número do documento.",
   "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
     "Opcional. Como sua equipe o chama; o cliente não vê. Substitui o nome anterior.",
-  "Para responder en una conversación que ya existe.": "Para responder em uma conversa que já existe.",
+  "Para responder en una conversación que ya existe.":
+    "Para responder em uma conversa que já existe.",
   "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos.":
     "A mensagem, de até 4096 caracteres. É opcional se você enviar arquivos.",
   "Hasta 10 archivos, solo con {0}. Mira {1}.": "Até 10 arquivos, só com {0}. Veja {1}.",
-  "Un sticker. Va solo, sin {0} ni {1}. Mira {2}.": "Uma figurinha. Vai sozinha, sem {0} nem {1}. Veja {2}.",
+  "Un sticker. Va solo, sin {0} ni {1}. Mira {2}.":
+    "Uma figurinha. Vai sozinha, sem {0} nem {1}. Veja {2}.",
   "Opcional. El mensaje de esa conversación al que respondes; se muestra citado.":
     "Opcional. A mensagem dessa conversa que você está respondendo; aparece citada.",
   "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado.":
@@ -838,21 +889,24 @@ export const pt: Record<Text, string> = {
   Parámetro: "Parâmetro",
   "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
     "Busca por nome do cliente, telefone ou texto das mensagens. Não diferencia maiúsculas nem acentos. Use de 2 a 100 caracteres e, para um telefone, pelo menos os últimos 7 números.",
-  "Cuántas traer, de 1 a 100. Si no lo envías, son 50.": "Quantas trazer, de 1 a 100. Se não enviar, são 50.",
+  "Cuántas traer, de 1 a 100. Si no lo envías, son 50.":
+    "Quantas trazer, de 1 a 100. Se não enviar, são 50.",
   "El {0} de la respuesta anterior, para traer las que siguen.":
     "O {0} da resposta anterior, para trazer as seguintes.",
   "Respuesta 200": "Resposta 200",
   "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
     "{0} só vem quando a busca corresponde a uma mensagem, e {1} só quando há mais resultados. {2} diz quem escreveu por último e se já foi lida.",
   "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
-  "Cambia el nombre del cliente. Envía {0} para quitarlo.": "Altera o nome do cliente. Envie {0} para removê-lo.",
+  "Cambia el nombre del cliente. Envía {0} para quitarlo.":
+    "Altera o nome do cliente. Envie {0} para removê-lo.",
   "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
     "Traz as mensagens mais recentes, ordenadas da mais antiga para a mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
     "Marca como lido tudo o que o cliente escreveu. Responde com {0}, as mensagens que mudaram.",
-  "Marca un solo mensaje del cliente. Envía {0} o {1}.": "Marca uma única mensagem do cliente. Envie {0} ou {1}.",
+  "Marca un solo mensaje del cliente. Envía {0} o {1}.":
+    "Marca uma única mensagem do cliente. Envie {0} ou {1}.",
   "Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía {0}. Responde {1}.":
     "Marca como entregue o que o cliente escreveu em até 100 conversas, sem marcar como lido. Envie {0}. Responde {1}.",
   "Cambia el texto de un mensaje de tu cuenta, con {0}, hasta 15 minutos después de enviarlo.":
@@ -872,7 +926,8 @@ export const pt: Record<Text, string> = {
   "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.":
     "São enviados em uma conversa que já existe, em três passos: você pede um link, envia o arquivo e manda a mensagem.",
   "1. Pide el enlace de subida": "1. Peça o link de envio",
-  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.": "Responde com {0}, {1} e {2}. O link dura 5 minutos.",
+  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.":
+    "Responde com {0}, {1} e {2}. O link dura 5 minutos.",
   "2. Sube el archivo, con el mismo tipo": "2. Envie o arquivo, com o mesmo tipo",
   "3. Envía el mensaje": "3. Envie a mensagem",
   Tipo: "Tipo",
@@ -894,7 +949,8 @@ export const pt: Record<Text, string> = {
     "Traz cada mensagem em {0}, e as mudanças de estado em {1}, {2} e {3}. As reações chegam em {4}, e as mensagens editadas ou apagadas em {5}.",
   "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.":
     "A permissão inclui as 200 conversas mais recentes. Quando chegar {0}, renove-a com {1} para poder escutar essa conversa. Para escutar só uma, envie {2} ao pedi-la. Ainda não enviamos webhooks: se você não usa Ably, consulte {3} de tempos em tempos.",
-  "En {0}, abre la configuración de la cuenta y entra a {1}.": "Em {0}, abra as configurações da conta e entre em {1}.",
+  "En {0}, abre la configuración de la cuenta y entra a {1}.":
+    "Em {0}, abra as configurações da conta e entre em {1}.",
   "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
     "Sem verificação, 20 mensagens por hora entre todas as contas da organização.",
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
@@ -910,8 +966,10 @@ export const pt: Record<Text, string> = {
     "O código HTTP diz que tipo de erro foi e {0} diz qual:",
   "Respuesta 403": "Resposta 403",
   Error: "Erro",
-  "Falta un dato o no es válido. {0} dice cuál.": "Falta um dado ou ele não é válido. {0} diz qual.",
-  "El archivo no se ha subido al enlace del paso 1.": "O arquivo não foi enviado para o link do passo 1.",
+  "Falta un dato o no es válido. {0} dice cuál.":
+    "Falta um dado ou ele não é válido. {0} diz qual.",
+  "El archivo no se ha subido al enlace del paso 1.":
+    "O arquivo não foi enviado para o link do passo 1.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "O {0} não corresponde ao {1}, ou esse documento não é permitido.",
   "El mensaje no tiene texto que cambiar.": "A mensagem não tem texto para alterar.",
@@ -926,7 +984,8 @@ export const pt: Record<Text, string> = {
     "Você só pode alterar as mensagens que sua conta escreveu.",
   "La cuenta está suspendida o no fue aprobada.": "A conta está suspensa ou não foi aprovada.",
   "No existe.": "Não existe.",
-  "Ya pasó el tiempo para editar o eliminar ese mensaje.": "O prazo para editar ou apagar essa mensagem já passou.",
+  "Ya pasó el tiempo para editar o eliminar ese mensaje.":
+    "O prazo para editar ou apagar essa mensagem já passou.",
   "El archivo pasa del tamaño permitido.": "O arquivo passa do tamanho permitido.",
   "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
     "Você chegou às 20 mensagens por hora de uma conta não verificada.",
@@ -1006,7 +1065,8 @@ export const pt: Record<Text, string> = {
   "En cualquier plan puedes enviar hasta 20 mensajes por hora mientras revisamos tu organización.":
     "Em qualquer plano você pode enviar até 20 mensagens por hora enquanto analisamos sua organização.",
   "Cuéntanos de tu empresa": "Conte sobre sua empresa",
-  "Con estos datos te escribimos para acordar el plan.": "Com estes dados escrevemos para você e combinamos o plano.",
+  "Con estos datos te escribimos para acordar el plan.":
+    "Com estes dados escrevemos para você e combinamos o plano.",
   "Recibimos tus datos. Te escribiremos al correo que nos dejaste.":
     "Recebemos seus dados. Escreveremos para o e-mail que você deixou.",
   Empresa: "Empresa",
@@ -1020,4 +1080,151 @@ export const pt: Record<Text, string> = {
   // app/precios/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",
+  // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
+  "Al continuar aceptas los {0} y la {1}.": "Ao continuar, você aceita os {0} e a {1}.",
+  "Términos y condiciones": "Termos e condições",
+  "Política de datos": "Política de dados",
+  "Política de tratamiento de datos": "Política de tratamento de dados",
+  "Última actualización: {0}": "Última atualização: {0}",
+  Legal: "Legal",
+  Contacto: "Contato",
+  // lib/legal.ts
+  "Quién es el responsable": "Quem é o responsável",
+  "Mensaju es el responsable de los datos personales que se tratan en mensaju.com y en sus aplicaciones. Para cualquier pregunta, consulta o reclamo sobre tus datos escríbenos a {0}.":
+    "A Mensaju é a responsável pelos dados pessoais tratados em mensaju.com e em seus aplicativos. Para qualquer pergunta, consulta ou reclamação sobre seus dados, escreva para {0}.",
+  "Qué datos tratamos": "Quais dados tratamos",
+  "Solo pedimos lo necesario para que puedas conversar:":
+    "Só pedimos o necessário para você conversar:",
+  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
+    "De quem atende por uma organização ou tem uma conta pessoal: nome, e-mail, foto de perfil, as organizações e contas às quais pertence e suas permissões.",
+  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des y el idioma que prefieres.":
+    "De quem escreve ou recebe mensagens: número de telefone, e-mail se você o usa para entrar, o nome que você informar e o idioma que prefere.",
+  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz, documentos, stickers, reacciones y si cada mensaje fue entregado y leído.":
+    "O que é enviado nas conversas: textos, fotos, vídeos, mensagens de voz, documentos, figurinhas, reações e se cada mensagem foi entregue e lida.",
+  "Datos técnicos: dirección IP, navegador o dispositivo, los permisos de notificaciones que concedas y las fechas de entrada.":
+    "Dados técnicos: endereço IP, navegador ou dispositivo, as permissões de notificação que você conceder e as datas de entrada.",
+  "Para qué los usamos": "Para que os usamos",
+  "Usamos tus datos para:": "Usamos seus dados para:",
+  "Dejarte entrar y confirmar tu teléfono con un código por mensaje de texto o WhatsApp.":
+    "Deixar você entrar e confirmar seu telefone com um código por SMS ou WhatsApp.",
+  "Entregar los mensajes, mostrarlos en tus conversaciones y avisarte de los nuevos.":
+    "Entregar as mensagens, mostrá-las nas suas conversas e avisar sobre as novas.",
+  "Avisarle a alguien que nunca ha entrado que una organización le escribió.":
+    "Avisar alguém que nunca entrou que uma organização escreveu para essa pessoa.",
+  "Revisar y verificar organizaciones y cuentas antes de darles el sello.":
+    "Revisar e verificar organizações e contas antes de lhes dar o selo.",
+  "Cuidar la plataforma: aplicar límites de envío, detectar abusos y prevenir fraudes.":
+    "Cuidar da plataforma: aplicar limites de envio, detectar abusos e prevenir fraudes.",
+  "Responder tus solicitudes y enviarte correos sobre tu cuenta, tu plan o tu verificación.":
+    "Responder às suas solicitações e enviar e-mails sobre sua conta, seu plano ou sua verificação.",
+  "Cumplir con la ley y con las órdenes de las autoridades.":
+    "Cumprir a lei e as ordens das autoridades.",
+  "Lo que no hacemos": "O que não fazemos",
+  "No vendemos tus datos. No usamos el contenido de tus conversaciones para publicidad ni lo compartimos con anunciantes. No usamos cookies de publicidad ni de rastreo.":
+    "Não vendemos seus dados. Não usamos o conteúdo das suas conversas para publicidade nem o compartilhamos com anunciantes. Não usamos cookies de publicidade nem de rastreamento.",
+  "Datos que las organizaciones tratan de sus clientes":
+    "Dados que as organizações tratam de seus clientes",
+  "Cuando una organización te escribe o guarda tu teléfono, tu correo o el nombre con el que te conoce, esa organización es la responsable de esos datos y debe tener tu autorización para contactarte. Mensaju actúa como encargado: los guarda y los transmite por cuenta de ella, siguiendo sus instrucciones y esta política.":
+    "Quando uma organização escreve para você ou salva seu telefone, seu e-mail ou o nome pelo qual a conhece, essa organização é a responsável por esses dados e precisa da sua autorização para contatá-lo. A Mensaju atua como operadora: guarda e transmite esses dados em nome dela, seguindo suas instruções e esta política.",
+  "Si quieres que una organización deje de escribirte o corrija o borre tus datos, pídeselo a ella en la misma conversación. Si no te responde, escríbenos a {0} y te ayudamos.":
+    "Se quiser que uma organização pare de escrever para você ou corrija ou apague seus dados, peça a ela na mesma conversa. Se ela não responder, escreva para {0} e ajudamos você.",
+  "Tu autorización": "Sua autorização",
+  "Al entrar a Mensaju nos autorizas a tratar tus datos como explica esta política. No te pedimos datos sensibles, como los de salud, y no estás obligado a compartirlos. Si decides enviarlos en una conversación, lo haces porque quieres y solo los verá quien participa en ella.":
+    "Ao entrar na Mensaju, você nos autoriza a tratar seus dados como explica esta política. Não pedimos dados sensíveis, como os de saúde, e você não é obrigado a compartilhá-los. Se decidir enviá-los em uma conversa, faz isso porque quer, e só quem participa dela os verá.",
+  "Mensaju es solo para mayores de 18 años. No tratamos a sabiendas datos de menores de edad; si descubrimos una cuenta de un menor, la cerramos y borramos sus datos.":
+    "A Mensaju é apenas para maiores de 18 anos. Não tratamos conscientemente dados de menores de idade; se descobrirmos uma conta de um menor, a encerramos e apagamos seus dados.",
+  "Con quién los compartimos": "Com quem os compartilhamos",
+  "Tus mensajes solo los ven las personas de la conversación: tú y el equipo de la cuenta que te atiende, según los permisos que le dé su organización, incluidas las integraciones que esa organización conecte con su clave de API.":
+    "Suas mensagens só são vistas pelas pessoas da conversa: você e a equipe da conta que o atende, conforme as permissões que sua organização lhe der, incluídas as integrações que essa organização conectar com sua chave de API.",
+  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
+    "Para funcionar, contamos com fornecedores que tratam os dados apenas em nosso nome: Clerk para o login, MongoDB Atlas para o banco de dados, Amazon Web Services ou Cloudflare para os arquivos, Railway para os servidores, Ably para as mensagens em tempo real, Onurix para os SMS, Atria e WhatsApp para os códigos por WhatsApp, Resend para os e-mails e os serviços de notificação do Google, da Apple e de cada navegador.",
+  "Algunos de estos proveedores guardan los datos fuera de Colombia, principalmente en Estados Unidos. Solo trabajamos con quienes ofrecen niveles adecuados de protección y se comprometen por contrato a cuidarlos. Al aceptar esta política autorizas esa transferencia.":
+    "Alguns desses fornecedores guardam os dados fora da Colômbia, principalmente nos Estados Unidos. Só trabalhamos com quem oferece níveis adequados de proteção e se compromete por contrato a cuidar deles. Ao aceitar esta política, você autoriza essa transferência.",
+  "También entregaremos datos a una autoridad cuando una ley o una orden judicial lo exija.":
+    "Também entregaremos dados a uma autoridade quando uma lei ou uma ordem judicial exigir.",
+  "Cuánto tiempo los guardamos": "Por quanto tempo os guardamos",
+  "Guardamos tus datos mientras uses Mensaju. Los mensajes que se eliminan para todos pierden su contenido de inmediato. Cuando pides que borremos tus datos, lo hacemos salvo lo que la ley nos obligue a conservar o lo que haga falta para atender un reclamo; las copias de seguridad se borran en su ciclo normal.":
+    "Guardamos seus dados enquanto você usar a Mensaju. As mensagens apagadas para todos perdem seu conteúdo imediatamente. Quando você pede que apaguemos seus dados, fazemos isso, exceto o que a lei nos obrigue a conservar ou o que for necessário para atender a uma reclamação; as cópias de segurança são apagadas em seu ciclo normal.",
+  "Cómo los cuidamos": "Como os protegemos",
+  "Todo viaja cifrado por HTTPS. Los archivos se descargan con enlaces que vencen solos, las claves de API se guardan cifradas y cada persona del equipo solo ve las cuentas a las que tiene permiso. Ningún sistema es infalible: si ocurre un incidente que afecte tus datos, te avisaremos y lo informaremos a la Superintendencia de Industria y Comercio como manda la ley.":
+    "Tudo trafega criptografado por HTTPS. Os arquivos são baixados com links que expiram sozinhos, as chaves de API são guardadas criptografadas e cada pessoa da equipe só vê as contas às quais tem permissão. Nenhum sistema é infalível: se ocorrer um incidente que afete seus dados, avisaremos você e o informaremos à Superintendencia de Industria y Comercio, como manda a lei.",
+  "Tus derechos": "Seus direitos",
+  "Como titular de tus datos puedes, sin costo:":
+    "Como titular dos seus dados, você pode, sem custo:",
+  "Conocer, actualizar y corregir tus datos.": "Conhecer, atualizar e corrigir seus dados.",
+  "Pedir prueba de la autorización que nos diste.": "Pedir prova da autorização que nos deu.",
+  "Saber cómo hemos usado tus datos.": "Saber como usamos seus dados.",
+  "Revocar la autorización y pedir que borremos tus datos, cuando no haya un deber legal o contractual de conservarlos.":
+    "Revogar a autorização e pedir que apaguemos seus dados, quando não houver um dever legal ou contratual de conservá-los.",
+  "Presentar quejas ante la Superintendencia de Industria y Comercio, después de haber acudido a nosotros.":
+    "Apresentar queixas à Superintendencia de Industria y Comercio, depois de ter recorrido a nós.",
+  "Cómo ejercerlos": "Como exercê-los",
+  "Escríbenos a {0} desde el correo o con el teléfono de tu cuenta, cuéntanos qué necesitas y cómo te contactamos. Si lo pide otra persona por ti, debe demostrar que te representa.":
+    "Escreva para {0} pelo e-mail ou com o telefone da sua conta, conte o que precisa e como podemos contatá-lo. Se outra pessoa pedir por você, ela deve demonstrar que o representa.",
+  "Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. Si necesitamos más tiempo te diremos por qué, y no tardaremos más de 5 días hábiles adicionales en una consulta ni 8 en un reclamo. Si a tu reclamo le falta información, te la pediremos dentro de los 5 días hábiles siguientes.":
+    "Respondemos às consultas em no máximo 10 dias úteis e às reclamações em no máximo 15 dias úteis. Se precisarmos de mais tempo, diremos por quê, e não levaremos mais de 5 dias úteis adicionais em uma consulta nem 8 em uma reclamação. Se faltar informação na sua reclamação, a pediremos nos 5 dias úteis seguintes.",
+  "Cookies y almacenamiento del navegador": "Cookies e armazenamento do navegador",
+  "Usamos cookies y el almacenamiento de tu navegador solo para mantener tu sesión abierta, recordar tu idioma y tu cuenta elegida, y enviarte notificaciones si las activas. Si las borras tendrás que volver a entrar.":
+    "Usamos cookies e o armazenamento do seu navegador apenas para manter sua sessão aberta, lembrar seu idioma e a conta escolhida, e enviar notificações se você as ativar. Se você os apagar, terá que entrar de novo.",
+  "Cambios a esta política": "Mudanças nesta política",
+  "Si cambiamos esta política publicaremos la nueva versión aquí, con su fecha. Si el cambio afecta cómo usamos tus datos, te avisaremos antes de aplicarlo. Esta política rige desde la fecha de su última actualización.":
+    "Se mudarmos esta política, publicaremos a nova versão aqui, com a data. Se a mudança afetar como usamos seus dados, avisaremos você antes de aplicá-la. Esta política vale a partir da data de sua última atualização.",
+  "Qué es Mensaju": "O que é a Mensaju",
+  "Mensaju es un servicio de mensajería donde las organizaciones y las personas conversan en un solo hilo por cliente, desde la web y las aplicaciones. Estos términos son el acuerdo entre tú y Mensaju para usarlo. Al entrar o crear una cuenta los aceptas, junto con la {1}. Si no estás de acuerdo, no uses el servicio.":
+    "A Mensaju é um serviço de mensagens em que organizações e pessoas conversam em uma única conversa por cliente, na web e nos aplicativos. Estes termos são o acordo entre você e a Mensaju para usá-lo. Ao entrar ou criar uma conta, você os aceita, junto com a {1}. Se não concordar, não use o serviço.",
+  "Quién puede usarlo": "Quem pode usá-la",
+  "Debes ser mayor de 18 años y dar datos verdaderos. Eres responsable de lo que se haga con tu sesión, así que no la compartas y avísanos si crees que alguien entró a tu cuenta.":
+    "Você deve ser maior de 18 anos e fornecer dados verdadeiros. Você é responsável pelo que for feito com sua sessão, então não a compartilhe e nos avise se achar que alguém entrou na sua conta.",
+  "Si creas una organización, declaras que puedes representarla. Sus administradores deciden quién del equipo entra, qué cuentas ve y si puede responder, y responden por lo que haga su equipo y por las claves de API e integraciones que creen.":
+    "Se você criar uma organização, declara que pode representá-la. Seus administradores decidem quem da equipe entra, quais contas vê e se pode responder, e respondem pelo que sua equipe fizer e pelas chaves de API e integrações que criarem.",
+  "Verificación y sello": "Verificação e selo",
+  "Una persona de nuestro equipo revisa cada organización o cuenta que pide verificación. Podemos pedir documentos, negar el sello o quitarlo si la información deja de ser cierta o si se incumplen estos términos. Mientras no esté verificada, una cuenta tiene límites de envío y no aparece en el directorio.":
+    "Uma pessoa da nossa equipe revisa cada organização ou conta que pede verificação. Podemos pedir documentos, negar o selo ou removê-lo se as informações deixarem de ser verdadeiras ou se estes termos forem descumpridos. Enquanto não estiver verificada, uma conta tem limites de envio e não aparece no diretório.",
+  "El sello confirma que revisamos quién está detrás de la cuenta; no es una garantía sobre sus productos, servicios ni lo que promete. Cada organización responde por lo que ofrece.":
+    "O selo confirma que verificamos quem está por trás da conta; não é uma garantia sobre seus produtos, serviços nem sobre o que promete. Cada organização responde pelo que oferece.",
+  "Mensajes a clientes": "Mensagens a clientes",
+  "Las organizaciones solo pueden escribir a personas que les dieron autorización o con las que tienen una relación que lo justifique, y deben dejar de hacerlo cuando se lo pidan. También deben cumplir las normas sobre protección de datos, consumo, publicidad y cobranza, incluidos los horarios y la frecuencia de contacto de la Ley 2300 de 2023.":
+    "As organizações só podem escrever a pessoas que lhes deram autorização ou com quem têm uma relação que o justifique, e devem parar quando pedirem. Também devem cumprir as normas de proteção de dados, consumo, publicidade e cobrança, incluídos os horários e a frequência de contato da Ley 2300 de 2023 da Colômbia.",
+  "Lo que no se permite": "O que não é permitido",
+  "En Mensaju no se permite:": "Na Mensaju não é permitido:",
+  "Enviar mensajes masivos no solicitados o spam.":
+    "Enviar mensagens em massa não solicitadas ou spam.",
+  "Hacerse pasar por otra persona u organización.":
+    "Fazer-se passar por outra pessoa ou organização.",
+  "Engañar para obtener contraseñas, códigos, datos bancarios o dinero.":
+    "Enganar para obter senhas, códigos, dados bancários ou dinheiro.",
+  "Enviar contenido ilegal, que acose, amenace o discrimine, o que involucre a menores de edad de forma sexual.":
+    "Enviar conteúdo ilegal, que assedie, ameace ou discrimine, ou que envolva menores de idade de forma sexual.",
+  "Enviar virus, programas maliciosos o enlaces engañosos.":
+    "Enviar vírus, programas maliciosos ou links enganosos.",
+  "Saltarse los límites, acceder a cuentas ajenas o extraer datos de forma automática sin permiso.":
+    "Burlar os limites, acessar contas alheias ou extrair dados de forma automática sem permissão.",
+  "Usar el servicio para algo que infrinja la ley o los derechos de otros.":
+    "Usar o serviço para algo que viole a lei ou os direitos de outros.",
+  "Tu contenido": "Seu conteúdo",
+  "Lo que escribes y envías es tuyo. Nos das permiso de guardarlo, transmitirlo y mostrarlo a quienes participan en la conversación, solo para prestar el servicio. Si subes stickers, fotos o documentos, declaras que tienes derecho a usarlos.":
+    "O que você escreve e envia é seu. Você nos dá permissão para guardá-lo, transmiti-lo e mostrá-lo a quem participa da conversa, apenas para prestar o serviço. Se você enviar figurinhas, fotos ou documentos, declara que tem direito de usá-los.",
+  "No revisamos las conversaciones de forma habitual, pero podemos retirar contenido o suspender cuentas cuando recibamos un reporte o detectemos un uso que incumpla estos términos o la ley.":
+    "Não revisamos as conversas de forma habitual, mas podemos retirar conteúdo ou suspender contas quando recebermos uma denúncia ou detectarmos um uso que descumpra estes termos ou a lei.",
+  "Planes y pagos": "Planos e pagamentos",
+  "Hay un plan gratis y planes pagos con los límites que se muestran en la página de precios. Las personas no pagan por escribirle a una organización. Los planes pagos se contratan con nuestro equipo, y su precio, facturación y forma de pago se acuerdan por escrito. Si cambiamos los límites o los precios te avisaremos con anticipación; los cambios no afectan lo que ya pagaste.":
+    "Há um plano grátis e planos pagos com os limites mostrados na página de preços. As pessoas não pagam para escrever a uma organização. Os planos pagos são contratados com nossa equipe, e seu preço, faturamento e forma de pagamento são acordados por escrito. Se mudarmos os limites ou os preços, avisaremos com antecedência; as mudanças não afetam o que você já pagou.",
+  "Disponibilidad del servicio": "Disponibilidade do serviço",
+  "Trabajamos para que Mensaju esté siempre disponible, pero puede haber interrupciones por mantenimiento, fallas o causas fuera de nuestro control. Mensaju no reemplaza las líneas de emergencia: en una emergencia llama al 123.":
+    "Trabalhamos para que a Mensaju esteja sempre disponível, mas pode haver interrupções por manutenção, falhas ou causas fora do nosso controle. A Mensaju não substitui as linhas de emergência: em uma emergência na Colômbia, ligue para o 123.",
+  "Suspensión y cierre": "Suspensão e encerramento",
+  "Puedes dejar de usar Mensaju cuando quieras y pedirnos que borremos tus datos escribiendo a {0}. Podemos suspender o cerrar una cuenta que incumpla estos términos, que ponga en riesgo a otras personas o cuando una autoridad lo ordene; cuando sea posible te avisaremos antes y te diremos por qué.":
+    "Você pode deixar de usar a Mensaju quando quiser e pedir que apaguemos seus dados escrevendo para {0}. Podemos suspender ou encerrar uma conta que descumpra estes termos, que coloque outras pessoas em risco ou quando uma autoridade ordenar; quando for possível, avisaremos antes e diremos por quê.",
+  Responsabilidad: "Responsabilidade",
+  "Mensaju transmite los mensajes, pero no es autor de lo que se dice en ellos: cada persona y cada organización responde por sus mensajes y por los acuerdos que hagan en la conversación. En la medida que la ley lo permita, no respondemos por daños indirectos ni por pérdidas causadas por el mal uso del servicio. Nada en estos términos limita los derechos que te da el Estatuto del Consumidor.":
+    "A Mensaju transmite as mensagens, mas não é autora do que se diz nelas: cada pessoa e cada organização responde por suas mensagens e pelos acordos que fizerem na conversa. Na medida em que a lei permitir, não respondemos por danos indiretos nem por perdas causadas pelo mau uso do serviço. Nada nestes termos limita os direitos que o Estatuto do Consumidor da Colômbia lhe dá.",
+  "Propiedad intelectual": "Propriedade intelectual",
+  "La marca Mensaju, su diseño, su software y sus stickers son nuestros. Puedes usarlos solo dentro del servicio y no puedes copiarlos ni revenderlos sin permiso.":
+    "A marca Mensaju, seu design, seu software e suas figurinhas são nossos. Você só pode usá-los dentro do serviço e não pode copiá-los nem revendê-los sem permissão.",
+  "Cambios a estos términos": "Mudanças nestes termos",
+  "Si cambiamos estos términos publicaremos la nueva versión aquí, con su fecha, y te avisaremos de los cambios importantes. Si sigues usando Mensaju después, quiere decir que los aceptas.":
+    "Se mudarmos estes termos, publicaremos a nova versão aqui, com a data, e avisaremos sobre as mudanças importantes. Se você continuar usando a Mensaju depois, significa que os aceita.",
+  "Ley aplicable y contacto": "Lei aplicável e contato",
+  "Estos términos se rigen por las leyes de Colombia y cualquier controversia se resolverá ante los jueces colombianos. Para preguntas o reclamos escríbenos a {0}.":
+    "Estes termos são regidos pelas leis da Colômbia e qualquer controvérsia será resolvida perante os juízes colombianos. Para perguntas ou reclamações, escreva para {0}.",
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plans } from "../../components/Plans";
+import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { getT } from "../../lib/i18nServer";
 import { allowance } from "../../lib/plans";
@@ -21,6 +22,7 @@ export default function PricingPage() {
     <div className="precios">
       <SiteHeader current="precios" />
       <Plans />
+      <SiteFooter />
     </div>
   );
 }

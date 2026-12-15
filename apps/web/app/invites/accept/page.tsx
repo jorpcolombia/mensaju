@@ -5,6 +5,7 @@ import type { AcceptInviteResponse } from "@messages/shared-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Brand } from "../../../components/Brand";
+import { LegalNotice } from "../../../components/LegalNotice";
 import { SignIn } from "../../../components/SignIn";
 import { apiFetch } from "../../../lib/api";
 import { friendlyError } from "../../../lib/errors";
@@ -30,7 +31,13 @@ function AcceptInvite() {
       });
       router.push(`/panel/organizations/${res.organization.id}`);
     } catch (err) {
-      setError(friendlyError(t, err, t("Esta invitación no es válida o ya venció. Pide que te envíen otra.")));
+      setError(
+        friendlyError(
+          t,
+          err,
+          t("Esta invitación no es válida o ya venció. Pide que te envíen otra."),
+        ),
+      );
       setBusy(false);
     }
   }
@@ -48,6 +55,7 @@ function AcceptInvite() {
       <Show when="signed-out">
         <p>{t("Entra o crea un usuario con el mismo correo donde recibiste la invitación.")}</p>
         <SignIn label={t("Entrar o crear usuario")} />
+        <LegalNotice />
       </Show>
       <Show when="signed-in">
         <button className="btn primary" disabled={busy} onClick={() => void accept()}>

@@ -4,6 +4,7 @@ import type { Text } from "../lib/i18n";
 import { Brand } from "./Brand";
 import { SignIn } from "./SignIn";
 import { LanguageMenu } from "./LanguageMenu";
+import { LegalNotice } from "./LegalNotice";
 import { useT } from "./I18n";
 
 /** What a signed-out visitor sees on any staff page. */
@@ -22,6 +23,7 @@ export function SignInGate({ title, text }: { title: Text; text: Text }) {
         <p className="muted">{t(text)}</p>
         <div className="pila">
           <SignIn label={t("Entrar o crear usuario")} />
+          <LegalNotice />
         </div>
       </main>
     </div>

@@ -14,8 +14,8 @@ export function SiteHeader({ current }: { current?: "precios" }) {
     <header className="barra">
       <Brand />
       <nav aria-label={t("Secciones")}>
-        <Link href="/#organizaciones">{t("Organizaciones")}</Link>
         <Link href="/#personas">{t("Personas")}</Link>
+        <Link href="/#organizaciones">{t("Organizaciones")}</Link>
         <Link href="/precios" aria-current={current === "precios" ? "page" : undefined}>
           {t("Precios")}
         </Link>
