@@ -1,11 +1,18 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { PLANS, type Plan, type PlanResponse, type PlanStatus, type SetPlanRequest } from "@messages/shared-types";
+import {
+  MAX_BROADCAST_MEMBERS,
+  PLANS,
+  type Plan,
+  type PlanResponse,
+  type PlanStatus,
+  type SetPlanRequest,
+} from "@messages/shared-types";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
-import { PLAN_LABELS } from "../../lib/plans";
+import { formatNumber, PLAN_LABELS } from "../../lib/plans";
 import { PlanUsage } from "../PlanUsage";
 import { useT } from "../I18n";
 
@@ -39,7 +46,11 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
     const limit = (name: string) => Number(fields.get(name)) || undefined;
     const body: SetPlanRequest = { plan };
     if (plan === "enterprise") {
-      body.limits = { contactsPerMonth: limit("contactsPerMonth"), messagesPerDay: limit("messagesPerDay") };
+      body.limits = {
+        contactsPerMonth: limit("contactsPerMonth"),
+        messagesPerDay: limit("messagesPerDay"),
+        broadcastMembers: limit("broadcastMembers"),
+      };
     }
     setBusy(true);
     setMessage(null);
@@ -79,20 +90,26 @@ export function PlanPanel({ basePath, onChanged }: { basePath: string; onChanged
               <div className="row">
                 {(
                   [
-                    ["contactsPerMonth", t("Contactos al mes")],
-                    ["messagesPerDay", t("Mensajes por día")],
+                    ["contactsPerMonth", t("Contactos al mes"), 1_000_000_000, t("Vacío, sin límite.")],
+                    ["messagesPerDay", t("Mensajes por día"), 1_000_000_000, t("Vacío, sin límite.")],
+                    [
+                      "broadcastMembers",
+                      t("Personas por lista de difusión"),
+                      MAX_BROADCAST_MEMBERS,
+                      t("Vacío, {0}.", formatNumber(t, MAX_BROADCAST_MEMBERS)),
+                    ],
                   ] as const
-                ).map(([name, label]) => (
+                ).map(([name, label, max, hint]) => (
                   <label className="field" key={name}>
                     <span>{label}</span>
                     <input
                       name={name}
                       type="number"
                       min={1}
-                      max={1_000_000_000}
+                      max={max}
                       defaultValue={current.plan === "enterprise" ? current.limits[name] : undefined}
                     />
-                    <small>{t("Vacío, sin límite.")}</small>
+                    <small>{hint}</small>
                   </label>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { LANGUAGES, type Language } from "@messages/shared-types";
+import type { Language } from "@messages/shared-types";
 import { useMemo, useState } from "react";
 import { PhotoField } from "../../../../components/PhotoField";
 import { SearchSelect } from "../../../../components/SearchSelect";
@@ -11,13 +11,7 @@ import { countryOptions, likelyTimeZone, timeZoneOptions } from "../../../../lib
 import { assertPhoto, uploadAvatar } from "../../../../lib/upload";
 import { useT } from "../../../../components/I18n";
 import { filledWebsites, WebsitesField } from "../../../../components/settings/WebsitesField";
-import { LANGUAGE_COUNTRIES, LANGUAGE_NAMES } from "../../../../lib/i18n";
-
-const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({
-  value,
-  label: LANGUAGE_NAMES[value],
-  flag: LANGUAGE_COUNTRIES[value],
-}));
+import { LANGUAGE_OPTIONS } from "../../../../lib/i18n";
 
 export default function AccountProfilePage() {
   const t = useT();
@@ -112,10 +106,8 @@ export default function AccountProfilePage() {
           />
           <SearchSelect
             label={t("Idioma")}
-            placeholder={t("El de cada persona")}
-            hint={t(
-              "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes. Cada quien puede elegir otro.",
-            )}
+            placeholder={personal ? t("El del navegador") : t("El de la organización")}
+            hint={t("La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes.")}
             options={LANGUAGE_OPTIONS}
             value={language}
             onChange={(next) => setLanguage(next as Language | null)}

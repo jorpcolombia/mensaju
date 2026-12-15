@@ -17,6 +17,7 @@ const SECTIONS: [id: string, label: Text][] = [
   ["stickers", "Stickers"],
   ["archivos", "Archivos"],
   ["tiempo-real", "Tiempo real"],
+  ["webhooks", "Webhooks"],
   ["mcp", "IA y MCP"],
   ["limites", "Límites"],
   ["errores", "Errores"],
@@ -120,7 +121,12 @@ curl -X POST {API}/messages \\
                 )}
               </>,
             ],
-            ["customer.value", t("El teléfono con el indicativo del país (+57…), el correo o el número de documento.")],
+            [
+              "customer.value",
+              t(
+                "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.",
+              ),
+            ],
             [
               "customer.name",
               t("Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior."),
@@ -181,6 +187,17 @@ curl -X POST {API}/messages \\
             <code>read</code>,
           )}
         </p>
+        <h3>{t("Solicitudes y bloqueos")}</h3>
+        <p>
+          {t.rich(
+            "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.",
+            <code>requestPending: true</code>,
+            3,
+            <code>409 request_pending</code>,
+            <code>blocked: true</code>,
+            <code>403 blocked_by_customer</code>,
+          )}
+        </p>
       </section>
 
       <section id="conversaciones">
@@ -232,6 +249,11 @@ curl -G {API}/conversations \\
             <code>matchedText</code>,
             <code>nextCursor</code>,
             <code>lastMessage</code>,
+          )}{" "}
+          {t.rich(
+            "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.",
+            <code>requestPending</code>,
+            <code>blocked</code>,
           )}
         </p>
 
@@ -502,11 +524,73 @@ curl -X POST {API}/messages \\
         />
         <p>
           {t.rich(
-            "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.",
+            "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.",
             <code>conversation.created</code>,
             <code>auth.authorize()</code>,
             <code>conversationId</code>,
-            <code>GET /conversations</code>,
+            <a href="#webhooks">{t("Webhooks")}</a>,
+          )}
+        </p>
+      </section>
+
+      <section id="webhooks">
+        <h2>{t("Webhooks")}</h2>
+        <p>
+          {t.rich(
+            "Mensaju le hace un {0} a tu servidor cada vez que pasa algo en las conversaciones de una cuenta. Se configuran en la sección {1} de cada cuenta, con la dirección (https) y los eventos que quieres; ahí ves también las entregas de la última semana y puedes enviar una prueba.",
+            <code>POST</code>,
+            <strong>{t("Webhooks")}</strong>,
+          )}
+        </p>
+        <Fields
+          title={t("Evento")}
+          rows={[
+            ["message.created", t("Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.")],
+            ["message.updated", t("Un mensaje editado o eliminado para todos.")],
+            ["conversation.read", t("El cliente leyó los mensajes de tu cuenta.")],
+            ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
+            ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
+            ["conversation.unblocked", t("El cliente la desbloqueó.")],
+          ]}
+        />
+        <CodeBlock label={t("Lo que recibe tu servidor")}>{`
+POST https://miempresa.com/webhooks/mensaju
+Mensaju-Event: message.created
+Mensaju-Delivery: evt_6b1f…
+Mensaju-Signature: t=1768485802,v1=5f8a…
+
+{
+  "id": "evt_6b1f…",
+  "type": "message.created",
+  "createdAt": "2026-01-15T14:03:22.000Z",
+  "accountId": "66f1b000e4b0a1b2c3d4e5aa",
+  "data": {
+    "conversationId": "66f1c0a2e4b0a1b2c3d4e5f0",
+    "customerId": "66f1bfffe4b0a1b2c3d4e5cc",
+    "message": { "id": "…", "senderType": "customer", "text": "${t("¿Me envías la factura?")}", "…": "…" }
+  }
+}`}</CodeBlock>
+        <p>
+          {t.rich(
+            "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.",
+            <code>t + "." + cuerpo</code>,
+            <code>v1</code>,
+            <code>t</code>,
+          )}
+        </p>
+        <CodeBlock label="Node.js">{`
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function fromMensaju(rawBody, header, secret) {
+  const { t, v1 } = Object.fromEntries(header.split(",").map((p) => p.split("=")));
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const expected = createHmac("sha256", secret).update(\`\${t}.\${rawBody}\`).digest("hex");
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}`}</CodeBlock>
+        <p>
+          {t.rich(
+            "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.",
+            <code>Mensaju-Delivery</code>,
           )}
         </p>
       </section>
@@ -575,8 +659,13 @@ curl -X POST {API}/messages \\
             ["403 forbidden", t("La clave no tiene ese permiso, o la conversación es de otra cuenta.")],
             ["403 not_your_message", t("Solo puedes cambiar los mensajes que escribió tu cuenta.")],
             ["403 account_blocked", t("La cuenta está suspendida o no fue aprobada.")],
+            ["403 blocked_by_customer", t("El cliente bloqueó la cuenta.")],
             ["404 not_found", t("No existe.")],
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
+            [
+              "409 request_pending",
+              t("Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda."),
+            ],
             ["413 attachment_too_large", t("El archivo pasa del tamaño permitido.")],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [

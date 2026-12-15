@@ -1,9 +1,12 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
-import { Account, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
+import { Account, AccountReport, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
 import type {
+  AccountReportResponse,
   ApprovalDecision,
+  ListAccountReportsResponse,
+  ReviewReportRequest,
   ListAdminAccountsResponse,
   ListPendingOrganizationsResponse,
   ListStickerPacksResponse,
@@ -21,7 +24,8 @@ import { applyDecision, type VerificationTarget } from "../lib/verification.js";
 import { organizationPacks } from "../lib/stickers.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
-import { organizationApprovalActionSchema, setPlanSchema } from "../lib/schemas.js";
+import { organizationApprovalActionSchema, reviewReportSchema, setPlanSchema } from "../lib/schemas.js";
+import { presentReports } from "../lib/reports.js";
 
 export const adminRouter: ExpressRouter = Router();
 
@@ -247,3 +251,44 @@ for (const action of DECISIONS) {
     decisionRoute("account", action),
   );
 }
+
+// ---- Reports -----------------------------------------------------------------
+
+const reportsQuerySchema = z.object({
+  status: z.enum(["open", "dismissed", "actioned"]).default("open"),
+  accountId: z.string().refine((id) => Types.ObjectId.isValid(id)).optional(),
+});
+
+/** Reports customers made about accounts: the open ones oldest first, the reviewed ones newest first. */
+adminRouter.get(
+  "/reports",
+  asyncHandler(async (req, res) => {
+    const { status, accountId } = reportsQuerySchema.parse(req.query);
+    const filter: Record<string, unknown> = { status };
+    if (accountId) filter.accountId = accountId;
+    const reports = await AccountReport.find(filter)
+      .sort({ createdAt: status === "open" ? 1 : -1 })
+      .limit(200);
+    const body: ListAccountReportsResponse = { reports: await presentReports(reports) };
+    res.json(body);
+  }),
+);
+
+/** Closes a report: nothing to do, or acted on (suspending the account is done on its own page). */
+adminRouter.put(
+  "/reports/:id",
+  validateBody(reviewReportSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const report = id && Types.ObjectId.isValid(id) ? await AccountReport.findById(id) : null;
+    if (!report) return res.status(404).json({ error: "not_found" });
+    const { status } = req.body as ReviewReportRequest;
+    report.status = status;
+    report.reviewedBy = req.admin!._id;
+    report.reviewedAt = new Date();
+    await report.save();
+    const [dto] = await presentReports([report]);
+    const body: AccountReportResponse = { report: dto! };
+    res.json(body);
+  }),
+);

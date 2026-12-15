@@ -4,6 +4,7 @@ import type {
   AccountPermission,
   ApiToken,
   Attachment,
+  AttachmentType,
   Conversation,
   Customer,
   CustomerAuthProviderName,
@@ -59,6 +60,8 @@ export interface UpdateOrganizationProfileRequest {
   websites?: string[];
   /** S3 key from a previous avatar presign; null removes the photo. */
   avatarKey?: string | null;
+  /** null: each person's browser decides. */
+  language?: Language | null;
 }
 export interface UpdateOrganizationProfileResponse {
   organization: Organization;
@@ -162,6 +165,8 @@ export interface ListConversationsResponse {
   nextCursor?: string;
   /** How many the requester archived; they are left out unless asked for. */
   archivedCount?: number;
+  /** Customers only: message requests waiting for them, which are listed apart (`requests=true`). */
+  requestCount?: number;
 }
 export interface GetConversationResponse {
   conversation: Conversation;
@@ -475,4 +480,195 @@ export interface SalesContactRequest {
   phone?: string;
   /** What they need, in their own words. */
   message?: string;
+}
+
+/** Customers of one account who get the same message, each in their own conversation. */
+export interface BroadcastList {
+  id: string;
+  accountId: string;
+  accountName?: string;
+  name: string;
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface ListBroadcastListsResponse {
+  lists: BroadcastList[];
+  /** People a list may have, by the id of each account where the requester may send: it depends on the plan. */
+  maxMembers: Record<string, number>;
+}
+export interface GetBroadcastListResponse {
+  list: BroadcastList;
+  /** The conversation with each member, as the staff inbox shows it. */
+  members: Conversation[];
+  /** People the list may have, as the plan allows. */
+  maxMembers: number;
+}
+export interface CreateBroadcastListRequest {
+  accountId: string;
+  name: string;
+  /** Conversations of that account, one per member. */
+  conversationIds: string[];
+}
+export interface UpdateBroadcastListRequest {
+  name?: string;
+  conversationIds?: string[];
+}
+export interface BroadcastListResponse {
+  list: BroadcastList;
+}
+export interface SendBroadcastRequest {
+  text?: string;
+  /** Sent alone, without text. */
+  stickerId?: string;
+  /** Unique to this broadcast: sending it again never writes twice to anyone. */
+  clientId: string;
+}
+export interface SendBroadcastResponse {
+  /** Members who got it (or already had it from an earlier try). */
+  sent: number;
+  /** Members it did not reach, with the error code. */
+  failed: { conversationId: string; error: string }[];
+}
+
+// ---- Message requests, blocking and reports -------------------------------
+
+export type ReportReason = "spam" | "scam" | "offensive" | "other";
+export interface ReportConversationRequest {
+  reason: ReportReason;
+  note?: string;
+  /** Also blocks the account. */
+  block: boolean;
+}
+
+export type ReportStatus = "open" | "dismissed" | "actioned";
+export interface AccountReport {
+  id: string;
+  accountId: string;
+  accountName?: string;
+  organizationId?: string;
+  reason: ReportReason;
+  note?: string;
+  /** What was written last when it was reported, as it was then. */
+  messages: { senderType: MessageSenderType; preview: string; createdAt: string }[];
+  status: ReportStatus;
+  /** Open reports of the same account, this one included. */
+  openReportsOfAccount?: number;
+  reviewedAt?: string;
+  createdAt: string;
+}
+export interface ListAccountReportsResponse {
+  reports: AccountReport[];
+}
+export interface ReviewReportRequest {
+  status: Exclude<ReportStatus, "open">;
+}
+export interface AccountReportResponse {
+  report: AccountReport;
+}
+
+// ---- Webhooks ------------------------------------------------------------
+
+export type WebhookEvent =
+  | "message.created"
+  | "message.updated"
+  | "conversation.read"
+  | "conversation.accepted"
+  | "conversation.blocked"
+  | "conversation.unblocked";
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  "message.created",
+  "message.updated",
+  "conversation.read",
+  "conversation.accepted",
+  "conversation.blocked",
+  "conversation.unblocked",
+];
+
+export interface Webhook {
+  id: string;
+  accountId: string;
+  url: string;
+  events: WebhookEvent[];
+  enabled: boolean;
+  /** Why it is off: someone turned it off, or it failed too many times in a row. */
+  disabledReason?: "failures" | "manual";
+  consecutiveFailures: number;
+  lastSuccessAt?: string;
+  lastFailureAt?: string;
+  createdAt: string;
+}
+export interface ListWebhooksResponse {
+  webhooks: Webhook[];
+}
+export interface CreateWebhookRequest {
+  url: string;
+  events: WebhookEvent[];
+}
+export interface CreateWebhookResponse {
+  webhook: Webhook;
+  /** Shown only now: it signs every delivery. */
+  secret: string;
+}
+export interface UpdateWebhookRequest {
+  url?: string;
+  events?: WebhookEvent[];
+  enabled?: boolean;
+}
+export interface WebhookResponse {
+  webhook: Webhook;
+}
+export interface WebhookDelivery {
+  id: string;
+  eventId: string;
+  event: WebhookEvent | "webhook.test";
+  ok: boolean;
+  statusCode?: number;
+  error?: string;
+  durationMs: number;
+  createdAt: string;
+}
+export interface ListWebhookDeliveriesResponse {
+  deliveries: WebhookDelivery[];
+}
+
+/** What the account's server receives, signed in the `Mensaju-Signature` header. */
+export interface WebhookPayload<T = unknown> {
+  id: string;
+  type: WebhookEvent | "webhook.test";
+  createdAt: string;
+  accountId: string;
+  data: T;
+}
+
+// ---- A customer's own data -------------------------------------------------
+
+/** Everything Mensaju keeps about a customer, as they download it. */
+export interface CustomerDataExport {
+  exportedAt: string;
+  customer: {
+    id: string;
+    displayName?: string;
+    language?: string;
+    identifiers: { type: IdentifierType; value: string }[];
+    signInMethods: string[];
+    createdAt: string;
+    lastLoginAt?: string;
+  };
+  conversations: {
+    account: string;
+    startedAt: string;
+    requestPending: boolean;
+    blocked: boolean;
+    messages: {
+      from: "you" | "account";
+      text?: string;
+      sticker?: string;
+      attachments: { type: AttachmentType; fileName?: string; mimeType: string; sizeBytes: number; url?: string }[];
+      createdAt: string;
+      editedAt?: string;
+      deleted?: boolean;
+    }[];
+  }[];
+  reports: { account: string; reason: ReportReason; note?: string; createdAt: string }[];
 }

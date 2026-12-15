@@ -9,12 +9,14 @@ export interface PlanLimits {
   messagesPerDay?: number;
   /** Accounts an organization can have. A personal account is always one. */
   accounts?: number;
+  /** People in one broadcast list. Never more than MAX_BROADCAST_MEMBERS, whatever the plan. */
+  broadcastMembers?: number;
 }
 
 /** What each plan allows. An Enterprise one can carry its own limits, as agreed with the company. */
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1 },
-  premium: { contactsPerMonth: 5000, messagesPerDay: 1000, accounts: 5 },
+  free: { contactsPerMonth: 500, messagesPerDay: 100, accounts: 1, broadcastMembers: 50 },
+  premium: { contactsPerMonth: 5000, messagesPerDay: 1000, accounts: 5, broadcastMembers: 500 },
   enterprise: {},
 };
 

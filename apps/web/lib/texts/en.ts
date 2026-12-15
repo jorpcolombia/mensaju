@@ -671,9 +671,12 @@ export const en = {
   "Busca por ciudad, país o GMT": "Search by city, country or GMT",
   "Si un cliente abre tu enlace desde otra zona, le decimos qué hora es allá.":
     "If a customer opens your link from another time zone, we tell them what time it is there.",
-  "El de cada persona": "Each person's own",
-  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes. Cada quien puede elegir otro.":
-    "The app appears in this language to those who use the account, and so does your link to your customers. Anyone can choose another.",
+  "El del navegador": "The browser's",
+  "El de la organización": "The organization's",
+  "La aplicación sale en este idioma a quienes usan la cuenta, y tu enlace a tus clientes.":
+    "The app appears in this language to those who use the account, and so does your link to your customers.",
+  "La aplicación sale en este idioma a tu equipo, y lo hablan las cuentas que no elijan otro.":
+    "The app appears in this language to your team, and accounts that don't choose another speak it.",
   "Guardar perfil": "Save profile",
   // app/panel/accounts/[id]/access/page.tsx
   "Tu cuenta personal es solo tuya: nadie más puede leerla ni usarla.":
@@ -713,8 +716,6 @@ export const en = {
   Permiso: "Permission",
   "Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.":
     "Read messages: view and search conversations, read them and mark them as read.",
-  "Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado.":
-    "Send messages: reply, write to a customer and edit a message just sent.",
   "Para que solo consulte, sin escribirle a nadie, marca únicamente «Leer mensajes».":
     "To let it only look things up, without writing to anyone, check only “Read messages”.",
   "2. Conéctala": "2. Connect it",
@@ -861,8 +862,6 @@ export const en = {
   Campo: "Field",
   "Cómo lo identificas: {0}, {1} o {2} (documento).":
     "How you identify them: {0}, {1} or {2} (ID document).",
-  "El teléfono con el indicativo del país (+57…), el correo o el número de documento.":
-    "The phone with its country code (+57…), the email or the document number.",
   "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
     "Optional. What your team calls them; the customer doesn't see it. It replaces the previous name.",
   "Para responder en una conversación que ya existe.":
@@ -942,8 +941,6 @@ export const en = {
     "Notifies with {0} and {1}, which include {2} and, if it's about a new message, who wrote it ({3}), {4}, {5} and {6}. When someone on your team reads the conversation, {7} arrives. When the customer receives or reads the last message, {8} arrives, and while they're typing, {9}.",
   "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
     "Delivers each message in {0}, and status changes in {1}, {2} and {3}. Reactions arrive in {4}, and edited or deleted messages in {5}.",
-  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Todavía no enviamos webhooks: si no usas Ably, consulta {3} cada cierto tiempo.":
-    "The permission covers the 200 most recent conversations. When {0} arrives, renew it with {1} to be able to listen to that conversation. To listen to just one, send {2} when asking for it. We don't send webhooks yet: if you don't use Ably, check {3} every so often.",
   "En {0}, abre la configuración de la cuenta y entra a {1}.":
     "In {0}, open the account's settings and go to {1}.",
   "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
@@ -1226,4 +1223,323 @@ export const en = {
   "confirma tu teléfono": "confirm your phone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Someone wrote to your email. To see those messages here, {0}.",
+  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
+    "One of those people no longer has a conversation with this account. Reload the list.",
+  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
+    "This account already has 50 lists. Delete one to create another.",
+  "La lista está vacía. Agrega personas antes de enviar.":
+    "The list is empty. Add people before sending.",
+  "Difusión": "Broadcast",
+  "Listas de difusión": "Broadcast lists",
+  "Lista de difusión": "Broadcast list",
+  "Necesitas permiso para enviar mensajes en alguna cuenta.":
+    "You need permission to send messages on an account.",
+  "Quienes están en la lista no se ven entre sí: reciben el mensaje como cualquier otro y te responden en su conversación.":
+    "People on the list don't see each other: they get the message like any other and reply in their own conversation.",
+  "Aún no tienes listas de difusión.": "You don't have any broadcast lists yet.",
+  "{0} personas · {1}": "{0} people · {1}",
+  "{0} personas": "{0} people",
+  "Nueva lista": "New list",
+  "No pudimos crear la lista. Inténtalo de nuevo.":
+    "We couldn't create the list. Please try again.",
+  "Nombre de la lista": "List name",
+  "Solo lo ve tu equipo.": "Only your team sees it.",
+  "Crear lista": "Create list",
+  "Volver a las listas": "Back to the lists",
+  "Todas las listas": "All lists",
+  "Mensaje para todos": "Message for everyone",
+  "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
+    "Each person gets it in their own chat, and it counts as one message of your plan.",
+  "Llegó a {0} de {1} personas. {2}": "It reached {0} of {1} people. {2}",
+  "Puedes enviarlo otra vez: nadie lo recibirá dos veces.":
+    "You can send it again: nobody will get it twice.",
+  "Enviado a {0} personas.": "Sent to {0} people.",
+  "Enviar a la lista": "Send to the list",
+  "No pudimos enviar el mensaje. Inténtalo de nuevo.":
+    "We couldn't send the message. Please try again.",
+  "Editar lista": "Edit list",
+  Guardar: "Save",
+  "Eliminar lista": "Delete list",
+  "La lista está vacía. Edítala para agregar personas.":
+    "The list is empty. Edit it to add people.",
+  "¿Eliminar esta lista? Los mensajes ya enviados se quedan en cada conversación.":
+    "Delete this list? Messages already sent stay in each conversation.",
+  "Buscar clientes": "Search customers",
+  "{0} de {1} personas": "{0} of {1} people",
+  "La lista está completa. Quita a alguien para agregar a otra persona.":
+    "The list is full. Remove someone to add another person.",
+  "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
+    "You can only add people who already have a conversation with this account.",
+  // Message requests, blocks, reports, webhooks and a customer's own data
+  "Con medidas":
+    "Action taken",
+  "Descartados":
+    "Dismissed",
+  "Mensajes que no pidió (spam)":
+    "Messages they didn't ask for (spam)",
+  "Mensajes que no pedí (spam)":
+    "Messages I didn't ask for (spam)",
+  "Fraude o engaño":
+    "Fraud or scam",
+  "Contenido ofensivo o amenazas":
+    "Offensive content or threats",
+  "Otro motivo":
+    "Another reason",
+  "No pudimos cargar los reportes. Recarga la página.":
+    "We couldn't load the reports. Reload the page.",
+  "Reportes":
+    "Reports",
+  "Lo que las personas reportaron de las cuentas que les escriben. Para suspender una cuenta, ábrela y suspéndela desde su página.":
+    "What people reported about the accounts that write to them. To suspend an account, open it and suspend it from its page.",
+  "No hay reportes por revisar.":
+    "There are no reports to review.",
+  "No hay reportes con este estado.":
+    "There are no reports with this status.",
+  "Cuenta eliminada":
+    "Deleted account",
+  "{0} reportes abiertos de esta cuenta":
+    "{0} open reports of this account",
+  "Reportada el {0}":
+    "Reported on {0}",
+  "Últimos mensajes":
+    "Latest messages",
+  "La cuenta":
+    "The account",
+  "La persona":
+    "The person",
+  "Descartar":
+    "Dismiss",
+  "Marcar como atendido":
+    "Mark as handled",
+  "No pudimos preparar tus datos. Inténtalo de nuevo.":
+    "We couldn't prepare your data. Try again.",
+  "No pudimos borrar tus datos. Inténtalo de nuevo.":
+    "We couldn't delete your data. Try again.",
+  "Volver a mis mensajes":
+    "Back to my messages",
+  "Tu cuenta":
+    "Your account",
+  "Cuentas bloqueadas":
+    "Blocked accounts",
+  "No pueden escribirte. Si desbloqueas una, vuelve a aparecer en tus mensajes.":
+    "They can't write to you. If you unblock one, it shows up in your messages again.",
+  "No has bloqueado ninguna cuenta.":
+    "You haven't blocked any account.",
+  "Desbloquear":
+    "Unblock",
+  "Descarga tus datos":
+    "Download your data",
+  "Un archivo con tus teléfonos y correos, tus conversaciones y tus reportes. Los enlaces a tus archivos funcionan durante unas horas.":
+    "A file with your phone numbers and emails, your conversations and your reports. The links to your files work for a few hours.",
+  "Borra tus datos":
+    "Delete your data",
+  "Borramos tus teléfonos y correos, tus conversaciones con todas las cuentas y sus archivos, también para esas cuentas. No se puede deshacer.":
+    "We delete your phone numbers and emails, and your conversations with every account and their files, for those accounts too. It can't be undone.",
+  "Los reportes que hiciste se quedan, sin tus datos. Si una cuenta vuelve a escribirte, te llegará como una solicitud nueva.":
+    "The reports you made stay, without your data. If an account writes to you again, it will arrive as a new request.",
+  "Entiendo que esto borra todos mis mensajes":
+    "I understand this deletes all my messages",
+  "Borrando…":
+    "Deleting…",
+  "Borrar mis datos":
+    "Delete my data",
+  "Mensaje nuevo, del cliente o del equipo":
+    "New message, from the customer or the team",
+  "Mensaje editado o eliminado":
+    "Message edited or deleted",
+  "El cliente leyó los mensajes":
+    "The customer read the messages",
+  "El cliente aceptó la solicitud":
+    "The customer accepted the request",
+  "El cliente bloqueó la cuenta":
+    "The customer blocked the account",
+  "El cliente desbloqueó la cuenta":
+    "The customer unblocked the account",
+  "Eventos":
+    "Events",
+  "Webhooks":
+    "Webhooks",
+  "Mensaju avisa a tu servidor, con un POST firmado, de lo que pasa en las conversaciones de esta cuenta: así no tienes que preguntar cada rato si hay mensajes nuevos.":
+    "Mensaju tells your server, with a signed POST, what happens in this account's conversations, so you don't have to keep asking whether there are new messages.",
+  "Copia ahora el secreto. Con él compruebas que cada aviso viene de Mensaju; no lo volveremos a mostrar.":
+    "Copy the secret now. It lets you check that each notice comes from Mensaju; we won't show it again.",
+  "Copiar secreto":
+    "Copy secret",
+  "Ya lo guardé":
+    "I've saved it",
+  "Activo":
+    "Active",
+  "Apagado por fallos":
+    "Turned off after failures",
+  "Apagado":
+    "Off",
+  "Última entrega: {0}":
+    "Last delivery: {0}",
+  "Último fallo: {0}":
+    "Last failure: {0}",
+  "Todavía no ha recibido nada.":
+    "It hasn't received anything yet.",
+  "Eventos guardados.":
+    "Events saved.",
+  "Tu servidor no aceptó la prueba: {0}":
+    "Your server didn't accept the test: {0}",
+  "Tu servidor recibió la prueba.":
+    "Your server received the test.",
+  "Enviar una prueba":
+    "Send a test",
+  "Ocultar entregas":
+    "Hide deliveries",
+  "Ver entregas":
+    "See deliveries",
+  "Webhook apagado.":
+    "Webhook turned off.",
+  "Webhook encendido.":
+    "Webhook turned on.",
+  "Apagar":
+    "Turn off",
+  "Encender":
+    "Turn on",
+  "¿Eliminar el webhook de {0}? Tu servidor dejará de recibir avisos.":
+    "Delete the webhook for {0}? Your server will stop receiving notices.",
+  "Webhook eliminado.":
+    "Webhook deleted.",
+  "No hay entregas en los últimos 7 días.":
+    "There are no deliveries in the last 7 days.",
+  "Cuándo":
+    "When",
+  "Evento":
+    "Event",
+  "Respuesta":
+    "Response",
+  "Agregar un webhook":
+    "Add a webhook",
+  "Dirección de tu servidor":
+    "Your server's address",
+  "Con https. Debe responder 2xx en menos de 10 segundos; si no, lo intentamos de nuevo varias veces.":
+    "With https. It must answer 2xx within 10 seconds; otherwise we try again several times.",
+  "Agregar webhook":
+    "Add webhook",
+  "Esta persona bloqueó la cuenta":
+    "This person blocked the account",
+  "Aún no acepta tus mensajes":
+    "Hasn't accepted your messages yet",
+  "Bloqueada":
+    "Blocked",
+  "Sin aceptar":
+    "Not accepted",
+  "Solicitudes":
+    "Requests",
+  "Cuentas que te escribieron por primera vez. Si respondes, aceptas sus mensajes.":
+    "Accounts that wrote to you for the first time. If you reply, you accept their messages.",
+  "Chats":
+    "Chats",
+  "Por documento la persona no recibe ningún aviso, y todavía no hay forma de que confirme que es suyo, así que no podrá ver el mensaje. Si tienes su teléfono o correo, escríbele por ahí.":
+    "By ID number the person gets no notice, and there's no way yet for them to confirm it's theirs, so they won't be able to see the message. If you have their phone or email, write to them there.",
+  "Si es la primera vez que le escribes, le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "If it's the first time you write to them, it arrives as a request: until they reply or accept it you can send them {0} messages.",
+  "No pudimos enviar el reporte. Inténtalo de nuevo.":
+    "We couldn't send the report. Try again.",
+  "Reportar a {0}":
+    "Report {0}",
+  "El equipo de Mensaju verá tu reporte y los últimos mensajes de esta conversación. La cuenta no sabrá que la reportaste.":
+    "Mensaju's team will see your report and the latest messages of this conversation. The account won't know you reported it.",
+  "¿Qué pasó?":
+    "What happened?",
+  "Cuéntanos más (opcional)":
+    "Tell us more (optional)",
+  "Bloquear también a esta cuenta":
+    "Also block this account",
+  "Reportar":
+    "Report",
+  "Esta cuenta":
+    "This account",
+  "Cuenta bloqueada":
+    "Blocked account",
+  "Solicitud de mensaje":
+    "Message request",
+  "Bloqueaste a {0}. No puede escribirte y tú no puedes escribirle.":
+    "You blocked {0}. It can't write to you and you can't write to it.",
+  "{0} te escribió por primera vez. Si respondes o aceptas, podrá seguir escribiéndote; mientras tanto no sabe si leíste sus mensajes.":
+    "{0} wrote to you for the first time. If you reply or accept, it can keep writing to you; until then it doesn't know whether you read its messages.",
+  "Aceptar":
+    "Accept",
+  "Bloquear":
+    "Block",
+  "Esta persona bloqueó la cuenta. No puedes escribirle mientras no te desbloquee.":
+    "This person blocked the account. You can't write to them unless they unblock you.",
+  "Esta persona aún no acepta tus mensajes. Hasta que responda o acepte, puedes enviarle {0} en total y no verás si los leyó.":
+    "This person hasn't accepted your messages yet. Until they reply or accept, you can send them {0} in total and you won't see whether they read them.",
+  "Bloqueaste esta cuenta. Desbloquéala para escribirle.":
+    "You blocked this account. Unblock it to write to it.",
+  "Esta persona bloqueó la cuenta. No puedes escribirle.":
+    "This person blocked the account. You can't write to them.",
+  "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
+    "This person hasn't accepted your messages yet. You'll be able to write again when they reply or accept the request.",
+  "La dirección debe empezar por https://.":
+    "The address must start with https://.",
+  "Esa dirección no es pública. Usa la de un servidor accesible desde internet.":
+    "That address isn't public. Use one of a server reachable from the internet.",
+  "Revisa la dirección: debe verse como https://miempresa.com/webhooks.":
+    "Check the address: it should look like https://mycompany.com/webhooks.",
+  "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro.":
+    "This account already has 5 webhooks. Delete one to create another.",
+  "Solicitudes y bloqueos":
+    "Requests and blocks",
+  "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
+    "The phone number with the country code (+57…), the email or the ID number. By ID number the person gets no notice and can't confirm it yet, so they won't see the message: use the phone or the email.",
+  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
+    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send answers {4}.",
+  "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
+    "{0} means the customer hasn't accepted your messages yet, and {1} that they blocked the account.",
+  "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.":
+    "The permission covers the 200 most recent conversations. When {0} arrives, renew it with {1} to be able to listen to that conversation. To listen to just one, send {2} when asking for it. From a server, the simplest are {3}.",
+  "Mensaju le hace un {0} a tu servidor cada vez que pasa algo en las conversaciones de una cuenta. Se configuran en la sección {1} de cada cuenta, con la dirección (https) y los eventos que quieres; ahí ves también las entregas de la última semana y puedes enviar una prueba.":
+    "Mensaju makes a {0} to your server every time something happens in an account's conversations. They're set up in the {1} section of each account, with the address (https) and the events you want; there you also see the last week's deliveries and can send a test.",
+  "Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.":
+    "A new message, from the customer or your team. It brings the whole message, as in Read messages.",
+  "Un mensaje editado o eliminado para todos.":
+    "A message edited or deleted for everyone.",
+  "El cliente leyó los mensajes de tu cuenta.":
+    "The customer read your account's messages.",
+  "El cliente aceptó la solicitud, respondiendo o con el botón.":
+    "The customer accepted the request, by replying or with the button.",
+  "El cliente bloqueó la cuenta.":
+    "The customer blocked the account.",
+  "El cliente la desbloqueó.":
+    "The customer unblocked it.",
+  "Lo que recibe tu servidor":
+    "What your server receives",
+  "¿Me envías la factura?":
+    "Can you send me the invoice?",
+  "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
+    "To know it comes from Mensaju, compute the HMAC-SHA256 of {0} with the secret we showed you when creating it and compare it with {1}. Reject those with a {2} older than 5 minutes.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
+    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 5 times over the next minute; use {0} so you don't process the same event twice. After 50 failures in a row the webhook turns off and has to be turned on again.",
+  "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
+    "You already sent 3 messages to someone who hasn't accepted the request yet. Wait for them to reply.",
+  "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
+    "Your plan doesn't allow that many people in a list. Change plans to add more.",
+  "Un mismo mensaje para muchas personas, cada una en su propio chat.":
+    "One message for many people, each in their own chat.",
+  "Listas de difusión de hasta {0} personas":
+    "Broadcast lists of up to {0} people",
+  "Personas por lista de difusión":
+    "People per broadcast list",
+  "Vacío, {0}.":
+    "Empty, {0}.",
+  "Enviar mensajes: responder, escribirle a un cliente, editar un mensaje recién enviado y usar las listas de difusión.":
+    "Send messages: reply, write to a customer, edit a message just sent and use broadcast lists.",
+  "Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan.":
+    "See the account's broadcast lists and how many people each can have under the plan.",
+  "Ver quiénes están en una lista de difusión.":
+    "See who is on a broadcast list.",
+  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
+    "Add to a list people who already have a conversation with the account.",
+  "Quitar personas de una lista. Su conversación no cambia.":
+    "Remove people from a list. Their conversation doesn't change.",
+  "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
+    "Send the same text message to a whole list. Each person gets it in their own conversation, and it counts as one message of the plan.",
+  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
+    "Lists are created and deleted in the app, under Messages, Broadcast. To send to a list or change it, the key needs the “Send messages” permission.",
 };

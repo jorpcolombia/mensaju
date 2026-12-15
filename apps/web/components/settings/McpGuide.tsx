@@ -34,7 +34,9 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["messages:read", t("Leer mensajes: ver y buscar conversaciones, leerlas y marcarlas como leídas.")],
           [
             "messages:send",
-            t("Enviar mensajes: responder, escribirle a un cliente y editar un mensaje recién enviado."),
+            t(
+              "Enviar mensajes: responder, escribirle a un cliente, editar un mensaje recién enviado y usar las listas de difusión.",
+            ),
           ],
         ]}
       />
@@ -104,8 +106,29 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["reply", t("Responder en una conversación.")],
           ["start_conversation", t("Escribirle a un cliente por su teléfono, correo o documento.")],
           ["edit_message", t("Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.")],
+          [
+            "list_broadcast_lists",
+            t("Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan."),
+          ],
+          ["get_broadcast_list", t("Ver quiénes están en una lista de difusión.")],
+          [
+            "add_to_broadcast_list",
+            t("Agregar a una lista personas que ya tienen una conversación con la cuenta."),
+          ],
+          ["remove_from_broadcast_list", t("Quitar personas de una lista. Su conversación no cambia.")],
+          [
+            "send_to_broadcast_list",
+            t(
+              "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.",
+            ),
+          ],
         ]}
       />
+      <p>
+        {t(
+          "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».",
+        )}
+      </p>
       <p className="nota">
         {t(
           "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.",

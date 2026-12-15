@@ -1,7 +1,7 @@
 import { Queue, Worker, type JobsOptions } from "bullmq";
-import type { IdentifierType, Language } from "@messages/shared-types";
+import type { IdentifierType, Language, WebhookPayload } from "@messages/shared-types";
 import { env } from "../env.js";
-import type { sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import type { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
 import type { PushPayload } from "./push.js";
 import { redis } from "./redis.js";
 import type { DecisionNotice, RequestNotice } from "./verification.js";
@@ -16,6 +16,12 @@ export interface Jobs {
   verificationRequestEmail: Parameters<typeof sendVerificationRequestEmail>[0];
   verificationDecision: DecisionNotice;
   verificationDecisionEmail: Parameters<typeof sendVerificationDecisionEmail>[0];
+  /** Tells the platform admins about a new report, one `reportEmail` each. */
+  reportNotice: { reportId: string };
+  reportEmail: Parameters<typeof sendReportEmail>[0];
+  webhookDelivery: { webhookId: string; payload: WebhookPayload };
+  /** Removes a conversation of a customer who deleted their data: files, messages and the thread. */
+  deleteConversationData: { conversationId: string };
 }
 export type JobName = keyof Jobs;
 export type JobHandlers = { [K in JobName]: (data: Jobs[K]) => Promise<void> };

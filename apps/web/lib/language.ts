@@ -7,7 +7,6 @@ import { useT } from "../components/I18n";
 import { inScope, useScope } from "./scope";
 
 const YEAR = 365 * 24 * 60 * 60;
-const ACCOUNT_KEY = "messages.accountLanguage";
 
 const isDecided = () => document.cookie.split("; ").some((cookie) => cookie.startsWith(`${LANGUAGE_COOKIE}=`));
 
@@ -37,35 +36,29 @@ export function useFirstLanguage(language: Language) {
 }
 
 /**
- * Shows the app in the language of the account in use. It is applied once, when the account speaks
- * another than the previous one: whoever then picks their own from the menu keeps it.
+ * Once signed in, the language is not chosen on each page: it is that of the organization or account in
+ * use, as set in its settings (an account without one speaks its organization's). With all accounts in
+ * use it only changes when those that have one agree. Without any, the one they last used goes first.
  */
 export function useAccountLanguage(me: MeResponse | null) {
   const { language: current } = useT();
   const setLanguage = useSetLanguage();
   const scope = useScope(me);
-  const languages = new Set(me?.accounts.filter((account) => inScope(scope, account)).map((a) => a.language));
-  // Several accounts at once only have a say when they agree.
-  const [language] = languages.size === 1 ? languages : [];
+  const organizations = new Map(me?.memberships.map((m) => [m.organization.id, m.organization.language]));
+  const languages = new Set(
+    (me?.accounts ?? [])
+      .filter((account) => inScope(scope, account))
+      .flatMap((a) => a.language ?? (a.organizationId && organizations.get(a.organizationId)) ?? []),
+  );
+  const chosen = scope?.type === "organization" ? organizations.get(scope.id) : undefined;
+  const wanted = chosen ?? (languages.size === 1 ? [...languages][0] : undefined);
   const known = Boolean(me);
   const last = me?.user.language;
 
   useEffect(() => {
     if (!known) return;
-    const decided = isDecided();
-    let applied: string;
-    try {
-      applied = window.localStorage.getItem(ACCOUNT_KEY) ?? "";
-      if (language) window.localStorage.setItem(ACCOUNT_KEY, language);
-    } catch {
-      // Private mode: only a browser where nothing has been decided follows the account.
-      applied = (decided && language) || "";
-    }
-    // In a new browser, the one they last used somewhere else goes first.
-    const next = (!decided && last) || (language !== applied && language) || current;
-    if (next !== current) setLanguage(next);
-    else if (!decided) keep(current);
-    // Only a change of account, or of its language, should change that of the app.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [known, language]);
+    const next = wanted ?? ((!isDecided() && last) || current);
+    if (next && next !== current) setLanguage(next);
+    else if (!isDecided()) keep(current);
+  }, [known, wanted, last, current, setLanguage]);
 }

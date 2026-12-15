@@ -5,6 +5,8 @@ import {
   AccountAccess,
   ApiToken,
   Organization,
+  Webhook,
+  WebhookDelivery,
   OrganizationMember,
   User,
 } from "@messages/db";
@@ -14,6 +16,13 @@ import type {
   CreateAccountResponse,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
+  CreateWebhookRequest,
+  CreateWebhookResponse,
+  ListWebhookDeliveriesResponse,
+  ListWebhooksResponse,
+  UpdateWebhookRequest,
+  WebhookPayload,
+  WebhookResponse,
   GetAccountResponse,
   ListAccountAccessResponse,
   ListAccountDirectoryResponse,
@@ -27,7 +36,10 @@ import type {
   UpdateAccountResponse,
   UpdateApiTokenRequest,
 } from "@messages/shared-types";
-import { ACCOUNT_PERMISSIONS } from "@messages/shared-types";
+import { ACCOUNT_PERMISSIONS, MAX_WEBHOOKS_PER_ACCOUNT } from "@messages/shared-types";
+import { randomUUID } from "node:crypto";
+import { generateWebhookSecret, sendToWebhook, toWebhookDeliveryDto, toWebhookDto } from "../lib/webhooks.js";
+import { webhookUrlProblem } from "../lib/webhookTransport.js";
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
@@ -35,6 +47,7 @@ import { isBlockedStatus } from "../lib/accessControl.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto, websitesOf } from "../lib/dto.js";
+import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
@@ -43,11 +56,13 @@ import { validateBody } from "../lib/validate.js";
 import {
   createAccountSchema,
   createApiTokenSchema,
+  createWebhookSchema,
   presignAvatarSchema,
   requestVerificationSchema,
   setAccountAccessSchema,
   updateAccountSchema,
   updateApiTokenSchema,
+  updateWebhookSchema,
 } from "../lib/schemas.js";
 
 export const accountsRouter: ExpressRouter = Router();
@@ -111,7 +126,7 @@ accountsRouter.get(
         linkName,
         country,
         timeZone,
-        language,
+        language: language ?? (await accountLanguage(account!)),
         websites: organization ? websitesOf(organization) : dto.websites,
         verified: approvalStatus === "approved",
       },
@@ -396,5 +411,114 @@ accountsRouter.delete(
       await token.save();
     }
     res.json({ token: toApiTokenDto(token) });
+  }),
+);
+
+// ---- Webhooks ----------------------------------------------------------------
+
+/** Plain http only while developing, to try it against a local server. */
+const urlProblem = (url: string) => webhookUrlProblem(url, { allowHttp: process.env.NODE_ENV !== "production" });
+
+async function loadWebhook(accountId: unknown, webhookId: string | undefined) {
+  if (!webhookId || !Types.ObjectId.isValid(webhookId)) return null;
+  return Webhook.findOne({ _id: webhookId, accountId });
+}
+
+accountsRouter.get(
+  "/:id/webhooks",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const hooks = await Webhook.find({ accountId: req.account!._id }).sort({ createdAt: 1 });
+    const body: ListWebhooksResponse = { webhooks: hooks.map(toWebhookDto) };
+    res.json(body);
+  }),
+);
+
+/** The secret that signs the deliveries is in this response only. */
+accountsRouter.post(
+  "/:id/webhooks",
+  loadAccount({ manage: true }),
+  validateBody(createWebhookSchema),
+  asyncHandler(async (req, res) => {
+    const { url, events } = req.body as CreateWebhookRequest;
+    const problem = urlProblem(url);
+    if (problem) return res.status(400).json({ error: problem });
+    if ((await Webhook.countDocuments({ accountId: req.account!._id })) >= MAX_WEBHOOKS_PER_ACCOUNT) {
+      return res.status(409).json({ error: "too_many_webhooks" });
+    }
+    const secret = generateWebhookSecret();
+    const hook = await Webhook.create({ accountId: req.account!._id, url, events, secret, createdBy: req.user!._id });
+    const body: CreateWebhookResponse = { webhook: toWebhookDto(hook), secret };
+    res.status(201).json(body);
+  }),
+);
+
+accountsRouter.patch(
+  "/:id/webhooks/:webhookId",
+  loadAccount({ manage: true }),
+  validateBody(updateWebhookSchema),
+  asyncHandler(async (req, res) => {
+    const hook = await loadWebhook(req.account!._id, req.params.webhookId);
+    if (!hook) return res.status(404).json({ error: "not_found" });
+    const { url, events, enabled } = req.body as UpdateWebhookRequest;
+    if (url !== undefined) {
+      const problem = urlProblem(url);
+      if (problem) return res.status(400).json({ error: problem });
+      hook.url = url;
+    }
+    if (events) hook.events = events;
+    if (enabled === true) {
+      hook.disabledAt = undefined;
+      hook.disabledReason = undefined;
+      hook.consecutiveFailures = 0;
+    } else if (enabled === false && !hook.disabledAt) {
+      hook.disabledAt = new Date();
+      hook.disabledReason = "manual";
+    }
+    await hook.save();
+    const body: WebhookResponse = { webhook: toWebhookDto(hook) };
+    res.json(body);
+  }),
+);
+
+accountsRouter.delete(
+  "/:id/webhooks/:webhookId",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const hook = await loadWebhook(req.account!._id, req.params.webhookId);
+    if (!hook) return res.status(404).json({ error: "not_found" });
+    await Promise.all([hook.deleteOne(), WebhookDelivery.deleteMany({ webhookId: hook._id })]);
+    res.status(204).end();
+  }),
+);
+
+/** Sends a test event now and answers with how the server took it. */
+accountsRouter.post(
+  "/:id/webhooks/:webhookId/test",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const hook = await loadWebhook(req.account!._id, req.params.webhookId);
+    if (!hook) return res.status(404).json({ error: "not_found" });
+    const payload: WebhookPayload = {
+      id: `evt_${randomUUID()}`,
+      type: "webhook.test",
+      createdAt: new Date().toISOString(),
+      accountId: String(req.account!._id),
+      data: { message: "Mensaju webhook test" },
+    };
+    res.json(await sendToWebhook(hook, payload));
+  }),
+);
+
+/** The tries of the last week, newest first. */
+accountsRouter.get(
+  "/:id/webhooks/:webhookId/deliveries",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const hook = await loadWebhook(req.account!._id, req.params.webhookId);
+    if (!hook) return res.status(404).json({ error: "not_found" });
+    const deliveries = await WebhookDelivery.find({ webhookId: hook._id }).sort({ createdAt: -1 }).limit(50);
+    const body: ListWebhookDeliveriesResponse = { deliveries: deliveries.map(toWebhookDeliveryDto) };
+    res.json(body);
   }),
 );

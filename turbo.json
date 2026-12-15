@@ -10,11 +10,12 @@
       "cache": false,
       "persistent": true
     },
-    "lint": {
-      "dependsOn": ["^build"]
-    },
+    "lint": {},
     "typecheck": {
       "dependsOn": ["^build"]
+    },
+    "@messages/web#typecheck": {
+      "dependsOn": ["^build", "build"]
     },
     "test": {
       "dependsOn": ["^build"]

@@ -138,12 +138,13 @@ organizationsRouter.patch(
   loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websites, avatarKey } = req.body as UpdateOrganizationProfileRequest;
+    const { name, description, websites, avatarKey, language } = req.body as UpdateOrganizationProfileRequest;
     const organization = req.organization!;
 
     await applyAvatarKey(organization, avatarKey);
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
+    if (language !== undefined) organization.language = language ?? undefined;
     if (websites !== undefined) {
       organization.websites = websites;
       organization.websiteUrl = undefined;

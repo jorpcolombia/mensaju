@@ -41,3 +41,17 @@ export function documentMimeType(fileName: string): string | null {
   const extension = fileName.split(".").pop()!.toLowerCase();
   return Object.hasOwn(DOCUMENT_TYPES, extension) ? DOCUMENT_TYPES[extension]! : null;
 }
+
+/**
+ * The most people one broadcast list can have in any plan (each plan has its own `broadcastMembers`):
+ * a broadcast is sent while its sender waits. Also the limit of an Enterprise plan that sets none.
+ */
+export const MAX_BROADCAST_MEMBERS = 1000;
+/** Lists one account may keep. */
+export const MAX_BROADCAST_LISTS = 50;
+
+/** Messages a team may send to someone who has not accepted its request yet. */
+export const MAX_REQUEST_MESSAGES = 3;
+
+/** Webhooks one account may have. */
+export const MAX_WEBHOOKS_PER_ACCOUNT = 5;

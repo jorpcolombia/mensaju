@@ -73,6 +73,7 @@ export function AccountSettings({ children }: { children: ReactNode }) {
         { href: `${base}/verification`, label: t("Verificación") },
         isOrg ? { href: `${base}/access`, label: t("Quién la usa") } : { href: `${base}/plan`, label: t("Plan") },
         { href: `${base}/tokens`, label: t("Claves de API") },
+        { href: `${base}/webhooks`, label: t("Webhooks") },
         { href: `${base}/mcp`, label: t("IA y MCP") },
       ]}
     >

@@ -8,7 +8,7 @@ import { useCustomerSession } from "../../../../lib/customerAuth";
 export default function CustomerThreadPage() {
   const { id: conversationId } = useParams<{ id: string }>();
   const { getToken } = useCustomerSession();
-  const { conversations, isVerified } = useCustomerInbox();
+  const { conversations, isVerified, refresh } = useCustomerInbox();
   return (
     <CustomerThread
       conversationId={conversationId}
@@ -16,6 +16,7 @@ export default function CustomerThreadPage() {
       backHref="/c/conversations"
       conversations={conversations}
       isVerified={isVerified}
+      onChange={() => void refresh().catch(() => {})}
     />
   );
 }

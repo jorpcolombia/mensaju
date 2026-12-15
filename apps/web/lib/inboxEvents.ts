@@ -37,6 +37,8 @@ export function useInboxEvents({
   conversations,
   complete,
   shows = () => true,
+  fits = () => true,
+  onLoaded,
   setConversations,
   getToken,
   refresh,
@@ -49,14 +51,18 @@ export function useInboxEvents({
   complete: boolean;
   /** Whether the conversations of an account belong in the list. */
   shows?: (accountId: string) => boolean;
+  /** Whether a conversation belongs in this list as it is now; a customer's requests are listed apart. */
+  fits?: (conversation: Conversation) => boolean;
+  /** Every conversation loaded because something happened in it, whether it fits or not. */
+  onLoaded?: (conversation: Conversation) => void;
   setConversations: (update: (list: Conversation[]) => Conversation[]) => void;
   getToken: () => Promise<string | null>;
   refresh: () => Promise<void>;
 }): void {
   const router = useRouter();
   // Realtime handlers outlive a render; they need what is on screen now.
-  const now = useRef({ activeId, conversations, complete, shows, getToken, refresh });
-  now.current = { activeId, conversations, complete, shows, getToken, refresh };
+  const now = useRef({ activeId, conversations, complete, shows, fits, onLoaded, getToken, refresh });
+  now.current = { activeId, conversations, complete, shows, fits, onLoaded, getToken, refresh };
 
   useEffect(() => {
     if (!channels) return;
@@ -70,8 +76,13 @@ export function useInboxEvents({
 
     async function load(id: string, announce: boolean, token: string | null) {
       const { conversation } = await apiFetch<GetConversationResponse>(`/conversations/${id}`, token);
-      const { complete, shows } = now.current;
+      const { complete, shows, fits, onLoaded } = now.current;
       if (closed || !shows(conversation.accountId)) return;
+      onLoaded?.(conversation);
+      if (!fits(conversation)) {
+        setConversations((list) => list.filter((c) => c.id !== id));
+        return;
+      }
       setConversations((list) =>
         list.some((c) => c.id === id) || (complete && !conversation.archived)
           ? withConversation(list, conversation, complete)

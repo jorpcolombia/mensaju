@@ -7,6 +7,7 @@ import { env } from "./env.js";
 import { authRouter } from "./routes/auth.js";
 import { webhooksRouter } from "./routes/webhooks.js";
 import { organizationsRouter } from "./routes/organizations.js";
+import { customersRouter } from "./routes/customers.js";
 import { usersRouter } from "./routes/users.js";
 import { accountsRouter } from "./routes/accounts.js";
 import { contactRouter } from "./routes/contact.js";
@@ -18,6 +19,7 @@ import { devicesRouter } from "./routes/devices.js";
 import { stickerImagesRouter, stickersRouter } from "./routes/stickers.js";
 import { mcpRouter } from "./routes/mcp.js";
 import { adminRouter } from "./routes/admin.js";
+import { broadcastListsRouter } from "./routes/broadcastLists.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
@@ -48,8 +50,10 @@ export function createApp(): Express {
   app.use("/contact", contactRouter);
   app.use("/organizations", organizationsRouter);
   app.use("/users", usersRouter);
+  app.use("/customers", customersRouter);
   app.use("/accounts", accountsRouter);
   app.use("/conversations", conversationsRouter);
+  app.use("/broadcast-lists", broadcastListsRouter);
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
   app.use("/ably", ablyRouter);
   app.use("/attachments", attachmentsRouter);

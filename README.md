@@ -1,14 +1,13 @@
-# WhatsApp Clone for Business Messaging
+# Mensaju
 
-A WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. Initially available on **Android**, **iOS**, and **Web**.
+Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. Today it runs on the **Web** (installable on phones); native **Android** and **iOS** apps are planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
 
 ## Platforms
 
-- **Android** app
-- **iOS** app
-- **Web** app
+- **Web** app — in production: the staff console, the customer app at `/c` and the admin panel, installable as an app on phones.
+- **Android** and **iOS** apps — source skeletons only, not buildable yet.
 
-All three platforms share the same conversations, message history, and account in real time — a message sent or received on one platform shows up instantly on the others.
+Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
 
 ## Core Concepts
 
@@ -35,10 +34,16 @@ Customers are the people organizations message. A customer is identified by **an
 
 Whichever identifier is used, the platform resolves it to a single customer profile, so all messages to/from that customer live in one conversation history, regardless of which identifier was used to reach them.
 
+A phone or email is tied to a person only once they verify it (a code, or their verified Clerk email). A customer who has never signed in gets an email or SMS heads-up when a team writes to them first. Identification numbers can't be verified yet, so nobody can see a thread started only by ID number; the form, the API docs and the MCP tool say so (see [ROADMAP.md](ROADMAP.md)).
+
+A person who works for an organization can also be its customer, or another's: the staff inbox (`/conversations`) shows, next to the conversations of their accounts, those that organizations started with them, once their phone is verified.
+
 ### Conversations
 
 - Each account–customer pair has one ongoing conversation thread.
 - Messaging is bidirectional and real-time: the customer can reply, and the organization sees the reply appear live.
+- Either side can start: staff write to a phone, email or ID number; customers find approved accounts in the directory at `/c` or through an account's link.
+- The team can give each customer a name of its own (never shown to the customer) and search its inbox by that name, by message text or by phone (7 digits or more).
 
 ## Messaging Features
 
@@ -47,7 +52,9 @@ Whichever identifier is used, the platform resolves it to a single customer prof
   - Images
   - Videos
   - Audio clips, and voice notes recorded in the chat
-  - Documents (PDF, Office, ZIP…)
+  - Documents (PDF, Office, ZIP…), always downloaded, never opened as web pages
+
+  Limits: images 15 MB, video 100 MB, audio 25 MB, documents 100 MB. Photos are shrunk, and their location data removed, before they are sent.
 - **Stickers** — a built-in Mensaju pack, plus the packs each organization uploads; both sides can send them and keep favorites.
 - **Replies, emojis and reactions** — quote a message, pick emojis by name, and react with one emoji per side.
 - **Instant sending** — a message shows as soon as it is sent, and waits to be retried if there is no connection.
@@ -56,6 +63,24 @@ Whichever identifier is used, the platform resolves it to a single customer prof
 - **Notifications** — web push, sound and an unread count in the tab's title and the installed app's icon. The web app can be installed on phones, separately for customers and for staff.
 - **Organizing** — each person can pin, mute and archive their conversations, and search inside one.
 - **Delivery status** — messages show basic sent / delivered / read status.
+
+## Message requests, blocking and reports
+
+- When an account writes **first** to someone, it reaches them as a **message request**, in a *Solicitudes* tab of their inbox apart from their chats. The account can send at most 3 messages until the person accepts it, by writing back or pressing *Aceptar*, and it doesn't see whether they were read.
+- The person can **block** the account: it can't write to them any more (its sends answer `blocked_by_customer`) until they unblock it from *Tu cuenta* (`/c/cuenta`).
+- They can also **report** it, with a reason and an optional note, and block it at the same time. The platform admins are emailed and review the reports at `/admin/reports`, with the last messages of the conversation as they were when it was reported.
+
+## Webhooks
+
+Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
+
+## A customer's own data
+
+From *Tu cuenta* (`/c/cuenta`) a customer downloads everything Mensaju keeps about them (a JSON file) or deletes it: their phone numbers and emails, and their conversations with every account, files included, also for those accounts. Their sessions end at once. Reports they made stay, without them.
+
+## Public site
+
+The home page (`/`), the plans (`/precios`), the terms (`/terminos`) and the data policy (`/privacidad`) are public, with the same footer. Account links (`/m/<name>`) are public too.
 
 ## Approval & Rate Limiting
 
@@ -121,22 +146,29 @@ A separate **admin session**, isolated from regular organization/customer accoun
 - Approve or reject a verification request, with a note that is emailed to the owners.
 - View and revoke (suspend) the approval status of an already-approved organization or personal account, and reinstate it later.
 - Choose the plan of an organization or personal account, with its own limits for Enterprise.
+- Take down an organization's sticker that breaks the rules; it disappears everywhere.
+- Review the accounts customers reported, and dismiss the report or act on it (suspending is done on the account's page).
 - Every request, decision and change of plan is kept in an audit trail.
+
+Admins are the Clerk users listed in `services/api/src/config/admins.ts` (plus `ADMIN_CLERK_USER_IDS`).
 
 ## User Roles Summary
 
 | Role | Can do |
 |---|---|
-| **Customer** | Receive messages from organizations; reply with text and media; identified by phone, email, or ID number |
+| **Customer** | Receive messages from organizations; accept, block or report those that write first; reply with text and media; download or delete their data; identified by phone, email, or ID number |
 | **Organization admin** | Everything below for every account of the organization, plus: create accounts, edit account profiles and photos, choose which members can read/send each account, invite/remove members and other admins, create/revoke API tokens |
 | **Organization member** | Read and/or send messages on the accounts they were granted (read-only or read+send) |
 | **Individual** | Owns exactly one personal account that only they can use, with its own API tokens |
 | **API token** | Acts as one account with the scopes it was given (`messages:read`, `messages:send`) |
-| **Admin** | Review, approve, reject, and revoke organization verification status |
+| **Admin** | Review, approve, reject, and revoke the verification of organizations and personal accounts; choose plans; take down stickers; review reports |
 
-## Assumptions & Open Questions
+## Decisions confirmed
 
-Since this is a functional description rather than a technical spec, a few details were originally left open. All have since been confirmed — see the "Decisions confirmed" section of the architecture plan for the resolved answers (rate limit is per-organization overall, customers can message an org first, customers use the native/web apps with OTP/OAuth login, media limits are 15MB/100MB/25MB for image/video/audio).
+- The 20/hour limit of unverified senders is per organization overall (or per personal account), not per account or token.
+- Customers can write to an account first, unless the account is blocked.
+- Customers use the web app (and, later, the native apps) and sign in with Clerk, a phone code or a code sent to Mensaju's WhatsApp.
+- Attachment limits are those in `packages/shared-types/src/limits.ts` (above).
 
 ## Repository Layout
 
@@ -144,15 +176,19 @@ This is a pnpm/Turborepo monorepo implementing the architecture above:
 
 ```
 apps/
-  web/       # Next.js — org/agent console, customer web app at /c, admin panel at /admin
+  web/       # Next.js — staff console, /panel settings, customer web app at /c,
+             # admin panel at /admin, public pages
   ios/       # Swift source (native, no React Native) — no Xcode project yet
   android/   # Kotlin source (native) — Gradle files unverified
 services/
-  api/       # Node/TS REST API — auth, conversations/messages, rate
-             # limiting, Ably token issuance, S3 presign, admin actions
+  api/       # The deployable monolith: REST API under /api, MCP server, job
+             # queue, and the Next.js app above, in one process
 packages/
-  shared-types/  # API contract + domain types shared by web/admin/api
-  db/             # Mongoose models
+  shared-types/  # API contract, domain types, plans and limits shared by web and api
+  db/            # Mongoose models
+  e2e/           # Playwright end-to-end tests (pnpm test:e2e, not in CI)
+brand/       # Logo, icons and social-media pictures
+scripts/     # Local setup
 ```
 
 ## Development
@@ -167,7 +203,7 @@ API credentials to exercise auth/messaging end-to-end.
 ```bash
 pnpm install
 bash scripts/setup-local-env.sh   # copies .env files + starts Mongo/Redis via docker compose
-pnpm dev                          # runs api/web/admin together via turbo
+pnpm dev                          # builds the packages and runs the monolith on :3000
 ```
 
 `scripts/setup-local-env.sh` prints which env vars still need to be
@@ -221,11 +257,19 @@ CI does not need Doppler: it builds with a placeholder Clerk key and tests use f
 
 ## Status
 
-Implemented and covered by tests (API) / built (web, admin): organizations, agents
-and invites, customers (Clerk with a verified phone, phone OTP, Google/Apple token exchange), agent- and
-customer-initiated conversations, media attachments, delivery/read status, the
-20-messages-per-hour cap for unapproved organizations, the admin approval workflow,
-realtime via Ably, FCM/APNs push delivery, and the MCP server.
+Implemented, deployed on Railway and covered by API tests (unit + integration against
+an in-memory MongoDB) and a few Playwright end-to-end tests:
+
+- Organizations with several accounts, members, invites and per-account permissions; personal accounts.
+- Customers signing in with Clerk plus a verified phone, a phone code (SMS via Onurix or WhatsApp via
+  Atria) or by writing a code to Mensaju's WhatsApp; Google/Apple token exchange for the future apps.
+- Staff- and customer-initiated conversations, attachments, voice notes, stickers, replies, reactions,
+  edit/delete/forward, delivery/read status, presence and typing, pin/mute/archive, inbox search.
+- Verification requests and decisions, plans with daily/monthly limits, the 20/hour cap for the unverified.
+- Realtime via Ably, Web Push, FCM/APNs transports, a durable job queue (BullMQ).
+- API tokens, the MCP server, outgoing webhooks, hand-written API docs per organization.
+- Message requests, blocking and reporting accounts, and a customer's download and deletion of their data.
+- Spanish, English and Portuguese across the web, emails, SMS and notifications.
 
 Not done / not verifiable without more tooling:
 

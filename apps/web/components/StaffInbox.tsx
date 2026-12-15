@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
-import { combineInboxes, mergeLoaded, type InboxRow } from "../lib/conversationList";
+import { combineInboxes, mergeLoaded, withConversation, type InboxRow } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
@@ -23,6 +23,7 @@ import { useUnreadBadge } from "../lib/notifications";
 import { useOwnCustomer, type OwnCustomer } from "../lib/ownCustomer";
 import { inScope, useScope } from "../lib/scope";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
+import { InboxTabs, type InboxTab } from "./InboxTabs";
 import { SearchIcon } from "./Icons";
 import { NewMessage } from "./NewMessage";
 import { NotificationPrompt } from "./NotificationPrompt";
@@ -32,8 +33,10 @@ import { useT } from "./I18n";
 interface StaffInboxState {
   conversations: Conversation[];
   refresh: () => Promise<void>;
-  /** Where the person is the customer: what organizations write to them. */
+  /** Where the person is the customer: what organizations write to them, requests included. */
   received: Conversation[];
+  /** They accepted, blocked or reported an account that writes to them. */
+  refreshReceived: () => Promise<void>;
   /** Whether they have a customer session yet, and how to use it. */
   customerStatus: OwnCustomer["status"];
   getCustomerToken: () => Promise<string | null>;
@@ -44,6 +47,7 @@ const InboxContext = createContext<StaffInboxState>({
   conversations: [],
   refresh: async () => {},
   received: [],
+  refreshReceived: async () => {},
   customerStatus: "loading",
   getCustomerToken: async () => null,
   isVerified: () => false,
@@ -71,8 +75,11 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const { getToken } = useAuth();
   const { id: openId } = useParams<{ id?: string }>();
   // The same conversation can be in both lists when someone writes to themself from their account.
-  const receivedOpen = usePathname().startsWith("/conversations/recibidos/");
-  const activeId = receivedOpen ? undefined : openId;
+  const pathname = usePathname();
+  const receivedOpen = pathname.startsWith("/conversations/recibidos/");
+  // Broadcast lists open on the right too, without a conversation.
+  const broadcasts = pathname.startsWith("/conversations/difusion");
+  const activeId = receivedOpen || broadcasts ? undefined : openId;
   const receivedActiveId = receivedOpen ? openId : undefined;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
@@ -92,6 +99,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [received, setReceived] = useState<Conversation[]>([]);
   const [receivedCursor, setReceivedCursor] = useState<string | undefined>();
   const [receivedArchived, setReceivedArchived] = useState(0);
+  const [requests, setRequests] = useState<Conversation[]>([]);
+  const [tab, setTab] = useState<InboxTab>("chats");
   const [verifiedIds, setVerifiedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   // Realtime handlers outlive a render; they need the thread open now.
@@ -159,6 +168,14 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setReceived((shown) => mergeLoaded(shown, page.conversations));
     setReceivedCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setReceivedArchived(page.archivedCount);
+    // What accounts wrote first is listed apart; the first page says whether there is any.
+    if (page.requestCount !== undefined) {
+      const pending = page.requestCount
+        ? (await apiFetch<ListConversationsResponse>("/conversations?requests=true", token)).conversations
+        : [];
+      void reportDelivered(pending, receivedActiveRef.current, token);
+      setRequests((shown) => mergeLoaded(shown, pending));
+    }
   }
 
   async function loadMoreReceived() {
@@ -223,14 +240,27 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     activeId: receivedActiveId,
     conversations: received,
     complete: !query && !archived,
+    fits: (c) => !c.requestPending && !c.blocked,
+    onLoaded: (c) =>
+      setRequests((list) =>
+        c.requestPending && !c.blocked ? withConversation(list, c, true) : list.filter((r) => r.id !== c.id),
+      ),
     setConversations: setReceived,
     getToken: ownToken ?? (async () => null),
     refresh: refreshReceived,
   });
   const shownReceived = !showReceived ? [] : query ? received.filter((c) => matches(c, query)) : received;
+  const shownRequests = showReceived ? requests : [];
+  const showingRequests = tab === "requests" && !query && !archived;
   useUnreadBadge(
-    query || archived ? null : unreadTotal(conversations, activeId) + unreadTotal(shownReceived, receivedActiveId),
+    query || archived
+      ? null
+      : unreadTotal(conversations, activeId) + unreadTotal([...shownReceived, ...shownRequests], receivedActiveId),
   );
+  // The tab empties when the last request is answered.
+  useEffect(() => {
+    if (tab === "requests" && shownRequests.length === 0) setTab("chats");
+  }, [tab, shownRequests.length]);
 
   async function changePreference(row: InboxRow, change: UpdateConversationPreferencesRequest) {
     setError(null);
@@ -249,7 +279,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
 
   const sendable = accounts.filter((a) => a.permissions.includes("messages:send") && inScope(scope, a));
   const loading = !error && !meError && shown !== filters;
-  const rows: InboxRow[] = query
+  const rows: InboxRow[] = showingRequests
+    ? shownRequests.map((conversation) => ({ side: "customer" as const, conversation }))
+    : query
     ? [
         ...conversations.map((conversation) => ({ side: "agent" as const, conversation })),
         ...shownReceived.map((conversation) => ({ side: "customer" as const, conversation })),
@@ -263,20 +295,30 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const problem = error ?? (meError && !me ? friendlyError(t, meError, t(LOAD_FAILED)) : null);
 
   return (
-    <div className="mensajero" data-hilo={Boolean(openId)}>
+    <div className="mensajero" data-hilo={Boolean(openId) || broadcasts}>
       <StaffBar />
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label={t("Conversaciones")}>
           <div className="bandeja-cabeza">
             <h1>{archived && !query ? t("Archivados") : t("Mensajes")}</h1>
             {sendable.length > 0 && (
-              <button
-                className={composing ? "btn small" : "btn small primary"}
-                aria-expanded={composing}
-                onClick={() => setComposing(!composing)}
-              >
-                {composing ? t("Cerrar") : t("Escribir")}
-              </button>
+              <div className="acciones">
+                <Link
+                  className="btn small"
+                  href="/conversations/difusion"
+                  aria-current={broadcasts ? "page" : undefined}
+                  title={t("Listas de difusión")}
+                >
+                  {t("Difusión")}
+                </Link>
+                <button
+                  className={composing ? "btn small" : "btn small primary"}
+                  aria-expanded={composing}
+                  onClick={() => setComposing(!composing)}
+                >
+                  {composing ? t("Cerrar") : t("Escribir")}
+                </button>
+              </div>
             )}
           </div>
           {problem && (
@@ -317,7 +359,15 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               />
             </label>
           )}
-          {!query && <ArchiveToggle
+          {!query && !archived && (
+            <InboxTabs tab={showingRequests ? "requests" : "chats"} requestCount={shownRequests.length} onTab={setTab} />
+          )}
+          {showingRequests && (
+            <p className="muted nota-bandeja">
+              {t("Cuentas que te escribieron por primera vez. Si respondes, aceptas sus mensajes.")}
+            </p>
+          )}
+          {!query && !showingRequests && <ArchiveToggle
               open={archived}
               count={archivedCount + (showReceived ? receivedArchived : 0)}
               onToggle={() => setArchived(!archived)} />}
@@ -387,7 +437,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               )}
             </p>
           )}
-          {hasMore && (
+          {hasMore && !showingRequests && (
             <button className="btn small" onClick={() => void loadMore()}>
               {t("Cargar más")}
             </button>
@@ -398,7 +448,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
             value={{
               conversations,
               refresh,
-              received,
+              received: [...received, ...requests],
+              refreshReceived: () => refreshReceived().catch(() => {}),
               customerStatus: own.status,
               getCustomerToken: ownToken ?? (async () => null),
               isVerified: (accountId) => verifiedIds.has(accountId),

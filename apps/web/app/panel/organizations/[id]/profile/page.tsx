@@ -1,6 +1,9 @@
 "use client";
 
+import type { Language } from "@messages/shared-types";
 import { useState } from "react";
+import { SearchSelect } from "../../../../../components/SearchSelect";
+import { LANGUAGE_OPTIONS } from "../../../../../lib/i18n";
 import { PhotoField } from "../../../../../components/PhotoField";
 import { useOrganizationSettings } from "../../../../../components/settings/OrganizationSettings";
 import { uploadAvatar } from "../../../../../lib/upload";
@@ -13,6 +16,7 @@ export default function OrganizationProfilePage() {
   const [name, setName] = useState(organization.name);
   const [description, setDescription] = useState(organization.description ?? "");
   const [websites, setWebsites] = useState(organization.websites);
+  const [language, setLanguage] = useState(organization.language ?? null);
 
   return (
     <section>
@@ -39,6 +43,7 @@ export default function OrganizationProfilePage() {
                 call(path, "PATCH", {
                   name,
                   description,
+                  language,
                   websites: filledWebsites(websites),
                 }),
               t("Perfil guardado."),
@@ -53,6 +58,16 @@ export default function OrganizationProfilePage() {
             <span>{t("Descripción")}</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
+          <SearchSelect
+            label={t("Idioma")}
+            placeholder={t("El del navegador")}
+            hint={t(
+              "La aplicación sale en este idioma a tu equipo, y lo hablan las cuentas que no elijan otro.",
+            )}
+            options={LANGUAGE_OPTIONS}
+            value={language}
+            onChange={(next) => setLanguage(next as Language | null)}
+          />
           <WebsitesField value={websites} onChange={setWebsites} />
           <div>
             <button className="btn primary" disabled={!name.trim()}>

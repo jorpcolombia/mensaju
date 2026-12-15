@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import { env } from "./env.js";
 import { jobHandlers } from "./lib/jobHandlers.js";
 import { startWorker } from "./lib/jobs.js";
+import { fixDnsServers } from "./lib/dnsServers.js";
 import { isHealthy, shutDown } from "./lib/lifecycle.js";
 import { setPushTransport } from "./lib/push.js";
 import { createPushTransport } from "./lib/pushTransports.js";
@@ -22,6 +23,7 @@ const webDir = fileURLToPath(new URL("../../../apps/web", import.meta.url));
 const SHUTDOWN_TIMEOUT_MS = 25_000;
 
 async function main() {
+  fixDnsServers();
   await connectDb(env.mongoUri, env.mongoDbName);
 
   setPushTransport(createPushTransport());

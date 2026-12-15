@@ -3,6 +3,7 @@ import {
   isLinkName,
   isTimeZone,
   LANGUAGES,
+  MAX_BROADCAST_MEMBERS,
   MAX_FORWARD_TARGETS,
   MAX_WEBSITES,
   PLANS,
@@ -76,6 +77,7 @@ export const updateOrganizationProfileSchema = z.object({
   description: z.string().trim().max(1000).optional(),
   websites: websites.optional(),
   avatarKey: z.string().min(1).max(1024).nullable().optional(),
+  language: z.enum(LANGUAGES).nullable().optional(),
 });
 
 export const inviteMemberSchema = z.object({
@@ -161,6 +163,33 @@ export const sendMessageSchema = z
     message: "sticker_goes_alone",
   });
 
+const broadcastName = z.string().trim().min(1).max(80);
+const broadcastMembers = z
+  .array(objectId)
+  .max(MAX_BROADCAST_MEMBERS, "too_many_members")
+  .transform((ids) => [...new Set(ids)]);
+
+export const createBroadcastListSchema = z.object({
+  accountId: objectId,
+  name: broadcastName,
+  conversationIds: broadcastMembers,
+});
+
+export const updateBroadcastListSchema = z
+  .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.optional() });
+
+export const sendBroadcastSchema = z
+  .object({
+    text: messageText.optional(),
+    stickerId: z.string().min(1).max(64).optional(),
+    // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
+    clientId: z.string().min(1).max(36),
+  })
+  .refine((v) => Boolean(v.text) !== Boolean(v.stickerId), { message: "text_or_sticker_required" });
+
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),
 });
@@ -237,7 +266,13 @@ const planLimit = z.number().int().positive().max(1_000_000_000).optional();
 
 export const setPlanSchema = z.object({
   plan: z.enum(PLANS),
-  limits: z.object({ contactsPerMonth: planLimit, messagesPerDay: planLimit }).optional(),
+  limits: z
+    .object({
+      contactsPerMonth: planLimit,
+      messagesPerDay: planLimit,
+      broadcastMembers: z.number().int().positive().max(MAX_BROADCAST_MEMBERS).optional(),
+    })
+    .optional(),
 });
 
 export const registerDeviceSchema = z
@@ -286,6 +321,44 @@ export const listConversationsQuerySchema = z.object({
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),
   archived: z.enum(["true"]).optional(),
+  /** Customers only: the message requests waiting for them, or the accounts they blocked. */
+  requests: z.enum(["true"]).optional(),
+  blocked: z.enum(["true"]).optional(),
+});
+
+export const reportConversationSchema = z.object({
+  reason: z.enum(["spam", "scam", "offensive", "other"]),
+  note: z.string().trim().max(1000).optional(),
+  block: z.boolean(),
+});
+
+export const reviewReportSchema = z.object({
+  status: z.enum(["dismissed", "actioned"]),
+});
+
+const webhookEvents = z
+  .array(
+    z.enum([
+      "message.created",
+      "message.updated",
+      "conversation.read",
+      "conversation.accepted",
+      "conversation.blocked",
+      "conversation.unblocked",
+    ]),
+  )
+  .min(1)
+  .transform((events) => [...new Set(events)]);
+
+export const createWebhookSchema = z.object({
+  url: z.string().trim().max(500),
+  events: webhookEvents,
+});
+
+export const updateWebhookSchema = z.object({
+  url: z.string().trim().max(500).optional(),
+  events: webhookEvents.optional(),
+  enabled: z.boolean().optional(),
 });
 
 export const updateConversationSchema = z.object({

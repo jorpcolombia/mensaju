@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CustomerName } from "../../../components/CustomerName";
 import { useInbox } from "../../../components/StaffInbox";
+import { TeamRequestNotice } from "../../../components/RequestBanner";
 import { Thread } from "../../../components/Thread";
 import { ThreadHeader } from "../../../components/ThreadHeader";
 import { apiFetch } from "../../../lib/api";
@@ -18,7 +19,7 @@ export default function ConversationThreadPage() {
   const { id: conversationId } = useParams<{ id: string }>();
   const { getToken } = useAuth();
   const { me } = useMe();
-  const { refresh } = useInbox();
+  const { refresh, conversations } = useInbox();
   // Not taken from the inbox: a search or another account's filter may leave this thread out of it.
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [searching, setSearching] = useState(false);
@@ -37,7 +38,10 @@ export default function ConversationThreadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
-  const current = conversation?.id === conversationId ? conversation : null;
+  const loaded = conversation?.id === conversationId ? conversation : null;
+  // The inbox row hears at once when the customer accepts or blocks.
+  const listed = conversations.find((c) => c.id === conversationId);
+  const current = loaded && listed ? { ...loaded, requestPending: listed.requestPending, blocked: listed.blocked } : loaded;
   const sendable = me?.accounts.filter((a) => a.permissions.includes("messages:send")).map((a) => a.id) ?? [];
   const canName = current && sendable.includes(current.accountId);
 
@@ -70,6 +74,8 @@ export default function ConversationThreadPage() {
         sendableAccounts={sendable}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
+        canWrite={!current?.blocked}
+        banner={current && <TeamRequestNotice conversation={current} />}
       />
     </>
   );

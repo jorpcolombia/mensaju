@@ -37,6 +37,7 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
     name: doc.name,
     description: doc.description,
     websites: websitesOf(doc),
+    language: doc.language,
     approvalStatus: doc.approvalStatus,
     approvedAt: doc.approvedAt?.toISOString(),
     approvedBy: doc.approvedBy ? id(doc.approvedBy as unknown as Types.ObjectId) : undefined,
@@ -99,6 +100,8 @@ export function toConversationDto(doc: WithId<ConversationDoc>, unreadCount?: nu
     // "Attachment" is what messages with only files were saved as before previews named them.
     lastMessagePreview: doc.lastMessagePreview === "Attachment" ? "📎 Archivo" : doc.lastMessagePreview,
     unreadCount,
+    requestPending: doc.requestedAt ? true : undefined,
+    blocked: doc.blockedAt ? true : undefined,
     createdAt: doc.createdAt.toISOString(),
   };
 }

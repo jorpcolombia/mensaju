@@ -1,7 +1,6 @@
 # Android (Kotlin)
 
-Architectural skeleton per plan §11 milestone 6 — native Kotlin, mirrors the
-iOS skeleton in `apps/ios`. Not a buildable Gradle project yet (no Gradle
+Architectural skeleton — native Kotlin, mirrors the iOS skeleton in `apps/ios`. Not a buildable Gradle project yet (no Gradle
 wrapper binaries, no Android SDK config) — that setup happens when this
 milestone starts in earnest.
 
@@ -14,7 +13,8 @@ milestone starts in earnest.
 - `app/src/main/java/.../auth/` — customer auth (phone OTP / WhatsApp OTP /
   Google / Facebook via their Android SDKs; Apple has no native Android
   SDK — falls back to a web-based Sign in with Apple flow) and agent auth
-  (messages-org Clerk session via Clerk's Android SDK).
+  (Clerk session via Clerk's Android SDK; staff and customers use the same
+  Clerk app, and customers exchange it for a Mensaju JWT with `POST /auth/clerk`).
 - `app/src/main/java/.../realtime/AblyService.kt` — wraps the Ably Android
   SDK, authenticates via `POST /ably/token`.
 - `app/src/main/java/.../conversations/` — conversation list + thread

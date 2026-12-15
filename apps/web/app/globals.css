@@ -305,6 +305,30 @@ a.documento:hover { background: rgb(18 40 42 / .12); }
 .buscador input { width: 100%; min-height: 44px; padding: 9px 14px 9px 42px; border: 1.5px solid #8ba09c; border-radius: 999px; background: var(--papel); }
 .nuevo { display: grid; gap: 14px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--niebla); }
 .lienzo { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--niebla); }
+/* Broadcast lists: one message to many customers, each in their own chat */
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bandeja-cabeza .acciones { flex-wrap: nowrap; }
+.btn[aria-current="page"] { background: #dfeae7; }
+.difusion { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.difusion-cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding: 20px clamp(14px, 4vw, 40px) 40px; }
+.difusion-cuerpo > .btn { justify-self: start; }
+.tarjeta { display: grid; gap: 14px; max-width: 640px; padding: 18px; border-radius: 16px; background: var(--papel); }
+.tarjeta h3 { font-size: 1.1rem; }
+.tarjeta .acciones h3 { margin-right: auto; }
+.tarjeta .stack { display: grid; gap: 14px; }
+.listas { margin: 0 -18px; padding: 0; list-style: none; }
+.listas .fila { min-height: 56px; padding-inline: 18px; }
+.listas .fila-texto { display: grid; gap: 2px; }
+.listas .fila svg { width: 20px; height: 20px; flex: none; color: var(--gris); }
+.miembros { display: grid; gap: 10px; }
+.miembros ul { display: grid; max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.miembros .buscador { margin: 0; }
+.miembros .buscador input { padding-left: 42px; border-radius: 999px; }
+.tarjeta > .btn { justify-self: start; }
+.miembro { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 8px; border-radius: var(--radio); cursor: pointer; }
+.miembro:hover { background: var(--niebla); }
+.miembro input { width: 20px; height: 20px; flex: none; accent-color: var(--petroleo); }
+.miembro:has(:disabled) { opacity: .55; cursor: not-allowed; }
 .lienzo-vacio { margin: auto; max-width: 340px; padding: 24px; text-align: center; }
 .lienzo-vacio svg { width: 76px; height: 76px; }
 .lienzo-vacio h2 { margin: 14px 0 6px; font-size: 1.35rem; }
@@ -645,3 +669,27 @@ button.cita { cursor: pointer; }
   .idioma { padding-inline: 8px; }
   .idioma-nombre, .idioma svg { display: none; }
 }
+
+/* Message requests: what an account wrote first, apart until the person accepts it */
+.pestanas { display: flex; gap: 4px; margin: 0 16px 10px; padding: 4px; border-radius: 999px; background: var(--niebla); }
+.pestanas button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border: 0; border-radius: 999px; background: none; color: var(--gris); font-weight: 700; cursor: pointer; }
+.pestanas button[aria-selected="true"] { background: var(--papel); color: var(--petroleo); box-shadow: 0 1px 3px rgb(15 61 62 / .15); }
+.pestanas .cuenta { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--mango); color: var(--tinta); font-size: .8rem; }
+.nota-bandeja { margin: 0 16px 10px; font-size: .9rem; }
+.solicitud { display: grid; gap: 10px; margin: 0 clamp(10px, 3vw, 24px) 10px; padding: 14px 16px; border-radius: 16px; background: var(--mango-suave); }
+.solicitud .alert { margin: 0; }
+.etiqueta { padding: 1px 8px; border-radius: 999px; background: var(--mango-suave); color: var(--tinta); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.dialogo-cuerpo { display: grid; gap: 14px; padding: 4px 20px 16px; overflow-y: auto; }
+.dialogo-cuerpo fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.dialogo-cuerpo legend { margin-bottom: 6px; font-weight: 700; }
+.dialogo-cuerpo .stack { display: grid; gap: 6px; }
+.dialogo-cuerpo textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #8ba09c; border-radius: 12px; font: inherit; }
+.opcion { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.panel .webhook { display: grid; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--linea); border-radius: 16px; }
+.panel .webhook > .row { align-items: center; }
+.panel .webhook code.recorta { min-width: 0; max-width: 100%; }
+.error-texto { color: var(--rojo); }
+/* Reports of accounts, for the platform admins */
+.reporte { display: grid; gap: 12px; }
+.reporte ol { display: grid; gap: 6px; margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--niebla); list-style: none; }
+.reporte li span { color: var(--gris); font-size: .85rem; }
