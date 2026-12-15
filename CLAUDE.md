@@ -41,6 +41,12 @@ Alternatively, secrets come from Doppler: `doppler.yaml` links the repo to proje
 
 Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plus one Clerk app, Ably, S3, and Onurix (SMS) and Atria (WhatsApp) credentials to exercise auth/messaging end-to-end.
 
+## Git workflow
+
+- **Always commit** when a task is done (tests, typecheck and lint passing), without waiting to be asked: one commit per task, with a message that says what changed and why. Stage only the files of that task: other work may be in progress in the same checkout, so never `git add -A` and never commit someone else's changes inside yours.
+- Commit on `develop`, or on a branch that is merged into `develop`. `main` is production: never commit or merge into it unless a production release is asked for.
+- Do not push unless asked.
+
 ## Architecture
 
 ### Workspaces
