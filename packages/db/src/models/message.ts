@@ -30,6 +30,21 @@ export interface MessageStickerDoc {
   animated: boolean;
 }
 
+export interface MessageLocationDoc {
+  latitude: number;
+  longitude: number;
+  /** What the place is called, e.g. "Oficina Chapinero". */
+  name?: string;
+  address?: string;
+}
+
+/** A person's card, as WhatsApp's vCards. */
+export interface MessageContactDoc {
+  name: string;
+  phones: string[];
+  emails: string[];
+}
+
 /** The card of the first link in the text, read by the server after the message was sent. */
 export interface LinkPreviewDoc {
   url: string;
@@ -53,6 +68,10 @@ export interface MessageDoc {
   sticker?: MessageStickerDoc;
   replyTo?: MessageReplyDoc;
   linkPreview?: LinkPreviewDoc;
+  /** Travels alone, like a sticker. */
+  location?: MessageLocationDoc;
+  /** Travels alone, like a sticker. */
+  contact?: MessageContactDoc;
   /** One emoji per side: the whole team speaks as the account. */
   reactions?: Partial<Record<MessageSenderType, string>>;
   /** Chosen by the sender so that retrying a send never duplicates it. */
@@ -100,6 +119,25 @@ const replySchema = new Schema<MessageReplyDoc>(
   { _id: false },
 );
 
+const locationSchema = new Schema<MessageLocationDoc>(
+  {
+    latitude: { type: Number, required: true },
+    longitude: { type: Number, required: true },
+    name: { type: String },
+    address: { type: String },
+  },
+  { _id: false },
+);
+
+const contactSchema = new Schema<MessageContactDoc>(
+  {
+    name: { type: String, required: true },
+    phones: { type: [String], default: [] },
+    emails: { type: [String], default: [] },
+  },
+  { _id: false },
+);
+
 const linkPreviewSchema = new Schema<LinkPreviewDoc>(
   {
     url: { type: String, required: true },
@@ -125,6 +163,8 @@ const messageSchema = new Schema<MessageDoc>(
     sticker: { type: stickerSchema },
     replyTo: { type: replySchema },
     linkPreview: { type: linkPreviewSchema },
+    location: { type: locationSchema },
+    contact: { type: contactSchema },
     reactions: { type: reactionsSchema },
     clientId: { type: String },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },

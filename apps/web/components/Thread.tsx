@@ -31,9 +31,11 @@ import {
 } from "../lib/messageList";
 import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
-import { Composer, type ComposerHandle, type Panel } from "./Composer";
+import { Composer, type ComposerExtra, type ComposerHandle, type Panel } from "./Composer";
+import { ContactDialog } from "./ContactDialog";
+import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon } from "./Icons";
+import { ChevronIcon, MapPinIcon, UserIcon } from "./Icons";
 import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
@@ -92,6 +94,8 @@ export function Thread({
   /** The s3Key of the photo or video on the whole screen. */
   const [viewing, setViewing] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  /** A dialog that writes something besides text and files. */
+  const [composing, setComposing] = useState<"location" | "contact" | null>(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   /** The first message that had not been read on arriving here, and how many there were. */
@@ -424,6 +428,10 @@ export function Thread({
   }
 
   const closeViewer = useCallback(() => setViewing(null), []);
+  const extras: ComposerExtra[] = [
+    { key: "location", label: t("Ubicación"), icon: <MapPinIcon />, onPick: () => setComposing("location") },
+    { key: "contact", label: t("Contacto"), icon: <UserIcon />, onPick: () => setComposing("contact") },
+  ];
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
   const menuIsMine = menuMessage?.senderType === viewer;
   const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
@@ -579,7 +587,14 @@ export function Thread({
         onSend={send}
         onEdit={saveEdit}
         onProblem={setError}
+        extras={extras}
       />}
+      {composing === "location" && (
+        <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "contact" && (
+        <ContactDialog onSend={(contact) => send({ contact })} onClose={() => setComposing(null)} />
+      )}
       {viewing && (
         <MediaViewer
           messages={messages}

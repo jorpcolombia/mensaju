@@ -32,3 +32,11 @@ it("turns the stored Spanish line into the other languages, and leaves what peop
     }
   }
 });
+
+it("names the place or the person, and translates the plain word", () => {
+  expect(messagePreview({ attachments: [], location: {} })).toBe("📍 Ubicación");
+  expect(messagePreview({ attachments: [], location: { name: "Sede norte" } })).toBe("📍 Sede norte");
+  expect(messagePreview({ attachments: [], contact: { name: "Ana" } })).toBe("👤 Ana");
+  expect(translatePreview("📍 Ubicación", "en")).toBe("📍 Location");
+  expect(translatePreview("📍 Sede norte", "en")).toBe("📍 Sede norte");
+});

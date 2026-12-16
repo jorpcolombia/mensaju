@@ -3,6 +3,8 @@
 import type {
   Attachment,
   Message,
+  MessageContact,
+  MessageLocation,
   MessageReply,
   SendMessageRequest,
   SendMessageResponse,
@@ -26,6 +28,8 @@ export interface OutgoingMessage {
   /** How much of the files is up, from 0 to 1. */
   progress?: number;
   sticker?: Sticker;
+  location?: MessageLocation;
+  contact?: MessageContact;
   replyTo?: MessageReply;
   /** Why it did not go out; it waits for a retry. */
   error?: string;
@@ -88,6 +92,8 @@ async function deliver(item: OutgoingMessage) {
     text: item.text,
     attachments: done.length ? done : undefined,
     stickerId: item.sticker?.id,
+    location: item.location,
+    contact: item.contact,
     replyToId: item.replyTo?.messageId,
   };
   const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
@@ -116,7 +122,15 @@ function queue(item: OutgoingMessage) {
 
 export function sendMessage(
   conversationId: string,
-  content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker; replyTo?: MessageReply },
+  content: {
+    text?: string;
+    files?: File[];
+    voice?: VoiceInfo;
+    sticker?: Sticker;
+    location?: MessageLocation;
+    contact?: MessageContact;
+    replyTo?: MessageReply;
+  },
   getToken: GetToken,
 ): void {
   const item: OutgoingMessage = {

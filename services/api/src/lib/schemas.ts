@@ -174,6 +174,22 @@ export const updateApiTokenSchema = z
 export const messageText = z.string().trim().min(1).max(4096);
 export const customerName = z.string().trim().min(1).max(120);
 
+export const messageLocation = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  name: z.string().trim().min(1).max(120).optional(),
+  address: z.string().trim().min(1).max(300).optional(),
+});
+
+export const messageContact = z.object({
+  name: z.string().trim().min(1).max(120),
+  phones: z.array(z.string().trim().min(3).max(40)).max(5).default([]),
+  emails: z.array(z.string().trim().email().max(320)).max(5).default([]),
+}).refine((c) => c.phones.length || c.emails.length, { message: "contact_needs_phone_or_email" });
+
+/** What a message carries besides text and files. Each of them travels alone. */
+const ALONE = ["stickerId", "location", "contact"] as const;
+
 export const sendMessageSchema = z
   .object({
     conversationId: objectId.optional(),
@@ -188,17 +204,22 @@ export const sendMessageSchema = z
     text: messageText.optional(),
     attachments: z.array(sentAttachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
+    location: messageLocation.optional(),
+    contact: messageContact.optional(),
     replyToId: objectId.optional(),
     clientId: z.string().min(1).max(64).optional(),
   })
   .refine((v) => v.conversationId ?? v.accountId ?? v.customer, {
     message: "conversationId_or_accountId_or_customer_required",
   })
-  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+  .refine((v) => v.text || v.attachments?.length || ALONE.some((k) => v[k]), {
     message: "text_or_attachments_or_sticker_required",
   })
   .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
     message: "sticker_goes_alone",
+  })
+  .refine((v) => ALONE.filter((k) => v[k]).length <= 1 && (!(v.location || v.contact) || (!v.text && !v.attachments?.length)), {
+    message: "goes_alone",
   });
 
 const broadcastName = z.string().trim().min(1).max(80);

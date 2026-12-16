@@ -12,6 +12,8 @@ import type {
   CustomerAuthProviderName,
   IdentifierType,
   Message,
+  MessageContact,
+  MessageLocation,
   MessageReactions,
   MessageSenderType,
   MyAccount,
@@ -237,6 +239,10 @@ export interface SendMessageRequest {
   attachments?: Attachment[];
   /** Sent alone, without text or attachments. */
   stickerId?: string;
+  /** A place on the map, sent alone. */
+  location?: MessageLocation;
+  /** A person's card, sent alone. */
+  contact?: MessageContact;
   /** Message of the same conversation this one answers. */
   replyToId?: string;
   /** Any id unique to this message. Sending it again returns the first message instead of a copy. */
@@ -688,6 +694,8 @@ export interface CustomerDataExport {
       from: "you" | "account";
       text?: string;
       sticker?: string;
+      location?: MessageLocation;
+      contact?: MessageContact;
       attachments: { type: AttachmentType; fileName?: string; mimeType: string; sizeBytes: number; url?: string }[];
       createdAt: string;
       editedAt?: string;

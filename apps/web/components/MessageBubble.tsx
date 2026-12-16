@@ -1,6 +1,14 @@
 "use client";
 
-import { translatePreview, type LinkPreview, type Message, type MessageReply, type Sticker } from "@messages/shared-types";
+import {
+  translatePreview,
+  type LinkPreview,
+  type Message,
+  type MessageContact,
+  type MessageLocation,
+  type MessageReply,
+  type Sticker,
+} from "@messages/shared-types";
 import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
 import { friendlyError } from "../lib/errors";
 import type { Text } from "../lib/i18n";
@@ -10,7 +18,9 @@ import { dropMessage, retryMessage, type OutgoingMessage } from "../lib/outbox";
 import { attachmentTypeFor } from "../lib/upload";
 import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
-import { ChevronIcon, ClockIcon, ForwardIcon, Ticks } from "./Icons";
+import { ContactCard } from "./ContactCard";
+import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, Ticks } from "./Icons";
+import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
 import { useT } from "./I18n";
 
@@ -41,6 +51,20 @@ function LinkCard({ preview }: { preview: LinkPreview }) {
   );
 }
 
+function LocationCard({ location }: { location: MessageLocation }) {
+  const t = useT();
+  return (
+    <a className="tarjeta-lugar" href={mapUrl(location)} target="_blank" rel="noopener noreferrer">
+      <MapPinIcon />
+      <span>
+        <strong>{location.name ?? t("Ubicación")}</strong>
+        {location.address && <span>{location.address}</span>}
+        <small>{t("Abrir en el mapa")}</small>
+      </span>
+    </a>
+  );
+}
+
 /** What both a stored message and one on its way out look like. */
 function Bubble({
   mine,
@@ -51,6 +75,8 @@ function Bubble({
   quote,
   files,
   linkPreview,
+  location,
+  contact,
   footer,
   className = "",
   children,
@@ -65,6 +91,8 @@ function Bubble({
   /** Photos and videos first, then the rest. */
   files: { visual: boolean; view: ReactNode }[];
   linkPreview?: LinkPreview;
+  location?: MessageLocation;
+  contact?: MessageContact;
   footer: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -86,6 +114,8 @@ function Bubble({
       )}
       {visual.length > 1 ? <div className="album">{visual}</div> : visual}
       {files.filter((f) => !f.visual).map((f) => f.view)}
+      {location && <LocationCard location={location} />}
+      {contact && <ContactCard contact={contact} />}
       {linkPreview && <LinkCard preview={linkPreview} />}
       {text && <RichText text={text} />}
       <div className="pie">{footer}</div>
@@ -145,6 +175,8 @@ export function MessageBubble({
       sticker={m.sticker}
       forwarded={m.forwarded}
       linkPreview={m.linkPreview}
+      location={m.location}
+      contact={m.contact}
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>
@@ -219,6 +251,8 @@ export function OutgoingBubble({
       changes={changes}
       text={m.text}
       sticker={m.sticker}
+      location={m.location}
+      contact={m.contact}
       quote={
         m.replyTo && (
           <div className="cita">

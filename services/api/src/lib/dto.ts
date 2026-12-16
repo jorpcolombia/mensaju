@@ -143,6 +143,13 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
       senderType: doc.replyTo.senderType,
       preview: doc.replyTo.preview,
     },
+    location: doc.location && {
+      latitude: doc.location.latitude,
+      longitude: doc.location.longitude,
+      name: doc.location.name,
+      address: doc.location.address,
+    },
+    contact: doc.contact && { name: doc.contact.name, phones: [...doc.contact.phones], emails: [...doc.contact.emails] },
     linkPreview: doc.linkPreview && {
       url: doc.linkPreview.url,
       title: doc.linkPreview.title,

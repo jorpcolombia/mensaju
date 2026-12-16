@@ -59,6 +59,12 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
           // A message deleted for everyone has nothing left to give.
           text: m.deletedAt ? undefined : m.text,
           sticker: m.deletedAt ? undefined : m.sticker?.label,
+          location: m.deletedAt || !m.location
+            ? undefined
+            : { latitude: m.location.latitude, longitude: m.location.longitude, name: m.location.name, address: m.location.address },
+          contact: m.deletedAt || !m.contact
+            ? undefined
+            : { name: m.contact.name, phones: [...m.contact.phones], emails: [...m.contact.emails] },
           attachments: m.deletedAt
             ? []
             : await Promise.all(

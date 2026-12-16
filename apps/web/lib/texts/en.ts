@@ -1616,4 +1616,36 @@ export const en = {
   "Entra con Google o tu correo": "Sign in with Google or your email",
   "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
     "Returns the most recent messages, oldest first. Accepts {0} (1 to 100) and {1}, with the {2} of the previous response. Those the customer wrote have {3}. A message may also carry {4}, {5} or {6}; a deleted one no longer carries its content. If the text has a link, shortly after sending the message gains {7} (title, description, site and a small picture), and a {8} arrives.",
+  "Abrir en el mapa":
+    "Open in the map",
+  "Adjuntar":
+    "Attach",
+  "Buscando dónde estás…":
+    "Finding where you are…",
+  "Correo (opcional)":
+    "Email (optional)",
+  "Dirección (opcional)":
+    "Address (optional)",
+  "Enviar contacto":
+    "Send contact",
+  "Enviar ubicación":
+    "Send location",
+  "Este navegador no puede saber dónde estás.":
+    "This browser can't tell where you are.",
+  "Fotos, videos y documentos":
+    "Photos, videos and documents",
+  "Guardar contacto":
+    "Save contact",
+  "No pudimos saber dónde estás. Revisa que el navegador tenga permiso para ver tu ubicación.":
+    "We couldn't tell where you are. Check that the browser is allowed to see your location.",
+  "Nombre del lugar (opcional)":
+    "Name of the place (optional)",
+  "Tu ubicación actual:":
+    "Your current location:",
+  "Ubicación":
+    "Location",
+  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.":
+    "A place: {0}, with optional {1} and {2}. It goes alone, like a sticker.",
+  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
+    "A contact card: {0}, with at least one phone or email (up to 5 of each). It goes alone.",
 };

@@ -8,7 +8,8 @@ import type { useStickers } from "../lib/stickers";
 import { attachmentTypeFor, preparePhoto, type VoiceInfo } from "../lib/upload";
 import { FileCard, formatSize } from "./AttachmentView";
 import { EmojiPicker } from "./EmojiPicker";
-import { AttachIcon, CheckIcon, CloseIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
+import { AttachIcon, CheckIcon, CloseIcon, FileIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
+import { Popover } from "./Popover";
 import { StickerPicker } from "./StickerPicker";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useT } from "./I18n";
@@ -20,6 +21,13 @@ const ACCEPT = ["image/*", "video/*", "audio/*", ...Object.keys(DOCUMENT_TYPES).
 const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export type Panel = "emojis" | "stickers" | null;
+/** Something besides files that the attach menu offers, such as a location. */
+export interface ComposerExtra {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  onPick: () => void;
+}
 export interface ComposerHandle {
   attach: (files: File[]) => void;
   focus: () => void;
@@ -40,6 +48,7 @@ export function Composer({
   onSend,
   onEdit,
   onProblem,
+  extras = [],
 }: {
   ref: Ref<ComposerHandle>;
   /** Where the draft is kept, and the conversation told that someone is typing. */
@@ -58,6 +67,8 @@ export function Composer({
   onSend: (content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker }) => void;
   onEdit: (text: string) => void;
   onProblem: (problem: string | null) => void;
+  /** What the attach menu offers besides files. */
+  extras?: ComposerExtra[];
 }) {
   const t = useT();
   const [draft, setDraft] = useState(() => drafts.get(conversationId) ?? "");
@@ -65,6 +76,7 @@ export function Composer({
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   /** Where an emoji goes in the text, also when it is not focused. */
@@ -246,8 +258,9 @@ export function Composer({
             <button
               type="button"
               className="redondo"
-              aria-label={t("Adjuntar fotos, videos, audios o documentos")}
-              onClick={() => fileRef.current?.click()}
+              aria-label={extras.length ? t("Adjuntar") : t("Adjuntar fotos, videos, audios o documentos")}
+              aria-expanded={extras.length ? Boolean(menu) : undefined}
+              onClick={(e) => (extras.length ? setMenu(e.currentTarget) : fileRef.current?.click())}
             >
               <AttachIcon />
             </button>
@@ -311,6 +324,33 @@ export function Composer({
             </button>
           )}
         </form>
+      )}
+      {menu && (
+        <Popover anchor={menu} align="left" label={t("Adjuntar")} onClose={() => setMenu(null)}>
+          <div className="menu-adjuntar">
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(null);
+                fileRef.current?.click();
+              }}
+            >
+              <FileIcon /> {t("Fotos, videos y documentos")}
+            </button>
+            {extras.map((extra) => (
+              <button
+                key={extra.key}
+                type="button"
+                onClick={() => {
+                  setMenu(null);
+                  extra.onPick();
+                }}
+              >
+                {extra.icon} {extra.label}
+              </button>
+            ))}
+          </div>
+        </Popover>
       )}
       {panel && (
         <div className="expresiones">

@@ -238,6 +238,20 @@ export interface MessageReply {
   preview: string;
 }
 
+export interface MessageLocation {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+}
+
+/** A person's card: a name with phones and emails. */
+export interface MessageContact {
+  name: string;
+  phones: string[];
+  emails: string[];
+}
+
 /** The card of the first link of a message's text, added by the server shortly after it is sent. */
 export interface LinkPreview {
   url: string;
@@ -264,6 +278,10 @@ export interface Message {
   sticker?: Sticker;
   replyTo?: MessageReply;
   linkPreview?: LinkPreview;
+  /** A place on the map. Travels alone, like a sticker. */
+  location?: MessageLocation;
+  /** A person's card. Travels alone, like a sticker. */
+  contact?: MessageContact;
   /** At most one emoji per side. */
   reactions?: MessageReactions;
   /** The id the sender gave the message, to match it with the copy they already show. */

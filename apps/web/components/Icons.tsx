@@ -224,6 +224,28 @@ export const FlagIcon = () => (
     <path d="M6 20.500V4.500M6 5h11l-2 4 2 4H6" />
   </svg>
 );
+export const MapPinIcon = () => (
+  <svg {...line}>
+    <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+);
+export const UserIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+);
+export const PollIcon = () => (
+  <svg {...line}>
+    <path d="M5 20V10M12 20V4M19 20v-7" />
+  </svg>
+);
+export const ListIcon = () => (
+  <svg {...line}>
+    <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
 export const AttachIcon = () => (
   <svg {...line}>
     <path d="M20 11.500l-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700" />

@@ -186,6 +186,8 @@ messagesRouter.delete(
     message.sticker = undefined;
     message.replyTo = undefined;
     message.linkPreview = undefined;
+    message.location = undefined;
+    message.contact = undefined;
     message.reactions = undefined;
     await Message.updateMany(
       { conversationId: conversation._id, "replyTo.messageId": message._id },
@@ -250,13 +252,21 @@ messagesRouter.post(
       throw err;
     }
 
-    const { text, attachments, sticker } = original.toObject();
+    const { text, attachments, sticker, location, contact } = original.toObject();
     const messages: HydratedDocument<MessageDoc>[] = [];
     try {
       for (const { conversation } of targets) {
         const copies = await copyAttachments(attachments, conversation);
         messages.push(
-          await storeMessage(conversation, { ...senderOf(req), text, sticker, attachments: copies, forwarded: true }),
+          await storeMessage(conversation, {
+            ...senderOf(req),
+            text,
+            sticker,
+            location,
+            contact,
+            attachments: copies,
+            forwarded: true,
+          }),
         );
       }
     } catch (err) {

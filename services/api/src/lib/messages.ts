@@ -93,7 +93,8 @@ export async function sendMessage(
   req: Request,
   input: SendMessageRequest,
 ): Promise<{ message: MessageDto; created: boolean }> {
-  const { conversationId, accountId, customer, text, attachments, stickerId, replyToId, clientId } = input;
+  const { conversationId, accountId, customer, text, attachments, stickerId, location, contact, replyToId, clientId } =
+    input;
   const staff = isStaff(req);
   const { senderId } = senderOf(req);
   /** The message a previous try already stored, when the sender never heard back. */
@@ -228,6 +229,8 @@ export async function sendMessage(
         sticker: sticker
           ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
           : undefined,
+        location,
+        contact,
         replyTo: answered
           ? {
               messageId: answered._id,

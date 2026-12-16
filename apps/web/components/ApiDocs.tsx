@@ -162,6 +162,26 @@ curl -X POST {API}/messages \\
                 )}
               </>,
             ],
+            [
+              "location",
+              <>
+                {t.rich(
+                  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.",
+                  <code>{`{ "latitude": 4.65, "longitude": -74.05 }`}</code>,
+                  <code>name</code>,
+                  <code>address</code>,
+                )}
+              </>,
+            ],
+            [
+              "contact",
+              <>
+                {t.rich(
+                  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.",
+                  <code>{`{ "name": "Ana", "phones": ["+57 300 123 4567"], "emails": [] }`}</code>,
+                )}
+              </>,
+            ],
             ["replyToId", t("Opcional. El mensaje de esa conversación al que respondes; se muestra citado.")],
             [
               "clientId",
