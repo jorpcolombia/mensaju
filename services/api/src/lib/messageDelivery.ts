@@ -13,6 +13,7 @@ import { conversationChannelName, notificationsChannelName, publish } from "./ab
 import { toMessageDto } from "./dto.js";
 import { toApiMessage } from "./files.js";
 import { enqueue } from "./jobs.js";
+import { firstLink } from "./linkPreview.js";
 import { pushToAccountStaff, pushToCustomer } from "./push.js";
 import { emitWebhookEvent } from "./webhooks.js";
 
@@ -52,12 +53,15 @@ export async function storeMessage(
     publish(notificationsChannelName(conversation, "customer"), event, news),
     enqueue({ name: "messageNotification", data: { messageId }, id: `message-${messageId}` }),
     emitWebhookEvent(conversation.accountId, "message.created", webhookMessage(conversation, message)),
+    firstLink(message.text)
+      ? enqueue({ name: "linkPreview", data: { messageId }, id: `preview-${messageId}` })
+      : undefined,
   ]);
   return message;
 }
 
 /** What the account's server is told about a message. */
-function webhookMessage(conversation: ConversationRef, message: HydratedDocument<MessageDoc>) {
+export function webhookMessage(conversation: ConversationRef, message: HydratedDocument<MessageDoc>) {
   return {
     conversationId: String(conversation._id),
     customerId: String(conversation.customerId),
@@ -126,8 +130,18 @@ export async function saveChangedMessage(
   conversation: HydratedDocument<ConversationDoc>,
   message: HydratedDocument<MessageDoc>,
 ): Promise<void> {
+  const link = firstLink(message.text);
+  // An edit that changes the link changes the card; one that takes it out takes the card away.
+  if (message.linkPreview && message.linkPreview.url !== link) message.linkPreview = undefined;
   await message.save();
   const conversationId = String(conversation._id);
+  if (link && !message.linkPreview && message.editedAt) {
+    await enqueue({
+      name: "linkPreview",
+      data: { messageId: String(message._id) },
+      id: `preview-${message._id}-${message.editedAt.getTime()}`,
+    });
+  }
   const event: ConversationChangedEvent = { conversationId, accountId: String(conversation.accountId) };
   const news = [
     publish(conversationChannelName(conversationId), "message.updated", toMessageDto(message)),

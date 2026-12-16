@@ -143,6 +143,13 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
       senderType: doc.replyTo.senderType,
       preview: doc.replyTo.preview,
     },
+    linkPreview: doc.linkPreview && {
+      url: doc.linkPreview.url,
+      title: doc.linkPreview.title,
+      description: doc.linkPreview.description,
+      siteName: doc.linkPreview.siteName,
+      thumbnail: doc.linkPreview.thumbnail,
+    },
     reactions: toReactionsDto(doc.reactions),
     clientId: doc.clientId,
     status: doc.status,

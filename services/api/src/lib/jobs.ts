@@ -20,6 +20,8 @@ export interface Jobs {
   reportNotice: { reportId: string };
   reportEmail: Parameters<typeof sendReportEmail>[0];
   webhookDelivery: { webhookId: string; payload: WebhookPayload };
+  /** Reads the page the message links to and adds its card. */
+  linkPreview: { messageId: string };
   /** Removes a conversation of a customer who deleted their data: files, messages and the thread. */
   deleteConversationData: { conversationId: string };
 }

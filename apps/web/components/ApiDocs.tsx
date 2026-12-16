@@ -282,7 +282,7 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
         <Endpoint method="GET" path="/conversations/:id/messages" needs="messages:read" />
         <p>
           {t.rich(
-            "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.",
+            "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.",
             <code>limit</code>,
             <code>before</code>,
             <code>nextCursor</code>,
@@ -290,6 +290,8 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
             <code>editedAt</code>,
             <code>forwarded</code>,
             <code>deletedAt</code>,
+            <code>linkPreview</code>,
+            <code>message.updated</code>,
           )}
         </p>
         <CodeBlock label={t("Petición")}>{`

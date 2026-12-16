@@ -185,6 +185,7 @@ messagesRouter.delete(
     message.attachments = [];
     message.sticker = undefined;
     message.replyTo = undefined;
+    message.linkPreview = undefined;
     message.reactions = undefined;
     await Message.updateMany(
       { conversationId: conversation._id, "replyTo.messageId": message._id },

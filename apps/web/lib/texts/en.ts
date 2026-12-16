@@ -895,8 +895,6 @@ export const en = {
   "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
   "Cambia el nombre del cliente. Envía {0} para quitarlo.":
     "Changes the customer's name. Send {0} to remove it.",
-  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
-    "Returns the most recent messages, ordered from oldest to newest. Accepts {0} (1 to 100) and {1}, with the {2} from the previous response. The ones the customer wrote have {3}. A message can also include {4}, {5} or {6}; a deleted one no longer includes its content.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -1616,4 +1614,6 @@ export const en = {
   "Revisión de la plataforma": "Platform review",
   "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
   "Entra con Google o tu correo": "Sign in with Google or your email",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
+    "Returns the most recent messages, oldest first. Accepts {0} (1 to 100) and {1}, with the {2} of the previous response. Those the customer wrote have {3}. A message may also carry {4}, {5} or {6}; a deleted one no longer carries its content. If the text has a link, shortly after sending the message gains {7} (title, description, site and a small picture), and a {8} arrives.",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { translatePreview, type Message, type MessageReply, type Sticker } from "@messages/shared-types";
+import { translatePreview, type LinkPreview, type Message, type MessageReply, type Sticker } from "@messages/shared-types";
 import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
 import { friendlyError } from "../lib/errors";
 import type { Text } from "../lib/i18n";
@@ -27,6 +27,20 @@ export function Quote({ author, reply }: { author: string; reply: Pick<MessageRe
   );
 }
 
+/** The card of a link, as the server read it from the page. */
+function LinkCard({ preview }: { preview: LinkPreview }) {
+  return (
+    <a className="vista-enlace" href={preview.url} target="_blank" rel="noopener noreferrer nofollow">
+      {preview.thumbnail && <img src={preview.thumbnail} alt="" width={64} height={64} />}
+      <span>
+        {preview.title && <strong className="recorta">{preview.title}</strong>}
+        {preview.description && <span className="descripcion">{preview.description}</span>}
+        {preview.siteName && <small>{preview.siteName}</small>}
+      </span>
+    </a>
+  );
+}
+
 /** What both a stored message and one on its way out look like. */
 function Bubble({
   mine,
@@ -36,6 +50,7 @@ function Bubble({
   forwarded,
   quote,
   files,
+  linkPreview,
   footer,
   className = "",
   children,
@@ -49,6 +64,7 @@ function Bubble({
   quote?: ReactNode;
   /** Photos and videos first, then the rest. */
   files: { visual: boolean; view: ReactNode }[];
+  linkPreview?: LinkPreview;
   footer: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -70,6 +86,7 @@ function Bubble({
       )}
       {visual.length > 1 ? <div className="album">{visual}</div> : visual}
       {files.filter((f) => !f.visual).map((f) => f.view)}
+      {linkPreview && <LinkCard preview={linkPreview} />}
       {text && <RichText text={text} />}
       <div className="pie">{footer}</div>
       {children}
@@ -127,6 +144,7 @@ export function MessageBubble({
       text={m.text}
       sticker={m.sticker}
       forwarded={m.forwarded}
+      linkPreview={m.linkPreview}
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>

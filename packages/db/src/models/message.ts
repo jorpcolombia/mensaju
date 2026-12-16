@@ -30,6 +30,16 @@ export interface MessageStickerDoc {
   animated: boolean;
 }
 
+/** The card of the first link in the text, read by the server after the message was sent. */
+export interface LinkPreviewDoc {
+  url: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  /** A small picture as a data: address. */
+  thumbnail?: string;
+}
+
 export interface MessageDoc {
   conversationId: Types.ObjectId;
   // Denormalized from the conversation.
@@ -42,6 +52,7 @@ export interface MessageDoc {
   attachments: AttachmentDoc[];
   sticker?: MessageStickerDoc;
   replyTo?: MessageReplyDoc;
+  linkPreview?: LinkPreviewDoc;
   /** One emoji per side: the whole team speaks as the account. */
   reactions?: Partial<Record<MessageSenderType, string>>;
   /** Chosen by the sender so that retrying a send never duplicates it. */
@@ -89,6 +100,17 @@ const replySchema = new Schema<MessageReplyDoc>(
   { _id: false },
 );
 
+const linkPreviewSchema = new Schema<LinkPreviewDoc>(
+  {
+    url: { type: String, required: true },
+    title: { type: String },
+    description: { type: String },
+    siteName: { type: String },
+    thumbnail: { type: String },
+  },
+  { _id: false },
+);
+
 const reactionsSchema = new Schema({ agent: { type: String }, customer: { type: String } }, { _id: false });
 
 const messageSchema = new Schema<MessageDoc>(
@@ -102,6 +124,7 @@ const messageSchema = new Schema<MessageDoc>(
     attachments: { type: [attachmentSchema], default: [] },
     sticker: { type: stickerSchema },
     replyTo: { type: replySchema },
+    linkPreview: { type: linkPreviewSchema },
     reactions: { type: reactionsSchema },
     clientId: { type: String },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },

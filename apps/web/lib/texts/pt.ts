@@ -899,8 +899,6 @@ export const pt: Record<Text, string> = {
   "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
   "Cambia el nombre del cliente. Envía {0} para quitarlo.":
     "Altera o nome do cliente. Envie {0} para removê-lo.",
-  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
-    "Traz as mensagens mais recentes, ordenadas da mais antiga para a mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -1621,4 +1619,6 @@ export const pt: Record<Text, string> = {
   "Revisión de la plataforma": "Revisão da plataforma",
   "¿Tienes una organización? {0}.": "Você tem uma organização? {0}.",
   "Entra con Google o tu correo": "Entre com o Google ou o seu e-mail",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
+    "Traz as mensagens mais recentes, da mais antiga à mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo. Se o texto tiver um link, pouco depois do envio a mensagem ganha {7} (título, descrição, site e uma imagem pequena), e chega um {8}.",
 };

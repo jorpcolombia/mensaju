@@ -238,6 +238,16 @@ export interface MessageReply {
   preview: string;
 }
 
+/** The card of the first link of a message's text, added by the server shortly after it is sent. */
+export interface LinkPreview {
+  url: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  /** A small picture, as a data: address. */
+  thumbnail?: string;
+}
+
 export type MessageReactions = Partial<Record<MessageSenderType, string>>;
 
 export interface Message {
@@ -253,6 +263,7 @@ export interface Message {
   /** A sticker travels alone: such a message has no text or attachments. */
   sticker?: Sticker;
   replyTo?: MessageReply;
+  linkPreview?: LinkPreview;
   /** At most one emoji per side. */
   reactions?: MessageReactions;
   /** The id the sender gave the message, to match it with the copy they already show. */
