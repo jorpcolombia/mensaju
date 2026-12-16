@@ -182,6 +182,32 @@ curl -X POST {API}/messages \\
                 )}
               </>,
             ],
+            [
+              "interactive",
+              <>
+                {t.rich(
+                  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.",
+                  <code>text</code>,
+                  <code>{`{ "type": "buttons", "options": [{ "id": "si", "title": "Sí" }] }`}</code>,
+                  <code>{`"type": "list"`}</code>,
+                  <code>title</code>,
+                  <code>description</code>,
+                  <code>button</code>,
+                  <code>id</code>,
+                  <code>interactiveReply.optionId</code>,
+                )}
+              </>,
+            ],
+            [
+              "poll",
+              <>
+                {t.rich(
+                  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.",
+                  <code>{`{ "question": "¿Qué día?", "options": ["Lunes", "Martes"], "multiple": false }`}</code>,
+                  <code>poll.votes</code>,
+                )}
+              </>,
+            ],
             ["replyToId", t("Opcional. El mensaje de esa conversación al que respondes; se muestra citado.")],
             [
               "clientId",
@@ -460,6 +486,17 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
             <code>reactions</code>,
           )}
         </p>
+        <Endpoint method="PUT" path="/messages/:id/vote" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.",
+            <code>optionIds</code>,
+            <code>multiple</code>,
+            <code>poll</code>,
+            <code>{`votes: { "agent": [...], "customer": [...] }`}</code>,
+          )}
+        </p>
+
         <CodeBlock label={t("Petición")}>{`
 curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
@@ -696,6 +733,19 @@ curl -X PUT {API}/account/auto-replies \\
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
             [
+              "poll.voted",
+              <>
+                {t.rich(
+                  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.",
+                  <code>messageId</code>,
+                  <code>voter</code>,
+                  <code>customer</code>,
+                  <code>agent</code>,
+                  <code>optionIds</code>,
+                )}
+              </>,
+            ],
+            [
               "conversation.labeled",
               <>{t.rich("Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.", <code>labelIds</code>)}</>,
             ],
@@ -807,6 +857,9 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 option_not_found", t("Esa opción no existe en ese mensaje.")],
+            ["400 only_one_option", t("La encuesta solo admite una opción.")],
+            ["400 cannot_forward", t("Las encuestas no se reenvían.")],
             ["400 label_not_found", t("Alguna etiqueta no existe o es de otra cuenta.")],
             ["400 photo_type_not_allowed", t("La foto no es JPEG, PNG, WebP ni GIF.")],
             ["400 photo_of_the_owner", t("Una cuenta personal muestra la foto de su dueño.")],

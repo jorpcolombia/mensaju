@@ -155,6 +155,24 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
       address: doc.location.address,
     },
     contact: doc.contact && { name: doc.contact.name, phones: [...doc.contact.phones], emails: [...doc.contact.emails] },
+    interactive: doc.interactive && {
+      type: doc.interactive.type,
+      options: doc.interactive.options.map(({ id, title, description }) => ({ id, title, description })),
+      button: doc.interactive.button,
+    },
+    interactiveReply: doc.interactiveReply && {
+      messageId: String(doc.interactiveReply.messageId),
+      optionId: doc.interactiveReply.optionId,
+    },
+    poll: doc.poll && {
+      question: doc.poll.question,
+      options: doc.poll.options.map(({ id, text }) => ({ id, text })),
+      multiple: doc.poll.multiple,
+      votes: {
+        ...(doc.poll.votes?.agent?.length ? { agent: [...doc.poll.votes.agent] } : {}),
+        ...(doc.poll.votes?.customer?.length ? { customer: [...doc.poll.votes.customer] } : {}),
+      },
+    },
     linkPreview: doc.linkPreview && {
       url: doc.linkPreview.url,
       title: doc.linkPreview.title,

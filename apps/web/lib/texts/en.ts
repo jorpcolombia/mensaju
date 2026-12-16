@@ -1862,4 +1862,68 @@ export const en = {
     "What the account answers on its own when a customer writes: {0}, for whoever writes for the first time or after 14 days; {1}, outside {2}, at most once every 12 hours per conversation. With no hours, the away message always goes out. These messages don't count toward the plan and arrive with {3}.",
   "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
     "Changes what you send; the rest stays as it was. Hours are in the account's time zone and day 0 is Sunday.",
+  "Alguien votó en una encuesta":
+    "Someone voted in a poll",
+  "Botones (hasta 3)":
+    "Buttons (up to 3)",
+  "Botones o lista":
+    "Buttons or list",
+  "Crear encuesta":
+    "Create poll",
+  "Descripción (opcional)":
+    "Description (optional)",
+  "Descripción de la opción {0} (opcional)":
+    "Description of option {0} (optional)",
+  "Elige una":
+    "Choose one",
+  "Elige una o más":
+    "Choose one or more",
+  "Encuesta":
+    "Poll",
+  "Hasta {0} caracteres por opción.":
+    "Up to {0} characters per option.",
+  "Hay opciones repetidas.":
+    "Some options are repeated.",
+  "Lista (hasta 10)":
+    "List (up to 10)",
+  "Mensaje con opciones":
+    "Message with options",
+  "No pudimos guardar tu voto. Inténtalo de nuevo.":
+    "We couldn't save your vote. Try again.",
+  "Opciones":
+    "Options",
+  "Opción {0}":
+    "Option {0}",
+  "Permitir varias respuestas":
+    "Allow several answers",
+  "Pregunta":
+    "Question",
+  "Texto del botón que abre la lista":
+    "Text of the button that opens the list",
+  "Ver opciones":
+    "See options",
+  "Responder en una conversación, con hasta 3 botones si hace falta.":
+    "Reply in a conversation, with up to 3 buttons if needed.",
+  "Enviar una encuesta al cliente.":
+    "Send the customer a poll.",
+  "Esa opción no existe en ese mensaje.":
+    "That option doesn't exist in that message.",
+  "La encuesta solo admite una opción.":
+    "The poll only allows one option.",
+  "Las encuestas no se reenvían.":
+    "Polls can't be forwarded.",
+  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.":
+    "Buttons or a list under {0}, for the customer to tap an option: {1} (up to 3) or {2} (up to 10, with {3} and an optional {4}, and {5}, the text of the button that opens it). Titles up to 24 characters; without {6} they are 1, 2, 3… Their answer arrives as a message with the title and {7}.",
+  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.":
+    "A poll: {0}, with 2 to 12 options. It goes alone. Options are numbered 1, 2, 3… and votes arrive in {1}.",
+  "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.":
+    "Votes in a poll for the account: {0} with the option ids (only one unless {1}); an empty list takes the vote back. Answers {2}, with both sides' votes in {3}.",
+  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.":
+    "Someone voted or took back their vote in a poll. Brings {0}, {1} ({2} or {3}) and {4}, empty if taken back.",
+  "Esa opción ya no existe.":
+    "That option no longer exists.",
+  "En esta encuesta solo puedes elegir una opción.":
+    "In this poll you can only choose one option.",
+  "Las encuestas no se pueden reenviar.":
+    "Polls can't be forwarded.",
 };

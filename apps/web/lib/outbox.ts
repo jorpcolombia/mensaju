@@ -30,6 +30,10 @@ export interface OutgoingMessage {
   sticker?: Sticker;
   location?: MessageLocation;
   contact?: MessageContact;
+  interactive?: SendMessageRequest["interactive"];
+  /** The option of a team's message the customer tapped; `text` is its title. */
+  interactiveReply?: SendMessageRequest["interactiveReply"];
+  poll?: SendMessageRequest["poll"];
   replyTo?: MessageReply;
   /** Why it did not go out; it waits for a retry. */
   error?: string;
@@ -89,12 +93,16 @@ async function deliver(item: OutgoingMessage) {
   const body: SendMessageRequest = {
     conversationId: item.conversationId,
     clientId: item.clientId,
-    text: item.text,
     attachments: done.length ? done : undefined,
     stickerId: item.sticker?.id,
     location: item.location,
     contact: item.contact,
-    replyToId: item.replyTo?.messageId,
+    interactive: item.interactive,
+    interactiveReply: item.interactiveReply,
+    poll: item.poll,
+    // The tapped option already says what it answers.
+    text: item.interactiveReply ? undefined : item.text,
+    replyToId: item.interactiveReply ? undefined : item.replyTo?.messageId,
   };
   const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
     method: "POST",
@@ -129,6 +137,9 @@ export function sendMessage(
     sticker?: Sticker;
     location?: MessageLocation;
     contact?: MessageContact;
+    interactive?: SendMessageRequest["interactive"];
+    interactiveReply?: SendMessageRequest["interactiveReply"];
+    poll?: SendMessageRequest["poll"];
     replyTo?: MessageReply;
   },
   getToken: GetToken,

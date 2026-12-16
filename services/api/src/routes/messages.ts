@@ -18,6 +18,8 @@ import type {
   MessageResponse,
   ReactToMessageRequest,
   ReactToMessageResponse,
+  VotePollRequest,
+  VotePollResponse,
   SearchMessagesResponse,
   SendMessageRequest,
   SendMessageResponse,
@@ -40,6 +42,7 @@ import {
   listMessagesQuerySchema,
   markDeliveredSchema,
   reactToMessageSchema,
+  votePollSchema,
   searchMessagesQuerySchema,
   sendMessageSchema,
   typingSchema,
@@ -54,6 +57,7 @@ import {
   loadMessageToChange,
   loadOwnMessage,
   markConversationRead,
+  votePoll,
   readReceiptsHidden,
   searchMessages,
   senderOf,
@@ -241,6 +245,9 @@ messagesRouter.delete(
     message.linkPreview = undefined;
     message.location = undefined;
     message.contact = undefined;
+    message.interactive = undefined;
+    message.interactiveReply = undefined;
+    message.poll = undefined;
     message.reactions = undefined;
     await Message.updateMany(
       { conversationId: conversation._id, "replyTo.messageId": message._id },
@@ -282,6 +289,8 @@ messagesRouter.post(
     if (!original || original.deletedAt) return res.status(404).json({ error: "not_found" });
     const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
     if (!source.conversation) return res.status(403).json({ error: "forbidden" });
+    // A poll belongs to where it was asked.
+    if (original.poll) return res.status(400).json({ error: "cannot_forward" });
 
     const staff = isStaff(req);
     // Every check goes first, so that it reaches all the conversations or none.
@@ -328,6 +337,18 @@ messagesRouter.post(
     }
     const body: ForwardMessageResponse = { messages: messages.map((m) => toMessageDto(m)) };
     res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
+  }),
+);
+
+/** Chooses, changes or takes back the requester's side's vote in a poll. */
+messagesRouter.put(
+  "/messages/:id/vote",
+  resolveRequester,
+  validateBody(votePollSchema),
+  asyncHandler(async (req, res) => {
+    const { optionIds } = req.body as VotePollRequest;
+    const body: VotePollResponse = { poll: await votePoll(req, req.params.id!, optionIds) };
+    res.json(body);
   }),
 );
 

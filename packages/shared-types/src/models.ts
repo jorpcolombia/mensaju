@@ -189,6 +189,33 @@ export interface Conversation {
   createdAt: string;
 }
 
+export interface InteractiveOption {
+  /** Chosen by the sender; comes back in the customer's answer. */
+  id: string;
+  title: string;
+  /** Lists only. */
+  description?: string;
+}
+export interface MessageInteractive {
+  /** Up to 3 buttons, or a list of up to 10 options. */
+  type: "buttons" | "list";
+  options: InteractiveOption[];
+  /** What the button that opens a list says. */
+  button?: string;
+}
+export interface InteractiveReply {
+  messageId: ObjectIdString;
+  optionId: string;
+}
+export interface MessagePoll {
+  question: string;
+  options: { id: string; text: string }[];
+  /** Whether one may choose more than one option. */
+  multiple: boolean;
+  /** What each side chose. */
+  votes: Partial<Record<MessageSenderType, string[]>>;
+}
+
 /** A stretch of a weekday the team answers, in the account's time zone. */
 export interface BusinessHours {
   /** 0 is Sunday. */
@@ -333,6 +360,11 @@ export interface Message {
   status: MessageStatus;
   deliveredAt?: string;
   readAt?: string;
+  /** Buttons or a list under the text, sent by the team. */
+  interactive?: MessageInteractive;
+  /** On a customer's answer: the option they tapped. */
+  interactiveReply?: InteractiveReply;
+  poll?: MessagePoll;
   forwarded?: boolean;
   /** Sent by the account on its own: a greeting or an away message. */
   automated?: boolean;

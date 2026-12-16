@@ -2693,6 +2693,7 @@ describeDb("MCP server", () => {
   const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "list_labels", "mark_as_read"];
   const SEND_TOOLS = [
     "reply",
+    "send_poll",
     "list_quick_replies",
     "set_conversation_labels",
     "start_conversation",
@@ -4006,5 +4007,88 @@ describeDb("greeting and away messages", () => {
     expect((await request(app).put("/account/auto-replies").set(auth(key.body.secret)).send({ hours: [] })).status).toBe(
       403,
     );
+  });
+});
+
+describeDb("buttons, lists and polls", () => {
+  it("lets the team offer buttons and the customer tap one", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const offer = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({
+        conversationId,
+        text: "¿Confirmas la cita?",
+        interactive: { type: "buttons", options: [{ title: "Sí" }, { id: "no", title: "No" }] },
+      });
+    expect(offer.status).toBe(201);
+    expect(offer.body.message.interactive.options.map((o: { id: string }) => o.id)).toEqual(["1", "no"]);
+    const four = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId, text: "x", interactive: { type: "buttons", options: ["a", "b", "c", "d"].map((title) => ({ title })) } });
+    expect(four.status).toBe(400);
+
+    const customerToken = await customerTokenFor("cust@example.com");
+    expect(
+      (
+        await request(app)
+          .post("/messages")
+          .set(auth(customerToken))
+          .send({ conversationId, text: "x", interactive: { type: "buttons", options: [{ title: "a" }] } })
+      ).status,
+    ).toBe(403);
+    const tap = await request(app)
+      .post("/messages")
+      .set(auth(customerToken))
+      .send({ conversationId, interactiveReply: { messageId: offer.body.message.id, optionId: "no" } });
+    expect(tap.status).toBe(201);
+    expect(tap.body.message.text).toBe("No");
+    expect(tap.body.message.interactiveReply.optionId).toBe("no");
+    expect(tap.body.message.replyTo.messageId).toBe(offer.body.message.id);
+    const wrong = await request(app)
+      .post("/messages")
+      .set(auth(customerToken))
+      .send({ conversationId, interactiveReply: { messageId: offer.body.message.id, optionId: "maybe" } });
+    expect(wrong.body.error).toBe("option_not_found");
+  });
+
+  it("lets both sides vote in a poll and tells the account's server", async () => {
+    const { token, user } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const asked = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId, poll: { question: "¿Qué día prefieres?", options: ["Lunes", "Martes", "Miércoles"] } });
+    expect(asked.status).toBe(201);
+    const pollId = asked.body.message.id;
+    expect((await request(app).post(`/messages/${pollId}/forward`).set(auth(token)).send({ conversationIds: [conversationId] })).body.error).toBe(
+      "cannot_forward",
+    );
+
+    const conversation = await db.Conversation.findById(conversationId);
+    await db.Webhook.create({
+      accountId: conversation!.accountId,
+      url: "https://hooks.example.com/poll",
+      secret: "s",
+      events: ["poll.voted"],
+      createdBy: user._id,
+    });
+    webhookPosts.length = 0;
+    const customerToken = await customerTokenFor("cust@example.com");
+    const two = await request(app).put(`/messages/${pollId}/vote`).set(auth(customerToken)).send({ optionIds: ["1", "2"] });
+    expect(two.body.error).toBe("only_one_option");
+    const vote = await request(app).put(`/messages/${pollId}/vote`).set(auth(customerToken)).send({ optionIds: ["2"] });
+    expect(vote.body.poll.votes).toEqual({ customer: ["2"] });
+    await vi.waitFor(() => expect(webhookPosts.some((p) => p.body.includes("poll.voted"))).toBe(true));
+    await request(app).put(`/messages/${pollId}/vote`).set(auth(token)).send({ optionIds: ["1"] });
+    const back = await request(app).put(`/messages/${pollId}/vote`).set(auth(customerToken)).send({ optionIds: [] });
+    expect(back.body.poll.votes).toEqual({ agent: ["1"] });
+
+    const list = await request(app).get("/conversations").set(auth(token));
+    expect(list.body.conversations[0].lastMessagePreview).toBe("📊 ¿Qué día prefieres?");
   });
 });

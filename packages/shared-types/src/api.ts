@@ -15,6 +15,7 @@ import type {
   Label,
   LabelColor,
   Message,
+  MessagePoll,
   MessageContact,
   MessageLocation,
   MessageReactions,
@@ -196,6 +197,14 @@ export interface UpdateConversationPreferencesRequest {
 export type AutoRepliesResponse = AutoReplies;
 export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
 
+/** The requester's side's choice in a poll; an empty list takes its vote back. */
+export interface VotePollRequest {
+  optionIds: string[];
+}
+export interface VotePollResponse {
+  poll: MessagePoll;
+}
+
 export interface ListLabelsResponse {
   labels: Label[];
 }
@@ -309,6 +318,16 @@ export interface SendMessageRequest {
   location?: MessageLocation;
   /** A person's card, sent alone. */
   contact?: MessageContact;
+  /** Staff only: buttons or a list under `text`. Option ids default to "1", "2"… */
+  interactive?: {
+    type: "buttons" | "list";
+    options: { id?: string; title: string; description?: string }[];
+    button?: string;
+  };
+  /** Customers only: the option they tap of a message with buttons or a list. Its title becomes the text. */
+  interactiveReply?: { messageId: string; optionId: string };
+  /** A poll, sent alone. */
+  poll?: { question: string; options: string[]; multiple?: boolean };
   /** Message of the same conversation this one answers. */
   replyToId?: string;
   /** Any id unique to this message. Sending it again returns the first message instead of a copy. */
@@ -672,7 +691,8 @@ export type WebhookEvent =
   | "conversation.accepted"
   | "conversation.blocked"
   | "conversation.unblocked"
-  | "conversation.labeled";
+  | "conversation.labeled"
+  | "poll.voted";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -681,6 +701,7 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "conversation.blocked",
   "conversation.unblocked",
   "conversation.labeled",
+  "poll.voted",
 ];
 
 export interface Webhook {

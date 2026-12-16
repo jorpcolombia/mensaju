@@ -70,3 +70,11 @@ export const GREETING_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 export const AWAY_EVERY_MS = 12 * 60 * 60 * 1000;
 /** Stretches of business hours an account may set in a week. */
 export const MAX_BUSINESS_HOURS = 21;
+
+/** Buttons under one message, options in one list, and how long their titles may be (as WhatsApp). */
+export const MAX_BUTTONS = 3;
+export const MAX_LIST_OPTIONS = 10;
+export const MAX_OPTION_TITLE = 24;
+/** Options a poll may offer. */
+export const MIN_POLL_OPTIONS = 2;
+export const MAX_POLL_OPTIONS = 12;

@@ -1867,4 +1867,68 @@ export const pt: Record<Text, string> = {
     "O que a conta responde sozinha quando um cliente escreve: {0}, para quem escreve pela primeira vez ou depois de 14 dias; {1}, fora de {2}, no máximo uma vez a cada 12 horas por conversa. Sem horário, a ausência sai sempre. Essas mensagens não contam no plano e chegam com {3}.",
   "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
     "Muda o que você enviar; o resto fica como estava. Os horários ficam no fuso horário da conta e o dia 0 é domingo.",
+  "Alguien votó en una encuesta":
+    "Alguém votou em uma enquete",
+  "Botones (hasta 3)":
+    "Botões (até 3)",
+  "Botones o lista":
+    "Botões ou lista",
+  "Crear encuesta":
+    "Criar enquete",
+  "Descripción (opcional)":
+    "Descrição (opcional)",
+  "Descripción de la opción {0} (opcional)":
+    "Descrição da opção {0} (opcional)",
+  "Elige una":
+    "Escolha uma",
+  "Elige una o más":
+    "Escolha uma ou mais",
+  "Encuesta":
+    "Enquete",
+  "Hasta {0} caracteres por opción.":
+    "Até {0} caracteres por opção.",
+  "Hay opciones repetidas.":
+    "Há opções repetidas.",
+  "Lista (hasta 10)":
+    "Lista (até 10)",
+  "Mensaje con opciones":
+    "Mensagem com opções",
+  "No pudimos guardar tu voto. Inténtalo de nuevo.":
+    "Não conseguimos salvar seu voto. Tente de novo.",
+  "Opciones":
+    "Opções",
+  "Opción {0}":
+    "Opção {0}",
+  "Permitir varias respuestas":
+    "Permitir várias respostas",
+  "Pregunta":
+    "Pergunta",
+  "Texto del botón que abre la lista":
+    "Texto do botão que abre a lista",
+  "Ver opciones":
+    "Ver opções",
+  "Responder en una conversación, con hasta 3 botones si hace falta.":
+    "Responder em uma conversa, com até 3 botões se precisar.",
+  "Enviar una encuesta al cliente.":
+    "Enviar uma enquete ao cliente.",
+  "Esa opción no existe en ese mensaje.":
+    "Essa opção não existe nessa mensagem.",
+  "La encuesta solo admite una opción.":
+    "A enquete só aceita uma opção.",
+  "Las encuestas no se reenvían.":
+    "Enquetes não podem ser encaminhadas.",
+  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.":
+    "Botões ou uma lista sob {0}, para o cliente tocar uma opção: {1} (até 3) ou {2} (até 10, com {3} e {4} opcional, e {5}, o texto do botão que a abre). Títulos de até 24 caracteres; sem {6}, são 1, 2, 3… A resposta chega como uma mensagem com o título e {7}.",
+  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.":
+    "Uma enquete: {0}, de 2 a 12 opções. Vai sozinha. As opções são numeradas 1, 2, 3… e os votos chegam em {1}.",
+  "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.":
+    "Vota em uma enquete pela conta: {0} com os ids das opções (só uma se não for {1}); uma lista vazia retira o voto. Responde {2}, com os votos de ambas as partes em {3}.",
+  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.":
+    "Alguém votou ou retirou o voto em uma enquete. Traz {0}, {1} ({2} ou {3}) e {4}, vazio se retirou.",
+  "Esa opción ya no existe.":
+    "Essa opção não existe mais.",
+  "En esta encuesta solo puedes elegir una opción.":
+    "Nesta enquete você só pode escolher uma opção.",
+  "Las encuestas no se pueden reenviar.":
+    "Enquetes não podem ser encaminhadas.",
 };

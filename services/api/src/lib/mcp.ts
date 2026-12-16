@@ -5,6 +5,10 @@ import {
   accountLinkPath,
   APP_NAME,
   MAX_BROADCAST_MEMBERS,
+  MAX_BUTTONS,
+  MAX_OPTION_TITLE,
+  MAX_POLL_OPTIONS,
+  MIN_POLL_OPTIONS,
   type BroadcastList,
   type Message,
   type MessageSenderType,
@@ -62,6 +66,7 @@ const ERRORS: Record<string, string> = {
     "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
   broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
   blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
+  option_not_found: "Esa opción no existe en ese mensaje.",
   label_not_found: "Esa etiqueta no existe en esta cuenta. Búscalas con list_labels.",
   request_pending:
     "La persona no ha aceptado la solicitud de la cuenta y ya recibió los mensajes que se permiten hasta entonces.",
@@ -112,6 +117,20 @@ function presentMessage(m: Message) {
       messageId: m.replyTo.messageId,
       from: from(m.replyTo.senderType),
       preview: m.replyTo.preview,
+    },
+    location: m.location,
+    contact: m.contact,
+    buttons: m.interactive?.options.map(({ id, title }) => ({ id, title })),
+    tappedOption: m.interactiveReply?.optionId,
+    poll: m.poll && {
+      question: m.poll.question,
+      multiple: m.poll.multiple,
+      options: m.poll.options.map(({ id, text }) => ({
+        id,
+        text,
+        votedByCustomer: m.poll!.votes.customer?.includes(id) || undefined,
+        votedByAccount: m.poll!.votes.agent?.includes(id) || undefined,
+      })),
     },
     reactions: m.reactions && { cliente: m.reactions.customer, cuenta: m.reactions.agent },
     status: m.status,
@@ -322,13 +341,56 @@ function registerSendTools(server: McpServer, req: Request) {
         conversationId,
         text,
         replyToId: objectId.optional().describe("El id del mensaje de esa conversación que quieres citar."),
+        buttons: z
+          .array(z.string().trim().min(1).max(MAX_OPTION_TITLE))
+          .min(1)
+          .max(MAX_BUTTONS)
+          .optional()
+          .describe(
+            "Hasta 3 botones bajo el texto para que el cliente toque uno (p. ej. «Sí», «No»). Su respuesta llega como un mensaje con ese texto y `tappedOption`: el número del botón, desde 1.",
+          ),
         retryKey,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ conversationId: id, text: body, replyToId, retryKey: key }) =>
+    ({ conversationId: id, text: body, replyToId, buttons, retryKey: key }) =>
       answer(async () =>
-        sent(await sendMessage(req, { conversationId: id, text: body, replyToId, clientId: retryId(key, id, body) })),
+        sent(
+          await sendMessage(req, {
+            conversationId: id,
+            text: body,
+            replyToId,
+            interactive: buttons && { type: "buttons", options: buttons.map((title) => ({ title })) },
+            clientId: retryId(key, id, body),
+          }),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    "send_poll",
+    {
+      title: "Enviar una encuesta",
+      description:
+        "Le envía al cliente una encuesta en una conversación que ya existe. Su voto se ve con get_messages, en `poll`. Úsala solo si el usuario la pidió.",
+      inputSchema: z.object({
+        conversationId,
+        question: z.string().trim().min(1).max(255),
+        options: z.array(z.string().trim().min(1).max(100)).min(MIN_POLL_OPTIONS).max(MAX_POLL_OPTIONS),
+        multiple: z.boolean().default(false).describe("Si se puede elegir más de una opción."),
+        retryKey,
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ conversationId: id, question, options, multiple, retryKey: key }) =>
+      answer(async () =>
+        sent(
+          await sendMessage(req, {
+            conversationId: id,
+            poll: { question, options, multiple },
+            clientId: retryId(key, id, question),
+          }),
+        ),
       ),
   );
 

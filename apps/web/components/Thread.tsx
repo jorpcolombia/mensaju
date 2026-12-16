@@ -8,10 +8,13 @@ import {
   type ListMessagesResponse,
   type ListStarredMessagesResponse,
   type Message,
+  type MessagePoll,
   type MessageReactions,
   type MessageResponse,
   type ReactToMessageRequest,
   type ReactToMessageResponse,
+  type VotePollRequest,
+  type VotePollResponse,
 } from "@messages/shared-types";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
@@ -37,7 +40,9 @@ import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon, MapPinIcon, UserIcon } from "./Icons";
+import { ChevronIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { InteractiveDialog } from "./InteractiveDialog";
+import { PollDialog } from "./PollDialog";
 import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
@@ -105,7 +110,7 @@ export function Thread({
   const [viewing, setViewing] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   /** A dialog that writes something besides text and files. */
-  const [composing, setComposing] = useState<"location" | "contact" | null>(null);
+  const [composing, setComposing] = useState<"location" | "contact" | "poll" | "interactive" | null>(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   /** The ids of the messages the reader starred. */
   const [starred, setStarred] = useState<Set<string>>(() => new Set());
@@ -474,10 +479,51 @@ export function Thread({
     }
   }
 
+  /** The customer answers a team's buttons or list with the option they tap. */
+  function tap(message: Message, optionId: string) {
+    const option = message.interactive?.options.find((o) => o.id === optionId);
+    if (!option) return;
+    setError(null);
+    fromBottomRef.current = 0;
+    sendMessage(
+      conversationId,
+      {
+        text: option.title,
+        interactiveReply: { messageId: message.id, optionId },
+        replyTo: { messageId: message.id, senderType: message.senderType, preview: messagePreview(message) },
+      },
+      currentGetToken,
+    );
+  }
+
+  async function vote(message: Message, optionIds: string[]) {
+    const before = message.poll!;
+    const show = (poll: MessagePoll) => setList((current) => withChange(current, message.id, { poll }));
+    const votes = { ...before.votes };
+    if (optionIds.length) votes[viewer] = optionIds;
+    else delete votes[viewer];
+    show({ ...before, votes });
+    try {
+      const body: VotePollRequest = { optionIds };
+      const { poll } = await apiFetch<VotePollResponse>(`/messages/${message.id}/vote`, await getToken(), {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      show(poll);
+    } catch (err) {
+      show(before);
+      setError(friendlyError(t, err, t("No pudimos guardar tu voto. Inténtalo de nuevo.")));
+    }
+  }
+
   const closeViewer = useCallback(() => setViewing(null), []);
   const extras: ComposerExtra[] = [
     { key: "location", label: t("Ubicación"), icon: <MapPinIcon />, onPick: () => setComposing("location") },
     { key: "contact", label: t("Contacto"), icon: <UserIcon />, onPick: () => setComposing("contact") },
+    { key: "poll", label: t("Encuesta"), icon: <PollIcon />, onPick: () => setComposing("poll") },
+    ...(viewer === "agent"
+      ? [{ key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") }]
+      : []),
   ];
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
   const menuIsMine = menuMessage?.senderType === viewer;
@@ -551,6 +597,10 @@ export function Thread({
                     onMenu={(anchor) => setMenu({ id: message.id, anchor })}
                     onQuote={(id) => void goTo(id)}
                     onOpenMedia={setViewing}
+                    viewer={viewer}
+                    peerName={peerName}
+                    onTap={(optionId) => tap(message, optionId)}
+                    onVote={(optionIds) => void vote(message, optionIds)}
                   />
                 ) : (
                   <OutgoingBubble message={item} changes={changes} authorOf={authorOf} />
@@ -642,6 +692,10 @@ export function Thread({
       />}
       {composing === "location" && (
         <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "poll" && <PollDialog onSend={(poll) => send({ poll })} onClose={() => setComposing(null)} />}
+      {composing === "interactive" && (
+        <InteractiveDialog onSend={(content) => send(content)} onClose={() => setComposing(null)} />
       )}
       {composing === "contact" && (
         <ContactDialog onSend={(contact) => send({ contact })} onClose={() => setComposing(null)} />

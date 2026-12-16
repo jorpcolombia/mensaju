@@ -19,6 +19,7 @@ import { attachmentTypeFor } from "../lib/upload";
 import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
 import { ContactCard } from "./ContactCard";
+import { InteractiveOptions, PollCard } from "./Interactive";
 import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks } from "./Icons";
 import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
@@ -78,6 +79,7 @@ function Bubble({
   linkPreview,
   location,
   contact,
+  extra,
   footer,
   className = "",
   children,
@@ -96,6 +98,8 @@ function Bubble({
   linkPreview?: LinkPreview;
   location?: MessageLocation;
   contact?: MessageContact;
+  /** Goes under the text: buttons, a list or a poll. */
+  extra?: ReactNode;
   footer: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -122,6 +126,7 @@ function Bubble({
       {contact && <ContactCard contact={contact} />}
       {linkPreview && <LinkCard preview={linkPreview} />}
       {text && <RichText text={text} />}
+      {extra}
       <div className="pie">{footer}</div>
       {children}
     </li>
@@ -139,9 +144,18 @@ export function MessageBubble({
   onMenu,
   onQuote,
   onOpenMedia,
+  viewer,
+  peerName,
+  onTap,
+  onVote,
 }: {
   message: Message;
   mine: boolean;
+  viewer: Message["senderType"];
+  peerName: string;
+  /** Sends the customer's answer to a team's buttons or list. */
+  onTap: (optionId: string) => void;
+  onVote: (optionIds: string[]) => void;
   /** The reader starred it. */
   starred?: boolean;
   /** The one before is from the other side. */
@@ -185,6 +199,13 @@ export function MessageBubble({
       linkPreview={m.linkPreview}
       location={m.location}
       contact={m.contact}
+      extra={
+        m.poll ? (
+          <PollCard poll={m.poll} viewer={viewer} peerName={peerName} onVote={onVote} />
+        ) : (
+          m.interactive && <InteractiveOptions interactive={m.interactive} onTap={mine ? undefined : onTap} />
+        )
+      }
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>
@@ -263,10 +284,25 @@ export function OutgoingBubble({
       className={m.error ? "fallida" : ""}
       mine
       changes={changes}
-      text={m.text}
       sticker={m.sticker}
       location={m.location}
       contact={m.contact}
+      text={m.poll ? undefined : m.text}
+      extra={
+        m.poll ? (
+          <PollCard
+            poll={{ question: m.poll.question, multiple: m.poll.multiple ?? false, votes: {}, options: m.poll.options.map((text, i) => ({ id: String(i + 1), text })) }}
+            viewer="agent"
+            peerName=""
+          />
+        ) : (
+          m.interactive && (
+            <InteractiveOptions
+              interactive={{ ...m.interactive, options: m.interactive.options.map((o, i) => ({ ...o, id: o.id ?? String(i + 1) })) }}
+            />
+          )
+        )
+      }
       quote={
         m.replyTo && (
           <div className="cita">

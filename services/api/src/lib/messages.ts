@@ -5,6 +5,7 @@ import type {
   ConversationMediaKind,
   Message as MessageDto,
   MessageMatch,
+  MessagePoll,
   SendMessageRequest,
 } from "@messages/shared-types";
 import type { Request } from "express";
@@ -98,9 +99,24 @@ export async function sendMessage(
   req: Request,
   input: SendMessageRequest,
 ): Promise<{ message: MessageDto; created: boolean }> {
-  const { conversationId, accountId, customer, text, attachments, stickerId, location, contact, replyToId, clientId } =
-    input;
+  const {
+    conversationId,
+    accountId,
+    customer,
+    attachments,
+    stickerId,
+    location,
+    contact,
+    interactive,
+    interactiveReply,
+    poll,
+    clientId,
+  } = input;
+  let { text, replyToId } = input;
   const staff = isStaff(req);
+  // Buttons and lists are the team's; tapping one is the customer's.
+  if (interactive && !staff) throw new HttpError(403, "staff_only");
+  if (interactiveReply && staff) throw new HttpError(403, "customers_only");
   const { senderId } = senderOf(req);
   /** The message a previous try already stored, when the sender never heard back. */
   const findEarlierTry = async () => (clientId ? Message.findOne({ senderId, clientId }) : null);
@@ -178,6 +194,18 @@ export async function sendMessage(
     }
   }
 
+  let tapped: { messageId: Types.ObjectId; optionId: string } | undefined;
+  if (interactiveReply) {
+    const offered = conversation
+      ? await Message.findOne({ _id: interactiveReply.messageId, conversationId: conversation._id, deletedAt: null })
+      : null;
+    const option = offered?.interactive?.options.find((o) => o.id === interactiveReply.optionId);
+    if (!offered || !option) throw new HttpError(400, "option_not_found");
+    text = option.title;
+    replyToId = String(offered._id);
+    tapped = { messageId: offered._id, optionId: option.id };
+  }
+
   const sticker = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
   if (stickerId && !sticker) throw new HttpError(400, "sticker_not_available");
 
@@ -236,6 +264,22 @@ export async function sendMessage(
           : undefined,
         location,
         contact,
+        interactive: interactive && {
+          type: interactive.type,
+          options: interactive.options.map((o, i) => ({
+            id: o.id ?? String(i + 1),
+            title: o.title,
+            description: o.description,
+          })),
+          button: interactive.type === "list" ? interactive.button : undefined,
+        },
+        interactiveReply: tapped,
+        poll: poll && {
+          question: poll.question,
+          options: poll.options.map((option, i) => ({ id: String(i + 1), text: option })),
+          multiple: poll.multiple ?? false,
+          votes: {},
+        },
         replyTo: answered
           ? {
               messageId: answered._id,
@@ -288,6 +332,36 @@ export async function loadMessageToChange(req: Request, id: string) {
     throw new HttpError(403, "account_blocked");
   }
   return { message, conversation };
+}
+
+/** Sets the requester's side's choice in a poll and tells both sides and the account's server. */
+export async function votePoll(req: Request, id: string, optionIds: string[]): Promise<MessagePoll> {
+  const { message, conversation } = await loadMessageToChange(req, id);
+  const poll = message.poll;
+  if (!poll) throw new HttpError(400, "not_a_poll");
+  if (optionIds.some((o) => !poll.options.some((option) => option.id === o))) {
+    throw new HttpError(400, "option_not_found");
+  }
+  if (!poll.multiple && optionIds.length > 1) throw new HttpError(400, "only_one_option");
+  const side = senderOf(req).senderType;
+  const field = `poll.votes.${side}`;
+  // Only this side's field, so both can vote at once.
+  const updated = await Message.findByIdAndUpdate(
+    message._id,
+    optionIds.length ? { $set: { [field]: optionIds } } : { $unset: { [field]: 1 } },
+    { new: true },
+  );
+  if (!updated) throw new HttpError(404, "not_found");
+  await Promise.allSettled([
+    publish(conversationChannelName(String(conversation._id)), "message.updated", toMessageDto(updated)),
+    emitWebhookEvent(conversation.accountId, "poll.voted", {
+      conversationId: String(conversation._id),
+      messageId: String(updated._id),
+      voter: side,
+      optionIds,
+    }),
+  ]);
+  return toMessageDto(updated).poll!;
 }
 
 /** The same, sent by the requester's side (a whole team speaks as the account) within `windowMs`. */

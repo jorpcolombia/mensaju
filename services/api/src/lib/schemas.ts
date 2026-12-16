@@ -6,6 +6,11 @@ import {
   LANGUAGES,
   MAX_BROADCAST_MEMBERS,
   MAX_BUSINESS_HOURS,
+  MAX_BUTTONS,
+  MAX_LIST_OPTIONS,
+  MAX_OPTION_TITLE,
+  MAX_POLL_OPTIONS,
+  MIN_POLL_OPTIONS,
   MAX_FORWARD_TARGETS,
   MAX_LABELS,
   MAX_WEBSITES,
@@ -192,7 +197,46 @@ export const messageContact = z.object({
 }).refine((c) => c.phones.length || c.emails.length, { message: "contact_needs_phone_or_email" });
 
 /** What a message carries besides text and files. Each of them travels alone. */
-const ALONE = ["stickerId", "location", "contact"] as const;
+const optionTitle = z.string().trim().min(1).max(MAX_OPTION_TITLE);
+export const messageInteractive = z
+  .object({
+    type: z.enum(["buttons", "list"]),
+    options: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(64).optional(),
+          title: optionTitle,
+          description: z.string().trim().min(1).max(72).optional(),
+        }),
+      )
+      .min(1)
+      .max(MAX_LIST_OPTIONS),
+    button: optionTitle.optional(),
+  })
+  .refine((v) => v.type === "list" || v.options.length <= MAX_BUTTONS, { message: "too_many_buttons" })
+  .refine((v) => v.type === "list" || v.options.every((o) => !o.description), { message: "buttons_have_no_description" })
+  .refine((v) => v.type === "buttons" || v.button, { message: "list_button_required" })
+  .transform((v) => ({ ...v, options: v.options.map((o, i) => ({ ...o, id: o.id ?? String(i + 1) })) }))
+  .refine((v) => new Set(v.options.map((o) => o.id)).size === v.options.length, { message: "repeated_option_id" });
+
+export const messagePoll = z.object({
+  question: z.string().trim().min(1).max(255),
+  options: z
+    .array(z.string().trim().min(1).max(100))
+    .min(MIN_POLL_OPTIONS)
+    .max(MAX_POLL_OPTIONS)
+    .refine((o) => new Set(o.map((x) => x.toLocaleLowerCase())).size === o.length, { message: "repeated_option" }),
+  multiple: z.boolean().default(false),
+});
+
+export const votePollSchema = z.object({
+  optionIds: z
+    .array(z.string().min(1).max(8))
+    .max(MAX_POLL_OPTIONS)
+    .transform((ids) => [...new Set(ids)]),
+});
+
+const ALONE = ["stickerId", "location", "contact", "poll"] as const;
 
 export const sendMessageSchema = z
   .object({
@@ -210,19 +254,31 @@ export const sendMessageSchema = z
     stickerId: z.string().min(1).max(64).optional(),
     location: messageLocation.optional(),
     contact: messageContact.optional(),
+    interactive: messageInteractive.optional(),
+    interactiveReply: z.object({ messageId: objectId, optionId: z.string().min(1).max(64) }).optional(),
+    poll: messagePoll.optional(),
     replyToId: objectId.optional(),
     clientId: z.string().min(1).max(64).optional(),
   })
   .refine((v) => v.conversationId ?? v.accountId ?? v.customer, {
     message: "conversationId_or_accountId_or_customer_required",
   })
-  .refine((v) => v.text || v.attachments?.length || ALONE.some((k) => v[k]), {
+  .refine((v) => v.text || v.attachments?.length || ALONE.some((k) => v[k]) || v.interactiveReply, {
     message: "text_or_attachments_or_sticker_required",
   })
   .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
     message: "sticker_goes_alone",
   })
-  .refine((v) => ALONE.filter((k) => v[k]).length <= 1 && (!(v.location || v.contact) || (!v.text && !v.attachments?.length)), {
+  .refine(
+    (v) =>
+      ALONE.filter((k) => v[k]).length <= 1 &&
+      (!(v.location || v.contact || v.poll) || (!v.text && !v.attachments?.length)),
+    { message: "goes_alone" },
+  )
+  .refine((v) => !v.interactive || (v.text && !v.attachments?.length && !ALONE.some((k) => v[k])), {
+    message: "interactive_needs_text_alone",
+  })
+  .refine((v) => !v.interactiveReply || (!v.text && !v.attachments?.length && !ALONE.some((k) => v[k]) && !v.replyToId), {
     message: "goes_alone",
   });
 
@@ -479,6 +535,7 @@ const webhookEvents = z
       "conversation.blocked",
       "conversation.unblocked",
       "conversation.labeled",
+      "poll.voted",
     ]),
   )
   .min(1)

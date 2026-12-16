@@ -104,9 +104,10 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["search_messages", t("Buscar un texto dentro de una conversación.")],
           ["list_labels", t("Ver las etiquetas de la cuenta.")],
           ["mark_as_read", t("Marcar como leído lo que escribió el cliente.")],
-          ["reply", t("Responder en una conversación.")],
+          ["reply", t("Responder en una conversación, con hasta 3 botones si hace falta.")],
           ["start_conversation", t("Escribirle a un cliente por su teléfono, correo o documento.")],
           ["edit_message", t("Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.")],
+          ["send_poll", t("Enviar una encuesta al cliente.")],
           ["list_quick_replies", t("Ver las respuestas rápidas del equipo, para responder con ellas.")],
           ["set_conversation_labels", t("Cambiar las etiquetas de una conversación.")],
           [

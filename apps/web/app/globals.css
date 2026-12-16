@@ -832,3 +832,25 @@ button.cita { cursor: pointer; }
 .horario .tramos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .horario .tramo { display: inline-flex; gap: 4px; align-items: center; }
 .automatico { font-size: .7rem; font-weight: 700; color: var(--gris); }
+
+/* ---- Buttons, lists and polls ---- */
+.botones-mensaje { display: grid; gap: 4px; margin-top: 6px; }
+.botones-mensaje > button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px;
+  border: 0; border-top: 1px solid var(--linea); background: none; color: var(--petroleo-claro);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.botones-mensaje > button:disabled { cursor: default; opacity: .75; }
+.botones-mensaje svg { width: 16px; height: 16px; }
+.lista-opciones { list-style: none; margin: 0; padding: 6px; min-width: 240px; max-height: 360px; overflow-y: auto; }
+.lista-opciones button {
+  display: grid; gap: 2px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px;
+  background: none; text-align: left; font: inherit; color: inherit; cursor: pointer;
+}
+.lista-opciones button:hover:not(:disabled) { background: var(--niebla); }
+.encuesta { border: 0; margin: 4px 0; padding: 0; min-width: 220px; display: grid; gap: 8px; }
+.encuesta legend { display: grid; gap: 2px; margin-bottom: 6px; }
+.opcion-encuesta { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; cursor: pointer; }
+.opcion-encuesta .texto-opcion { display: grid; gap: 4px; }
+.opcion-encuesta .barra { height: 4px; border-radius: 2px; background: var(--petroleo-claro); min-width: 0; transition: width .2s; }
+.opcion-encuesta .votos { font-size: .8rem; color: var(--gris); }

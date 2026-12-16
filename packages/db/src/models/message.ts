@@ -55,6 +55,34 @@ export interface LinkPreviewDoc {
   thumbnail?: string;
 }
 
+export interface InteractiveOptionDoc {
+  id: string;
+  title: string;
+  description?: string;
+}
+
+/** Buttons (up to 3) or a list (up to 10) the team offers under its text; the customer taps one. */
+export interface MessageInteractiveDoc {
+  type: "buttons" | "list";
+  options: InteractiveOptionDoc[];
+  /** What the button that opens a list says. */
+  button?: string;
+}
+
+/** On the customer's answer: which option of which message they tapped. */
+export interface InteractiveReplyDoc {
+  messageId: Types.ObjectId;
+  optionId: string;
+}
+
+export interface MessagePollDoc {
+  question: string;
+  options: { id: string; text: string }[];
+  multiple: boolean;
+  /** What each side chose: the whole team votes as the account. */
+  votes?: Partial<Record<MessageSenderType, string[]>>;
+}
+
 export interface MessageDoc {
   conversationId: Types.ObjectId;
   // Denormalized from the conversation.
@@ -72,6 +100,11 @@ export interface MessageDoc {
   location?: MessageLocationDoc;
   /** Travels alone, like a sticker. */
   contact?: MessageContactDoc;
+  /** Goes under the text: only the team sends it. */
+  interactive?: MessageInteractiveDoc;
+  interactiveReply?: InteractiveReplyDoc;
+  /** Travels alone, like a sticker. */
+  poll?: MessagePollDoc;
   /** One emoji per side: the whole team speaks as the account. */
   reactions?: Partial<Record<MessageSenderType, string>>;
   /** Chosen by the sender so that retrying a send never duplicates it. */
@@ -169,6 +202,33 @@ const messageSchema = new Schema<MessageDoc>(
     linkPreview: { type: linkPreviewSchema },
     location: { type: locationSchema },
     contact: { type: contactSchema },
+    interactive: {
+      type: new Schema<MessageInteractiveDoc>(
+        {
+          type: { type: String, enum: ["buttons", "list"], required: true },
+          options: [new Schema<InteractiveOptionDoc>({ id: String, title: String, description: String }, { _id: false })],
+          button: { type: String },
+        },
+        { _id: false },
+      ),
+    },
+    interactiveReply: {
+      type: new Schema<InteractiveReplyDoc>(
+        { messageId: { type: Schema.Types.ObjectId, ref: "Message" }, optionId: String },
+        { _id: false },
+      ),
+    },
+    poll: {
+      type: new Schema<MessagePollDoc>(
+        {
+          question: { type: String, required: true },
+          options: [new Schema({ id: String, text: String }, { _id: false })],
+          multiple: { type: Boolean, default: false },
+          votes: { agent: { type: [String], default: undefined }, customer: { type: [String], default: undefined } },
+        },
+        { _id: false },
+      ),
+    },
     reactions: { type: reactionsSchema },
     clientId: { type: String },
     automated: { type: Boolean },

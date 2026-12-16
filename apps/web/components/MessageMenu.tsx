@@ -94,9 +94,11 @@ export function MessageMenu({
                 <CopyIcon /> {t("Copiar")}
               </button>
             )}
-            <button type="button" onClick={() => act(onForward)}>
-              <ForwardIcon /> {t("Reenviar")}
-            </button>
+            {!message.poll && (
+              <button type="button" onClick={() => act(onForward)}>
+                <ForwardIcon /> {t("Reenviar")}
+              </button>
+            )}
             <button type="button" onClick={() => act(() => onStar(!starred))}>
               <StarIcon /> {starred ? t("Quitar destacado") : t("Destacar")}
             </button>

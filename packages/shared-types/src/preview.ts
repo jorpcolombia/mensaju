@@ -68,6 +68,7 @@ export function messagePreview(
     sticker?: { label: string };
     location?: { name?: string };
     contact?: { name: string };
+    poll?: { question: string };
     deletedAt?: unknown;
   },
   language: Language = DEFAULT_LANGUAGE,
@@ -78,6 +79,7 @@ export function messagePreview(
   if (message.sticker) return `${texts.sticker}: ${message.sticker.label}`;
   if (message.location) return `📍 ${message.location.name ?? texts.location}`;
   if (message.contact) return `👤 ${message.contact.name}`;
+  if (message.poll) return `📊 ${message.poll.question.slice(0, 140)}`;
   const { attachments } = message;
   const first = attachments[0];
   if (!first) return texts.message;
