@@ -1,8 +1,8 @@
 "use client";
 
 import type {
-  AccountPermission,
   ApiToken,
+  ApiTokenScope,
   CreateApiTokenResponse,
   ListApiTokensResponse,
 } from "@messages/shared-types";
@@ -18,7 +18,7 @@ export default function AccountTokensPage() {
   const { account, path, call, run, fail, setMessage } = useAccountSettings();
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenName, setTokenName] = useState("");
-  const [tokenScopes, setTokenScopes] = useState<AccountPermission[]>(["messages:send"]);
+  const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(["messages:send"]);
   const [tokenExpiry, setTokenExpiry] = useState("");
   const [newSecret, setNewSecret] = useState<{ name: string; secret: string } | null>(null);
 
@@ -87,6 +87,7 @@ export default function AccountTokensPage() {
                     </td>
                     <td>
                       <PermissionBoxes
+                        tokenScopes
                         value={token.scopes}
                         disabled={inactive}
                         onChange={(scopes) => {
@@ -157,7 +158,7 @@ export default function AccountTokensPage() {
           <small>{t("Para reconocerla después, por ejemplo: servidor de facturación")}</small>
         </label>
         <div role="group" aria-label={t("Permisos de la clave")}>
-          <PermissionBoxes value={tokenScopes} onChange={setTokenScopes} />
+          <PermissionBoxes tokenScopes value={tokenScopes} onChange={setTokenScopes} />
         </div>
         <label className="field">
           <span>{t("Vence el (opcional)")}</span>

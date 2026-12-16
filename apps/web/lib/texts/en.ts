@@ -842,7 +842,6 @@ export const en = {
   "Primer mensaje": "First message",
   "Claves y permisos": "Keys and permissions",
   Archivos: "Files",
-  "Tiempo real": "Real time",
   Límites: "Limits",
   Errores: "Errors",
   "Permiso: {0}": "Permission: {0}",
@@ -856,8 +855,6 @@ export const en = {
     "If there was no conversation with that person, it's created. If they've never signed in, we let them know by SMS or email that they have a message.",
   "Envía la clave en cada petición, en el encabezado {0}. Cada clave pertenece a una sola cuenta: escribe como esa cuenta y solo ve sus conversaciones.":
     "Send the key with every request, in the {0} header. Each key belongs to a single account: it writes as that account and only sees its conversations.",
-  "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real.":
-    "Read messages: view conversations and messages, mark them as read and receive them in real time.",
   "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.":
     "Send messages: write, edit, delete, forward, react, upload files and give a customer a name.",
   "Guarda la clave solo en tu servidor. Quien la tenga puede escribir como tu cuenta. Si se filtra, revócala en la configuración y deja de funcionar de inmediato.":
@@ -921,30 +918,12 @@ export const en = {
     "The packs that can be used in a conversation: your organization's and Mensaju's. Send a sticker's {0} in {1}.",
   "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.":
     "{0} is relative to this site's address, public and permanent. Messages with a sticker include it in {1}. Create your own in {2}.",
-  "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.":
-    "They're sent in a conversation that already exists, in three steps: you ask for a link, upload the file and send the message.",
-  "1. Pide el enlace de subida": "1. Ask for the upload link",
-  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.":
-    "Responds with {0}, {1} and {2}. The link lasts 5 minutes.",
-  "2. Sube el archivo, con el mismo tipo": "2. Upload the file, with the same type",
-  "3. Envía el mensaje": "3. Send the message",
   Tipo: "Type",
   "Hasta 15 MB": "Up to 15 MB",
   "Hasta 100 MB": "Up to 100 MB",
   "Hasta 25 MB": "Up to 25 MB",
   "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC.":
     "Up to 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP and HEIC.",
-  "Un documento necesita también {0}, con su extensión, tanto al pedir el enlace como al enviar el mensaje. Su {1} debe ser el de esa extensión.":
-    "A document also needs {0}, with its extension, both when asking for the link and when sending the message. Its {1} must match that extension.",
-  "Al leer mensajes, cada archivo trae una {0} temporal para descargarlo. Si venció, pide otra con {1}.":
-    "When you read messages, each file includes a temporary {0} to download it. If it expired, ask for another with {1}.",
-  "Los mensajes nuevos se reciben por Ably. Esta ruta devuelve el permiso temporal que pide su cliente en {0}. Solo sirve para escuchar; para escribir usa {1}.":
-    "New messages arrive through Ably. This route returns the temporary permission its client asks for in {0}. It only works for listening; to write, use {1}.",
-  Canal: "Channel",
-  "Avisa con {0} y {1}, que traen {2} y, si es por un mensaje nuevo, quién lo escribió ({3}), {4}, {5} y {6}. Cuando alguien de tu equipo lee la conversación llega {7}. Cuando el cliente recibe o lee el último mensaje llega {8}, y cuando está escribiendo, {9}.":
-    "Notifies with {0} and {1}, which include {2} and, if it's about a new message, who wrote it ({3}), {4}, {5} and {6}. When someone on your team reads the conversation, {7} arrives. When the customer receives or reads the last message, {8} arrives, and while they're typing, {9}.",
-  "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
-    "Delivers each message in {0}, and status changes in {1}, {2} and {3}. Reactions arrive in {4}, and edited or deleted messages in {5}.",
   "En {0}, abre la configuración de la cuenta y entra a {1}.":
     "In {0}, open the account's settings and go to {1}.",
   "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
@@ -965,8 +944,6 @@ export const en = {
   Error: "Error",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Something is missing or not valid. {0} says what.",
-  "El archivo no se ha subido al enlace del paso 1.":
-    "The file hasn't been uploaded to the link from step 1.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "The {0} doesn't match the {1}, or that document isn't allowed.",
   "El mensaje no tiene texto que cambiar.": "The message has no text to change.",
@@ -991,6 +968,68 @@ export const en = {
     "You've used all of today's messages in your plan. They reset at midnight, Colombian time.",
   "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
     "You've used all of the month's new contacts. You can keep writing to customers you've already messaged this month.",
+  "Perfil de la cuenta":
+    "Account profile",
+  "Leer mensajes: ver conversaciones y mensajes, descargar sus archivos y marcarlos como leídos.":
+    "Read messages: view conversations and messages, download their files and mark them as read.",
+  "Editar el perfil: el nombre, la descripción, la foto, el enlace y los demás datos que ven tus clientes.":
+    "Edit the profile: the name, description, photo, link and the other details your customers see.",
+  "Se envían en una conversación que ya existe, en dos pasos: subes el archivo y envías el mensaje con el {0} que te devolvemos.":
+    "They're sent in a conversation that already exists, in two steps: you upload the file and send the message with the {0} we give you back.",
+  "1. Sube el archivo":
+    "1. Upload the file",
+  "El cuerpo de la petición es el archivo, y {0} dice qué es. Un documento necesita también {1}, con su extensión; si no sabes su tipo, envía {2} y lo tomamos del nombre.":
+    "The request body is the file, and {0} says what it is. A document also needs {1}, with its extension; if you don't know its type, send {2} and we take it from the name.",
+  "2. Envía el mensaje":
+    "2. Send the message",
+  "Aquí está tu factura.":
+    "Here's your invoice.",
+  "El tipo sale de {0}: imagen, video o audio, y documento todo lo demás.":
+    "The type comes from {0}: image, video or audio, and document for everything else.",
+  "Al leer mensajes, cada archivo trae su {0} y una {1} para descargarlo con la misma clave, relativa a la dirección de este sitio. Se puede descargar mientras el mensaje exista.":
+    "When you read messages, each file includes its {0} and a {1} to download it with the same key, relative to this site's address. It can be downloaded as long as the message exists.",
+  "cualquiera":
+    "any",
+  "Lo que ven tus clientes de la cuenta de la clave.":
+    "What your customers see of the key's account.",
+  "Te ayudamos con tus pedidos.":
+    "We help you with your orders.",
+  "{0} y {1} son relativos a la dirección de este sitio. {2} descarga la foto con la misma clave; {3} indica que es la de la organización, porque la cuenta no tiene una propia.":
+    "{0} and {1} are relative to this site's address. {2} downloads the photo with the same key; {3} means it's the organization's, because the account has none of its own.",
+  "Cambia los campos que envíes. En los opcionales, {0} lo quita. Responde con el perfil.":
+    "Changes the fields you send. In the optional ones, {0} removes it. Responds with the profile.",
+  "El nombre, de hasta 200 caracteres.":
+    "The name, up to 200 characters.",
+  "Opcional. Hasta 1000 caracteres.":
+    "Optional. Up to 1000 characters.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
+    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens.",
+  "Opcional. El código ISO del país, como {0}.":
+    "Optional. The country's ISO code, like {0}.",
+  "Opcional. La zona horaria, como {0}.":
+    "Optional. The time zone, like {0}.",
+  "Opcional. {0}, {1} o {2}: el idioma de los avisos a quien aún no ha entrado.":
+    "Optional. {0}, {1} or {2}: the language of the notices to people who haven't signed in yet.",
+  "Hasta 5 direcciones.":
+    "Up to 5 addresses.",
+  "El cuerpo de la petición es la foto: JPEG, PNG, WebP o GIF, de hasta 5 MB. Una cuenta personal muestra la foto de su dueño, que no se cambia por aquí.":
+    "The request body is the photo: JPEG, PNG, WebP or GIF, up to 5 MB. A personal account shows its owner's photo, which isn't changed here.",
+  "Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.":
+    "Removes the account's photo. Its organization's shows again, if it has one.",
+  "Ese {0} no se subió a esa conversación.":
+    "That {0} wasn't uploaded to that conversation.",
+  "La foto no es JPEG, PNG, WebP ni GIF.":
+    "The photo isn't JPEG, PNG, WebP or GIF.",
+  "Una cuenta personal muestra la foto de su dueño.":
+    "A personal account shows its owner's photo.",
+  "Otra cuenta ya usa ese nombre de enlace.":
+    "Another account already uses that link name.",
+  "Falta el encabezado {0}.":
+    "The {0} header is missing.",
+  "La foto pasa de 5 MB.":
+    "The photo is over 5 MB.",
+  "Editar el perfil":
+    "Edit the profile",
   // app/panel/organizations/[id]/profile/page.tsx
   "Perfil de la organización": "Organization profile",
   "Hasta 5 MB. También la usan las cuentas que no tengan foto propia.":

@@ -11,6 +11,7 @@ import {
 import type { HydratedDocument, Types } from "mongoose";
 import { conversationChannelName, notificationsChannelName, publish } from "./ably.js";
 import { toMessageDto } from "./dto.js";
+import { toApiMessage } from "./files.js";
 import { enqueue } from "./jobs.js";
 import { pushToAccountStaff, pushToCustomer } from "./push.js";
 import { emitWebhookEvent } from "./webhooks.js";
@@ -60,7 +61,7 @@ function webhookMessage(conversation: ConversationRef, message: HydratedDocument
   return {
     conversationId: String(conversation._id),
     customerId: String(conversation.customerId),
-    message: toMessageDto(message),
+    message: toApiMessage(toMessageDto(message)),
   };
 }
 

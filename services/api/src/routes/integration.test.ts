@@ -105,6 +105,7 @@ vi.mock("../lib/ably.js", async (importOriginal) => ({
 
 const s3Sizes = vi.hoisted(() => new Map<string, number>());
 const s3Objects = vi.hoisted(() => new Map<string, Buffer>());
+const s3Info = vi.hoisted(() => new Map<string, { mimeType: string; metadata: Record<string, string> }>());
 vi.mock("../lib/s3.js", () => ({
   buildAttachmentKey: (p: { accountId: string; conversationId: string }) =>
     `accounts/${p.accountId}/conversations/${p.conversationId}/obj.png`,
@@ -120,6 +121,26 @@ vi.mock("../lib/s3.js", () => ({
   getObject: async (k: string) => s3Objects.get(k) ?? null,
   copyObject: async (from: string, to: string) => void s3Sizes.set(to, s3Sizes.get(from)!),
   deleteObject: async (k: string) => void s3Sizes.delete(k),
+  putObjectStream: async (
+    k: string,
+    body: AsyncIterable<Buffer>,
+    o: { sizeBytes: number; mimeType: string; metadata?: Record<string, string> },
+  ) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of body) chunks.push(chunk);
+    s3Objects.set(k, Buffer.concat(chunks));
+    s3Sizes.set(k, o.sizeBytes);
+    s3Info.set(k, { mimeType: o.mimeType, metadata: o.metadata ?? {} });
+  },
+  headObject: async (k: string) => {
+    const info = s3Info.get(k);
+    return s3Sizes.has(k) && info ? { sizeBytes: s3Sizes.get(k)!, ...info } : null;
+  },
+  getObjectStream: async (k: string) => {
+    const { Readable } = await import("node:stream");
+    const object = s3Objects.get(k);
+    return object ? { body: Readable.from([object]), sizeBytes: object.length, mimeType: s3Info.get(k)?.mimeType } : null;
+  },
 }));
 
 // Webhook deliveries are captured; the address checks stay real.
@@ -241,6 +262,7 @@ beforeEach(async () => {
   sentEmails.length = 0;
   s3Sizes.clear();
   s3Objects.clear();
+  s3Info.clear();
   accountByToken.clear();
   published.length = 0;
   webhookPosts.length = 0;
@@ -1223,22 +1245,14 @@ describeDb("API tokens", () => {
     expect(suspended.body.error).toBe("account_blocked");
   });
 
-  it("lets a token with read scope request a realtime token for its account only", async () => {
-    const a = await makeOrg("approved", "Alpha");
-    const b = await makeOrg("approved", "Beta");
-    await outreach(a.token);
-    const sentB = await outreach(b.token);
-    const t = (await createToken(a.token, String(a.account._id), ["messages:read"])).body;
-
-    const res = await request(app).post("/ably/token").set(auth(t.secret));
-    expect(res.status).toBe(200);
-    const capability = JSON.parse(res.body.capability) as Record<string, string[]>;
-    expect(capability[`account:${a.account._id}:notifications`]).toEqual(["subscribe"]);
-    expect(Object.keys(capability).some((k) => k.includes(String(b.account._id)))).toBe(false);
-    expect(capability[`conversation:${sentB.body.message.conversationId}`]).toBeUndefined();
-
-    const sendOnly = (await createToken(a.token, String(a.account._id), ["messages:send"])).body;
-    expect((await request(app).post("/ably/token").set(auth(sendOnly.secret))).status).toBe(403);
+  it("gives tokens no realtime and no signed links: they use webhooks and the files routes", async () => {
+    const { account, token } = await makeOrg("approved");
+    const t = (await createToken(token, String(account._id), ["messages:read", "messages:send"])).body;
+    const conversationId = (await outreach(token)).body.message.conversationId;
+    expect((await request(app).post("/ably/token").set(auth(t.secret))).status).toBe(404);
+    const presign = { conversationId, type: "image", mimeType: "image/png", sizeBytes: 10 };
+    expect((await request(app).post("/attachments/presign").set(auth(t.secret)).send(presign)).status).toBe(404);
+    expect((await request(app).post("/ably/token").set(auth(token))).status).toBe(200);
   });
 });
 
@@ -3594,5 +3608,117 @@ describeDb("organization language", () => {
     const me = await request(app).get("/users/me").set(auth(member.token));
     expect(me.body.memberships[0].organization.language).toBe("pt");
     expect((await patch(token, { language: null })).body.organization.language).toBeUndefined();
+  });
+});
+
+describeDb("files and profile through an API token", () => {
+  const newToken = async (userToken: string, accountId: unknown, scopes: string[]) =>
+    (await request(app).post(`/accounts/${accountId}/tokens`).set(auth(userToken)).send({ name: "srv", scopes })).body
+      .secret as string;
+  const upload = (secret: string, conversationId: string, body: Buffer, type: string, query = "") =>
+    request(app)
+      .post(`/conversations/${conversationId}/files${query}`)
+      .set(auth(secret))
+      .set("Content-Type", type)
+      .send(body);
+
+  it("uploads a file, sends it by its id and shows it without saying where it is kept", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const secret = await newToken(token, account._id, ["messages:read", "messages:send"]);
+    await request(app)
+      .post(`/accounts/${account._id}/webhooks`)
+      .set(auth(token))
+      .send({ url: "https://example.com/hook", events: ["message.created"] });
+    const conversationId = (await outreach(token)).body.message.conversationId;
+    await acceptAll();
+    webhookPosts.length = 0;
+
+    const pdf = Buffer.from("%PDF-1.4 hola");
+    expect((await upload(secret, conversationId, pdf, "application/pdf")).body.error).toBe("attachment_type_mismatch");
+    expect((await upload(secret, conversationId, pdf, "text/html", "?fileName=a.html")).status).toBe(400);
+    const uploaded = await upload(secret, conversationId, pdf, "application/octet-stream", "?fileName=Factura%201.pdf");
+    expect(uploaded.status).toBe(201);
+    const { file } = uploaded.body;
+    expect(file).toMatchObject({ type: "document", mimeType: "application/pdf", sizeBytes: pdf.length, fileName: "Factura 1.pdf" });
+
+    const other = await makeOrg("approved", "Other");
+    const otherSecret = await newToken(other.token, other.account._id, ["messages:send"]);
+    expect((await upload(otherSecret, conversationId, pdf, "application/pdf", "?fileName=a.pdf")).status).toBe(403);
+
+    const sent = await request(app)
+      .post("/messages")
+      .set(auth(secret))
+      .send({ conversationId, text: "tu factura", attachments: [{ fileId: file.fileId }] });
+    expect(sent.status).toBe(201);
+    const url = `/api/conversations/${conversationId}/files/${file.fileId}`;
+    expect(sent.body.message.attachments).toEqual([{ ...file, url }]);
+    const missing = await request(app)
+      .post("/messages")
+      .set(auth(secret))
+      .send({ conversationId, attachments: [{ fileId: "nope.pdf" }] });
+    expect(missing.body.error).toBe("file_not_found");
+
+    const listed = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(secret));
+    expect(listed.body.messages.at(-1).attachments).toEqual([{ ...file, url }]);
+    expect(JSON.stringify(listed.body)).not.toMatch(/s3|amz|accounts\//i);
+    // The apps still get their signed links.
+    const inApp = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    expect(inApp.body.messages.at(-1).attachments[0].url).toContain("s3.test");
+
+    const download = await request(app).get(url.replace("/api", "")).set(auth(secret)).buffer(true);
+    expect(download.status).toBe(200);
+    expect(download.headers["content-type"]).toBe("application/pdf");
+    expect(download.headers["content-disposition"]).toContain("attachment;");
+    expect(Buffer.from(download.body).toString()).toBe(pdf.toString());
+    expect((await request(app).get(url.replace("/api", "")).set(auth(otherSecret))).status).toBe(403);
+
+    await vi.waitFor(() => expect(webhookPosts).toHaveLength(1));
+    const hooked = JSON.parse(webhookPosts[0]!.body).data.message;
+    expect(hooked.attachments).toEqual([{ ...file, url }]);
+    expect(webhookPosts[0]!.body).not.toMatch(/s3Key|accounts\//);
+
+    await request(app).delete(`/messages/${sent.body.message.id}`).set(auth(secret));
+    expect((await request(app).get(url.replace("/api", "")).set(auth(secret))).status).toBe(404);
+    void org;
+  });
+
+  it("shows and edits the profile of the key's account, with its own permission", async () => {
+    const { account, token } = await makeOrg("approved");
+    const reader = await newToken(token, account._id, ["messages:read"]);
+    const editor = await newToken(token, account._id, ["profile:write"]);
+    expect((await request(app).get("/account").set(auth(token))).status).toBe(404);
+
+    const shown = await request(app).get("/account").set(auth(reader));
+    expect(shown.body.account).toEqual({
+      id: String(account._id),
+      name: "Acme support",
+      link: `/m/${account._id}`,
+      websites: [],
+      verified: true,
+    });
+    expect((await request(app).patch("/account").set(auth(reader)).send({ name: "x" })).status).toBe(403);
+    expect((await request(app).patch("/account").set(auth(editor)).send({ avatarKey: "avatars/x" })).status).toBe(400);
+    const edited = await request(app)
+      .patch("/account")
+      .set(auth(editor))
+      .send({ name: "Soporte Acme", linkName: "acme-soporte", country: "CO", websites: ["https://acme.com"] });
+    expect(edited.status).toBe(200);
+    expect(edited.body.account).toMatchObject({ name: "Soporte Acme", link: "/m/acme-soporte", country: "CO" });
+    expect((await db.Account.findById(account._id))!.name).toBe("Soporte Acme");
+
+    const png = Buffer.from("png bytes");
+    const photo = (secret: string, type = "image/png") =>
+      request(app).put("/account/photo").set(auth(secret)).set("Content-Type", type).send(png);
+    expect((await photo(reader)).status).toBe(403);
+    expect((await photo(editor, "image/svg+xml")).body.error).toBe("photo_type_not_allowed");
+    const withPhoto = await photo(editor);
+    expect(withPhoto.status).toBe(200);
+    expect(withPhoto.body.account.photoUrl).toBe("/api/account/photo");
+    const got = await request(app).get("/account/photo").set(auth(reader)).buffer(true);
+    expect(Buffer.from(got.body).toString()).toBe("png bytes");
+    expect(got.headers["content-type"]).toBe("image/png");
+
+    const removed = await request(app).delete("/account/photo").set(auth(editor));
+    expect(removed.body.account.photoUrl).toBeUndefined();
   });
 });

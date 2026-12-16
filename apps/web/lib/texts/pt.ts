@@ -846,7 +846,6 @@ export const pt: Record<Text, string> = {
   "Primer mensaje": "Primeira mensagem",
   "Claves y permisos": "Chaves e permissões",
   Archivos: "Arquivos",
-  "Tiempo real": "Tempo real",
   Límites: "Limites",
   Errores: "Erros",
   "Permiso: {0}": "Permissão: {0}",
@@ -860,8 +859,6 @@ export const pt: Record<Text, string> = {
     "Se não havia uma conversa com essa pessoa, ela é criada. Se a pessoa nunca entrou, avisamos por SMS ou e-mail que há uma mensagem.",
   "Envía la clave en cada petición, en el encabezado {0}. Cada clave pertenece a una sola cuenta: escribe como esa cuenta y solo ve sus conversaciones.":
     "Envie a chave em cada requisição, no cabeçalho {0}. Cada chave pertence a uma só conta: escreve como essa conta e só vê as conversas dela.",
-  "Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real.":
-    "Ler mensagens: ver conversas e mensagens, marcá-las como lidas e recebê-las em tempo real.",
   "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.":
     "Enviar mensagens: escrever, editar, apagar, encaminhar, reagir, enviar arquivos e dar nome a um cliente.",
   "Guarda la clave solo en tu servidor. Quien la tenga puede escribir como tu cuenta. Si se filtra, revócala en la configuración y deja de funcionar de inmediato.":
@@ -925,30 +922,12 @@ export const pt: Record<Text, string> = {
     "Os pacotes que podem ser usados em uma conversa: os da sua organização e os do Mensaju. Envie o {0} de uma figurinha em {1}.",
   "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.":
     "{0} é relativa ao endereço deste site, pública e permanente. As mensagens com uma figurinha a trazem em {1}. Crie as suas em {2}.",
-  "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.":
-    "São enviados em uma conversa que já existe, em três passos: você pede um link, envia o arquivo e manda a mensagem.",
-  "1. Pide el enlace de subida": "1. Peça o link de envio",
-  "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.":
-    "Responde com {0}, {1} e {2}. O link dura 5 minutos.",
-  "2. Sube el archivo, con el mismo tipo": "2. Envie o arquivo, com o mesmo tipo",
-  "3. Envía el mensaje": "3. Envie a mensagem",
   Tipo: "Tipo",
   "Hasta 15 MB": "Até 15 MB",
   "Hasta 100 MB": "Até 100 MB",
   "Hasta 25 MB": "Até 25 MB",
   "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC.":
     "Até 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP e HEIC.",
-  "Un documento necesita también {0}, con su extensión, tanto al pedir el enlace como al enviar el mensaje. Su {1} debe ser el de esa extensión.":
-    "Um documento também precisa de {0}, com sua extensão, tanto ao pedir o link quanto ao enviar a mensagem. Seu {1} deve ser o dessa extensão.",
-  "Al leer mensajes, cada archivo trae una {0} temporal para descargarlo. Si venció, pide otra con {1}.":
-    "Ao ler mensagens, cada arquivo traz uma {0} temporária para baixá-lo. Se venceu, peça outra com {1}.",
-  "Los mensajes nuevos se reciben por Ably. Esta ruta devuelve el permiso temporal que pide su cliente en {0}. Solo sirve para escuchar; para escribir usa {1}.":
-    "As mensagens novas chegam pelo Ably. Esta rota devolve a permissão temporária que o cliente dele pede em {0}. Só serve para escutar; para escrever, use {1}.",
-  Canal: "Canal",
-  "Avisa con {0} y {1}, que traen {2} y, si es por un mensaje nuevo, quién lo escribió ({3}), {4}, {5} y {6}. Cuando alguien de tu equipo lee la conversación llega {7}. Cuando el cliente recibe o lee el último mensaje llega {8}, y cuando está escribiendo, {9}.":
-    "Avisa com {0} e {1}, que trazem {2} e, se for por uma mensagem nova, quem a escreveu ({3}), {4}, {5} e {6}. Quando alguém da sua equipe lê a conversa chega {7}. Quando o cliente recebe ou lê a última mensagem chega {8}, e quando está digitando, {9}.",
-  "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.":
-    "Traz cada mensagem em {0}, e as mudanças de estado em {1}, {2} e {3}. As reações chegam em {4}, e as mensagens editadas ou apagadas em {5}.",
   "En {0}, abre la configuración de la cuenta y entra a {1}.":
     "Em {0}, abra as configurações da conta e entre em {1}.",
   "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
@@ -969,8 +948,6 @@ export const pt: Record<Text, string> = {
   Error: "Erro",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Falta um dado ou ele não é válido. {0} diz qual.",
-  "El archivo no se ha subido al enlace del paso 1.":
-    "O arquivo não foi enviado para o link do passo 1.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "O {0} não corresponde ao {1}, ou esse documento não é permitido.",
   "El mensaje no tiene texto que cambiar.": "A mensagem não tem texto para alterar.",
@@ -994,6 +971,68 @@ export const pt: Record<Text, string> = {
     "As mensagens de hoje do seu plano acabaram. São renovadas à meia-noite, horário da Colômbia.",
   "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
     "Os contatos novos do mês acabaram. Você pode continuar falando com os clientes para quem já escreveu neste mês.",
+  "Perfil de la cuenta":
+    "Perfil da conta",
+  "Leer mensajes: ver conversaciones y mensajes, descargar sus archivos y marcarlos como leídos.":
+    "Ler mensagens: ver conversas e mensagens, baixar seus arquivos e marcá-las como lidas.",
+  "Editar el perfil: el nombre, la descripción, la foto, el enlace y los demás datos que ven tus clientes.":
+    "Editar o perfil: o nome, a descrição, a foto, o link e os demais dados que seus clientes veem.",
+  "Se envían en una conversación que ya existe, en dos pasos: subes el archivo y envías el mensaje con el {0} que te devolvemos.":
+    "São enviados em uma conversa que já existe, em dois passos: você envia o arquivo e manda a mensagem com o {0} que devolvemos.",
+  "1. Sube el archivo":
+    "1. Envie o arquivo",
+  "El cuerpo de la petición es el archivo, y {0} dice qué es. Un documento necesita también {1}, con su extensión; si no sabes su tipo, envía {2} y lo tomamos del nombre.":
+    "O corpo da requisição é o arquivo, e {0} diz o que ele é. Um documento também precisa de {1}, com sua extensão; se você não souber o tipo, envie {2} e o tiramos do nome.",
+  "2. Envía el mensaje":
+    "2. Envie a mensagem",
+  "Aquí está tu factura.":
+    "Aqui está a sua fatura.",
+  "El tipo sale de {0}: imagen, video o audio, y documento todo lo demás.":
+    "O tipo vem de {0}: imagem, vídeo ou áudio, e documento para todo o resto.",
+  "Al leer mensajes, cada archivo trae su {0} y una {1} para descargarlo con la misma clave, relativa a la dirección de este sitio. Se puede descargar mientras el mensaje exista.":
+    "Ao ler mensagens, cada arquivo traz seu {0} e uma {1} para baixá-lo com a mesma chave, relativa ao endereço deste site. Pode ser baixado enquanto a mensagem existir.",
+  "cualquiera":
+    "qualquer",
+  "Lo que ven tus clientes de la cuenta de la clave.":
+    "O que seus clientes veem da conta da chave.",
+  "Te ayudamos con tus pedidos.":
+    "Ajudamos você com seus pedidos.",
+  "{0} y {1} son relativos a la dirección de este sitio. {2} descarga la foto con la misma clave; {3} indica que es la de la organización, porque la cuenta no tiene una propia.":
+    "{0} e {1} são relativos ao endereço deste site. {2} baixa a foto com a mesma chave; {3} indica que é a da organização, porque a conta não tem uma própria.",
+  "Cambia los campos que envíes. En los opcionales, {0} lo quita. Responde con el perfil.":
+    "Altera os campos que você enviar. Nos opcionais, {0} o remove. Responde com o perfil.",
+  "El nombre, de hasta 200 caracteres.":
+    "O nome, com até 200 caracteres.",
+  "Opcional. Hasta 1000 caracteres.":
+    "Opcional. Até 1000 caracteres.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
+    "Opcional. O nome do link público ({0}): de 3 a 30 letras minúsculas, números e hífens.",
+  "Opcional. El código ISO del país, como {0}.":
+    "Opcional. O código ISO do país, como {0}.",
+  "Opcional. La zona horaria, como {0}.":
+    "Opcional. O fuso horário, como {0}.",
+  "Opcional. {0}, {1} o {2}: el idioma de los avisos a quien aún no ha entrado.":
+    "Opcional. {0}, {1} ou {2}: o idioma dos avisos a quem ainda não entrou.",
+  "Hasta 5 direcciones.":
+    "Até 5 endereços.",
+  "El cuerpo de la petición es la foto: JPEG, PNG, WebP o GIF, de hasta 5 MB. Una cuenta personal muestra la foto de su dueño, que no se cambia por aquí.":
+    "O corpo da requisição é a foto: JPEG, PNG, WebP ou GIF, de até 5 MB. Uma conta pessoal mostra a foto do seu dono, que não se altera por aqui.",
+  "Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.":
+    "Remove a foto da conta. A da organização volta a aparecer, se houver.",
+  "Ese {0} no se subió a esa conversación.":
+    "Esse {0} não foi enviado para essa conversa.",
+  "La foto no es JPEG, PNG, WebP ni GIF.":
+    "A foto não é JPEG, PNG, WebP nem GIF.",
+  "Una cuenta personal muestra la foto de su dueño.":
+    "Uma conta pessoal mostra a foto do seu dono.",
+  "Otra cuenta ya usa ese nombre de enlace.":
+    "Outra conta já usa esse nome de link.",
+  "Falta el encabezado {0}.":
+    "Falta o cabeçalho {0}.",
+  "La foto pasa de 5 MB.":
+    "A foto passa de 5 MB.",
+  "Editar el perfil":
+    "Editar o perfil",
   // app/panel/organizations/[id]/profile/page.tsx
   "Perfil de la organización": "Perfil da organização",
   "Hasta 5 MB. También la usan las cuentas que no tengan foto propia.":

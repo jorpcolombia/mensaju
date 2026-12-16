@@ -42,10 +42,23 @@ const attachment = z.object({
   waveform: z.array(z.number().int().min(0).max(100)).min(1).max(64).optional(),
 });
 
+/** A file uploaded with POST /conversations/:id/files: the API never shows where it is kept. */
+export const fileId = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,150}$/, "invalid_file_id")
+  .refine((id) => !id.includes(".."), "invalid_file_id");
+const fileReference = z.strictObject({ fileId });
+const sentAttachment = z.union([attachment, fileReference]);
+
 const accountPermission = z.enum(["messages:read", "messages:send"]);
 const permissionList = z
   .array(accountPermission)
   .max(2)
+  .transform((p) => [...new Set(p)]);
+
+const tokenScopeList = z
+  .array(z.enum(["messages:read", "messages:send", "profile:write"]))
+  .max(3)
   .transform((p) => [...new Set(p)]);
 
 /** Text for one line of an email: no line breaks. */
@@ -119,6 +132,23 @@ export const updateAccountSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
+/** PATCH /account, with an API token: the photo goes through PUT /account/photo instead. */
+export const updateAccountProfileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(1000).optional(),
+    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
+    timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
+    language: z.enum(LANGUAGES).nullable().optional(),
+    websites: websites.optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+/** POST /conversations/:id/files: what the body alone does not say. */
+export const uploadFileQuerySchema = z.object({ fileName: fileName.optional() });
+
 export const presignAvatarSchema = z.object({
   mimeType: z.string().regex(/^image\//),
   sizeBytes: z.number().int().positive(),
@@ -130,14 +160,14 @@ export const setAccountAccessSchema = z.object({
 
 export const createApiTokenSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  scopes: permissionList.refine((s) => s.length > 0, { message: "scopes_required" }),
+  scopes: tokenScopeList.refine((s) => s.length > 0, { message: "scopes_required" }),
   expiresAt: z.string().datetime().optional(),
 });
 
 export const updateApiTokenSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    scopes: permissionList.refine((s) => s.length > 0, { message: "scopes_required" }).optional(),
+    scopes: tokenScopeList.refine((s) => s.length > 0, { message: "scopes_required" }).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
@@ -156,7 +186,7 @@ export const sendMessageSchema = z
       })
       .optional(),
     text: messageText.optional(),
-    attachments: z.array(attachment).max(10).optional(),
+    attachments: z.array(sentAttachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
     replyToId: objectId.optional(),
     clientId: z.string().min(1).max(64).optional(),

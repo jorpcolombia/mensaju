@@ -10,6 +10,8 @@ import { organizationsRouter } from "./routes/organizations.js";
 import { customersRouter } from "./routes/customers.js";
 import { usersRouter } from "./routes/users.js";
 import { accountsRouter } from "./routes/accounts.js";
+import { accountRouter } from "./routes/account.js";
+import { filesRouter } from "./routes/files.js";
 import { contactRouter } from "./routes/contact.js";
 import { conversationsRouter } from "./routes/conversations.js";
 import { messagesRouter } from "./routes/messages.js";
@@ -52,9 +54,11 @@ export function createApp(): Express {
   app.use("/users", usersRouter);
   app.use("/customers", customersRouter);
   app.use("/accounts", accountsRouter);
+  app.use("/account", accountRouter);
   app.use("/conversations", conversationsRouter);
   app.use("/broadcast-lists", broadcastListsRouter);
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
+  app.use("/", filesRouter); // mounts /conversations/:id/files
   app.use("/ably", ablyRouter);
   app.use("/attachments", attachmentsRouter);
   app.use("/stickers", stickersRouter);

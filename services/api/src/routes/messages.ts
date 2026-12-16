@@ -3,8 +3,11 @@ import { Types, type HydratedDocument } from "mongoose";
 import { Account, Conversation, Message } from "@messages/db";
 import type { AccountDoc, AttachmentDoc, ConversationDoc, MessageDoc } from "@messages/db";
 import { DELETE_WINDOW_MS, messagePreview } from "@messages/shared-types";
+import type { Request } from "express";
 import type {
+  Attachment,
   EditMessageRequest,
+  Message as MessageDto,
   ForwardMessageRequest,
   ForwardMessageResponse,
   ListMessagesResponse,
@@ -25,6 +28,7 @@ import { reserveSend, type Reservation } from "../lib/plans.js";
 import { conversationChannelName, notificationsChannelName, publish } from "../lib/ably.js";
 import { buildAttachmentKey, copyObject, deleteObject, presignDownload } from "../lib/s3.js";
 import { toMessageDto, toReactionsDto } from "../lib/dto.js";
+import { resolveFileReferences, toApiMessage } from "../lib/files.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -58,6 +62,11 @@ export const messagesRouter: ExpressRouter = Router();
 
 const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
 
+/** API tokens see files by their id and download them through this server; the apps get signed links. */
+function shown(req: Request, message: MessageDto) {
+  return req.apiToken ? toApiMessage(message) : message;
+}
+
 messagesRouter.get(
   "/conversations/:id/messages",
   resolveRequester,
@@ -67,6 +76,7 @@ messagesRouter.get(
       req.params.id!,
       listMessagesQuerySchema.parse(req.query),
     );
+    if (req.apiToken) return res.json({ messages: messages.map(toApiMessage), nextCursor });
     const body: ListMessagesResponse = {
       messages: await Promise.all(
         messages.map(async (m) => ({
@@ -97,9 +107,13 @@ messagesRouter.post(
   resolveRequester,
   validateBody(sendMessageSchema),
   asyncHandler(async (req, res) => {
-    const { message, created } = await sendMessage(req, req.body as SendMessageRequest);
+    const request = req.body as Omit<SendMessageRequest, "attachments"> & {
+      attachments?: (Attachment | { fileId: string })[];
+    };
+    const attachments = await resolveFileReferences(req, request.conversationId, request.attachments);
+    const { message, created } = await sendMessage(req, { ...request, attachments });
     const body: SendMessageResponse = { message };
-    res.status(created ? 201 : 200).json(body);
+    res.status(created ? 201 : 200).json({ message: shown(req, body.message) });
   }),
 );
 
@@ -144,7 +158,7 @@ messagesRouter.post(
       await announceStatus(conversation, message.senderType, status).catch(() => {});
     }
 
-    res.json({ message: toMessageDto(message) });
+    res.json({ message: shown(req, toMessageDto(message)) });
   }),
 );
 
@@ -155,7 +169,7 @@ messagesRouter.patch(
   asyncHandler(async (req, res) => {
     const { text } = req.body as EditMessageRequest;
     const body: MessageResponse = { message: await editMessage(req, req.params.id!, text) };
-    res.json(body);
+    res.json({ message: shown(req, body.message) });
   }),
 );
 
@@ -181,7 +195,7 @@ messagesRouter.delete(
       if (result.status === "rejected") req.log.error(result.reason, "could not delete an attachment");
     }
     const body: MessageResponse = { message: toMessageDto(message) };
-    res.json(body);
+    res.json({ message: shown(req, body.message) });
   }),
 );
 
@@ -249,7 +263,7 @@ messagesRouter.post(
       throw err;
     }
     const body: ForwardMessageResponse = { messages: messages.map(toMessageDto) };
-    res.status(201).json(body);
+    res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
   }),
 );
 

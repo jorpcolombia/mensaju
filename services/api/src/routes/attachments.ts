@@ -15,7 +15,11 @@ import { attachmentUrlQuerySchema, presignAttachmentSchema } from "../lib/schema
 
 export const attachmentsRouter: ExpressRouter = Router();
 
-attachmentsRouter.use(resolveRequester);
+attachmentsRouter.use(resolveRequester, (req, res, next) => {
+  // API tokens upload and download through /conversations/:id/files, which never show where files are kept.
+  if (req.apiToken) return res.status(404).json({ error: "not_found" });
+  next();
+});
 
 attachmentsRouter.post(
   "/presign",
