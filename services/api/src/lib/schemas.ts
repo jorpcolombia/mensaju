@@ -192,11 +192,15 @@ export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.opti
 export const sendBroadcastSchema = z
   .object({
     text: messageText.optional(),
+    attachments: z.array(attachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
     // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
     clientId: z.string().min(1).max(36),
   })
-  .refine((v) => Boolean(v.text) !== Boolean(v.stickerId), { message: "text_or_sticker_required" });
+  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+    message: "text_or_attachments_or_sticker_required",
+  })
+  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" });
 
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),
@@ -231,6 +235,8 @@ export const presignAttachmentSchema = z.object({
   fileName: fileName.optional(),
   conversationId: objectId,
 });
+
+export const presignBroadcastAttachmentSchema = presignAttachmentSchema.omit({ conversationId: true });
 
 const whatsappLoginId = z.string().min(1).max(100);
 const phoneProof = z

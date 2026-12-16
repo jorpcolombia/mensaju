@@ -305,6 +305,8 @@ export interface PresignAttachmentRequest {
   fileName?: string;
   conversationId: string;
 }
+/** POST /broadcast-lists/:id/attachments/presign — a file for a message to the whole list. */
+export type PresignBroadcastAttachmentRequest = Omit<PresignAttachmentRequest, "conversationId">;
 export interface PresignAttachmentResponse {
   uploadUrl: string;
   s3Key: string;
@@ -537,7 +539,9 @@ export interface BroadcastListResponse {
 }
 export interface SendBroadcastRequest {
   text?: string;
-  /** Sent alone, without text. */
+  /** Uploaded with `POST /broadcast-lists/:id/attachments/presign`; each member gets a copy. */
+  attachments?: Attachment[];
+  /** Sent alone, without text or files. */
   stickerId?: string;
   /** Unique to this broadcast: sending it again never writes twice to anyone. */
   clientId: string;

@@ -1274,6 +1274,8 @@ export const pt: Record<Text, string> = {
   "Crear lista": "Criar lista",
   "Volver a las listas": "Voltar para as listas",
   "Todas las listas": "Todas as listas",
+  "Sin enviar:": "Não enviado:",
+  "Enviar otra vez": "Enviar de novo",
   "Mensaje para todos": "Mensagem para todos",
   "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
     "Cada pessoa recebe no próprio chat, e conta como uma mensagem do seu plano.",

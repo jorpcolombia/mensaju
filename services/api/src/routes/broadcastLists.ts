@@ -2,6 +2,7 @@ import { Router, type Router as ExpressRouter } from "express";
 import type {
   BroadcastListResponse,
   CreateBroadcastListRequest,
+  PresignBroadcastAttachmentRequest,
   ListBroadcastListsResponse,
   SendBroadcastRequest,
   SendBroadcastResponse,
@@ -14,6 +15,7 @@ import { validateBody } from "../lib/validate.js";
 import {
   createBroadcastListSchema,
   listBroadcastListsQuerySchema,
+  presignBroadcastAttachmentSchema,
   sendBroadcastSchema,
   updateBroadcastListSchema,
 } from "../lib/schemas.js";
@@ -22,6 +24,7 @@ import {
   deleteBroadcastList,
   getBroadcastList,
   listBroadcastLists,
+  presignBroadcastAttachment,
   sendBroadcast,
   updateBroadcastList,
 } from "../lib/broadcasts.js";
@@ -87,5 +90,14 @@ broadcastListsRouter.post(
       req.body as SendBroadcastRequest,
     );
     res.json(body);
+  }),
+);
+
+/** Where to upload a file for a message to the whole list; each member later gets a copy. */
+broadcastListsRouter.post(
+  "/:id/attachments/presign",
+  validateBody(presignBroadcastAttachmentSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await presignBroadcastAttachment(req, req.params.id!, req.body as PresignBroadcastAttachmentRequest));
   }),
 );

@@ -324,6 +324,14 @@ a.documento:hover { background: rgb(18 40 42 / .12); }
 .difusion { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .difusion-cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 16px; padding: 20px clamp(14px, 4vw, 40px) 40px; }
 .difusion-cuerpo > .btn { justify-self: start; }
+.difusion-mensaje { display: grid; gap: 10px; }
+.difusion-mensaje h3 { margin: 0; }
+.difusion-pendiente { margin: 0; }
+.difusion-pendiente span { font-weight: 600; }
+/* The chat's composer, inside a card: its own frame instead of the thread's bottom edge. */
+.difusion-redactar { border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; }
+.difusion-redactar .redactar { border-top: 0; padding: 8px; }
+.difusion-redactar .adjuntos { padding: 8px 8px 0; }
 .tarjeta { display: grid; gap: 14px; max-width: 640px; padding: 18px; border-radius: 16px; background: var(--papel); }
 .tarjeta h3 { font-size: 1.1rem; }
 .tarjeta .acciones h3 { margin-right: auto; }

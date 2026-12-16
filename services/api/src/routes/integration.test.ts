@@ -108,6 +108,8 @@ const s3Objects = vi.hoisted(() => new Map<string, Buffer>());
 vi.mock("../lib/s3.js", () => ({
   buildAttachmentKey: (p: { accountId: string; conversationId: string }) =>
     `accounts/${p.accountId}/conversations/${p.conversationId}/obj.png`,
+  buildBroadcastAttachmentKey: (p: { accountId: string; listId: string }) =>
+    `accounts/${p.accountId}/broadcasts/${p.listId}/file.png`,
   buildAvatarKey: (p: { ownerId: string }) => `avatars/${p.ownerId}/photo.png`,
   avatarKeyPrefix: (ownerId: string) => `avatars/${ownerId}/`,
   presignUpload: async () => "https://s3.test/upload",
@@ -3187,6 +3189,50 @@ describeDb("broadcast lists", () => {
 
     const detail = await request(app).get(`/broadcast-lists/${listId}`).set(auth(token));
     expect(detail.body.members.map((c: { id: string }) => c.id)).toEqual([a, b]);
+  });
+
+  it("sends files to every member, each with a copy in their own conversation", async () => {
+    const { account, token } = await makeOrg("approved");
+    const a = (await outreach(token, "a@example.com")).body.message.conversationId;
+    const b = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const listId = (
+      await request(app)
+        .post("/broadcast-lists")
+        .set(auth(token))
+        .send({ accountId: String(account._id), name: "Fotos", conversationIds: [a, b] })
+    ).body.list.id;
+    const file = { type: "image", mimeType: "image/png", sizeBytes: 1000 };
+    const presigned = await request(app)
+      .post(`/broadcast-lists/${listId}/attachments/presign`)
+      .set(auth(token))
+      .send(file);
+    expect(presigned.status).toBe(200);
+    const s3Key = presigned.body.s3Key as string;
+    expect(s3Key).toBe(`accounts/${account._id}/broadcasts/${listId}/file.png`);
+
+    const attachments = [{ ...file, s3Key }];
+    // Not uploaded yet.
+    expect((await send(token, listId, { attachments, clientId: "f1" })).body.error).toBe("attachment_not_uploaded");
+    s3Sizes.set(s3Key, 1000);
+    expect((await send(token, listId, { text: "Mira", attachments, clientId: "f1" })).body).toEqual({ sent: 2, failed: [] });
+    expect((await send(token, listId, { text: "Mira", attachments, clientId: "f1" })).body.sent).toBe(2);
+
+    const sent = await db.Message.find({ text: "Mira" });
+    expect(sent).toHaveLength(2);
+    for (const conversationId of [a, b]) {
+      const message = sent.find((m) => String(m.conversationId) === conversationId)!;
+      expect(message.attachments[0]!.s3Key).toBe(`accounts/${account._id}/conversations/${conversationId}/file.png`);
+    }
+
+    // Only the list's own files, and a sticker goes alone.
+    const theirs = [{ ...file, s3Key: `accounts/${account._id}/conversations/${a}/file.png` }];
+    expect((await send(token, listId, { attachments: theirs, clientId: "f2" })).body.error).toBe("attachment_key_mismatch");
+    expect((await send(token, listId, { attachments, stickerId: "mensaju:hola", clientId: "f3" })).status).toBe(400);
+    // Someone who can't send to the list can't upload to it either.
+    const stranger = (await makeOrg("approved", "Other")).token;
+    expect(
+      (await request(app).post(`/broadcast-lists/${listId}/attachments/presign`).set(auth(stranger)).send(file)).status,
+    ).toBe(404);
   });
 
   it("stops at the plan's limit and says who it did not reach", async () => {

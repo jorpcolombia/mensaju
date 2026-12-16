@@ -1269,6 +1269,8 @@ export const en = {
   "Crear lista": "Create list",
   "Volver a las listas": "Back to the lists",
   "Todas las listas": "All lists",
+  "Sin enviar:": "Not sent:",
+  "Enviar otra vez": "Send again",
   "Mensaje para todos": "Message for everyone",
   "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
     "Each person gets it in their own chat, and it counts as one message of your plan.",

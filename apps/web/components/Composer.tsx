@@ -29,6 +29,7 @@ export interface ComposerHandle {
 export function Composer({
   ref,
   conversationId,
+  typing = true,
   getToken,
   stickers,
   panel,
@@ -41,7 +42,10 @@ export function Composer({
   onProblem,
 }: {
   ref: Ref<ComposerHandle>;
+  /** Where the draft is kept, and the conversation told that someone is typing. */
   conversationId: string;
+  /** False where nobody is on the other side to see it, such as a broadcast list. */
+  typing?: boolean;
   getToken: () => Promise<string | null>;
   stickers: ReturnType<typeof useStickers>;
   panel: Panel;
@@ -72,7 +76,7 @@ export function Composer({
     if (editing) return setEdited(next);
     setDraft(next);
     drafts.set(conversationId, next);
-    if (next.trim()) void reportTyping(conversationId, "text", getToken);
+    if (typing && next.trim()) void reportTyping(conversationId, "text", getToken);
   }
   useEffect(() => {
     if (!editing) return;
@@ -122,7 +126,7 @@ export function Composer({
     setFiles([]);
     setDraft("");
     drafts.delete(conversationId);
-    forgetTyping(conversationId);
+    if (typing) forgetTyping(conversationId);
     caretRef.current = 0;
   }
 
@@ -194,14 +198,14 @@ export function Composer({
       )}
       {recording ? (
         <VoiceRecorder
-          onRecording={() => void reportTyping(conversationId, "audio", getToken)}
+          onRecording={() => typing && void reportTyping(conversationId, "audio", getToken)}
           onCancel={(problem) => {
             setRecording(false);
             if (problem) onProblem(problem);
           }}
           onSend={(file, voice) => {
             setRecording(false);
-            forgetTyping(conversationId);
+            if (typing) forgetTyping(conversationId);
             onSend({ files: [file], voice });
           }}
         />

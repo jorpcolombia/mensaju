@@ -73,7 +73,7 @@ async function deliver(item: OutgoingMessage) {
   await Promise.all(
     item.files.map(async ({ file, url }, i) => {
       if (done[i]) return onProgress(i, file.size);
-      const attachment = await uploadAttachment(file, item.conversationId, token, {
+      const attachment = await uploadAttachment(file, { conversationId: item.conversationId }, token, {
         voice: item.voice,
         signal: abort.signal,
         onProgress: (bytes) => onProgress(i, bytes),

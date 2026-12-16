@@ -1,15 +1,20 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import type {
-  BroadcastListResponse,
-  Conversation,
-  GetBroadcastListResponse,
-  SendBroadcastResponse,
+import {
+  messagePreview,
+  type Attachment,
+  type BroadcastListResponse,
+  type Conversation,
+  type GetBroadcastListResponse,
+  type SendBroadcastRequest,
+  type SendBroadcastResponse,
+  type Sticker,
 } from "@messages/shared-types";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Composer, type ComposerHandle, type Panel } from "../../../../components/Composer";
 import { useT } from "../../../../components/I18n";
 import { BackIcon } from "../../../../components/Icons";
 import { MemberPicker } from "../../../../components/MemberPicker";
@@ -17,6 +22,19 @@ import { useInbox } from "../../../../components/StaffInbox";
 import { apiFetch } from "../../../../lib/api";
 import { friendlyError } from "../../../../lib/errors";
 import { customerLabel } from "../../../../lib/labels";
+import { useStickers } from "../../../../lib/stickers";
+import { attachmentTypeFor, uploadAttachment, type VoiceInfo } from "../../../../lib/upload";
+
+/** What is being sent to the list, kept until everyone has it so a retry writes to no one twice. */
+interface Outgoing {
+  clientId: string;
+  text?: string;
+  files: File[];
+  voice?: VoiceInfo;
+  sticker?: Sticker;
+  /** The files already uploaded, in the same order. */
+  uploaded: Attachment[];
+}
 
 /** One broadcast list: write to everyone in it, and change who is in it. */
 export default function BroadcastListPage() {
@@ -27,11 +45,16 @@ export default function BroadcastListPage() {
   const { refresh } = useInbox();
   const [data, setData] = useState<GetBroadcastListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendBroadcastResponse | null>(null);
-  // Kept while the same text is being retried, so nobody gets it twice.
-  const clientId = useRef<string | null>(null);
+  const [outgoing, setOutgoing] = useState<Outgoing | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const composerRef = useRef<ComposerHandle>(null);
+  const tokenRef = useRef(getToken);
+  tokenRef.current = getToken;
+  const token = useCallback(() => tokenRef.current(), []);
+  // The stickers one can send are the account's: any member's conversation tells which.
+  const stickers = useStickers(data?.members[0]?.id ?? "", token, panel === "stickers");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [members, setMembers] = useState<Conversation[]>([]);
@@ -51,25 +74,33 @@ export default function BroadcastListPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function send() {
+  async function send(message: Outgoing) {
+    setPanel(null);
+    setOutgoing(message);
     setSending(true);
     setError(null);
     setResult(null);
-    clientId.current ??= crypto.randomUUID();
     try {
-      const sent = await apiFetch<SendBroadcastResponse>(
-        `/broadcast-lists/${id}/messages`,
-        await getToken(),
-        {
-          method: "POST",
-          body: JSON.stringify({ text, clientId: clientId.current }),
-        },
-      );
-      setResult(sent);
-      if (!sent.failed.length) {
-        setText("");
-        clientId.current = null;
+      const auth = await getToken();
+      for (const [i, file] of message.files.entries()) {
+        message.uploaded[i] ??= await uploadAttachment(file, { broadcastListId: id }, auth, {
+          voice: message.voice,
+          signal: new AbortController().signal,
+          onProgress: () => {},
+        });
       }
+      const body: SendBroadcastRequest = {
+        clientId: message.clientId,
+        text: message.text,
+        attachments: message.uploaded.length ? message.uploaded : undefined,
+        stickerId: message.sticker?.id,
+      };
+      const sent = await apiFetch<SendBroadcastResponse>(`/broadcast-lists/${id}/messages`, auth, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      setResult(sent);
+      if (!sent.failed.length) setOutgoing(null);
       void refresh();
     } catch (err) {
       setError(friendlyError(t, err, t("No pudimos enviar el mensaje. Inténtalo de nuevo.")));
@@ -145,30 +176,27 @@ export default function BroadcastListPage() {
         {!data && !error && <p className="muted">{t("Cargando…")}</p>}
         {data && (
           <>
-            <form
-              className="tarjeta"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send();
-              }}
-            >
-              <label className="field">
-                <span>{t("Mensaje para todos")}</span>
-                <textarea
-                  value={text}
-                  maxLength={4096}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    // Another text is another message.
-                    clientId.current = null;
-                  }}
-                />
-                <small>
-                  {t(
-                    "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.",
-                  )}
-                </small>
-              </label>
+            <section className="tarjeta difusion-mensaje">
+              <h3>{t("Mensaje para todos")}</h3>
+              <small className="muted">
+                {t("Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.")}
+              </small>
+              {outgoing && (
+                <p className="difusion-pendiente">
+                  {sending ? t("Enviando…") : t("Sin enviar:")}{" "}
+                  <span>
+                    {messagePreview({
+                      text: outgoing.text,
+                      sticker: outgoing.sticker && { label: outgoing.sticker.label },
+                      attachments: outgoing.files.map((file) => ({
+                        type: attachmentTypeFor(file) ?? "document",
+                        fileName: file.name,
+                        waveform: outgoing.voice?.waveform,
+                      })),
+                    }, t.language)}
+                  </span>
+                </p>
+              )}
               {result && (
                 <p className={result.failed.length ? "alert" : "ok"} role="status">
                   {result.failed.length
@@ -185,13 +213,44 @@ export default function BroadcastListPage() {
                     : t("Enviado a {0} personas.", String(result.sent))}
                 </p>
               )}
-              <button
-                className="btn primary"
-                disabled={sending || !text.trim() || data.members.length === 0}
-              >
-                {sending ? t("Enviando…") : t("Enviar a la lista")}
-              </button>
-            </form>
+              {outgoing && !sending && (
+                <div className="acciones">
+                  <button className="btn primary" onClick={() => void send(outgoing)}>
+                    {t("Enviar otra vez")}
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setOutgoing(null);
+                      setResult(null);
+                      setError(null);
+                    }}
+                  >
+                    {t("Descartar")}
+                  </button>
+                </div>
+              )}
+              {data.members.length > 0 && !outgoing && (
+                <div className="difusion-redactar">
+                  <Composer
+                    ref={composerRef}
+                    conversationId={`broadcast:${id}`}
+                    typing={false}
+                    getToken={token}
+                    stickers={stickers}
+                    panel={panel}
+                    onPanel={setPanel}
+                    editing={null}
+                    onCancelContext={() => {}}
+                    onEdit={() => {}}
+                    onProblem={setError}
+                    onSend={({ text, files = [], voice, sticker }) =>
+                      void send({ clientId: crypto.randomUUID(), text, files, voice, sticker, uploaded: [] })
+                    }
+                  />
+                </div>
+              )}
+            </section>
 
             <section className="tarjeta">
               <div className="acciones">
