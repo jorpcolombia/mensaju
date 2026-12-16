@@ -24,6 +24,8 @@ export interface Jobs {
   linkPreview: { messageId: string };
   /** Answers a customer's message with the account's greeting or away message. */
   autoReply: { messageId: string };
+  /** Sends a scheduled message when its time comes. */
+  scheduledSend: { scheduledId: string };
   /** Removes a conversation of a customer who deleted their data: files, messages and the thread. */
   deleteConversationData: { conversationId: string };
 }
@@ -35,6 +37,8 @@ export type NewJob = {
     data: Jobs[K];
     /** Adding the same id twice does the work once. */
     id?: string;
+    /** Milliseconds to wait before doing it. */
+    delay?: number;
   };
 }[JobName];
 
@@ -62,7 +66,7 @@ export async function enqueue(...jobs: NewJob[]): Promise<void> {
   if (!jobs.length) return;
   try {
     queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
-    await queue.addBulk(jobs.map(({ name, data, id }) => ({ name, data, opts: { jobId: id } })));
+    await queue.addBulk(jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { jobId: id, delay } })));
   } catch (err) {
     console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
   }

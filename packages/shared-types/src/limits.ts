@@ -78,3 +78,8 @@ export const MAX_OPTION_TITLE = 24;
 /** Options a poll may offer. */
 export const MIN_POLL_OPTIONS = 2;
 export const MAX_POLL_OPTIONS = 12;
+
+/** How far ahead a message may be scheduled, and how many may wait in one conversation. */
+export const MIN_SCHEDULE_AHEAD_MS = 60 * 1000;
+export const MAX_SCHEDULE_AHEAD_MS = 90 * 24 * 60 * 60 * 1000;
+export const MAX_SCHEDULED_PER_CONVERSATION = 20;

@@ -1926,4 +1926,44 @@ export const en = {
     "In this poll you can only choose one option.",
   "Las encuestas no se pueden reenviar.":
     "Polls can't be forwarded.",
+  "Cuándo sale":
+    "When it goes out",
+  "De un minuto a 90 días desde ahora, en tu hora local. Cuenta en el plan cuando sale.":
+    "From one minute to 90 days from now, in your local time. It counts toward the plan when it goes out.",
+  "No pudimos cancelarlo. Inténtalo de nuevo.":
+    "We couldn't cancel it. Try again.",
+  "No pudimos programar el mensaje. Inténtalo de nuevo.":
+    "We couldn't schedule the message. Try again.",
+  "No salió ({0})":
+    "Didn't go out ({0})",
+  "Programar":
+    "Schedule",
+  "Programar mensaje":
+    "Schedule message",
+  "Sale el {0}":
+    "Goes out {0}",
+  "{0} no salieron":
+    "{0} didn't go out",
+  "{0} programados":
+    "{0} scheduled",
+  "Elige una hora entre un minuto y 90 días desde ahora.":
+    "Choose a time between one minute and 90 days from now.",
+  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
+    "This conversation already has 20 scheduled messages. Cancel one.",
+  "Ese mensaje ya salió.":
+    "That message already went out.",
+  "Programar un mensaje para más tarde.":
+    "Schedule a message for later.",
+  "Ver los mensajes programados de una conversación.":
+    "See a conversation's scheduled messages.",
+  "Cancelar un mensaje programado.":
+    "Cancel a scheduled message.",
+  "Mensajes programados":
+    "Scheduled messages",
+  "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.":
+    "Leaves a text to go out on its own later: {0} and {1}, from one minute to 90 days. When it goes out it counts toward the plan, arrives like any message and is announced with {2}; if the key can no longer send, it stays with {3} and its {4}. Up to 20 waiting per conversation.",
+  "Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.":
+    "Those waiting, soonest first, and those that failed in the last week, in {0}.",
+  "Cancela uno que aún no ha salido.":
+    "Cancels one that hasn't gone out yet.",
 };

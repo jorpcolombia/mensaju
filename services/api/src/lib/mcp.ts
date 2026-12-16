@@ -30,6 +30,7 @@ import { HttpError } from "./httpError.js";
 import { editMessage, listMessages, markConversationRead, searchMessages, sendMessage } from "./messages.js";
 import { customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
 import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
+import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
 
 const INSTRUCTIONS = `${APP_NAME} es la mensajería de una organización con sus clientes. Estás conectado a una sola cuenta: lees sus conversaciones y lo que escribes le llega al cliente de inmediato, en nombre de la cuenta.
 
@@ -66,6 +67,9 @@ const ERRORS: Record<string, string> = {
     "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
   broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
   blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
+  invalid_send_at: "La hora debe estar entre un minuto y 90 días desde ahora.",
+  too_many_scheduled: "Esa conversación ya tiene 20 mensajes programados. Cancela alguno.",
+  already_sent: "Ese mensaje ya salió o se canceló.",
   option_not_found: "Esa opción no existe en ese mensaje.",
   label_not_found: "Esa etiqueta no existe en esta cuenta. Búscalas con list_labels.",
   request_pending:
@@ -365,6 +369,45 @@ function registerSendTools(server: McpServer, req: Request) {
           }),
         ),
       ),
+  );
+
+  server.registerTool(
+    "schedule_message",
+    {
+      title: "Programar un mensaje",
+      description:
+        "Deja un mensaje de texto para que salga solo más tarde en una conversación que ya existe, de un minuto a 90 días. Cuando sale cuenta en el plan como cualquier otro. Úsala solo si el usuario lo pidió.",
+      inputSchema: z.object({
+        conversationId,
+        text,
+        sendAt: z.string().datetime({ offset: true }).describe("Cuándo debe salir, en ISO 8601 con zona horaria."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ conversationId: id, text: body, sendAt }) =>
+      answer(async () => plain(await scheduleMessage(req, id, { text: body, sendAt: new Date(sendAt) }))),
+  );
+
+  server.registerTool(
+    "list_scheduled_messages",
+    {
+      title: "Ver los mensajes programados",
+      description: "Los mensajes que esperan salir en una conversación, y los que no pudieron hacerlo en la última semana con su `error`.",
+      inputSchema: z.object({ conversationId }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ conversationId: id }) => answer(async () => plain({ scheduled: await listScheduled(req, id) })),
+  );
+
+  server.registerTool(
+    "cancel_scheduled_message",
+    {
+      title: "Cancelar un mensaje programado",
+      description: "Cancela un mensaje programado que aún no ha salido.",
+      inputSchema: z.object({ scheduledId: objectId }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ scheduledId }) => answer(async () => plain(await cancelScheduled(req, scheduledId))),
   );
 
   server.registerTool(

@@ -216,6 +216,19 @@ export interface MessagePoll {
   votes: Partial<Record<MessageSenderType, string[]>>;
 }
 
+/** A text the team left to go out later. */
+export interface ScheduledMessage {
+  id: ObjectIdString;
+  conversationId: ObjectIdString;
+  text: string;
+  sendAt: string;
+  status: "pending" | "sent" | "failed" | "canceled";
+  /** Why it could not go out, as an API error code. */
+  error?: string;
+  messageId?: ObjectIdString;
+  createdAt: string;
+}
+
 /** A stretch of a weekday the team answers, in the account's time zone. */
 export interface BusinessHours {
   /** 0 is Sunday. */

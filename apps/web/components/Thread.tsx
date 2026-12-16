@@ -40,7 +40,8 @@ import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { ChevronIcon, ClockIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
 import { InteractiveDialog } from "./InteractiveDialog";
 import { PollDialog } from "./PollDialog";
 import { MediaViewer } from "./MediaViewer";
@@ -110,7 +111,9 @@ export function Thread({
   const [viewing, setViewing] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   /** A dialog that writes something besides text and files. */
-  const [composing, setComposing] = useState<"location" | "contact" | "poll" | "interactive" | null>(null);
+  const [composing, setComposing] = useState<"location" | "contact" | "poll" | "interactive" | "schedule" | null>(
+    null,
+  );
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   /** The ids of the messages the reader starred. */
   const [starred, setStarred] = useState<Set<string>>(() => new Set());
@@ -137,6 +140,9 @@ export function Thread({
 
   const menuMessage = menu && messages.find((m) => m.id === menu.id);
   const stickers = useStickers(conversationId, getToken, panel === "stickers" || Boolean(menuMessage?.sticker));
+  const scheduled = useScheduled(conversationId, getToken, viewer === "agent" && canWrite);
+  const reloadScheduledRef = useRef(scheduled.reload);
+  reloadScheduledRef.current = scheduled.reload;
 
   // ---- Scroll: stay on the newest message, unless the reader went up ----
 
@@ -330,7 +336,12 @@ export function Thread({
       const channel = ably.channels.get(`conversation:${conversationId}`);
       channelRef.current = channel;
 
-      channel.subscribe("message.new", (msg) => setList((current) => withMessage(current, msg.data as Message)));
+      channel.subscribe("message.new", (msg) => {
+        const message = msg.data as Message;
+        setList((current) => withMessage(current, message));
+        // A scheduled one went out: it leaves the list of those waiting.
+        if (message.clientId?.startsWith("scheduled-")) void reloadScheduledRef.current().catch(() => {});
+      });
       channel.subscribe("message.updated", (msg) => setList((current) => withUpdated(current, msg.data as Message)));
       channel.subscribe("message.status", (msg) => {
         const { id, status, deliveredAt, readAt } = msg.data as Message;
@@ -522,7 +533,10 @@ export function Thread({
     { key: "contact", label: t("Contacto"), icon: <UserIcon />, onPick: () => setComposing("contact") },
     { key: "poll", label: t("Encuesta"), icon: <PollIcon />, onPick: () => setComposing("poll") },
     ...(viewer === "agent"
-      ? [{ key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") }]
+      ? [
+          { key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") },
+          { key: "schedule", label: t("Programar mensaje"), icon: <ClockIcon />, onPick: () => setComposing("schedule") },
+        ]
       : []),
   ];
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
@@ -665,6 +679,13 @@ export function Thread({
         {notice}
       </p>
       {banner}
+      {canWrite && viewer === "agent" && (
+        <ScheduledBar
+          scheduled={scheduled.scheduled}
+          getToken={getToken}
+          onChange={() => void scheduled.reload().catch(() => {})}
+        />
+      )}
       {canWrite && <Composer
         ref={composerRef}
         quickReplies={quickReplies}
@@ -692,6 +713,14 @@ export function Thread({
       />}
       {composing === "location" && (
         <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "schedule" && (
+        <ScheduleDialog
+          conversationId={conversationId}
+          getToken={getToken}
+          onDone={() => void scheduled.reload().catch(() => {})}
+          onClose={() => setComposing(null)}
+        />
       )}
       {composing === "poll" && <PollDialog onSend={(poll) => send({ poll })} onClose={() => setComposing(null)} />}
       {composing === "interactive" && (

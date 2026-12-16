@@ -4,6 +4,7 @@ import { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequest
 import type { JobHandlers } from "./jobs.js";
 import { addLinkPreview } from "./linkPreview.js";
 import { sendAutoReplies } from "./autoReplies.js";
+import { sendScheduled } from "./scheduled.js";
 import { notifyMessage } from "./messageDelivery.js";
 import { pushToDevice } from "./push.js";
 import { notifyAdminsOfReport } from "./reports.js";
@@ -24,5 +25,6 @@ export const jobHandlers: JobHandlers = {
   webhookDelivery: deliverWebhook,
   linkPreview: ({ messageId }) => addLinkPreview(messageId),
   autoReply: ({ messageId }) => sendAutoReplies(messageId),
+  scheduledSend: ({ scheduledId }) => sendScheduled(scheduledId),
   deleteConversationData: ({ conversationId }) => deleteConversationData(conversationId),
 };

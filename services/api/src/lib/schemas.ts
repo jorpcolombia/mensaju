@@ -482,6 +482,11 @@ export const updateAutoRepliesSchema = z
   .refine((v) => !v.greeting?.enabled || v.greeting.text, { message: "text_required", path: ["greeting"] })
   .refine((v) => !v.away?.enabled || v.away.text, { message: "text_required", path: ["away"] });
 
+export const scheduleMessageSchema = z.object({
+  text: messageText,
+  sendAt: z.string().datetime({ offset: true }),
+});
+
 export const accountFilterQuerySchema = z.object({ accountId: objectId.optional() });
 
 export const customerPrivacySchema = z

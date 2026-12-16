@@ -25,6 +25,7 @@ import type {
   OrganizationMember,
   OrgRole,
   QuickReply,
+  ScheduledMessage,
   Sticker,
   StickerPack,
   User,
@@ -196,6 +197,18 @@ export interface UpdateConversationPreferencesRequest {
 
 export type AutoRepliesResponse = AutoReplies;
 export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
+
+export interface ScheduleMessageRequest {
+  text: string;
+  /** ISO date, from one minute to 90 days ahead. */
+  sendAt: string;
+}
+export interface ScheduledMessageResponse {
+  scheduled: ScheduledMessage;
+}
+export interface ListScheduledMessagesResponse {
+  scheduled: ScheduledMessage[];
+}
 
 /** The requester's side's choice in a poll; an empty list takes its vote back. */
 export interface VotePollRequest {

@@ -486,6 +486,12 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
             <code>reactions</code>,
           )}
         </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "emoji": "👍" }'`}</CodeBlock>
+
         <Endpoint method="PUT" path="/messages/:id/vote" needs="messages:send" />
         <p>
           {t.rich(
@@ -497,11 +503,28 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
           )}
         </p>
 
+
+        <h3 id="programados">{t("Mensajes programados")}</h3>
+        <Endpoint method="POST" path="/conversations/:id/scheduled" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.",
+            <code>text</code>,
+            <code>sendAt</code>,
+            <code>message.created</code>,
+            <code>{`"status": "failed"`}</code>,
+            <code>error</code>,
+          )}
+        </p>
         <CodeBlock label={t("Petición")}>{`
-curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
+curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "emoji": "👍" }'`}</CodeBlock>
+  -d '{ "text": "Mañana es tu cita a las 9.", "sendAt": "2026-01-16T13:00:00-05:00" }'`}</CodeBlock>
+        <Endpoint method="GET" path="/conversations/:id/scheduled" needs="messages:read" />
+        <p>{t.rich("Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.", <code>scheduled</code>)}</p>
+        <Endpoint method="DELETE" path="/scheduled/:id" needs="messages:send" />
+        <p>{t("Cancela uno que aún no ha salido.")}</p>
       </section>
 
       <section id="stickers">

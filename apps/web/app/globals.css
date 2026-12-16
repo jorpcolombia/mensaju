@@ -854,3 +854,11 @@ button.cita { cursor: pointer; }
 .opcion-encuesta .texto-opcion { display: grid; gap: 4px; }
 .opcion-encuesta .barra { height: 4px; border-radius: 2px; background: var(--petroleo-claro); min-width: 0; transition: width .2s; }
 .opcion-encuesta .votos { font-size: .8rem; color: var(--gris); }
+
+/* ---- Scheduled messages ---- */
+.programados { padding: 4px 12px; border-top: 1px solid var(--linea); background: var(--niebla); font-size: .85rem; }
+.programados > button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--petroleo-claro); font: inherit; font-weight: 600; }
+.programados svg { width: 14px; height: 14px; }
+.programados ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.programados li { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.programados li p { margin: 2px 0 0; white-space: pre-wrap; }

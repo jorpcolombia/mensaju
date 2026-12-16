@@ -1931,4 +1931,44 @@ export const pt: Record<Text, string> = {
     "Nesta enquete você só pode escolher uma opção.",
   "Las encuestas no se pueden reenviar.":
     "Enquetes não podem ser encaminhadas.",
+  "Cuándo sale":
+    "Quando sai",
+  "De un minuto a 90 días desde ahora, en tu hora local. Cuenta en el plan cuando sale.":
+    "De um minuto a 90 dias a partir de agora, no seu horário local. Conta no plano quando sai.",
+  "No pudimos cancelarlo. Inténtalo de nuevo.":
+    "Não conseguimos cancelá-lo. Tente de novo.",
+  "No pudimos programar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos programar a mensagem. Tente de novo.",
+  "No salió ({0})":
+    "Não saiu ({0})",
+  "Programar":
+    "Programar",
+  "Programar mensaje":
+    "Programar mensagem",
+  "Sale el {0}":
+    "Sai em {0}",
+  "{0} no salieron":
+    "{0} não saíram",
+  "{0} programados":
+    "{0} programadas",
+  "Elige una hora entre un minuto y 90 días desde ahora.":
+    "Escolha um horário entre um minuto e 90 dias a partir de agora.",
+  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
+    "Esta conversa já tem 20 mensagens programadas. Cancele alguma.",
+  "Ese mensaje ya salió.":
+    "Essa mensagem já saiu.",
+  "Programar un mensaje para más tarde.":
+    "Programar uma mensagem para mais tarde.",
+  "Ver los mensajes programados de una conversación.":
+    "Ver as mensagens programadas de uma conversa.",
+  "Cancelar un mensaje programado.":
+    "Cancelar uma mensagem programada.",
+  "Mensajes programados":
+    "Mensagens programadas",
+  "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.":
+    "Deixa um texto para sair sozinho mais tarde: {0} e {1}, de um minuto a 90 dias. Quando sai, conta no plano, chega como qualquer mensagem e avisa com {2}; se a chave não puder mais enviar, fica com {3} e seu {4}. Até 20 esperando por conversa.",
+  "Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.":
+    "Os que esperam, o mais próximo primeiro, e os que falharam na última semana, em {0}.",
+  "Cancela uno que aún no ha salido.":
+    "Cancela uma que ainda não saiu.",
 };

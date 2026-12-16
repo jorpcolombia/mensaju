@@ -81,10 +81,16 @@ vi.mock("../lib/httpRateLimit.js", () => ({
 }));
 
 // The real queue needs a live Redis; here the work starts right away, also without being waited for.
+// Jobs left for later wait in `delayedJobs` until a test runs them.
+const delayedJobs = vi.hoisted(() => [] as { name: string; data: unknown }[]);
 vi.mock("../lib/jobs.js", () => ({
-  enqueue: async (...jobs: { name: string; data: unknown }[]) => {
+  enqueue: async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
     const { jobHandlers } = await import("../lib/jobHandlers.js");
-    for (const { name, data } of jobs) {
+    for (const { name, data, delay } of jobs) {
+      if (delay) {
+        delayedJobs.push({ name, data });
+        continue;
+      }
       const handler = jobHandlers[name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>;
       handler(data).catch((err: unknown) => console.error(err));
     }
@@ -294,6 +300,7 @@ beforeEach(async () => {
       db.StarredMessage,
       db.Label,
       db.QuickReply,
+      db.ScheduledMessage,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -2693,6 +2700,9 @@ describeDb("MCP server", () => {
   const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "list_labels", "mark_as_read"];
   const SEND_TOOLS = [
     "reply",
+    "schedule_message",
+    "list_scheduled_messages",
+    "cancel_scheduled_message",
     "send_poll",
     "list_quick_replies",
     "set_conversation_labels",
@@ -2955,11 +2965,12 @@ describeDb("MCP server", () => {
       "get_messages",
       "search_messages",
       "list_labels",
+      "list_scheduled_messages",
       "list_quick_replies",
       "list_broadcast_lists",
       "get_broadcast_list",
     ]);
-    expect(names("destructiveHint")).toEqual(["edit_message", "remove_from_broadcast_list"]);
+    expect(names("destructiveHint")).toEqual(["cancel_scheduled_message", "edit_message", "remove_from_broadcast_list"]);
     expect(tools.every((t) => t.title && t.description && t.annotations)).toBe(true);
   });
 
@@ -4090,5 +4101,63 @@ describeDb("buttons, lists and polls", () => {
 
     const list = await request(app).get("/conversations").set(auth(token));
     expect(list.body.conversations[0].lastMessagePreview).toBe("📊 ¿Qué día prefieres?");
+  });
+});
+
+describeDb("scheduled messages", () => {
+  const runDelayed = async () => {
+    const { jobHandlers } = await import("../lib/jobHandlers.js");
+    for (const job of delayedJobs.splice(0)) {
+      await (jobHandlers[job.name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>)(job.data);
+    }
+  };
+
+  it("sends what the team left for later, unless it was canceled or the writer lost access", async () => {
+    const { org, token, account } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const soon = () => new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+    const tooSoon = await request(app)
+      .post(`/conversations/${conversationId}/scheduled`)
+      .set(auth(token))
+      .send({ text: "x", sendAt: new Date(Date.now() + 1000).toISOString() });
+    expect(tooSoon.body.error).toBe("invalid_send_at");
+
+    const first = await request(app)
+      .post(`/conversations/${conversationId}/scheduled`)
+      .set(auth(token))
+      .send({ text: "Recordatorio: mañana es tu cita", sendAt: soon() });
+    expect(first.status).toBe(201);
+    const canceled = await request(app)
+      .post(`/conversations/${conversationId}/scheduled`)
+      .set(auth(token))
+      .send({ text: "No va", sendAt: soon() });
+    await request(app).delete(`/scheduled/${canceled.body.scheduled.id}`).set(auth(token));
+    const member = await makeMember(org._id, "temp");
+    await grant(account._id, member.user._id, ["messages:read", "messages:send"]);
+    const orphan = await request(app)
+      .post(`/conversations/${conversationId}/scheduled`)
+      .set(auth(member.token))
+      .send({ text: "Sin permiso ya", sendAt: soon() });
+    await db.AccountAccess.deleteMany({ userId: member.user._id });
+
+    const listed = await request(app).get(`/conversations/${conversationId}/scheduled`).set(auth(token));
+    expect(listed.body.scheduled).toHaveLength(2);
+    const customerToken = await customerTokenFor("cust@example.com");
+    expect((await request(app).get(`/conversations/${conversationId}/scheduled`).set(auth(customerToken))).status).toBe(403);
+
+    // Their time comes.
+    await db.ScheduledMessage.updateMany({}, { sendAt: new Date() });
+    await runDelayed();
+
+    const { body } = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    expect(body.messages.map((m: { text: string }) => m.text)).toEqual(["hello", "Recordatorio: mañana es tu cita"]);
+    expect((await db.ScheduledMessage.findById(first.body.scheduled.id))!.status).toBe("sent");
+    const failed = await db.ScheduledMessage.findById(orphan.body.scheduled.id);
+    expect(failed!.status).toBe("failed");
+    expect(failed!.error).toBe("forbidden");
+    await runDelayed();
+    expect((await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token))).body.messages).toHaveLength(2);
   });
 });
