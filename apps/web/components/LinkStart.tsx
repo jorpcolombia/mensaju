@@ -9,6 +9,7 @@ import { startDraft } from "../lib/drafts";
 import { friendlyError } from "../lib/errors";
 import { timeThere } from "../lib/places";
 import { CustomerLogin } from "./CustomerLogin";
+import { receivedHref } from "./ReceivedInbox";
 import { useT } from "./I18n";
 
 /** Opens the conversation with the account of a public link, after signing in if needed. */
@@ -43,7 +44,7 @@ export function LinkStart({
         body: JSON.stringify({ accountId }),
       });
       if (text) startDraft(conversation.id, text);
-      router.push(`/c/conversations/${conversation.id}`);
+      router.push(receivedHref(conversation.id));
     } catch (err) {
       setBusy(false);
       if (String(err).includes(" 401 ")) {

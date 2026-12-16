@@ -89,7 +89,7 @@ export async function notifyMessage(messageId: string): Promise<void> {
       title: () => account.name,
       body,
       conversationId,
-      url: `/c/conversations/${conversationId}`,
+      url: `/conversations/recibidos/${conversationId}`,
     });
   } else {
     const customer = await Customer.findById(conversation.customerId).select("displayName");

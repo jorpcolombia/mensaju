@@ -189,7 +189,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(inbox.getByRole("link", { name: /José Peña/ })).toContainText("Sin aceptar");
     await expect(page.getByText(/^Esta persona aún no acepta tus mensajes/)).toBeVisible();
 
-    await customer.goto("/c/conversations");
+    await customer.goto("/conversations");
     const requests = customer.getByRole("tab", { name: /^Solicitudes/ });
     await expect(requests).toContainText("1");
     await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toHaveCount(0);
@@ -212,7 +212,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   await test.step("un mensaje llega sin abrir la conversación: entregado, pero no leído", async () => {
-    await customer.goto("/c/conversations");
+    await customer.goto("/conversations");
     await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toBeVisible();
     await send(page, "¿Sigues ahí?");
     const status = bubble(page, "¿Sigues ahí?").locator(".pie");
@@ -428,7 +428,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   await test.step("al volver se ve desde dónde falta leer", async () => {
-    await customer.goto("/c/conversations");
+    await customer.goto("/conversations");
     const row = customer.getByRole("link", { name: /Soporte E2E/ });
     await expect(row).toBeVisible();
     await send(page, "Primero pendiente");
@@ -505,7 +505,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(customer.getByText("Todavía no hemos verificado quién es.")).toBeVisible();
     await expect(customer.getByText(/^Hora local allá/)).toBeVisible();
     await customer.getByRole("button", { name: "Escribirle a Soporte E2E" }).click();
-    await customer.waitForURL("**/c/conversations/*");
+    await customer.waitForURL("**/conversations/recibidos/*");
     await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveValue("Hola, ¿tienen cita?");
     await customer.getByRole("textbox", { name: "Mensaje", exact: true }).press("Enter");
     await expect(bubble(customer, "Hola, ¿tienen cita?")).toBeVisible();
@@ -523,9 +523,9 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await page.goto(link!);
     await page.getByRole("button", { name: /^Continuar como / }).click();
     await expect(page.getByRole("heading", { name: "Confirma tu teléfono" })).toBeVisible();
-    await page.getByLabel("Número de teléfono").fill("300 123 4567");
-    await page.getByRole("button", { name: "Enviar código" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "indicativo del país" })).toBeVisible();
+    await page.getByLabel("Tu número de celular").fill("300 123 4567");
+    // Not sent: the number could be someone's.
+    await expect(page.getByRole("button", { name: /^Recibir código por / }).first()).toBeEnabled();
   });
 
   await test.step("quien administra ve el plan y lo que ha usado", async () => {
@@ -577,7 +577,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   await test.step("el cliente bloquea la cuenta desde el chat y la desbloquea en Tu cuenta", async () => {
-    await customer.goto("/c/conversations");
+    await customer.goto("/conversations");
     await customer.getByRole("link", { name: /Soporte E2E/ }).click();
     await page.goto("/conversations");
     const row = page.getByRole("complementary", { name: "Conversaciones" }).getByRole("link", { name: /Laura Gómez/ });
@@ -599,7 +599,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(page.getByText(/^Esta persona bloqueó la cuenta\./)).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveCount(0);
 
-    await customer.goto("/c/conversations");
+    await customer.goto("/conversations");
     await expect(customer.getByRole("link", { name: /Soporte E2E/ })).toHaveCount(0);
     await customer.getByRole("link", { name: "Tu cuenta" }).click();
     const blocked = customer.getByRole("listitem").filter({ hasText: "Soporte E2E" });

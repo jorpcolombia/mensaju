@@ -8,7 +8,7 @@ import { apiFetch } from "./api";
 /**
  * The signed-in person as a customer: what organizations write to them, which the staff inbox shows
  * beside the conversations of their accounts. `needsPhone` until they have a verified phone, which
- * `/c` asks for.
+ * `/conversations/telefono` asks for.
  */
 export type OwnCustomer =
   | { status: "loading" | "failed" }
@@ -19,9 +19,11 @@ export type OwnCustomer =
 /** One exchange per Clerk user and page load: it also ties to them what was written to their verified phone or email. */
 const exchanges = new Map<string, Promise<ClerkSignInResponse | { waiting: boolean }>>();
 
-export function useOwnCustomer(): OwnCustomer {
+/** `reload` asks again, e.g. once they confirmed their phone. */
+export function useOwnCustomer(): OwnCustomer & { reload: () => void } {
   const { userId, getToken } = useAuth();
   const [state, setState] = useState<OwnCustomer>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
   // Clerk renews `getToken` from time to time; that is no reason to ask again.
   const clerkToken = useRef(getToken);
   clerkToken.current = getToken;
@@ -43,7 +45,7 @@ export function useOwnCustomer(): OwnCustomer {
           }
         })();
         exchanges.set(clerkUserId, pending);
-        // A failure, or a phone still missing, is tried again next time: they may go confirm it in /c.
+        // A failure, or a phone still missing, is tried again next time: they may go confirm it.
         pending.then(
           (res) => "token" in res || exchanges.delete(clerkUserId),
           () => exchanges.delete(clerkUserId),
@@ -75,7 +77,11 @@ export function useOwnCustomer(): OwnCustomer {
     return () => {
       current = false;
     };
-  }, [userId, exchange]);
+  }, [userId, exchange, attempt]);
 
-  return state;
+  const reload = useCallback(() => {
+    if (userId) exchanges.delete(userId);
+    setAttempt((n) => n + 1);
+  }, [userId]);
+  return { ...state, reload };
 }

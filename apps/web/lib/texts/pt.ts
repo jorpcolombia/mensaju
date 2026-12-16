@@ -152,8 +152,6 @@ export const pt: Record<Text, string> = {
   "Sabes quién te escribe.": "Você sabe quem está escrevendo.",
   "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
     "{0} une as organizações e seus clientes em uma única conversa, com fotos, vídeos e áudios. O selo mostra quais já verificamos.",
-  "Entrar como organización": "Entrar como organização",
-  "Ver mis mensajes": "Ver minhas mensagens",
   "Abrir mensajes": "Abrir mensagens",
   Cuentas: "Contas",
   "Ejemplo de una conversación": "Exemplo de uma conversa",
@@ -341,7 +339,7 @@ export const pt: Record<Text, string> = {
     "Você também pode enviar o código do seu celular para {0}. Não compartilhe com ninguém.",
   "Entrar de otra forma": "Entrar de outra forma",
   "Usar otro número": "Usar outro número",
-  // app/c/page.tsx
+  // app/entrar/page.tsx
   "Entra a tus mensajes": "Entre nas suas mensagens",
   // components/ThreadHeader.tsx
   "grabando audio…": "gravando áudio…",
@@ -386,9 +384,6 @@ export const pt: Record<Text, string> = {
   "Escríbele a alguien más": "Escreva para mais alguém",
   // components/EmptyThread.tsx
   "Elige una conversación": "Escolha uma conversa",
-  // app/c/conversations/page.tsx
-  "Cada organización tiene su propio hilo, con todo el historial.":
-    "Cada organização tem sua própria conversa, com todo o histórico.",
   // components/AudioPlayer.tsx
   Pausar: "Pausar",
   Reproducir: "Reproduzir",
@@ -536,7 +531,7 @@ export const pt: Record<Text, string> = {
     "Não conseguimos alterar seus favoritos. Tente de novo.",
   "Editar mensaje": "Editar mensagem",
   "Mensaje reenviado.": "Mensagem encaminhada.",
-  // app/c/conversations/[id]/page.tsx
+  // components/CustomerThread.tsx
   Conversación: "Conversa",
   // components/NewMessage.tsx
   Teléfono: "Telefone",
@@ -571,9 +566,6 @@ export const pt: Record<Text, string> = {
   "Aún no hay conversaciones en tus cuentas.": "Ainda não há conversas nas suas contas.",
   "Cargar más": "Carregar mais",
   // app/conversations/layout.tsx
-  "Entra para ver tus mensajes": "Entre para ver suas mensagens",
-  "Aquí respondes a los clientes de tus cuentas.":
-    "Aqui você responde aos clientes das suas contas.",
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
   // components/CustomerName.tsx
@@ -1575,4 +1567,10 @@ export const pt: Record<Text, string> = {
   "Más opciones": "Mais opções",
   "Bloquear a {0}": "Bloquear {0}",
   "Desbloquear a {0}": "Desbloquear {0}",
+  // app/entrar/page.tsx, the one inbox and the review
+  "Para abrir esta conversación, {0}.": "Para abrir esta conversa, {0}.",
+  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "Com o seu número de celular, ou com o Google ou o seu e-mail se você tem uma organização.",
+  "Revisión de la plataforma": "Revisão da plataforma",
+  "¿Tienes una organización? {0}.": "Você tem uma organização? {0}.",
+  "Entra con Google o tu correo": "Entre com o Google ou o seu e-mail",
 };

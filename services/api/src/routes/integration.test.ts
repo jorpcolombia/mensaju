@@ -762,6 +762,8 @@ describeDb("organization panel: accounts and who can read them", () => {
     expect(me.body.memberships).toHaveLength(1);
     expect(me.body.memberships[0].role).toBe("admin");
     expect(me.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Globex", "Sales", "Support"]);
+    // An organization's admin is no platform admin.
+    expect(me.body.isAdmin).toBe(false);
 
     for (const name of ["Billing", "Returns"]) expect((await add(name)).status).toBe(201);
     expect((await add("Sixth")).body.error).toBe("account_limit_reached");
@@ -2626,7 +2628,7 @@ describeDb("realtime and notifications", () => {
     expect((await register({ token: endpoint, keys })).status).toBe(200);
 
     await send(token, { text: "uno" });
-    await vi.waitFor(() => expect(pushed).toEqual([{ token: endpoint, url: `/c/conversations/${conversationId}` }]));
+    await vi.waitFor(() => expect(pushed).toEqual([{ token: endpoint, url: `/conversations/recibidos/${conversationId}` }]));
     await request(app)
       .put(`/conversations/${conversationId}/preferences`)
       .set(auth(customerToken))

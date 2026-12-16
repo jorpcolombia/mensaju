@@ -9,6 +9,7 @@ import { presentOrganization } from "../lib/organizationPresenter.js";
 import { toUserDto } from "../lib/dto.js";
 import { syncUser } from "../lib/users.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
+import { isAdminUserId } from "../config/admins.js";
 
 export const usersRouter: ExpressRouter = Router();
 
@@ -38,6 +39,7 @@ usersRouter.get(
         return organization ? [{ organization, role: m.role }] : [];
       }),
       accounts,
+      isAdmin: isAdminUserId(req.clerkUserId),
     };
     res.json(body);
   }),

@@ -49,9 +49,18 @@ type Step =
 
 /**
  * Signs a customer in, with Clerk or, where the server can send codes, with their phone alone.
- * `children` introduces the first step.
+ * `children` introduces the first step. With `confirmPhone`, someone signed in to Clerk starts by
+ * giving their phone.
  */
-export function CustomerLogin({ children, onDone }: { children: ReactNode; onDone: () => void }) {
+export function CustomerLogin({
+  children,
+  onDone,
+  confirmPhone,
+}: {
+  children: ReactNode;
+  onDone: () => void;
+  confirmPhone?: boolean;
+}) {
   const t = useT();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
@@ -62,7 +71,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
   );
   const [channels, setChannels] = useState<OtpChannel[]>([]);
   const [whatsappLogin, setWhatsappLogin] = useState(false);
-  const [step, setStep] = useState<Step>({ name: "start" });
+  const [step, setStep] = useState<Step>({ name: confirmPhone ? "phone" : "start" });
   const [country, setCountry] = useState("CO");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");

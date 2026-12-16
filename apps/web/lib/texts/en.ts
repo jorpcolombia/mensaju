@@ -152,8 +152,6 @@ export const en = {
   "Sabes quién te escribe.": "You know who's writing to you.",
   "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
     "{0} brings organizations and their customers together in a single conversation, with photos, videos and audio. The badge shows which ones we've verified.",
-  "Entrar como organización": "Sign in as an organization",
-  "Ver mis mensajes": "See my messages",
   "Abrir mensajes": "Open messages",
   Cuentas: "Accounts",
   "Ejemplo de una conversación": "Example of a conversation",
@@ -340,7 +338,7 @@ export const en = {
     "You can also send the code from your phone to {0}. Don't share it with anyone.",
   "Entrar de otra forma": "Sign in another way",
   "Usar otro número": "Use another number",
-  // app/c/page.tsx
+  // app/entrar/page.tsx
   "Entra a tus mensajes": "Sign in to your messages",
   // components/ThreadHeader.tsx
   "grabando audio…": "recording audio…",
@@ -384,9 +382,6 @@ export const en = {
   "Escríbele a alguien más": "Write to someone else",
   // components/EmptyThread.tsx
   "Elige una conversación": "Choose a conversation",
-  // app/c/conversations/page.tsx
-  "Cada organización tiene su propio hilo, con todo el historial.":
-    "Each organization has its own thread, with the full history.",
   // components/AudioPlayer.tsx
   Pausar: "Pause",
   Reproducir: "Play",
@@ -533,7 +528,7 @@ export const en = {
     "We couldn't change your favorites. Try again.",
   "Editar mensaje": "Edit message",
   "Mensaje reenviado.": "Message forwarded.",
-  // app/c/conversations/[id]/page.tsx
+  // components/CustomerThread.tsx
   Conversación: "Conversation",
   // components/NewMessage.tsx
   Teléfono: "Phone",
@@ -567,8 +562,6 @@ export const en = {
   "Aún no hay conversaciones en tus cuentas.": "There are no conversations in your accounts yet.",
   "Cargar más": "Load more",
   // app/conversations/layout.tsx
-  "Entra para ver tus mensajes": "Sign in to see your messages",
-  "Aquí respondes a los clientes de tus cuentas.": "Here you reply to your accounts' customers.",
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.":
     "Its messages, photos and audio will show up here.",
@@ -1569,4 +1562,10 @@ export const en = {
   "Más opciones": "More options",
   "Bloquear a {0}": "Block {0}",
   "Desbloquear a {0}": "Unblock {0}",
+  // app/entrar/page.tsx, the one inbox and the review
+  "Para abrir esta conversación, {0}.": "To open this conversation, {0}.",
+  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "With your mobile number, or with Google or your email if you have an organization.",
+  "Revisión de la plataforma": "Platform review",
+  "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
+  "Entra con Google o tu correo": "Sign in with Google or your email",
 };

@@ -119,6 +119,11 @@ export function AccountSwitcher() {
           <Link className="btn small" href="/panel" onClick={() => setOpen(false)}>
             {t("Crear o ver organizaciones")}
           </Link>
+          {me.isAdmin && (
+            <Link className="btn small" href="/admin" onClick={() => setOpen(false)}>
+              {t("Revisión de la plataforma")}
+            </Link>
+          )}
         </div>
       )}
     </div>

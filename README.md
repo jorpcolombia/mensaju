@@ -4,7 +4,7 @@ Mensaju is a WhatsApp-style messaging platform that lets **approved organization
 
 ## Platforms
 
-- **Web** app — in production: the staff console, the customer app at `/c` and the admin panel, installable as an app on phones.
+- **Web** app — in production: the staff console, the customer inbox (one door at `/entrar`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
 - **Android** and **iOS** apps — source skeletons only, not buildable yet.
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
@@ -42,7 +42,7 @@ A person who works for an organization can also be its customer, or another's: t
 
 - Each account–customer pair has one ongoing conversation thread.
 - Messaging is bidirectional and real-time: the customer can reply, and the organization sees the reply appear live.
-- Either side can start: staff write to a phone, email or ID number; customers find approved accounts in the directory at `/c` or through an account's link.
+- Either side can start: staff write to a phone, email or ID number; customers find approved accounts in the directory of their inbox or through an account's link.
 - The team can give each customer a name of its own (never shown to the customer) and search its inbox by that name, by message text or by phone (7 digits or more).
 
 ## Messaging Features
@@ -176,7 +176,7 @@ This is a pnpm/Turborepo monorepo implementing the architecture above:
 
 ```
 apps/
-  web/       # Next.js — staff console, /panel settings, customer web app at /c,
+  web/       # Next.js — staff console, /panel settings, customer inbox at /conversations,
              # admin panel at /admin, public pages
   ios/       # Swift source (native, no React Native) — no Xcode project yet
   android/   # Kotlin source (native) — Gradle files unverified
@@ -308,7 +308,7 @@ Tests drive it with a real MCP client, and Claude Code has connected to it. It h
 ## Deployment
 
 Single deployable: `services/api` runs the REST API (under `/api`) and serves the
-Next.js app from `apps/web` (org console, customer app at `/c`, admin panel at
+Next.js app from `apps/web` (org console, customer inbox, admin panel at
 `/admin`) from one process on one port. Target is **Railway** (see
 `services/api/railway.json` / `Dockerfile`) with **MongoDB Atlas** (`MONGODB_URI`),
 Railway Redis (keep its `maxmemory-policy` at `noeviction`: it holds the queue of notifications and emails), and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.

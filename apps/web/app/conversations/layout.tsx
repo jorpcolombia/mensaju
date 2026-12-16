@@ -1,7 +1,7 @@
 import { Show } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SignInGate } from "../../components/SignInGate";
+import { CustomerInbox } from "../../components/CustomerInbox";
 import { StaffInbox } from "../../components/StaffInbox";
 import { getT } from "../../lib/i18nServer";
 
@@ -9,11 +9,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Mensajes") };
 }
 
+/** Everyone's one inbox: a signed-in user's, or that of someone who entered with their phone alone (who else goes to `/entrar`). */
 export default function ConversationsLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Show when="signed-out">
-        <SignInGate title="Entra para ver tus mensajes" text="Aquí respondes a los clientes de tus cuentas." />
+        <CustomerInbox>{children}</CustomerInbox>
       </Show>
       <Show when="signed-in">
         <StaffInbox>{children}</StaffInbox>

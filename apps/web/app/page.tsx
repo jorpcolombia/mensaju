@@ -116,10 +116,12 @@ export default async function HomePage() {
             </p>
             <div className="acciones">
               <Show when="signed-out">
-                <Link className="btn mango" href="/c">
-                  {t("Ver mis mensajes")}
+                <Link className="btn mango" href="/entrar">
+                  {t("Entrar")}
                 </Link>
-                <SignIn label={t("Entrar como organización")} className="btn on-dark" />
+                <Link className="btn on-dark" href="/#organizaciones">
+                  {t("Para organizaciones")}
+                </Link>
               </Show>
               <Show when="signed-in">
                 <Link className="btn mango" href="/conversations">
@@ -186,7 +188,7 @@ export default async function HomePage() {
               )}
             </p>
             <div className="acciones">
-              <Link className="btn primary" href="/c">
+              <Link className="btn primary" href="/entrar">
                 {t("Entrar con mi teléfono")}
               </Link>
             </div>

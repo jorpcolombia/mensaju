@@ -30,6 +30,8 @@ export interface MeResponse {
   user: User;
   memberships: { organization: Organization; role: OrgRole }[];
   accounts: MyAccount[];
+  /** A platform admin: they also see the review sections. */
+  isAdmin: boolean;
 }
 
 export interface RequestVerificationRequest {

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("la portada lleva a cada quien a su entrada", async ({ page }) => {
+test("la portada tiene una sola entrada, para personas y organizaciones", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sabes quién te escribe.");
-  await expect(page.getByRole("button", { name: "Entrar como organización" })).toBeVisible();
-  await page.getByRole("link", { name: "Ver mis mensajes" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByRole("button", { name: "Entrar con Google o correo" })).toBeVisible();
 });
 
@@ -102,11 +102,14 @@ test("cada quien ve la página en el idioma de su navegador, o en el que elija",
   await context.close();
 });
 
-test("sin sesión no se entra a las páginas del equipo ni del cliente", async ({ page }) => {
-  for (const path of ["/panel", "/conversations", "/admin/organizations"]) {
+test("sin sesión no se entra a las páginas del equipo ni a los mensajes", async ({ page }) => {
+  for (const path of ["/panel", "/admin/organizations"]) {
     await page.goto(path);
     await expect(page.getByRole("button", { name: "Entrar o crear usuario" })).toBeVisible();
   }
-  await page.goto("/c/conversations");
-  await expect(page).toHaveURL(/\/c$/);
+  // Messages, of people and of teams, have one door; the old address of the customers' still leads there.
+  for (const path of ["/conversations", "/c/conversations", "/c"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/entrar$/);
+  }
 });
