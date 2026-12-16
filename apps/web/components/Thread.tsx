@@ -17,6 +17,7 @@ import { apiFetch } from "../lib/api";
 import { createAblyClient, type AblyChannel, type AblyRealtimeInstance } from "../lib/ably";
 import { friendlyError } from "../lib/errors";
 import { formatDay } from "../lib/labels";
+import { cacheMessages, cachedMessages, sessionOwner, takePrefetched } from "../lib/messageCache";
 import { showOnline } from "../lib/live";
 import {
   EMPTY_LIST,
@@ -174,18 +175,45 @@ export function Thread({
   );
   const arrived = useRef(false);
   const loadLatest = useCallback(async () => {
-    const page = await fetchPage();
+    // The first time, a page asked for when the pointer reached its row may be on its way already.
+    const prefetched = arrived.current ? null : takePrefetched(conversationId, viewer);
+    const page = (prefetched && (await prefetched.catch(() => null))) || (await fetchPage());
     setList((current) => withLatest(current, page));
     if (arrived.current) return;
     arrived.current = true;
     const waiting = page.messages.filter((m) => m.senderType !== viewer && m.status !== "read" && !m.deletedAt);
     if (waiting[0]) setUnread({ id: waiting[0].id, count: waiting.length });
-  }, [fetchPage, viewer]);
+  }, [conversationId, fetchPage, viewer]);
+
+  /** Whose copy of this thread the tab keeps; known once the session's token is. */
+  const [owner, setOwner] = useState<string | null>(null);
+  const failedRef = useRef(false);
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      const owner = sessionOwner(await getToken(), viewer);
+      if (!current) return;
+      setOwner(owner);
+      if (failedRef.current) return;
+      // What was seen last time shows until the server answers; its answer replaces it.
+      const cached = cachedMessages(owner, conversationId);
+      if (cached?.length) setList((list) => (list.loaded || list.messages.length ? list : { ...list, messages: cached }));
+    })().catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [conversationId, getToken, viewer]);
+  useEffect(() => {
+    if (loaded) cacheMessages(owner, conversationId, messages);
+  }, [loaded, messages, owner, conversationId]);
 
   useEffect(() => {
-    loadLatest().catch((err) =>
-      setError(friendlyError(t, err, t("No pudimos cargar la conversación. Recarga la página."))),
-    );
+    loadLatest().catch((err) => {
+      // What the tab kept is not shown as if the server had confirmed it.
+      failedRef.current = true;
+      setList((list) => (list.loaded ? list : EMPTY_LIST));
+      setError(friendlyError(t, err, t("No pudimos cargar la conversación. Recarga la página.")));
+    });
   }, [t, loadLatest]);
 
   const loadingOlder = useRef(false);

@@ -13,6 +13,7 @@ import { createAblyClient, type AblyRealtimeInstance } from "./ably";
 import { apiFetch } from "./api";
 import { isNewMessage, withConversation, withNewMessage } from "./conversationList";
 import { reportDelivered } from "./delivered";
+import { registerTokenSource } from "./messageCache";
 import { showTyping } from "./live";
 import { clearNotifications, playMessageSound } from "./notifications";
 
@@ -63,6 +64,9 @@ export function useInboxEvents({
   // Realtime handlers outlive a render; they need what is on screen now.
   const now = useRef({ activeId, conversations, complete, shows, fits, onLoaded, getToken, refresh });
   now.current = { activeId, conversations, complete, shows, fits, onLoaded, getToken, refresh };
+
+  // Lets a row of this inbox ask for its thread before it is opened.
+  useEffect(() => registerTokenSource(viewer, () => now.current.getToken()), [viewer]);
 
   useEffect(() => {
     if (!channels) return;
