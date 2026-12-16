@@ -617,7 +617,7 @@ function fromMensaju(rawBody, header, secret) {
               organizationId ? (
                 <Link href={`${panel}/plan`}>{t("Ver tu plan y lo que llevas")}</Link>
               ) : (
-                <Link href="/precios">{t("Ver los planes")}</Link>
+                <Link href="/pricing">{t("Ver los planes")}</Link>
               ),
             )}
           </li>

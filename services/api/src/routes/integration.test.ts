@@ -2628,7 +2628,7 @@ describeDb("realtime and notifications", () => {
     expect((await register({ token: endpoint, keys })).status).toBe(200);
 
     await send(token, { text: "uno" });
-    await vi.waitFor(() => expect(pushed).toEqual([{ token: endpoint, url: `/conversations/recibidos/${conversationId}` }]));
+    await vi.waitFor(() => expect(pushed).toEqual([{ token: endpoint, url: `/conversations/received/${conversationId}` }]));
     await request(app)
       .put(`/conversations/${conversationId}/preferences`)
       .set(auth(customerToken))

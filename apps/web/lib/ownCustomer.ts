@@ -8,7 +8,7 @@ import { apiFetch } from "./api";
 /**
  * The signed-in person as a customer: what organizations write to them, which the staff inbox shows
  * beside the conversations of their accounts. `needsPhone` until they have a verified phone, which
- * `/conversations/telefono` asks for.
+ * `/conversations/phone` asks for.
  */
 export type OwnCustomer =
   | { status: "loading" | "failed" }

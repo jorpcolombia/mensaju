@@ -68,9 +68,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const { id: openId } = useParams<{ id?: string }>();
   // The same conversation can be in both lists when someone writes to themself from their account.
   const pathname = usePathname();
-  const receivedOpen = pathname.startsWith("/conversations/recibidos/");
+  const receivedOpen = pathname.startsWith("/conversations/received/");
   // Broadcast lists open on the right too, without a conversation.
-  const broadcasts = pathname.startsWith("/conversations/difusion");
+  const broadcasts = pathname.startsWith("/conversations/broadcasts");
   const confirmingPhone = pathname === PHONE_HREF;
   const activeId = receivedOpen || broadcasts ? undefined : openId;
   const receivedActiveId = receivedOpen ? openId : undefined;
@@ -343,7 +343,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               <div className="acciones">
                 <Link
                   className="btn small"
-                  href="/conversations/difusion"
+                  href="/conversations/broadcasts"
                   aria-current={broadcasts ? "page" : undefined}
                   title={t("Listas de difusión")}
                 >

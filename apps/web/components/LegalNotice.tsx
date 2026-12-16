@@ -10,8 +10,8 @@ export function LegalNotice() {
     <p className="aviso-legal">
       {t.rich(
         "Al continuar aceptas los {0} y la {1}.",
-        <Link href="/terminos">{t("Términos y condiciones")}</Link>,
-        <Link href="/privacidad">{t("Política de datos")}</Link>,
+        <Link href="/terms">{t("Términos y condiciones")}</Link>,
+        <Link href="/privacy">{t("Política de datos")}</Link>,
       )}
     </p>
   );

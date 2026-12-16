@@ -103,7 +103,7 @@ export default function BroadcastListPage() {
     setError(null);
     try {
       await apiFetch(`/broadcast-lists/${id}`, await getToken(), { method: "DELETE" });
-      router.push("/conversations/difusion");
+      router.push("/conversations/broadcasts");
     } catch (err) {
       setError(friendlyError(t, err));
     }
@@ -117,7 +117,7 @@ export default function BroadcastListPage() {
       <header className="hilo-cabeza">
         <Link
           className="volver"
-          href="/conversations/difusion"
+          href="/conversations/broadcasts"
           aria-label={t("Volver a las listas")}
         >
           <BackIcon />
@@ -134,7 +134,7 @@ export default function BroadcastListPage() {
         </div>
       </header>
       <div className="difusion-cuerpo">
-        <Link className="btn small" href="/conversations/difusion">
+        <Link className="btn small" href="/conversations/broadcasts">
           {t("Todas las listas")}
         </Link>
         {error && (

@@ -505,7 +505,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(customer.getByText("Todavía no hemos verificado quién es.")).toBeVisible();
     await expect(customer.getByText(/^Hora local allá/)).toBeVisible();
     await customer.getByRole("button", { name: "Escribirle a Soporte E2E" }).click();
-    await customer.waitForURL("**/conversations/recibidos/*");
+    await customer.waitForURL("**/conversations/received/*");
     await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveValue("Hola, ¿tienen cita?");
     await customer.getByRole("textbox", { name: "Mensaje", exact: true }).press("Enter");
     await expect(bubble(customer, "Hola, ¿tienen cita?")).toBeVisible();

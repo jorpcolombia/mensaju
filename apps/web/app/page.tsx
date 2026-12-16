@@ -116,10 +116,10 @@ export default async function HomePage() {
             </p>
             <div className="acciones">
               <Show when="signed-out">
-                <Link className="btn mango" href="/entrar">
+                <Link className="btn mango" href="/login">
                   {t("Entrar")}
                 </Link>
-                <Link className="btn on-dark" href="/#organizaciones">
+                <Link className="btn on-dark" href="/#organizations">
                   {t("Para organizaciones")}
                 </Link>
               </Show>
@@ -173,7 +173,7 @@ export default async function HomePage() {
         </main>
       </div>
 
-      <section className="audiencia personas" id="personas" aria-labelledby="titulo-personas">
+      <section className="audiencia personas" id="people" aria-labelledby="titulo-personas">
         <div className="audiencia-cuerpo">
           <div className="audiencia-intro">
             <h2 id="titulo-personas">
@@ -188,7 +188,7 @@ export default async function HomePage() {
               )}
             </p>
             <div className="acciones">
-              <Link className="btn primary" href="/entrar">
+              <Link className="btn primary" href="/login">
                 {t("Entrar con mi teléfono")}
               </Link>
             </div>
@@ -241,7 +241,7 @@ export default async function HomePage() {
 
       <section
         className="audiencia organizaciones"
-        id="organizaciones"
+        id="organizations"
         aria-labelledby="titulo-organizaciones"
       >
         <div className="audiencia-cuerpo">
@@ -270,7 +270,7 @@ export default async function HomePage() {
                   {t("Ir a mis cuentas")}
                 </Link>
               </Show>
-              <Link className="btn" href="/precios">
+              <Link className="btn" href="/pricing">
                 {t("Ver precios")}
               </Link>
             </div>

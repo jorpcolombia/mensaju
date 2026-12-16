@@ -32,7 +32,7 @@ export function PlanSection({ path, call, fail }: { path: string } & Pick<Settin
       </p>
       {plan.plan !== "enterprise" && (
         <p style={{ marginTop: 16 }}>
-          <Link className="btn primary" href="/precios">
+          <Link className="btn primary" href="/pricing">
             {t("Ver otros planes")}
           </Link>
         </p>

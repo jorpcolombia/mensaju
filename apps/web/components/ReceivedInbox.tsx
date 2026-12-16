@@ -29,7 +29,7 @@ export const ReceivedContext = createContext<ReceivedInbox>({
 export const useReceivedInbox = () => useContext(ReceivedContext);
 
 /** Where a conversation in which the person is the customer opens. */
-export const receivedHref = (id: string) => `/conversations/recibidos/${id}`;
+export const receivedHref = (id: string) => `/conversations/received/${id}`;
 
 /** Where a signed-in user confirms their phone, to see what is written to it. */
-export const PHONE_HREF = "/conversations/telefono";
+export const PHONE_HREF = "/conversations/phone";

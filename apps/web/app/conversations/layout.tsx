@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Mensajes") };
 }
 
-/** Everyone's one inbox: a signed-in user's, or that of someone who entered with their phone alone (who else goes to `/entrar`). */
+/** Everyone's one inbox: a signed-in user's, or that of someone who entered with their phone alone (who else goes to `/login`). */
 export default function ConversationsLayout({ children }: { children: ReactNode }) {
   return (
     <>

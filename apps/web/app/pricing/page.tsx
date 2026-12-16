@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function PricingPage() {
   return (
     <div className="precios">
-      <SiteHeader current="precios" />
+      <SiteHeader current="pricing" />
       <Plans />
       <SiteFooter />
     </div>

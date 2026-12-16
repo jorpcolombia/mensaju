@@ -11,7 +11,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - **Solicitudes de mensaje.** Lo que una cuenta escribe primero llega aparte, en la pestaña *Solicitudes*. Hasta que la persona responda o acepte, la cuenta puede enviar 3 mensajes y no ve si se leyeron.
 - **Bloquear y reportar** (antes P0-1). Los reportes guardan los últimos mensajes tal como estaban, avisan por correo a los administradores y se revisan en `/admin/reports`.
 - **Webhooks salientes por cuenta** (antes P0-2): mensajes nuevos y cambiados, lectura, solicitud aceptada, bloqueo y desbloqueo. Van firmados, con reintentos, registro de entregas y protección contra direcciones internas.
-- **Derechos sobre los datos** (antes P0-3): el cliente descarga todo lo que guardamos de él y puede borrarlo desde `/c/cuenta`.
+- **Derechos sobre los datos** (antes P0-3): el cliente descarga todo lo que guardamos de él y puede borrarlo desde `/account`.
 - **Conversaciones por documento** (antes P0-4): el formulario, la documentación de la API y la herramienta MCP avisan que nadie verá ese mensaje.
 
 ## P0: lo que queda antes de crecer
@@ -31,7 +31,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 | 6 | **Respuestas rápidas** por cuenta (atajo `/`), con variables como `{nombre}`. | Muy barato y muy usado. También como herramienta MCP. |
 | 7 | **Notas internas y etiquetas** en la conversación, invisibles para el cliente. | Siguen la regla de `customerName`: nunca salen en las respuestas al cliente. |
 | 8 | **Horario de atención y respuesta automática** fuera de horario o cuando nadie responde en X minutos. | La cuenta ya tiene `timeZone`. La respuesta automática no debe contar en el plan, o debe contar aparte. |
-| 9 | **Pago en línea de los planes** (Wompi o Mercado Pago para Colombia), con cambio de plan automático. | Hoy `/precios` solo manda un correo y un administrador asigna el plan a mano. |
+| 9 | **Pago en línea de los planes** (Wompi o Mercado Pago para Colombia), con cambio de plan automático. | Hoy `/pricing` solo manda un correo y un administrador asigna el plan a mano. |
 | 10 | **Métricas por cuenta**: conversaciones nuevas, mensajes, tiempo de primera respuesta, uso del plan en el tiempo. | El uso ya se cuenta en Redis; falta guardar el histórico. |
 | 11 | **Registro de actividad de la organización**: quién invitó, quitó, cambió permisos o creó tokens. | Hoy solo se audita la verificación y los planes (`ApprovalAuditLog`). |
 

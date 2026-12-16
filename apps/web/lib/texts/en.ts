@@ -291,7 +291,7 @@ export const en = {
     "The ones the organization uploaded. Take down any that break the rules.",
   "No ha subido stickers.": "It hasn't uploaded any stickers.",
   Retirar: "Take down",
-  // app/c/layout.tsx
+  // app/account/layout.tsx
   "Mis mensajes": "My messages",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
@@ -338,7 +338,7 @@ export const en = {
     "You can also send the code from your phone to {0}. Don't share it with anyone.",
   "Entrar de otra forma": "Sign in another way",
   "Usar otro número": "Use another number",
-  // app/entrar/page.tsx
+  // app/login/page.tsx
   "Entra a tus mensajes": "Sign in to your messages",
   // components/ThreadHeader.tsx
   "grabando audio…": "recording audio…",
@@ -1087,7 +1087,7 @@ export const en = {
   "Registro o NIT (opcional)": "Registration or tax ID (optional)",
   "¿Qué impacto generan?": "What impact do you make?",
   "A quiénes atienden, dónde y cuántas personas se benefician.": "Whom you serve, where, and how many people benefit.",
-  // app/precios/page.tsx
+  // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",
   // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
@@ -1240,7 +1240,7 @@ export const en = {
   "confirma tu teléfono": "confirm your phone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Someone wrote to your email. To see those messages here, {0}.",
-  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "One of those people no longer has a conversation with this account. Reload the list.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
@@ -1562,7 +1562,7 @@ export const en = {
   "Más opciones": "More options",
   "Bloquear a {0}": "Block {0}",
   "Desbloquear a {0}": "Unblock {0}",
-  // app/entrar/page.tsx, the one inbox and the review
+  // app/login/page.tsx, the one inbox and the review
   "Para abrir esta conversación, {0}.": "To open this conversation, {0}.",
   "Con tu número de celular, o con Google o tu correo si tienes una organización.": "With your mobile number, or with Google or your email if you have an organization.",
   "Revisión de la plataforma": "Platform review",

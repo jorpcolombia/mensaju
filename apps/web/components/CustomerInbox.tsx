@@ -80,7 +80,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     // One kept by a Clerk user who has since signed out is not for whoever uses this device now.
     if (!session || session.clerk) {
       if (session) signOut();
-      router.replace("/entrar");
+      router.replace("/login");
       return;
     }
     if (!isTheirs(pathname)) {
@@ -97,7 +97,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
         if (String(err).includes(" 401 ")) {
           // An expired or revoked session: send the customer back to sign in.
           signOut();
-          router.replace("/entrar");
+          router.replace("/login");
         } else {
           setError(friendlyError(t, err, t("No pudimos cargar tus mensajes. Recarga la página.")));
         }
@@ -169,14 +169,14 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       <header className="barra">
         <Brand href="/conversations" />
         <div className="fin">
-          <Link className="btn small on-dark" href="/c/cuenta">
+          <Link className="btn small on-dark" href="/account">
             {t("Tu cuenta")}
           </Link>
           <button
             className="btn small on-dark"
             onClick={() => {
               signOut();
-              router.replace("/entrar");
+              router.replace("/login");
             }}
           >
             {t("Salir")}

@@ -12,7 +12,7 @@ export async function LegalPage({ title, sections }: { title: Text; sections: Le
     <a key="correo" href={`mailto:${LEGAL_EMAIL}`}>
       {LEGAL_EMAIL}
     </a>,
-    <Link key="politica" href="/privacidad">
+    <Link key="politica" href="/privacy">
       {t("Política de tratamiento de datos")}
     </Link>,
   ];

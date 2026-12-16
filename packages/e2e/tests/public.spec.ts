@@ -4,7 +4,7 @@ test("la portada tiene una sola entrada, para personas y organizaciones", async 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sabes quién te escribe.");
   await page.getByRole("main").getByRole("link", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("button", { name: "Entrar con Google o correo" })).toBeVisible();
 });
 
@@ -67,7 +67,7 @@ test("una ONG pide su plan contando su impacto social", async ({ page }) => {
     await route.fulfill({ status: 202, json: { ok: true } });
   });
 
-  await page.goto("/precios");
+  await page.goto("/pricing");
   await page.getByRole("link", { name: "Solicitar plan de impacto social" }).click();
   await expect(page.getByLabel("Somos una ONG u organización de impacto social")).toBeChecked();
   await page.getByRole("textbox", { name: "Empresa" }).fill("E2E-Fundación");
@@ -110,6 +110,6 @@ test("sin sesión no se entra a las páginas del equipo ni a los mensajes", asyn
   // Messages, of people and of teams, have one door; the old address of the customers' still leads there.
   for (const path of ["/conversations", "/c/conversations", "/c"]) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(page).toHaveURL(/\/login$/);
   }
 });

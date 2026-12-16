@@ -291,7 +291,7 @@ export const pt: Record<Text, string> = {
     "As que a organização enviou. Remova as que não cumprirem as regras.",
   "No ha subido stickers.": "Não enviou figurinhas.",
   Retirar: "Remover",
-  // app/c/layout.tsx
+  // app/account/layout.tsx
   "Mis mensajes": "Minhas mensagens",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
@@ -339,7 +339,7 @@ export const pt: Record<Text, string> = {
     "Você também pode enviar o código do seu celular para {0}. Não compartilhe com ninguém.",
   "Entrar de otra forma": "Entrar de outra forma",
   "Usar otro número": "Usar outro número",
-  // app/entrar/page.tsx
+  // app/login/page.tsx
   "Entra a tus mensajes": "Entre nas suas mensagens",
   // components/ThreadHeader.tsx
   "grabando audio…": "gravando áudio…",
@@ -1090,7 +1090,7 @@ export const pt: Record<Text, string> = {
   "Registro o NIT (opcional)": "Registro ou CNPJ (opcional)",
   "¿Qué impacto generan?": "Que impacto vocês geram?",
   "A quiénes atienden, dónde y cuántas personas se benefician.": "Quem vocês atendem, onde e quantas pessoas se beneficiam.",
-  // app/precios/page.tsx
+  // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",
   // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
@@ -1245,7 +1245,7 @@ export const pt: Record<Text, string> = {
   "confirma tu teléfono": "confirme seu telefone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Escreveram para o seu e-mail. Para ver essas mensagens aqui, {0}.",
-  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "Alguma dessas pessoas não tem mais conversa com esta conta. Recarregue a lista.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
@@ -1567,7 +1567,7 @@ export const pt: Record<Text, string> = {
   "Más opciones": "Mais opções",
   "Bloquear a {0}": "Bloquear {0}",
   "Desbloquear a {0}": "Desbloquear {0}",
-  // app/entrar/page.tsx, the one inbox and the review
+  // app/login/page.tsx, the one inbox and the review
   "Para abrir esta conversación, {0}.": "Para abrir esta conversa, {0}.",
   "Con tu número de celular, o con Google o tu correo si tienes una organización.": "Com o seu número de celular, ou com o Google ou o seu e-mail se você tem uma organização.",
   "Revisión de la plataforma": "Revisão da plataforma",
