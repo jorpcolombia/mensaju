@@ -1,7 +1,12 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import type { Conversation, CustomerDataExport, ListConversationsResponse } from "@messages/shared-types";
+import type {
+  Conversation,
+  CustomerDataExport,
+  CustomerPrivacy,
+  ListConversationsResponse,
+} from "@messages/shared-types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,13 +25,33 @@ export default function CustomerAccountPage() {
   const clerk = useClerk();
   const { session, ready, getToken, signOut } = useCustomerSession();
   const [blocked, setBlocked] = useState<Conversation[] | null>(null);
+  const [privacy, setPrivacy] = useState<CustomerPrivacy | null>(null);
   const [busy, setBusy] = useState<"export" | "delete" | string | null>(null);
   const [sure, setSure] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function loadBlocked() {
-    const page = await apiFetch<ListConversationsResponse>("/conversations?blocked=true", await getToken());
+    const token = await getToken();
+    const [page, settings] = await Promise.all([
+      apiFetch<ListConversationsResponse>("/conversations?blocked=true", token),
+      apiFetch<CustomerPrivacy>("/customers/me/privacy", token),
+    ]);
     setBlocked(page.conversations);
+    setPrivacy(settings);
+  }
+
+  async function changePrivacy(change: Partial<CustomerPrivacy>) {
+    setError(null);
+    try {
+      setPrivacy(
+        await apiFetch<CustomerPrivacy>("/customers/me/privacy", await getToken(), {
+          method: "PUT",
+          body: JSON.stringify(change),
+        }),
+      );
+    } catch (err) {
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
+    }
   }
 
   useEffect(() => {
@@ -109,6 +134,41 @@ export default function CustomerAccountPage() {
               {error}
             </p>
           )}
+
+          <section>
+            <h2>{t("Privacidad")}</h2>
+            {privacy ? (
+              <div className="stack">
+                <label className="opcion">
+                  <input
+                    type="checkbox"
+                    checked={privacy.showLastSeen}
+                    onChange={(e) => void changePrivacy({ showLastSeen: e.target.checked })}
+                  />
+                  <span>
+                    {t("Mostrar cuándo estuve en línea por última vez")}
+                    <small className="muted"> {t("Las cuentas que te escriben ven «últ. vez».")}</small>
+                  </span>
+                </label>
+                <label className="opcion">
+                  <input
+                    type="checkbox"
+                    checked={privacy.sendReadReceipts}
+                    onChange={(e) => void changePrivacy({ sendReadReceipts: e.target.checked })}
+                  />
+                  <span>
+                    {t("Confirmaciones de lectura")}
+                    <small className="muted">
+                      {" "}
+                      {t("Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.")}
+                    </small>
+                  </span>
+                </label>
+              </div>
+            ) : (
+              <p className="muted">{t("Cargando…")}</p>
+            )}
+          </section>
 
           <section>
             <h2>{t("Cuentas bloqueadas")}</h2>

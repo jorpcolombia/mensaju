@@ -1691,4 +1691,22 @@ export const pt: Record<Text, string> = {
     "Favorite uma mensagem pelo menu dela para encontrá-la aqui.",
   "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
     "As mensagens da conversa com fotos ou vídeos ({0}), documentos ({1}) ou links ({2}), da mais recente à mais antiga, em páginas de {3} com {4} e {5}.",
+  "últ. vez hoy a las {0}":
+    "visto por último hoje às {0}",
+  "últ. vez ayer a las {0}":
+    "visto por último ontem às {0}",
+  "últ. vez el {0}":
+    "visto por último em {0}",
+  "Privacidad":
+    "Privacidade",
+  "Mostrar cuándo estuve en línea por última vez":
+    "Mostrar quando estive online pela última vez",
+  "Las cuentas que te escriben ven «últ. vez».":
+    "As contas que escrevem para você veem “visto por último”.",
+  "Confirmaciones de lectura":
+    "Confirmações de leitura",
+  "Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.":
+    "Se você desativá-las, as contas verão suas mensagens como entregues mesmo que você as tenha lido.",
+  "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
+    "{0} é a última vez que o cliente usou o Mensaju; não vem se ele o ocultar. Se o cliente desativou as confirmações de leitura, as mensagens que ele leu ficam em {1}.",
 };

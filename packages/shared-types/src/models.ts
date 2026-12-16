@@ -173,6 +173,8 @@ export interface Conversation {
   muted?: boolean;
   /** The requester marked it to come back to: it shows as unread until they open it. */
   markedUnread?: boolean;
+  /** Staff only: when the customer last used the app, unless they hide it. */
+  customerLastSeenAt?: string;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
   /**

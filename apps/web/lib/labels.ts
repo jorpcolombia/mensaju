@@ -42,6 +42,17 @@ export function formatDay(t: T, iso: string): string {
   return date.toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" });
 }
 
+/** "últ. vez hoy a las 10:20", as WhatsApp says when someone was last here. */
+export function formatLastSeen(t: T, iso: string): string {
+  const date = new Date(iso);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const time = formatTime(t, iso);
+  if (date.toDateString() === new Date().toDateString()) return t("últ. vez hoy a las {0}", time);
+  if (date.toDateString() === yesterday.toDateString()) return t("últ. vez ayer a las {0}", time);
+  return t("últ. vez el {0}", formatDate(t, iso));
+}
+
 /** Time for today's messages, otherwise a short date; used in conversation lists. */
 export function formatListTime(t: T, iso: string): string {
   const date = new Date(iso);

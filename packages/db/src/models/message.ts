@@ -79,6 +79,8 @@ export interface MessageDoc {
   status: MessageStatus;
   deliveredAt?: Date;
   readAt?: Date;
+  /** Read by a customer who hides read receipts: the team is shown "delivered". */
+  receiptHidden?: boolean;
   forwarded?: boolean;
   editedAt?: Date;
   /** Taken back by its sender: the content is gone, only the place it had remains. */
@@ -170,6 +172,7 @@ const messageSchema = new Schema<MessageDoc>(
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },
     deliveredAt: { type: Date },
     readAt: { type: Date },
+    receiptHidden: { type: Boolean },
     forwarded: { type: Boolean },
     editedAt: { type: Date },
     deletedAt: { type: Date },

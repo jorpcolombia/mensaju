@@ -3,6 +3,7 @@
 import type { TypingKind } from "@messages/shared-types";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatLastSeen } from "../lib/labels";
 import { useActivity } from "../lib/live";
 import { Avatar } from "./Avatar";
 import { BackIcon, InfoIcon, SearchIcon, Seal } from "./Icons";
@@ -21,6 +22,7 @@ export function ThreadHeader({
   avatarName = title,
   avatarUrl,
   verified,
+  lastSeenAt,
   searching,
   onSearch,
   onInfo,
@@ -34,6 +36,8 @@ export function ThreadHeader({
   avatarName?: string;
   avatarUrl?: string;
   verified?: boolean;
+  /** When the other side was last here, shown while they are not. */
+  lastSeenAt?: string;
   searching: boolean;
   onSearch: () => void;
   /** Opens what the conversation keeps: media, documents, links and stars. */
@@ -59,6 +63,12 @@ export function ThreadHeader({
             <ActivityText typing={typing} />
           ) : online ? (
             subtitle ? t("En línea · {0}", subtitle) : t("En línea")
+          ) : lastSeenAt ? (
+            subtitle ? (
+              `${formatLastSeen(t, lastSeenAt)} · ${subtitle}`
+            ) : (
+              formatLastSeen(t, lastSeenAt)
+            )
           ) : (
             subtitle
           )}

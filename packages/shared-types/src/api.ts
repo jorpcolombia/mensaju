@@ -189,6 +189,14 @@ export interface UpdateConversationPreferencesRequest {
   unread?: boolean;
 }
 
+/** What a customer lets the teams that write to them know. */
+export interface CustomerPrivacy {
+  /** Teams see when they last used the app. */
+  showLastSeen: boolean;
+  /** Teams see when they read their messages. */
+  sendReadReceipts: boolean;
+}
+
 /** The requester's starred messages of a conversation, most recently starred first. */
 export interface ListStarredMessagesResponse {
   messages: Message[];

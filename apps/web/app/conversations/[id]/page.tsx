@@ -57,6 +57,7 @@ export default function ConversationThreadPage() {
         searching={searching}
         onSearch={() => setSearching(!searching)}
         onInfo={() => setInfo(true)}
+        lastSeenAt={current?.customerLastSeenAt}
         {...(current ? customerLabel(t, current) : { title: t("Conversación") })}
         subtitle={current?.accountName ? t("Respondes como {0}", current.accountName) : undefined}
       >

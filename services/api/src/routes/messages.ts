@@ -54,6 +54,7 @@ import {
   loadMessageToChange,
   loadOwnMessage,
   markConversationRead,
+  readReceiptsHidden,
   searchMessages,
   senderOf,
   sendMessage,
@@ -202,17 +203,15 @@ messagesRouter.post(
       if (status === "read") {
         message.readAt = now;
         message.deliveredAt ??= now;
+        if (!isStaff(req) && (await readReceiptsHidden(req.customerId!))) message.receiptHidden = true;
       }
       await message.save();
-      await publish(
-        conversationChannelName(String(message.conversationId)),
-        "message.status",
-        toMessageDto(message),
-      ).catch(() => {});
-      await announceStatus(conversation, message.senderType, status).catch(() => {});
+      const told = toMessageDto(message);
+      await publish(conversationChannelName(String(message.conversationId)), "message.status", told).catch(() => {});
+      if (told.status !== "sent") await announceStatus(conversation, message.senderType, told.status).catch(() => {});
     }
 
-    res.json({ message: shown(req, toMessageDto(message)) });
+    res.json({ message: shown(req, toMessageDto(message, { revealReceipt: !isStaff(req) })) });
   }),
 );
 
@@ -327,7 +326,7 @@ messagesRouter.post(
       await Promise.all(reservations.slice(messages.length).map((reservation) => reservation.release()));
       throw err;
     }
-    const body: ForwardMessageResponse = { messages: messages.map(toMessageDto) };
+    const body: ForwardMessageResponse = { messages: messages.map((m) => toMessageDto(m)) };
     res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
   }),
 );

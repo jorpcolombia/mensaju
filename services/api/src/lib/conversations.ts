@@ -1,4 +1,4 @@
-import { Account, Conversation, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
+import { Account, Conversation, Customer, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
 import type { Conversation as ConversationDto, ListConversationsResponse } from "@messages/shared-types";
 import type { Request } from "express";
 import type { HydratedDocument } from "mongoose";
@@ -39,18 +39,26 @@ export async function presentConversations(
     Message.find({
       _id: { $in: conversations.flatMap((c) => c.lastMessageId ?? []) },
       deletedAt: { $exists: false },
-    }).select("conversationId senderType status"),
+    }).select("conversationId senderType status receiptHidden"),
   ]);
   const unreadById = new Map(counts.map((c) => [String(c._id), c.count]));
   const accountById = new Map(accounts.map((a) => [String(a._id), a]));
   const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
   const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
   const preferenceById = new Map(preferences.map((p) => [String(p.conversationId), p]));
+  // Teams see when each customer was last here, unless they hide it.
+  const seen = staff
+    ? await Customer.find({ _id: { $in: conversations.map((c) => c.customerId) }, hideLastSeen: { $ne: true } }).select(
+        "lastSeenAt",
+      )
+    : [];
+  const lastSeenById = new Map(seen.map((s) => [String(s._id), s.lastSeenAt?.toISOString()]));
 
   return conversations.map((c) => ({
     ...toConversationDto(c, unreadById.get(String(c._id)) ?? 0),
     ...presentPreference(preferenceById.get(String(c._id))),
-    lastMessage: presentLastMessage(lastById.get(String(c._id))),
+    lastMessage: presentLastMessage(lastById.get(String(c._id)), staff),
+    customerLastSeenAt: staff ? lastSeenById.get(String(c.customerId)) : undefined,
     accountName: accountById.get(String(c.accountId))?.name,
     accountAvatarUrl: avatarById.get(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
@@ -66,8 +74,11 @@ function presentPreference(p: Preference | undefined) {
   };
 }
 
-function presentLastMessage(m?: Pick<MessageDoc, "senderType" | "status">): ConversationDto["lastMessage"] {
-  return m && { senderType: m.senderType, status: m.status };
+function presentLastMessage(
+  m: Pick<MessageDoc, "senderType" | "status" | "receiptHidden"> | undefined,
+  staff: boolean,
+): ConversationDto["lastMessage"] {
+  return m && { senderType: m.senderType, status: staff && m.receiptHidden ? "delivered" : m.status };
 }
 
 /** A page of the requester's inbox, newest first. Shared by the REST route and the MCP server. */

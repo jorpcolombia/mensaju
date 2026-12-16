@@ -1686,4 +1686,22 @@ export const en = {
     "Star a message from its menu to find it here.",
   "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
     "The conversation's messages with photos or videos ({0}), documents ({1}) or links ({2}), newest first, in pages of {3} with {4} and {5}.",
+  "últ. vez hoy a las {0}":
+    "last seen today at {0}",
+  "últ. vez ayer a las {0}":
+    "last seen yesterday at {0}",
+  "últ. vez el {0}":
+    "last seen {0}",
+  "Privacidad":
+    "Privacy",
+  "Mostrar cuándo estuve en línea por última vez":
+    "Show when I was last online",
+  "Las cuentas que te escriben ven «últ. vez».":
+    "Accounts that write to you see “last seen”.",
+  "Confirmaciones de lectura":
+    "Read receipts",
+  "Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.":
+    "If you turn them off, accounts will see your messages as delivered even if you read them.",
+  "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
+    "{0} is the last time the customer used Mensaju; it is missing if they hide it. If the customer turned read receipts off, the messages they read stay {1}.",
 };

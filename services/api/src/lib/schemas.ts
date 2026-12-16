@@ -378,6 +378,10 @@ export const conversationPreferencesSchema = z
   })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
 
+export const customerPrivacySchema = z
+  .object({ showLastSeen: z.boolean().optional(), sendReadReceipts: z.boolean().optional() })
+  .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
+
 export const conversationMediaQuerySchema = z.object({
   kind: z.enum(["media", "documents", "links"]),
   limit: z.coerce.number().int().min(1).max(100).default(30),

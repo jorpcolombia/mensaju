@@ -3816,3 +3816,54 @@ describeDb("starred messages, media and marking as unread", () => {
     expect(opened.body.conversation.markedUnread).toBeUndefined();
   });
 });
+
+describeDb("last seen and read receipts", () => {
+  it("shows teams when the customer was last here, unless they hide it", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const customerToken = await customerTokenFor("cust@example.com");
+    await request(app).get("/conversations").set(auth(customerToken));
+
+    const seen = await request(app).get(`/conversations/${conversationId}`).set(auth(token));
+    expect(seen.body.conversation.customerLastSeenAt).toBeTruthy();
+    const own = await request(app).get(`/conversations/${conversationId}`).set(auth(customerToken));
+    expect(own.body.conversation.customerLastSeenAt).toBeUndefined();
+
+    const hidden = await request(app)
+      .put("/customers/me/privacy")
+      .set(auth(customerToken))
+      .send({ showLastSeen: false });
+    expect(hidden.body).toEqual({ showLastSeen: false, sendReadReceipts: true });
+    const after = await request(app).get(`/conversations/${conversationId}`).set(auth(token));
+    expect(after.body.conversation.customerLastSeenAt).toBeUndefined();
+    expect((await request(app).put("/customers/me/privacy").set(auth(token)).send({ showLastSeen: true })).status).toBe(
+      403,
+    );
+  });
+
+  it("reads without telling the team when the customer hides read receipts", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const customerToken = await customerTokenFor("cust@example.com");
+    await request(app).put("/customers/me/privacy").set(auth(customerToken)).send({ sendReadReceipts: false });
+
+    published.length = 0;
+    const read = await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+    expect(read.body.messageIds).toHaveLength(1);
+    expect(published.some((p) => p.event === "messages.read")).toBe(false);
+
+    const team = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    expect(team.body.messages[0].status).toBe("delivered");
+    expect(team.body.messages[0].readAt).toBeUndefined();
+    const list = await request(app).get("/conversations").set(auth(token));
+    expect(list.body.conversations[0].lastMessage.status).toBe("delivered");
+
+    // The customer still has nothing unread.
+    const theirs = await request(app).get("/conversations").set(auth(customerToken));
+    expect(theirs.body.conversations[0].unreadCount).toBe(0);
+    const mine = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(customerToken));
+    expect(mine.body.messages[0].status).toBe("read");
+  });
+});

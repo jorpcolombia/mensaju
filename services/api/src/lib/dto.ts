@@ -111,7 +111,12 @@ export function toReactionsDto(reactions: MessageDoc["reactions"]): MessageReact
   return { agent: reactions.agent, customer: reactions.customer };
 }
 
-export function toMessageDto(doc: WithId<MessageDoc>): Message {
+/**
+ * A message as both sides see it. One read by a customer who hides read receipts shows as delivered,
+ * except to that customer (`revealReceipt`), whose own unread messages depend on it.
+ */
+export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } = {}): Message {
+  const hidden = doc.receiptHidden && !revealReceipt;
   return {
     id: id(doc._id),
     conversationId: id(doc.conversationId as unknown as Types.ObjectId),
@@ -159,9 +164,9 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
     },
     reactions: toReactionsDto(doc.reactions),
     clientId: doc.clientId,
-    status: doc.status,
+    status: hidden ? "delivered" : doc.status,
     deliveredAt: doc.deliveredAt?.toISOString(),
-    readAt: doc.readAt?.toISOString(),
+    readAt: hidden ? undefined : doc.readAt?.toISOString(),
     forwarded: doc.forwarded || undefined,
     editedAt: doc.editedAt?.toISOString(),
     deletedAt: doc.deletedAt?.toISOString(),

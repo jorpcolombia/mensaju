@@ -282,6 +282,11 @@ curl -G {API}/conversations \\
             "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.",
             <code>requestPending</code>,
             <code>blocked</code>,
+          )}{" "}
+          {t.rich(
+            "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.",
+            <code>customerLastSeenAt</code>,
+            <code>delivered</code>,
           )}
         </p>
 

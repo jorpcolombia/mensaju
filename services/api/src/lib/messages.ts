@@ -1,4 +1,4 @@
-import { Account, Conversation, ConversationPreference, Message, StarredMessage } from "@messages/db";
+import { Account, Conversation, ConversationPreference, Customer, Message, StarredMessage } from "@messages/db";
 import type { AccountDoc, ConversationDoc, MessageDoc } from "@messages/db";
 import { EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
 import type {
@@ -69,7 +69,7 @@ export async function listMessages(
   const messages = page.slice(0, limit).reverse();
 
   return {
-    messages: messages.map(toMessageDto),
+    messages: messages.map((m) => toMessageDto(m, { revealReceipt: !isStaff(req) })),
     nextCursor: hasMore && messages[0] ? String(messages[0]._id) : undefined,
   };
 }
@@ -309,6 +309,12 @@ export async function editMessage(req: Request, messageId: string, text: string)
   return toMessageDto(message);
 }
 
+/** Whether a customer keeps from teams when they read. */
+export async function readReceiptsHidden(customerId: string): Promise<boolean> {
+  const customer = await Customer.findById(customerId).select("hideReadReceipts");
+  return Boolean(customer?.hideReadReceipts);
+}
+
 /** Marks every unread message from the other party as read. Returns the ids of those that changed. */
 export async function markConversationRead(req: Request, conversationId: string): Promise<string[]> {
   const conversation = await requireConversation(req, conversationId, "messages:read");
@@ -324,6 +330,8 @@ export async function markConversationRead(req: Request, conversationId: string)
   if (!isStaff(req) && conversation.requestedAt) return [];
 
   const otherParty = isStaff(req) ? "customer" : "agent";
+  // A customer who hides read receipts reads all the same, but the team is told "delivered".
+  const hidden = !isStaff(req) && (await readReceiptsHidden(req.customerId!));
   const unread = await Message.find({
     conversationId: conversation._id,
     senderType: otherParty,
@@ -334,16 +342,25 @@ export async function markConversationRead(req: Request, conversationId: string)
   if (ids.length) {
     const now = new Date();
     await Message.updateMany({ _id: { $in: ids } }, [
-      { $set: { status: "read", readAt: now, deliveredAt: { $ifNull: ["$deliveredAt", now] } } },
+      {
+        $set: {
+          status: "read",
+          readAt: now,
+          deliveredAt: { $ifNull: ["$deliveredAt", now] },
+          ...(hidden ? { receiptHidden: true } : {}),
+        },
+      },
     ]);
-    await publish(conversationChannelName(String(conversation._id)), "messages.read", {
-      conversationId: String(conversation._id),
-      messageIds: ids.map(String),
-      readAt: now.toISOString(),
-    }).catch(() => {});
-    await announceStatus(conversation, otherParty, "read").catch(() => {});
+    await publish(
+      conversationChannelName(String(conversation._id)),
+      hidden ? "messages.delivered" : "messages.read",
+      hidden
+        ? { conversationId: String(conversation._id), messageIds: ids.map(String), deliveredAt: now.toISOString() }
+        : { conversationId: String(conversation._id), messageIds: ids.map(String), readAt: now.toISOString() },
+    ).catch(() => {});
+    await announceStatus(conversation, otherParty, hidden ? "delivered" : "read").catch(() => {});
     await announceRead(conversation, isStaff(req) ? "agent" : "customer").catch(() => {});
-    if (!isStaff(req)) {
+    if (!isStaff(req) && !hidden) {
       await emitWebhookEvent(conversation.accountId, "conversation.read", {
         conversationId: String(conversation._id),
         messageIds: ids.map(String),
@@ -413,7 +430,7 @@ export async function listConversationMedia(
     .limit(limit + 1);
   const messages = page.slice(0, limit);
   return {
-    messages: messages.map(toMessageDto),
+    messages: messages.map((m) => toMessageDto(m)),
     nextCursor: page.length > limit ? String(messages.at(-1)!._id) : undefined,
   };
 }
