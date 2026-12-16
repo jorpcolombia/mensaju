@@ -3,14 +3,16 @@
 import type { Text } from "../lib/i18n";
 import { useAuth } from "@clerk/nextjs";
 import type {
+  AccountDirectoryEntry,
   Conversation,
   ListAccountDirectoryResponse,
   ListConversationsResponse,
   MyAccount,
+  StartConversationResponse,
   UpdateConversationPreferencesRequest,
 } from "@messages/shared-types";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { combineInboxes, mergeLoaded, withConversation, type InboxRow } from "../lib/conversationList";
@@ -20,37 +22,29 @@ import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
 import { customerLabel } from "../lib/labels";
 import { useMe } from "../lib/me";
 import { useUnreadBadge } from "../lib/notifications";
-import { useOwnCustomer, type OwnCustomer } from "../lib/ownCustomer";
-import { inScope, useScope } from "../lib/scope";
+import { useOwnCustomer } from "../lib/ownCustomer";
+import { cachedPage, cachePage } from "../lib/inboxCache";
+import { inScope, useScope, useStoredScope } from "../lib/scope";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
+import { Directory } from "./Directory";
 import { InboxTabs, type InboxTab } from "./InboxTabs";
 import { SearchIcon } from "./Icons";
 import { NewMessage } from "./NewMessage";
 import { NotificationPrompt } from "./NotificationPrompt";
+import { PHONE_HREF, ReceivedContext, receivedHref } from "./ReceivedInbox";
 import { StaffBar } from "./StaffBar";
 import { useT } from "./I18n";
 
 interface StaffInboxState {
   conversations: Conversation[];
   refresh: () => Promise<void>;
-  /** Where the person is the customer: what organizations write to them, requests included. */
-  received: Conversation[];
-  /** They accepted, blocked or reported an account that writes to them. */
-  refreshReceived: () => Promise<void>;
-  /** Whether they have a customer session yet, and how to use it. */
-  customerStatus: OwnCustomer["status"];
-  getCustomerToken: () => Promise<string | null>;
-  /** The public directory only lists verified accounts, so being in it earns the seal. */
-  isVerified: (accountId: string) => boolean;
+  /** They confirmed their phone: what is written to them can be loaded now. */
+  reloadCustomer: () => void;
 }
 const InboxContext = createContext<StaffInboxState>({
   conversations: [],
   refresh: async () => {},
-  received: [],
-  refreshReceived: async () => {},
-  customerStatus: "loading",
-  getCustomerToken: async () => null,
-  isVerified: () => false,
+  reloadCustomer: () => {},
 });
 /** The conversations the inbox shows, and how to reload them after changing one. */
 export const useInbox = () => useContext(InboxContext);
@@ -59,9 +53,6 @@ const isPartialPhone = (text: string) => /^[\d\s()+.-]+$/.test(text) && text.rep
 
 const NO_ACCOUNTS: MyAccount[] = [];
 const LOAD_FAILED: Text = "No pudimos cargar tus mensajes. Recarga la página.";
-
-/** Where a conversation in which the signed-in person is the customer opens. */
-export const receivedHref = (id: string) => `/conversations/recibidos/${id}`;
 
 const matches = (c: Conversation, query: string) =>
   [c.accountName, c.lastMessagePreview].some((text) => text?.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
@@ -72,19 +63,24 @@ const matches = (c: Conversation, query: string) =>
  */
 export function StaffInbox({ children }: { children: ReactNode }) {
   const t = useT();
-  const { getToken } = useAuth();
+  const router = useRouter();
+  const { getToken, userId } = useAuth();
   const { id: openId } = useParams<{ id?: string }>();
   // The same conversation can be in both lists when someone writes to themself from their account.
   const pathname = usePathname();
-  const receivedOpen = pathname.startsWith("/conversations/recibidos/");
+  const receivedOpen = pathname.startsWith("/conversations/received/");
   // Broadcast lists open on the right too, without a conversation.
-  const broadcasts = pathname.startsWith("/conversations/difusion");
+  const broadcasts = pathname.startsWith("/conversations/broadcasts");
+  const confirmingPhone = pathname === PHONE_HREF;
   const activeId = receivedOpen || broadcasts ? undefined : openId;
   const receivedActiveId = receivedOpen ? openId : undefined;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const { me, error: meError } = useMe();
   const scope = useScope(me);
+  // The list is asked for without waiting for the accounts; once they are known the scope is checked.
+  const storedScope = useStoredScope();
+  const listScope = me ? scope : storedScope;
   const accounts = me?.accounts ?? NO_ACCOUNTS;
   const [search, setSearch] = useState("");
   // What the list is filtered by; follows `search` once the person pauses.
@@ -101,7 +97,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [receivedArchived, setReceivedArchived] = useState(0);
   const [requests, setRequests] = useState<Conversation[]>([]);
   const [tab, setTab] = useState<InboxTab>("chats");
-  const [verifiedIds, setVerifiedIds] = useState<Set<string>>(new Set());
+  const [directory, setDirectory] = useState<AccountDirectoryEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Realtime handlers outlive a render; they need the thread open now.
   const activeIdRef = useRef(activeId);
@@ -110,7 +106,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   receivedActiveRef.current = receivedActiveId;
 
   const params = new URLSearchParams();
-  if (scope) params.set(`${scope.type}Id`, scope.id);
+  if (listScope) params.set(`${listScope.type}Id`, listScope.id);
   if (query) params.set("q", query);
   else if (archived) params.set("archived", "true");
   const filters = params.toString();
@@ -120,7 +116,10 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   // What organizations write to the person is theirs: it shows with all the accounts or with their personal one.
   const personal =
     !scope || (scope.type === "account" && accounts.some((a) => a.id === scope.id && a.ownerType === "individual"));
-  const showReceived = own.status === "ready" && personal;
+  // While their customer session is on its way, the last list seen in this tab stands in for it.
+  const receivedKey = `received:${archived}`;
+  const showReceived =
+    personal && (own.status === "ready" || (own.status === "loading" && Boolean(cachedPage(userId, receivedKey))));
   const archivedRef = useRef(archived);
   archivedRef.current = archived;
 
@@ -134,6 +133,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setConversations((shown) => mergeLoaded(shown, page.conversations));
     setNextCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
+    cachePage(userId, `staff:${wanted}`, page);
     setShown(wanted);
     setError(null);
   }
@@ -168,6 +168,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setReceived((shown) => mergeLoaded(shown, page.conversations));
     setReceivedCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setReceivedArchived(page.archivedCount);
+    cachePage(userId, `received:${wanted}`, page);
     // What accounts wrote first is listed apart; the first page says whether there is any.
     if (page.requestCount !== undefined) {
       const pending = page.requestCount
@@ -175,6 +176,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
         : [];
       void reportDelivered(pending, receivedActiveRef.current, token);
       setRequests((shown) => mergeLoaded(shown, pending));
+      cachePage(userId, "requests", { conversations: pending });
     }
   }
 
@@ -196,27 +198,42 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Accounts first (it creates the local user on first sign-in), then the threads. Also
-  // reloads when moving between threads, so the unread counts stay true.
-  const ready = me !== null;
+  // Not waiting for the accounts: the API creates the local user on first sign-in either way. Moving
+  // between threads loads nothing: realtime keeps the rows and their unread counts true.
   useEffect(() => {
-    if (!ready) return;
+    // What this tab last saw with these filters shows until the server answers.
+    const cached = cachedPage(userId, `staff:${filters}`);
+    if (cached) {
+      setConversations(cached.conversations);
+      setNextCursor(cached.nextCursor);
+      if (cached.archivedCount !== undefined) setArchivedCount(cached.archivedCount);
+    }
     refresh().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, filters, openId]);
+  }, [filters]);
 
   useEffect(() => {
     if (!showReceived) return;
+    const cached = cachedPage(userId, receivedKey);
+    if (cached && !ownToken) {
+      setReceived(cached.conversations);
+      setReceivedCursor(cached.nextCursor);
+      if (cached.archivedCount !== undefined) setReceivedArchived(cached.archivedCount);
+      if (!archived) setRequests(cachedPage(userId, "requests")?.conversations ?? []);
+    }
     refreshReceived().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showReceived, ownToken, archived, openId]);
+  }, [showReceived, ownToken, archived]);
 
   useEffect(() => {
     if (!ownToken) return;
     apiFetch<ListAccountDirectoryResponse>("/accounts/directory", null)
-      .then(({ accounts }) => setVerifiedIds(new Set(accounts.map((a) => a.id))))
+      .then(({ accounts }) => setDirectory(accounts))
       .catch(() => {});
   }, [ownToken]);
+
+  const verifiedIds = new Set(directory.map((a) => a.id));
+  const isVerified = (accountId: string) => verifiedIds.has(accountId);
 
   // By id, because `accounts` is a new array every time the user's data is renewed.
   const readable = accounts
@@ -277,6 +294,21 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     }
   }
 
+  async function startConversation(accountId: string) {
+    if (!ownToken) return;
+    setError(null);
+    try {
+      const { conversation } = await apiFetch<StartConversationResponse>("/conversations", await ownToken(), {
+        method: "POST",
+        body: JSON.stringify({ accountId }),
+      });
+      await refreshReceived().catch(() => {});
+      router.push(receivedHref(conversation.id));
+    } catch (err) {
+      setError(friendlyError(t, err, t("No pudimos abrir la conversación. Inténtalo de nuevo.")));
+    }
+  }
+
   const sendable = accounts.filter((a) => a.permissions.includes("messages:send") && inScope(scope, a));
   const loading = !error && !meError && shown !== filters;
   const rows: InboxRow[] = showingRequests
@@ -292,10 +324,16 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       );
   const hasMore = Boolean(nextCursor) || Boolean(showReceived && receivedCursor && !query);
   const anything = accounts.length > 0 || showReceived;
+  // Once the end of the list is in sight, the accounts they could write to; never their own.
+  const talkingTo = new Set([...received, ...requests].map((c) => c.accountId));
+  const others =
+    own.status === "ready" && showReceived && !query && !archived && !showingRequests && !hasMore && !composing
+      ? directory.filter((a) => !talkingTo.has(a.id) && !accounts.some((mine) => mine.id === a.id))
+      : [];
   const problem = error ?? (meError && !me ? friendlyError(t, meError, t(LOAD_FAILED)) : null);
 
   return (
-    <div className="mensajero" data-hilo={Boolean(openId) || broadcasts}>
+    <div className="mensajero" data-hilo={Boolean(openId) || broadcasts || confirmingPhone}>
       <StaffBar />
       <div className="mensajero-cuerpo">
         <aside className="bandeja" aria-label={t("Conversaciones")}>
@@ -305,7 +343,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               <div className="acciones">
                 <Link
                   className="btn small"
-                  href="/conversations/difusion"
+                  href="/conversations/broadcasts"
                   aria-current={broadcasts ? "page" : undefined}
                   title={t("Listas de difusión")}
                 >
@@ -330,7 +368,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
             <p className="alert" role="status">
               {t.rich(
                 "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.",
-                <Link href="/c">{t("confirma tu teléfono")}</Link>,
+                <Link href={PHONE_HREF}>{t("confirma tu teléfono")}</Link>,
               )}
             </p>
           )}
@@ -410,7 +448,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
                   href={receivedHref(c.id)}
                   title={c.accountName ?? t("Organización")}
                   avatarUrl={c.accountAvatarUrl}
-                  verified={verifiedIds.has(c.accountId)}
+                  verified={isVerified(c.accountId)}
                   via={accounts.length > 0 ? t("Te escribe a ti") : undefined}
                   active={c.id === receivedActiveId}
                   onPreference={onPreference}
@@ -433,7 +471,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
             <p className="muted">
               {t.rich(
                 "Para ver aquí lo que te escriben las organizaciones, {0}.",
-                <Link href="/c">{t("confirma tu teléfono")}</Link>,
+                <Link href={PHONE_HREF}>{t("confirma tu teléfono")}</Link>,
               )}
             </p>
           )}
@@ -442,20 +480,25 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               {t("Cargar más")}
             </button>
           )}
+          <Directory
+            accounts={others}
+            firstTime={rows.length === 0}
+            onStart={(accountId) => void startConversation(accountId)}
+          />
         </aside>
         <main className="lienzo">
-          <InboxContext.Provider
-            value={{
-              conversations,
-              refresh,
-              received: [...received, ...requests],
-              refreshReceived: () => refreshReceived().catch(() => {}),
-              customerStatus: own.status,
-              getCustomerToken: ownToken ?? (async () => null),
-              isVerified: (accountId) => verifiedIds.has(accountId),
-            }}
-          >
-            {children}
+          <InboxContext.Provider value={{ conversations, refresh, reloadCustomer: own.reload }}>
+            <ReceivedContext.Provider
+              value={{
+                status: own.status,
+                conversations: [...received, ...requests],
+                getToken: ownToken ?? (async () => null),
+                isVerified,
+                refresh: () => void refreshReceived().catch(() => {}),
+              }}
+            >
+              {children}
+            </ReceivedContext.Provider>
           </InboxContext.Provider>
         </main>
       </div>

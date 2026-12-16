@@ -25,8 +25,13 @@ function redisStore(prefix: string) {
  * the same for everyone; the real one comes in X-Real-IP, which anywhere else anyone could forge.
  */
 export function clientKey(req: Pick<Request, "ip" | "headers">): string {
+  return ipKeyGenerator(clientIp(req) ?? "unknown");
+}
+
+/** The address the request came from: see `clientKey`. */
+export function clientIp(req: Pick<Request, "ip" | "headers">): string | undefined {
   const realIp = process.env.RAILWAY_ENVIRONMENT_NAME ? req.headers["x-real-ip"] : undefined;
-  return ipKeyGenerator((typeof realIp === "string" && realIp) || req.ip || "unknown");
+  return (typeof realIp === "string" && realIp) || req.ip || undefined;
 }
 
 /** Per-IP limiter for unauthenticated auth endpoints (OTP request/verify, OAuth callback) — these are prime brute-force/spam targets. */

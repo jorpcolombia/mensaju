@@ -5,13 +5,13 @@ import type { Conversation, CustomerDataExport, ListConversationsResponse } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar } from "../../../components/Avatar";
-import { Brand } from "../../../components/Brand";
-import { useT } from "../../../components/I18n";
-import { LanguageMenu } from "../../../components/LanguageMenu";
-import { apiFetch } from "../../../lib/api";
-import { useCustomerSession } from "../../../lib/customerAuth";
-import { friendlyError } from "../../../lib/errors";
+import { Avatar } from "../../components/Avatar";
+import { Brand } from "../../components/Brand";
+import { useT } from "../../components/I18n";
+import { LanguageMenu } from "../../components/LanguageMenu";
+import { apiFetch } from "../../lib/api";
+import { useCustomerSession } from "../../lib/customerAuth";
+import { friendlyError } from "../../lib/errors";
 
 /** What a customer does with their own data: the accounts they blocked, a copy of everything, deleting it all. */
 export default function CustomerAccountPage() {
@@ -32,13 +32,13 @@ export default function CustomerAccountPage() {
   useEffect(() => {
     if (!ready) return;
     if (!session) {
-      router.replace("/c");
+      router.replace("/login");
       return;
     }
     loadBlocked().catch((err) => {
       if (String(err).includes(" 401 ")) {
         signOut();
-        router.replace("/c");
+        router.replace("/login");
       } else setError(friendlyError(t, err));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,8 +82,8 @@ export default function CustomerAccountPage() {
       await apiFetch("/customers/me", await getToken(), { method: "DELETE" });
       const withClerk = session?.clerk;
       signOut();
-      if (withClerk) await clerk.signOut({ redirectUrl: "/c" });
-      else router.replace("/c");
+      if (withClerk) await clerk.signOut({ redirectUrl: "/login" });
+      else router.replace("/login");
     } catch (err) {
       setError(friendlyError(t, err, t("No pudimos borrar tus datos. Inténtalo de nuevo.")));
       setBusy(null);
@@ -95,14 +95,14 @@ export default function CustomerAccountPage() {
   return (
     <>
       <header className="barra">
-        <Brand href="/c/conversations" />
+        <Brand href="/conversations" />
         <div className="fin">
           <LanguageMenu />
         </div>
       </header>
       <div className="panel">
         <main>
-          <Link href="/c/conversations">{t("Volver a mis mensajes")}</Link>
+          <Link href="/conversations">{t("Volver a mis mensajes")}</Link>
           <h1>{t("Tu cuenta")}</h1>
           {error && (
             <p className="alert" role="alert">

@@ -19,6 +19,11 @@ export function attachmentKeyPrefix(accountId: string, conversationId: string): 
   return `accounts/${accountId}/conversations/${conversationId}/`;
 }
 
+/** Where a broadcast's files wait, before each member gets a copy in their own conversation. */
+export function broadcastKeyPrefix(accountId: string, listId: string): string {
+  return `accounts/${accountId}/broadcasts/${listId}/`;
+}
+
 export type AttachmentProblem =
   | "attachment_key_mismatch"
   | "attachment_type_mismatch"
@@ -35,7 +40,14 @@ export function findAttachmentProblem(
   accountId: string,
   conversationId: string,
 ): AttachmentProblem | null {
-  const prefix = attachmentKeyPrefix(accountId, conversationId);
+  return findAttachmentProblemIn(attachment, attachmentKeyPrefix(accountId, conversationId));
+}
+
+/** The same, for a file that must live under `prefix`. */
+export function findAttachmentProblemIn(
+  attachment: Pick<Attachment, "type" | "s3Key" | "mimeType" | "sizeBytes" | "fileName">,
+  prefix: string,
+): AttachmentProblem | null {
   if (!attachment.s3Key.startsWith(prefix) || attachment.s3Key.includes("..")) {
     return "attachment_key_mismatch";
   }

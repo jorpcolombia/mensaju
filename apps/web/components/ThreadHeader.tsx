@@ -10,7 +10,7 @@ import { useT } from "./I18n";
 
 export function ActivityText({ typing }: { typing: TypingKind }) {
   const t = useT();
-  return <span className="escribiendo">{typing === "audio" ? t("grabando audio…") : "escribiendo…"}</span>;
+  return <span className="escribiendo">{typing === "audio" ? t("grabando audio…") : t("escribiendo…")}</span>;
 }
 
 export function ThreadHeader({
@@ -51,7 +51,14 @@ export function ThreadHeader({
           {title} {verified && <Seal label={t("Verificada")} />}
         </h2>
         <div className="muted" role="status">
-          {typing ? <ActivityText typing={typing} /> : online ? t("En línea") : subtitle}
+          {/* Being online doesn't hide the subtitle: on the team's side it says which account answers. */}
+          {typing ? (
+            <ActivityText typing={typing} />
+          ) : online ? (
+            subtitle ? t("En línea · {0}", subtitle) : t("En línea")
+          ) : (
+            subtitle
+          )}
         </div>
       </div>
       <button

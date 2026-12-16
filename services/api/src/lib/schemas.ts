@@ -7,6 +7,7 @@ import {
   MAX_FORWARD_TARGETS,
   MAX_WEBSITES,
   PLANS,
+  SOCIAL_IMPACT_KINDS,
   websiteUrl,
 } from "@messages/shared-types";
 import { z } from "zod";
@@ -64,6 +65,13 @@ export const salesContactSchema = z.object({
   email: z.string().trim().max(320).email("invalid_email"),
   phone: oneLine(40).optional(),
   message: z.string().trim().min(1).max(2000).optional(),
+  socialImpact: z
+    .object({
+      kind: z.enum(SOCIAL_IMPACT_KINDS),
+      description: z.string().trim().min(1).max(2000),
+      registration: oneLine(100).optional(),
+    })
+    .optional(),
 });
 
 export const createOrganizationSchema = z.object({
@@ -184,11 +192,15 @@ export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.opti
 export const sendBroadcastSchema = z
   .object({
     text: messageText.optional(),
+    attachments: z.array(attachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
     // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
     clientId: z.string().min(1).max(36),
   })
-  .refine((v) => Boolean(v.text) !== Boolean(v.stickerId), { message: "text_or_sticker_required" });
+  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+    message: "text_or_attachments_or_sticker_required",
+  })
+  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" });
 
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),
@@ -224,6 +236,8 @@ export const presignAttachmentSchema = z.object({
   conversationId: objectId,
 });
 
+export const presignBroadcastAttachmentSchema = presignAttachmentSchema.omit({ conversationId: true });
+
 const whatsappLoginId = z.string().min(1).max(100);
 const phoneProof = z
   .strictObject({ phone: z.string().trim().min(1), code: z.string().trim().min(1) })
@@ -242,6 +256,7 @@ export const atriaMessageSchema = z.object({
 export const requestOtpSchema = z.object({
   channel: z.enum(["sms", "whatsapp"]),
   phone: z.string().trim().min(1),
+  captchaToken: z.string().max(2048).optional(),
 });
 
 export const verifyOtpSchema = phoneProof;

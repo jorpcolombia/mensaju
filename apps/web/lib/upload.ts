@@ -4,6 +4,7 @@ import {
   type AttachmentType,
   type PresignAttachmentRequest,
   type PresignAttachmentResponse,
+  type PresignBroadcastAttachmentRequest,
   type PresignAvatarResponse,
 } from "@messages/shared-types";
 import { apiFetch } from "./api";
@@ -104,10 +105,13 @@ export interface VoiceInfo {
   waveform: number[];
 }
 
+/** Where a file goes: a conversation, or a broadcast list, whose members each get a copy. */
+export type UploadTarget = { conversationId: string } | { broadcastListId: string };
+
 /** Presigns, uploads straight to S3, and returns the attachment metadata to send with a message. */
 export async function uploadAttachment(
   file: File,
-  conversationId: string,
+  target: UploadTarget,
   token: string | null,
   { voice, signal, onProgress }: { voice?: VoiceInfo; signal: AbortSignal; onProgress: (sent: number) => void },
 ): Promise<Attachment> {
@@ -120,14 +124,13 @@ export async function uploadAttachment(
     sizeBytes: file.size,
     fileName: isDocument ? file.name.slice(-255) : undefined,
   };
-  const body: PresignAttachmentRequest = { ...described, conversationId };
+  const [path, body]: [string, PresignAttachmentRequest | PresignBroadcastAttachmentRequest] =
+    "broadcastListId" in target
+      ? [`/broadcast-lists/${target.broadcastListId}/attachments/presign`, described]
+      : ["/attachments/presign", { ...described, conversationId: target.conversationId }];
   const [measures, presign] = await Promise.all([
     voice ?? measure(file, type),
-    apiFetch<PresignAttachmentResponse>("/attachments/presign", token, {
-      method: "POST",
-      body: JSON.stringify(body),
-      signal,
-    }),
+    apiFetch<PresignAttachmentResponse>(path, token, { method: "POST", body: JSON.stringify(body), signal }),
   ]);
   await put(presign.uploadUrl, file, described.mimeType, signal, onProgress);
   return { ...described, s3Key: presign.s3Key, ...measures };

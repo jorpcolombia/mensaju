@@ -30,6 +30,8 @@ export interface MeResponse {
   user: User;
   memberships: { organization: Organization; role: OrgRole }[];
   accounts: MyAccount[];
+  /** A platform admin: they also see the review sections. */
+  isAdmin: boolean;
 }
 
 export interface RequestVerificationRequest {
@@ -303,6 +305,8 @@ export interface PresignAttachmentRequest {
   fileName?: string;
   conversationId: string;
 }
+/** POST /broadcast-lists/:id/attachments/presign — a file for a message to the whole list. */
+export type PresignBroadcastAttachmentRequest = Omit<PresignAttachmentRequest, "conversationId">;
 export interface PresignAttachmentResponse {
   uploadUrl: string;
   s3Key: string;
@@ -360,6 +364,8 @@ export interface AuthMethodsResponse {
   otpChannels: OtpChannel[];
   /** Whether a person can get in by sending a code to Mensaju's WhatsApp. */
   whatsappLogin: boolean;
+  /** Cloudflare Turnstile site key: when present, `POST /auth/otp/request` needs a `captchaToken`. */
+  captchaSiteKey?: string;
 }
 
 /**
@@ -397,6 +403,8 @@ export interface ClerkSignInResponse {
 export interface RequestOtpRequest {
   channel: OtpChannel;
   phone: string;
+  /** The Turnstile token, when `GET /auth/methods` gave a `captchaSiteKey`. */
+  captchaToken?: string;
 }
 
 export type VerifyOtpRequest = PhoneProof;
@@ -470,6 +478,10 @@ export interface OrganizationApprovalActionRequest {
 
 // ---- Public site ----
 
+/** What kind of social-impact organization asks for a free or discounted plan. */
+export const SOCIAL_IMPACT_KINDS = ["ngo", "foundation", "cooperative", "socialEnterprise", "education", "other"] as const;
+export type SocialImpactKind = (typeof SOCIAL_IMPACT_KINDS)[number];
+
 /** A company asking for a paid plan from the pricing page. */
 export interface SalesContactRequest {
   plan: "premium" | "enterprise";
@@ -480,6 +492,14 @@ export interface SalesContactRequest {
   phone?: string;
   /** What they need, in their own words. */
   message?: string;
+  /** Set by NGOs and other organizations with a relevant social impact, who may get the plan free or discounted. */
+  socialImpact?: {
+    kind: SocialImpactKind;
+    /** Whom they serve and how, in their own words. */
+    description: string;
+    /** Legal registration or tax id, if they gave it. */
+    registration?: string;
+  };
 }
 
 /** Customers of one account who get the same message, each in their own conversation. */
@@ -519,7 +539,9 @@ export interface BroadcastListResponse {
 }
 export interface SendBroadcastRequest {
   text?: string;
-  /** Sent alone, without text. */
+  /** Uploaded with `POST /broadcast-lists/:id/attachments/presign`; each member gets a copy. */
+  attachments?: Attachment[];
+  /** Sent alone, without text or files. */
   stickerId?: string;
   /** Unique to this broadcast: sending it again never writes twice to anyone. */
   clientId: string;

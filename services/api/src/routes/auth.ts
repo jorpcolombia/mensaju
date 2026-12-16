@@ -16,6 +16,7 @@ import type {
 import { requireOrgSession } from "../middleware/auth.js";
 import { customerOfClerkUser } from "../lib/customerClerk.js";
 import { checkOtp, otpChannels, sendOtp } from "../lib/otp/channels.js";
+import { assertHuman, captchaSiteKey } from "../lib/captcha.js";
 import { issueCustomerToken } from "../lib/customerSession.js";
 import { normalizeIdentifier, resolveOrCreateCustomer } from "../lib/identity.js";
 import { verifyOAuthToken, type OAuthProviderName } from "../lib/oauth.js";
@@ -40,7 +41,11 @@ import {
 export const authRouter: ExpressRouter = Router();
 
 authRouter.get("/methods", (_req, res) => {
-  const body: AuthMethodsResponse = { otpChannels: otpChannels(), whatsappLogin: whatsAppLoginEnabled() };
+  const body: AuthMethodsResponse = {
+    otpChannels: otpChannels(),
+    whatsappLogin: whatsAppLoginEnabled(),
+    captchaSiteKey: captchaSiteKey(),
+  };
   res.json(body);
 });
 
@@ -90,8 +95,10 @@ authRouter.post(
   "/otp/request",
   validateBody(requestOtpSchema),
   asyncHandler(async (req, res) => {
-    const { channel, phone } = req.body as RequestOtpRequest;
+    const { channel, phone, captchaToken } = req.body as RequestOtpRequest;
     const phoneE164 = normalizeIdentifier("phone", phone);
+    // Each code costs a message: a robot must not be able to send them to any number.
+    await assertHuman(req, captchaToken);
     await sendOtp(channel, phoneE164, requestLanguage(req));
     res.status(202).json({ ok: true });
   }),

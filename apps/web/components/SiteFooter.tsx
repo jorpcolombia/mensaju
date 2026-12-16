@@ -20,13 +20,16 @@ export function SiteFooter() {
           <h2 id="pie-producto">{APP_NAME}</h2>
           <ul>
             <li>
-              <Link href="/#personas">{t("Personas")}</Link>
+              <Link href="/#people">{t("Personas")}</Link>
             </li>
             <li>
-              <Link href="/#organizaciones">{t("Organizaciones")}</Link>
+              <Link href="/#organizations">{t("Organizaciones")}</Link>
             </li>
             <li>
-              <Link href="/precios">{t("Precios")}</Link>
+              <Link href="/pricing">{t("Precios")}</Link>
+            </li>
+            <li>
+              <Link href="/docs">{t("Documentación de la API")}</Link>
             </li>
           </ul>
         </nav>
@@ -34,10 +37,10 @@ export function SiteFooter() {
           <h2 id="pie-legal">{t("Legal")}</h2>
           <ul>
             <li>
-              <Link href="/terminos">{t("Términos y condiciones")}</Link>
+              <Link href="/terms">{t("Términos y condiciones")}</Link>
             </li>
             <li>
-              <Link href="/privacidad">{t("Política de datos")}</Link>
+              <Link href="/privacy">{t("Política de datos")}</Link>
             </li>
           </ul>
         </nav>

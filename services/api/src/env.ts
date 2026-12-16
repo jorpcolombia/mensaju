@@ -46,6 +46,10 @@ export const env = {
   onurixKey: process.env.ONURIX_KEY,
   onurixAppName: process.env.ONURIX_APP_NAME,
 
+  // Robot check (Cloudflare Turnstile) before sending a sign-in code by SMS or WhatsApp. Off unless both are set.
+  turnstileSiteKey: process.env.TURNSTILE_SITE_KEY,
+  turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY,
+
   // Push. FCM: the service-account JSON (single line). APNs: .p8 key contents (escaped newlines ok).
   fcmServiceAccountJson: process.env.FCM_SERVICE_ACCOUNT_JSON,
   apnsKeyP8: process.env.APNS_KEY_P8,

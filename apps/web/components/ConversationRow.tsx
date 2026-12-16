@@ -3,8 +3,9 @@
 import { translatePreview } from "@messages/shared-types";
 import type { Conversation, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { formatListTime } from "../lib/labels";
+import { prefetchMessages } from "../lib/messageCache";
 import { useActivity } from "../lib/live";
 import { useLongPress } from "../lib/longPress";
 import { Avatar } from "./Avatar";
@@ -25,6 +26,9 @@ export function ArchiveToggle({ open, count, onToggle }: { open: boolean; count:
     </button>
   );
 }
+
+/** How long the pointer rests on a row before its thread is asked for. */
+const HOVER_MS = 100;
 
 /** One conversation in either inbox. `via` is the account it belongs to, for staff with several. */
 export function ConversationRow({
@@ -55,6 +59,13 @@ export function ConversationRow({
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const { typing } = useActivity(c.id);
   const press = useLongPress(setMenu);
+  // The pointer reaching the row, or a finger touching it, comes a moment before the click.
+  const prefetch = () => {
+    clearTimeout(hover.current);
+    if (!active) prefetchMessages(c.id, viewer);
+  };
+  // A pointer only passing over the list on its way elsewhere asks for nothing.
+  const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The open thread marks its messages as read, so its count is stale by definition.
   const unread = active ? 0 : (c.unreadCount ?? 0);
   const mine = !c.matchedText && c.lastMessage?.senderType === viewer ? c.lastMessage.status : null;
@@ -78,6 +89,18 @@ export function ConversationRow({
         href={href}
         aria-current={active ? "page" : undefined}
         {...press}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") hover.current = setTimeout(prefetch, HOVER_MS);
+        }}
+        onPointerLeave={() => {
+          clearTimeout(hover.current);
+          press.onPointerLeave();
+        }}
+        onPointerDown={(e) => {
+          prefetch();
+          press.onPointerDown(e);
+        }}
+        onFocus={prefetch}
       >
         <Avatar name={avatarName} url={avatarUrl} />
         <span className="fila-texto">

@@ -1,4 +1,10 @@
-import { DEFAULT_LANGUAGE, type Language, type ReportReason, type SalesContactRequest } from "@messages/shared-types";
+import {
+  DEFAULT_LANGUAGE,
+  type Language,
+  type ReportReason,
+  type SalesContactRequest,
+  type SocialImpactKind,
+} from "@messages/shared-types";
 import { env } from "../env.js";
 
 async function sendEmail(params: { to: string; subject: string; text: string; replyTo?: string }): Promise<void> {
@@ -41,7 +47,13 @@ interface Texts {
   decisionNote: string;
   outreach(sender: string): Email;
   outreachSms(sender: string): string;
-  sales: Record<"subject" | "company" | "website" | "contact" | "email" | "phone" | "needs", string>;
+  sales: Record<
+    "subject" | "company" | "website" | "contact" | "email" | "phone" | "needs",
+    string
+  > &
+    Record<"socialSubject" | "social" | "kind" | "registration" | "impact", string> & {
+      kinds: Record<SocialImpactKind, string>;
+    };
   report(account: string, reason: ReportReason): Email;
 }
 
@@ -93,6 +105,19 @@ const TEXTS: Record<Language, Texts> = {
       email: "Correo",
       phone: "Teléfono",
       needs: "Qué necesita:",
+      socialSubject: "(impacto social)",
+      social: "Pide un plan sin costo o con descuento por impacto social",
+      kind: "Tipo",
+      kinds: {
+        ngo: "ONG",
+        foundation: "Fundación",
+        cooperative: "Cooperativa",
+        socialEnterprise: "Empresa social o B",
+        education: "Institución educativa",
+        other: "Otra",
+      },
+      registration: "Registro o NIT",
+      impact: "Su impacto:",
     },
   },
   en: {
@@ -142,6 +167,19 @@ const TEXTS: Record<Language, Texts> = {
       email: "Email",
       phone: "Phone",
       needs: "What they need:",
+      socialSubject: "(social impact)",
+      social: "Asks for a free or discounted plan for social impact",
+      kind: "Kind",
+      kinds: {
+        ngo: "NGO",
+        foundation: "Foundation",
+        cooperative: "Cooperative",
+        socialEnterprise: "Social enterprise or B Corp",
+        education: "Educational institution",
+        other: "Other",
+      },
+      registration: "Registration or tax ID",
+      impact: "Their impact:",
     },
   },
   pt: {
@@ -191,6 +229,19 @@ const TEXTS: Record<Language, Texts> = {
       email: "E-mail",
       phone: "Telefone",
       needs: "Do que precisa:",
+      socialSubject: "(impacto social)",
+      social: "Pede um plano gratuito ou com desconto por impacto social",
+      kind: "Tipo",
+      kinds: {
+        ngo: "ONG",
+        foundation: "Fundação",
+        cooperative: "Cooperativa",
+        socialEnterprise: "Empresa social ou B",
+        education: "Instituição de ensino",
+        other: "Outra",
+      },
+      registration: "Registro ou CNPJ",
+      impact: "Seu impacto:",
     },
   },
 };
@@ -248,9 +299,18 @@ export async function sendSalesContactEmail({
     contact.phone && `${sales.phone}: ${contact.phone}`,
     contact.message && `\n${sales.needs}\n${contact.message}`,
   ];
+  const social = contact.socialImpact;
+  if (social) {
+    lines.push(
+      `\n${sales.social}`,
+      `${sales.kind}: ${sales.kinds[social.kind]}`,
+      social.registration && `${sales.registration}: ${social.registration}`,
+      `${sales.impact}\n${social.description}`,
+    );
+  }
   await sendEmail({
     to,
-    subject: `${contact.company} ${sales.subject} ${plan}`,
+    subject: [contact.company, sales.subject, plan, social && sales.socialSubject].filter(Boolean).join(" "),
     text: lines.filter(Boolean).join("\n"),
     replyTo: contact.email,
   });

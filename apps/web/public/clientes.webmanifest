@@ -4,7 +4,7 @@
   "short_name": "Mensaju",
   "description": "Tus mensajes con organizaciones verificadas.",
   "lang": "es",
-  "start_url": "/c/conversations",
+  "start_url": "/conversations",
   "scope": "/",
   "display": "standalone",
   "background_color": "#edf3f1",

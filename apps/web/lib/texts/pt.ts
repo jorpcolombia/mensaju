@@ -49,6 +49,10 @@ export const pt: Record<Text, string> = {
     "Este convite foi enviado para outro e-mail. Entre com esse e-mail para aceitá-lo.",
   "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
     "Este convite não é válido ou já venceu. Peça que enviem outro.",
+  "Comprobación de que no eres un robot": "Verificação de que você não é um robô",
+  "Confirma que no eres un robot antes de pedir el código.": "Confirme que você não é um robô antes de pedir o código.",
+  "No pudimos confirmar que no eres un robot. Inténtalo de nuevo.":
+    "Não conseguimos confirmar que você não é um robô. Tente de novo.",
   "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
     "Tentativas demais. Espere alguns minutos e peça um novo código.",
   "El código no es correcto o ya venció.": "O código está incorreto ou já venceu.",
@@ -119,6 +123,7 @@ export const pt: Record<Text, string> = {
   Secciones: "Seções",
   Organizaciones: "Organizações",
   Personas: "Pessoas",
+  Ingresar: "Entrar",
   Precios: "Preços",
   // app/page.tsx
   "Una cuenta para cada área": "Uma conta para cada área",
@@ -151,8 +156,6 @@ export const pt: Record<Text, string> = {
   "Sabes quién te escribe.": "Você sabe quem está escrevendo.",
   "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
     "{0} une as organizações e seus clientes em uma única conversa, com fotos, vídeos e áudios. O selo mostra quais já verificamos.",
-  "Entrar como organización": "Entrar como organização",
-  "Ver mis mensajes": "Ver minhas mensagens",
   "Abrir mensajes": "Abrir mensagens",
   Cuentas: "Contas",
   "Ejemplo de una conversación": "Exemplo de uma conversa",
@@ -292,7 +295,7 @@ export const pt: Record<Text, string> = {
     "As que a organização enviou. Remova as que não cumprirem as regras.",
   "No ha subido stickers.": "Não enviou figurinhas.",
   Retirar: "Remover",
-  // app/c/layout.tsx
+  // app/account/layout.tsx
   "Mis mensajes": "Minhas mensagens",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
@@ -340,11 +343,13 @@ export const pt: Record<Text, string> = {
     "Você também pode enviar o código do seu celular para {0}. Não compartilhe com ninguém.",
   "Entrar de otra forma": "Entrar de outra forma",
   "Usar otro número": "Usar outro número",
-  // app/c/page.tsx
+  // app/login/page.tsx
   "Entra a tus mensajes": "Entre nas suas mensagens",
   // components/ThreadHeader.tsx
   "grabando audio…": "gravando áudio…",
   "Volver a los mensajes": "Voltar para as mensagens",
+  "escribiendo…": "digitando…",
+  "En línea · {0}": "Online · {0}",
   "En línea": "Online",
   "Buscar en esta conversación": "Buscar nesta conversa",
   // components/ConversationRow.tsx
@@ -385,9 +390,6 @@ export const pt: Record<Text, string> = {
   "Escríbele a alguien más": "Escreva para mais alguém",
   // components/EmptyThread.tsx
   "Elige una conversación": "Escolha uma conversa",
-  // app/c/conversations/page.tsx
-  "Cada organización tiene su propio hilo, con todo el historial.":
-    "Cada organização tem sua própria conversa, com todo o histórico.",
   // components/AudioPlayer.tsx
   Pausar: "Pausar",
   Reproducir: "Reproduzir",
@@ -535,7 +537,7 @@ export const pt: Record<Text, string> = {
     "Não conseguimos alterar seus favoritos. Tente de novo.",
   "Editar mensaje": "Editar mensagem",
   "Mensaje reenviado.": "Mensagem encaminhada.",
-  // app/c/conversations/[id]/page.tsx
+  // components/CustomerThread.tsx
   Conversación: "Conversa",
   // components/NewMessage.tsx
   Teléfono: "Telefone",
@@ -570,9 +572,6 @@ export const pt: Record<Text, string> = {
   "Aún no hay conversaciones en tus cuentas.": "Ainda não há conversas nas suas contas.",
   "Cargar más": "Carregar mais",
   // app/conversations/layout.tsx
-  "Entra para ver tus mensajes": "Entre para ver suas mensagens",
-  "Aquí respondes a los clientes de tus cuentas.":
-    "Aqui você responde aos clientes das suas contas.",
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
   // components/CustomerName.tsx
@@ -956,6 +955,7 @@ export const pt: Record<Text, string> = {
     "Sem verificação, 20 mensagens por hora entre todas as contas da organização.",
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Os do seu plano, também entre todas as contas: mensagens por dia e contatos por mês. Um contato é cada cliente diferente para quem você escreve no mês. {0}.",
+  "Ver los planes": "Ver os planos",
   "Ver tu plan y lo que llevas": "Ver seu plano e o que você já usou",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requisições por minuto com cada chave. As que chegam sem uma chave válida são contadas por endereço IP.",
@@ -1035,6 +1035,9 @@ export const pt: Record<Text, string> = {
   // app/panel/organizations/[id]/verification/page.tsx
   "Cuéntanos sobre tu organización": "Conte sobre sua organização",
   // components/Plans.tsx
+  "Desde gratis": "A partir de grátis",
+  "Recibir y responder los mensajes de las organizaciones no cuesta nada, nunca. Con tu cuenta personal también puedes escribirle a quien quieras dentro de los límites del plan Gratis.": "Receber e responder às mensagens das organizações não custa nada, nunca. Com sua conta pessoal você também pode escrever para quem quiser, dentro dos limites do plano Grátis.",
+  "Empiezas sin pagar y pasas a Premium o Enterprise cuando necesitas más contactos, mensajes o cuentas. Estos son los planes:": "Você começa sem pagar e passa para Premium ou Enterprise quando precisa de mais contatos, mensagens ou contas. Estes são os planos:",
   "{0} contactos al mes": "{0} contatos por mês",
   "{0} mensajes por día": "{0} mensagens por dia",
   "{0} cuenta por organización": "{0} conta por organização",
@@ -1078,7 +1081,22 @@ export const pt: Record<Text, string> = {
   "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
     "Por exemplo, quantos clientes você atende por mês e quantas mensagens envia.",
   "Enviar datos": "Enviar dados",
-  // app/precios/page.tsx
+  "ONG": "ONG",
+  "Fundación": "Fundação",
+  "Cooperativa": "Cooperativa",
+  "Empresa social o B": "Empresa social ou B",
+  "Institución educativa": "Instituição de ensino",
+  "Otra": "Outra",
+  "¿Tu organización transforma su comunidad?": "Sua organização transforma a comunidade?",
+  "Si eres una ONG o una organización que genera un impacto social relevante, te ofrecemos planes sin costo o con descuentos significativos.": "Se você é uma ONG ou uma organização que gera um impacto social relevante, oferecemos planos gratuitos ou com descontos significativos.",
+  "Solicitar plan de impacto social": "Solicitar plano de impacto social",
+  "Somos una ONG u organización de impacto social": "Somos uma ONG ou organização de impacto social",
+  "Tipo de organización": "Tipo de organização",
+  "Elige uno": "Escolha um",
+  "Registro o NIT (opcional)": "Registro ou CNPJ (opcional)",
+  "¿Qué impacto generan?": "Que impacto vocês geram?",
+  "A quiénes atienden, dónde y cuántas personas se benefician.": "Quem vocês atendem, onde e quantas pessoas se beneficiam.",
+  // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",
   // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
@@ -1233,7 +1251,7 @@ export const pt: Record<Text, string> = {
   "confirma tu teléfono": "confirme seu telefone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Escreveram para o seu e-mail. Para ver essas mensagens aqui, {0}.",
-  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "Alguma dessas pessoas não tem mais conversa com esta conta. Recarregue a lista.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
@@ -1258,6 +1276,8 @@ export const pt: Record<Text, string> = {
   "Crear lista": "Criar lista",
   "Volver a las listas": "Voltar para as listas",
   "Todas las listas": "Todas as listas",
+  "Sin enviar:": "Não enviado:",
+  "Enviar otra vez": "Enviar de novo",
   "Mensaje para todos": "Mensagem para todos",
   "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
     "Cada pessoa recebe no próprio chat, e conta como uma mensagem do seu plano.",
@@ -1555,4 +1575,10 @@ export const pt: Record<Text, string> = {
   "Más opciones": "Mais opções",
   "Bloquear a {0}": "Bloquear {0}",
   "Desbloquear a {0}": "Desbloquear {0}",
+  // app/login/page.tsx, the one inbox and the review
+  "Para abrir esta conversación, {0}.": "Para abrir esta conversa, {0}.",
+  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "Com o seu número de celular, ou com o Google ou o seu e-mail se você tem uma organização.",
+  "Revisión de la plataforma": "Revisão da plataforma",
+  "¿Tienes una organización? {0}.": "Você tem uma organização? {0}.",
+  "Entra con Google o tu correo": "Entre com o Google ou o seu e-mail",
 };

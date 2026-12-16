@@ -17,32 +17,30 @@ const STAFF_LINKS: StaffLink[] = [
   { href: "/conversations", label: "Mensajes" },
   { href: "/panel", label: "Cuentas" },
 ];
-const ADMIN_LINKS: StaffLink[] = [
-  { href: "/admin/organizations", label: "Organizaciones" },
-  { href: "/admin/accounts", label: "Cuentas personales" },
-  { href: "/admin/reports", label: "Reportes" },
-];
+/** Only for platform admins, who review organizations and accounts. */
+export const REVIEW_LINK: StaffLink = { href: "/admin", label: "Revisión" };
 
-/** Top bar for signed-in staff (`admin` switches it to the reviewers' sections). */
+/** Top bar of every signed-in page; `admin` while in the review sections. */
 export function StaffBar({ admin }: { admin?: boolean }) {
   const t = useT();
   const pathname = usePathname();
   const { me } = useMe();
   // Reviewers choose theirs in the menu.
   useAccountLanguage(admin ? null : me);
+  const links = me?.isAdmin || admin ? [...STAFF_LINKS, REVIEW_LINK] : STAFF_LINKS;
   return (
     <header className="barra">
-      <Brand href={admin ? "/admin" : "/"} />
+      <Brand />
       <Show when="signed-in">
         <nav aria-label={t("Principal")}>
-          {(admin ? ADMIN_LINKS : STAFF_LINKS).map(({ href, label }) => (
+          {links.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>
               {t(label)}
             </Link>
           ))}
         </nav>
         <div className="fin">
-          {!admin && <AccountSwitcher />}
+          <AccountSwitcher />
           {/* Otherwise it is chosen in the settings of the organization or account. */}
           {(admin || me?.accounts.length === 0) && <LanguageMenu />}
           <UserButton />

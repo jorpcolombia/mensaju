@@ -9,6 +9,7 @@ import { presentOrganization } from "../lib/organizationPresenter.js";
 import { toUserDto } from "../lib/dto.js";
 import { syncUser } from "../lib/users.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
+import { isAdminUserId } from "../config/admins.js";
 
 export const usersRouter: ExpressRouter = Router();
 
@@ -18,11 +19,17 @@ usersRouter.get(
   requireOrgSession(),
   loadUser,
   asyncHandler(async (req, res) => {
-    const memberships = await OrganizationMember.find({ userId: req.user!._id });
-    const organizations = await Organization.find({
-      _id: { $in: memberships.map((m) => m.organizationId) },
-    });
-    const orgDtos = await Promise.all(organizations.map(presentOrganization));
+    // The organizations and the accounts are loaded side by side: each round trip to the database counts.
+    const [[memberships, orgDtos], accounts] = await Promise.all([
+      (async () => {
+        const memberships = await OrganizationMember.find({ userId: req.user!._id });
+        const organizations = await Organization.find({
+          _id: { $in: memberships.map((m) => m.organizationId) },
+        });
+        return [memberships, await Promise.all(organizations.map(presentOrganization))] as const;
+      })(),
+      listUserAccounts(req.user!._id).then(toMyAccountDtos),
+    ]);
     const orgById = new Map(orgDtos.map((o) => [o.id, o]));
 
     const body: MeResponse = {
@@ -31,7 +38,8 @@ usersRouter.get(
         const organization = orgById.get(String(m.organizationId));
         return organization ? [{ organization, role: m.role }] : [];
       }),
-      accounts: await toMyAccountDtos(await listUserAccounts(req.user!._id)),
+      accounts,
+      isAdmin: isAdminUserId(req.clerkUserId),
     };
     res.json(body);
   }),

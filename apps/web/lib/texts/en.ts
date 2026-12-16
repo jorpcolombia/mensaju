@@ -48,6 +48,10 @@ export const en = {
     "This invitation was sent to another email. Sign in with that email to accept it.",
   "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
     "This invitation isn't valid or has expired. Ask for a new one.",
+  "Comprobación de que no eres un robot": "Robot check",
+  "Confirma que no eres un robot antes de pedir el código.": "Confirm you are not a robot before asking for the code.",
+  "No pudimos confirmar que no eres un robot. Inténtalo de nuevo.":
+    "We couldn't confirm you are not a robot. Please try again.",
   "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
     "Too many attempts. Wait a few minutes and ask for a new code.",
   "El código no es correcto o ya venció.": "The code is wrong or has expired.",
@@ -119,6 +123,7 @@ export const en = {
   Secciones: "Sections",
   Organizaciones: "Organizations",
   Personas: "People",
+  Ingresar: "Sign in",
   Precios: "Pricing",
   // app/page.tsx
   "Una cuenta para cada área": "An account for each area",
@@ -151,8 +156,6 @@ export const en = {
   "Sabes quién te escribe.": "You know who's writing to you.",
   "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
     "{0} brings organizations and their customers together in a single conversation, with photos, videos and audio. The badge shows which ones we've verified.",
-  "Entrar como organización": "Sign in as an organization",
-  "Ver mis mensajes": "See my messages",
   "Abrir mensajes": "Open messages",
   Cuentas: "Accounts",
   "Ejemplo de una conversación": "Example of a conversation",
@@ -292,7 +295,7 @@ export const en = {
     "The ones the organization uploaded. Take down any that break the rules.",
   "No ha subido stickers.": "It hasn't uploaded any stickers.",
   Retirar: "Take down",
-  // app/c/layout.tsx
+  // app/account/layout.tsx
   "Mis mensajes": "My messages",
   // components/CustomerLogin.tsx
   WhatsApp: "WhatsApp",
@@ -339,11 +342,13 @@ export const en = {
     "You can also send the code from your phone to {0}. Don't share it with anyone.",
   "Entrar de otra forma": "Sign in another way",
   "Usar otro número": "Use another number",
-  // app/c/page.tsx
+  // app/login/page.tsx
   "Entra a tus mensajes": "Sign in to your messages",
   // components/ThreadHeader.tsx
   "grabando audio…": "recording audio…",
   "Volver a los mensajes": "Back to messages",
+  "escribiendo…": "typing…",
+  "En línea · {0}": "Online · {0}",
   "En línea": "Online",
   "Buscar en esta conversación": "Search this conversation",
   // components/ConversationRow.tsx
@@ -383,9 +388,6 @@ export const en = {
   "Escríbele a alguien más": "Write to someone else",
   // components/EmptyThread.tsx
   "Elige una conversación": "Choose a conversation",
-  // app/c/conversations/page.tsx
-  "Cada organización tiene su propio hilo, con todo el historial.":
-    "Each organization has its own thread, with the full history.",
   // components/AudioPlayer.tsx
   Pausar: "Pause",
   Reproducir: "Play",
@@ -532,7 +534,7 @@ export const en = {
     "We couldn't change your favorites. Try again.",
   "Editar mensaje": "Edit message",
   "Mensaje reenviado.": "Message forwarded.",
-  // app/c/conversations/[id]/page.tsx
+  // components/CustomerThread.tsx
   Conversación: "Conversation",
   // components/NewMessage.tsx
   Teléfono: "Phone",
@@ -566,8 +568,6 @@ export const en = {
   "Aún no hay conversaciones en tus cuentas.": "There are no conversations in your accounts yet.",
   "Cargar más": "Load more",
   // app/conversations/layout.tsx
-  "Entra para ver tus mensajes": "Sign in to see your messages",
-  "Aquí respondes a los clientes de tus cuentas.": "Here you reply to your accounts' customers.",
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.":
     "Its messages, photos and audio will show up here.",
@@ -951,6 +951,7 @@ export const en = {
     "Without verification, 20 messages per hour across all the organization's accounts.",
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Your plan's limits, also across all accounts: messages per day and contacts per month. A contact is each different customer you write to in the month. {0}.",
+  "Ver los planes": "See the plans",
   "Ver tu plan y lo que llevas": "See your plan and what you've used",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requests per minute with each key. Those that arrive without a valid key are counted by IP address.",
@@ -1031,6 +1032,9 @@ export const en = {
   // app/panel/organizations/[id]/verification/page.tsx
   "Cuéntanos sobre tu organización": "Tell us about your organization",
   // components/Plans.tsx
+  "Desde gratis": "From free",
+  "Recibir y responder los mensajes de las organizaciones no cuesta nada, nunca. Con tu cuenta personal también puedes escribirle a quien quieras dentro de los límites del plan Gratis.": "Receiving and replying to messages from organizations never costs anything. With your personal account you can also write to anyone you like, within the limits of the Free plan.",
+  "Empiezas sin pagar y pasas a Premium o Enterprise cuando necesitas más contactos, mensajes o cuentas. Estos son los planes:": "Start without paying and move to Premium or Enterprise when you need more contacts, messages or accounts. These are the plans:",
   "{0} contactos al mes": "{0} contacts per month",
   "{0} mensajes por día": "{0} messages per day",
   "{0} cuenta por organización": "{0} account per organization",
@@ -1074,7 +1078,22 @@ export const en = {
   "Por ejemplo, cuántos clientes atiendes al mes y cuántos mensajes envías.":
     "For example, how many customers you serve per month and how many messages you send.",
   "Enviar datos": "Send details",
-  // app/precios/page.tsx
+  "ONG": "NGO",
+  "Fundación": "Foundation",
+  "Cooperativa": "Cooperative",
+  "Empresa social o B": "Social enterprise or B Corp",
+  "Institución educativa": "Educational institution",
+  "Otra": "Other",
+  "¿Tu organización transforma su comunidad?": "Does your organization transform its community?",
+  "Si eres una ONG o una organización que genera un impacto social relevante, te ofrecemos planes sin costo o con descuentos significativos.": "If you're an NGO or an organization with a meaningful social impact, we offer free plans or significant discounts.",
+  "Solicitar plan de impacto social": "Apply for a social impact plan",
+  "Somos una ONG u organización de impacto social": "We're an NGO or social impact organization",
+  "Tipo de organización": "Type of organization",
+  "Elige uno": "Choose one",
+  "Registro o NIT (opcional)": "Registration or tax ID (optional)",
+  "¿Qué impacto generan?": "What impact do you make?",
+  "A quiénes atienden, dónde y cuántas personas se benefician.": "Whom you serve, where, and how many people benefit.",
+  // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",
   // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
@@ -1227,7 +1246,7 @@ export const en = {
   "confirma tu teléfono": "confirm your phone",
   "Te escribieron a tu correo. Para ver esos mensajes aquí, {0}.":
     "Someone wrote to your email. To see those messages here, {0}.",
-  // Broadcast lists (app/conversations/difusion, components/MemberPicker.tsx)
+  // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "One of those people no longer has a conversation with this account. Reload the list.",
   "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
@@ -1252,6 +1271,8 @@ export const en = {
   "Crear lista": "Create list",
   "Volver a las listas": "Back to the lists",
   "Todas las listas": "All lists",
+  "Sin enviar:": "Not sent:",
+  "Enviar otra vez": "Send again",
   "Mensaje para todos": "Message for everyone",
   "Cada persona lo recibe en su propio chat y cuenta como un mensaje de tu plan.":
     "Each person gets it in their own chat, and it counts as one message of your plan.",
@@ -1549,4 +1570,10 @@ export const en = {
   "Más opciones": "More options",
   "Bloquear a {0}": "Block {0}",
   "Desbloquear a {0}": "Unblock {0}",
+  // app/login/page.tsx, the one inbox and the review
+  "Para abrir esta conversación, {0}.": "To open this conversation, {0}.",
+  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "With your mobile number, or with Google or your email if you have an organization.",
+  "Revisión de la plataforma": "Platform review",
+  "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
+  "Entra con Google o tu correo": "Sign in with Google or your email",
 };

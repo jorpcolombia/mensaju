@@ -1,10 +1,13 @@
-import { Account, BroadcastList, Conversation, type AccountDoc, type BroadcastListDoc } from "@messages/db";
+import { Account, BroadcastList, Conversation, Message, type AccountDoc, type BroadcastListDoc } from "@messages/db";
 import { MAX_BROADCAST_LISTS } from "@messages/shared-types";
 import type {
+  Attachment,
   BroadcastList as BroadcastListDto,
   CreateBroadcastListRequest,
   GetBroadcastListResponse,
   ListBroadcastListsResponse,
+  PresignAttachmentResponse,
+  PresignBroadcastAttachmentRequest,
   SendBroadcastRequest,
   SendBroadcastResponse,
   UpdateBroadcastListRequest,
@@ -13,9 +16,17 @@ import type { Request } from "express";
 import { Types, type HydratedDocument } from "mongoose";
 import { staffAccountIds, staffHasPermission } from "./conversationAccess.js";
 import { presentConversations } from "./conversations.js";
+import {
+  attachmentKeyPrefix,
+  broadcastKeyPrefix,
+  findAttachmentProblemIn,
+  isWithinLimit,
+  matchesType,
+} from "./attachmentLimits.js";
 import { HttpError } from "./httpError.js";
 import { sendMessage } from "./messages.js";
 import { broadcastMemberLimit } from "./plans.js";
+import { buildBroadcastAttachmentKey, copyObject, deleteObject, getObjectSize, presignUpload } from "./s3.js";
 
 // Broadcast lists: one account writes the same message to many of its customers (as many as its
 // plan allows), each in their own conversation, so nobody in the list sees the others. Only staff
@@ -192,6 +203,59 @@ export async function deleteBroadcastList(req: Request, id: string): Promise<voi
   await list.deleteOne();
 }
 
+/** Where to upload a file for a message to the whole list. */
+export async function presignBroadcastAttachment(
+  req: Request,
+  id: string,
+  file: PresignBroadcastAttachmentRequest,
+): Promise<PresignAttachmentResponse> {
+  if (!matchesType(file)) throw new HttpError(400, "attachment_type_mismatch");
+  if (!isWithinLimit(file.type, file.sizeBytes)) throw new HttpError(413, "attachment_too_large");
+  const list = await loadBroadcastList(req, id);
+  const s3Key = buildBroadcastAttachmentKey({
+    accountId: String(list.accountId),
+    listId: String(list._id),
+    mimeType: file.mimeType,
+  });
+  return {
+    uploadUrl: await presignUpload(s3Key, file.mimeType),
+    s3Key,
+    expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+  };
+}
+
+/** The list's files must be its own, of the type they say, uploaded and within the limits. */
+async function assertBroadcastFiles(list: List, attachments: Attachment[]): Promise<void> {
+  const prefix = broadcastKeyPrefix(String(list.accountId), String(list._id));
+  for (const a of attachments) {
+    const problem = findAttachmentProblemIn(a, prefix);
+    if (problem) throw new HttpError(400, problem);
+  }
+  const sizes = await Promise.all(attachments.map((a) => getObjectSize(a.s3Key)));
+  if (sizes.some((size) => size === null)) throw new HttpError(400, "attachment_not_uploaded");
+  // The stored size, not the one the browser declared.
+  if (attachments.some((a, i) => findAttachmentProblemIn({ ...a, sizeBytes: sizes[i]! }, prefix))) {
+    throw new HttpError(400, "attachment_too_large");
+  }
+}
+
+/**
+ * Each member gets their own copy, in their conversation: its key tells who may read it. It keeps
+ * the file's name, so a retry writes over the same copy instead of making another.
+ */
+function copiesFor(list: List, conversationId: string, attachments: Attachment[]): Attachment[] {
+  const prefix = attachmentKeyPrefix(String(list.accountId), conversationId);
+  return attachments.map((a) => ({ ...a, s3Key: prefix + a.s3Key.split("/").pop()! }));
+}
+
+/** Copies that no message ended up holding. */
+async function dropUnsentCopies(copies: Attachment[]): Promise<void> {
+  for (const { s3Key } of copies) {
+    if (await Message.exists({ "attachments.s3Key": s3Key })) continue;
+    await deleteObject(s3Key).catch((err) => console.error("could not delete a broadcast copy", err));
+  }
+}
+
 /**
  * Writes the message to every member, in their own conversation, through the same path as any
  * other message: each one counts for the plan. Retrying with the same `clientId` never writes twice
@@ -209,14 +273,25 @@ export async function sendBroadcast(
   }).select("_id");
   const ids = found.map((c) => String(c._id));
   if (!ids.length) throw new HttpError(400, "broadcast_list_empty");
+  const files = input.attachments ?? [];
+  if (files.length) await assertBroadcastFiles(list, files);
 
-  const send = (conversationId: string) =>
-    sendMessage(req, {
-      conversationId,
-      text: input.text,
-      stickerId: input.stickerId,
-      clientId: `${input.clientId}:${conversationId}`,
-    });
+  const send = async (conversationId: string) => {
+    const copies = copiesFor(list, conversationId, files);
+    try {
+      await Promise.all(copies.map((copy, i) => copyObject(files[i]!.s3Key, copy.s3Key)));
+      await sendMessage(req, {
+        conversationId,
+        text: input.text,
+        attachments: copies.length ? copies : undefined,
+        stickerId: input.stickerId,
+        clientId: `${input.clientId}:${conversationId}`,
+      });
+    } catch (err) {
+      await dropUnsentCopies(copies);
+      throw err;
+    }
+  };
 
   // The first alone: a blocked account, a spent plan or a sticker it can't send answer like any send.
   // Someone who blocked the account or has not accepted its request is only left out.

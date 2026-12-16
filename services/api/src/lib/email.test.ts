@@ -29,7 +29,14 @@ it("writes every email in the three languages, with what each one needs", async 
       await sendVerificationDecisionEmail({ ...who, name: "Acme", action, note: "Our note", link });
     }
     await sendCustomerOutreachEmail({ ...who, senderName: "Acme" });
-    await sendSalesContactEmail({ ...who, plan: "premium", company: "Acme", contactName: "Ana", email: "ana@example.com" });
+    await sendSalesContactEmail({
+      ...who,
+      plan: "premium",
+      company: "Acme",
+      contactName: "Ana",
+      email: "ana@example.com",
+      socialImpact: { kind: "ngo", description: "Comedores", registration: "900" },
+    });
   }
   const each = sent.length / 4;
   for (const { subject, text, to } of sent) {

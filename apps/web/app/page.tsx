@@ -116,10 +116,12 @@ export default async function HomePage() {
             </p>
             <div className="acciones">
               <Show when="signed-out">
-                <Link className="btn mango" href="/c">
-                  {t("Ver mis mensajes")}
+                <Link className="btn mango" href="/login">
+                  {t("Entrar")}
                 </Link>
-                <SignIn label={t("Entrar como organización")} className="btn on-dark" />
+                <Link className="btn on-dark" href="/#organizations">
+                  {t("Para organizaciones")}
+                </Link>
               </Show>
               <Show when="signed-in">
                 <Link className="btn mango" href="/conversations">
@@ -171,7 +173,7 @@ export default async function HomePage() {
         </main>
       </div>
 
-      <section className="audiencia personas" id="personas" aria-labelledby="titulo-personas">
+      <section className="audiencia personas" id="people" aria-labelledby="titulo-personas">
         <div className="audiencia-cuerpo">
           <div className="audiencia-intro">
             <h2 id="titulo-personas">
@@ -186,7 +188,7 @@ export default async function HomePage() {
               )}
             </p>
             <div className="acciones">
-              <Link className="btn primary" href="/c">
+              <Link className="btn primary" href="/login">
                 {t("Entrar con mi teléfono")}
               </Link>
             </div>
@@ -239,7 +241,7 @@ export default async function HomePage() {
 
       <section
         className="audiencia organizaciones"
-        id="organizaciones"
+        id="organizations"
         aria-labelledby="titulo-organizaciones"
       >
         <div className="audiencia-cuerpo">
@@ -268,7 +270,7 @@ export default async function HomePage() {
                   {t("Ir a mis cuentas")}
                 </Link>
               </Show>
-              <Link className="btn" href="/precios">
+              <Link className="btn" href="/pricing">
                 {t("Ver precios")}
               </Link>
             </div>

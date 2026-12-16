@@ -8,7 +8,7 @@ import { Thread } from "./Thread";
 import { ThreadHeader } from "./ThreadHeader";
 import { useT } from "./I18n";
 
-/** A conversation where the person is the customer, in `/c` or in the staff inbox beside their accounts. */
+/** A conversation where the person is the customer, opened in their inbox. */
 export function CustomerThread({
   conversationId,
   getToken,

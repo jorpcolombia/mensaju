@@ -14,6 +14,7 @@ import type {
 } from "@messages/shared-types";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
+import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { friendlyError } from "../lib/errors";
 import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
@@ -49,9 +50,18 @@ type Step =
 
 /**
  * Signs a customer in, with Clerk or, where the server can send codes, with their phone alone.
- * `children` introduces the first step.
+ * `children` introduces the first step. With `confirmPhone`, someone signed in to Clerk starts by
+ * giving their phone.
  */
-export function CustomerLogin({ children, onDone }: { children: ReactNode; onDone: () => void }) {
+export function CustomerLogin({
+  children,
+  onDone,
+  confirmPhone,
+}: {
+  children: ReactNode;
+  onDone: () => void;
+  confirmPhone?: boolean;
+}) {
   const t = useT();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
@@ -62,7 +72,11 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
   );
   const [channels, setChannels] = useState<OtpChannel[]>([]);
   const [whatsappLogin, setWhatsappLogin] = useState(false);
-  const [step, setStep] = useState<Step>({ name: "start" });
+  // The robot check before we send a code, when the server asks for one; a token works once.
+  const [captchaKey, setCaptchaKey] = useState<string | undefined>();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const [step, setStep] = useState<Step>({ name: confirmPhone ? "phone" : "start" });
   const [country, setCountry] = useState("CO");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -79,6 +93,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
       (methods) => {
         setChannels(methods.otpChannels);
         setWhatsappLogin(methods.whatsappLogin);
+        setCaptchaKey(methods.captchaSiteKey);
       },
       // Clerk is still there.
       () => {},
@@ -152,13 +167,25 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
         await user!.reload();
         setStep({ name: "code", phone: number, by: "clerk", after });
       } else {
-        const body: RequestOtpRequest = { channel: sender, phone: number };
-        await apiFetch("/auth/otp/request", null, { method: "POST", body: JSON.stringify(body) });
+        const body: RequestOtpRequest = { channel: sender, phone: number, captchaToken: captchaToken ?? undefined };
+        try {
+          await apiFetch("/auth/otp/request", null, { method: "POST", body: JSON.stringify(body) });
+        } finally {
+          // Used or not, the token is spent: the next code needs a new check.
+          setCaptchaToken(null);
+          setCaptchaRound((round) => round + 1);
+        }
         setStep({ name: "code", phone: number, by: sender, after });
       }
     }, t("No pudimos enviar el código. Revisa el número e inténtalo de nuevo.")).finally(() =>
       setSending(null),
     );
+
+  /** Whether a code can go out by this way now: ours need the robot check passed first. */
+  const checked = (sender: CodeSender) => sender === "clerk" || !captchaKey || Boolean(captchaToken);
+  const captcha = captchaKey && (
+    <Captcha key={captchaRound} siteKey={captchaKey} onToken={setCaptchaToken} />
+  );
 
   async function enterWithPhone(proof: VerifyOtpRequest) {
     const res = await apiFetch<VerifyOtpResponse>("/auth/otp/verify", null, {
@@ -224,7 +251,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
       className="acceso-telefono"
       onSubmit={(e) => {
         e.preventDefault();
-        if (senders[0]) void sendCode(senders[0]);
+        if (senders[0] && checked(senders[0])) void sendCode(senders[0]);
       }}
     >
       <div className="field">
@@ -253,12 +280,13 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
           />
         </div>
       </div>
+      {senders.some((by) => by !== "clerk") && captcha}
       {senders.map((by, i) => (
         <button
           key={by}
           type={i === 0 ? "submit" : "button"}
           className={i === 0 ? "btn primary grande" : "btn grande"}
-          disabled={busy || !phone.trim()}
+          disabled={busy || !phone.trim() || !checked(by)}
           onClick={i === 0 ? undefined : () => void sendCode(by)}
         >
           {by === "whatsapp" ? <ChatIcon /> : <PhoneIcon />}
@@ -384,7 +412,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
               <button
                 type="button"
                 className="link-btn"
-                disabled={busy}
+                disabled={busy || !checked(step.by)}
                 onClick={() => {
                   setCode("");
                   void sendCode(step.by);
@@ -394,6 +422,7 @@ export function CustomerLogin({ children, onDone }: { children: ReactNode; onDon
               </button>
             )}
           </p>
+          {waitToResend === 0 && step.by !== "clerk" && captcha}
           <p className="acceso-alterno">
             <button
               type="button"

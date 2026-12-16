@@ -64,7 +64,7 @@ export default function BroadcastListsPage() {
           conversationIds: members.map((m) => m.id),
         }),
       });
-      router.push(`/conversations/difusion/${list.id}`);
+      router.push(`/conversations/broadcasts/${list.id}`);
     } catch (err) {
       setError(friendlyError(t, err, t("No pudimos crear la lista. Inténtalo de nuevo.")));
       setBusy(false);
@@ -111,7 +111,7 @@ export default function BroadcastListsPage() {
                 <ul className="listas">
                   {shown.map((l) => (
                     <li key={l.id}>
-                      <Link className="fila" href={`/conversations/difusion/${l.id}`}>
+                      <Link className="fila" href={`/conversations/broadcasts/${l.id}`}>
                         <span className="fila-texto">
                           <strong>{l.name}</strong>
                           <span className="muted">

@@ -110,7 +110,7 @@ export default async function AccountLinkPage({ params, searchParams }: Props) {
                 {t("Puede tener un error o haber cambiado. Pídele el enlace de nuevo a quien te lo dio.")}
               </p>
               <p style={{ marginTop: 24 }}>
-                <Link className="btn" href="/c">
+                <Link className="btn" href="/login">
                   {t("Ir a mis mensajes")}
                 </Link>
               </p>

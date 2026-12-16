@@ -41,8 +41,17 @@ export function buildAttachmentKey(params: {
   conversationId: string;
   mimeType: string;
 }): string {
-  const ext = params.mimeType.split("/")[1]?.split(";")[0] ?? "bin";
-  return `accounts/${params.accountId}/conversations/${params.conversationId}/${randomUUID()}.${ext}`;
+  return `accounts/${params.accountId}/conversations/${params.conversationId}/${randomFileName(params.mimeType)}`;
+}
+
+/** A file of a broadcast list, before it is copied to each member's conversation. */
+export function buildBroadcastAttachmentKey(params: { accountId: string; listId: string; mimeType: string }): string {
+  return `accounts/${params.accountId}/broadcasts/${params.listId}/${randomFileName(params.mimeType)}`;
+}
+
+function randomFileName(mimeType: string): string {
+  const ext = mimeType.split("/")[1]?.split(";")[0] ?? "bin";
+  return `${randomUUID()}.${ext}`;
 }
 
 export function avatarKeyPrefix(ownerId: string): string {

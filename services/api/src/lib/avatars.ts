@@ -66,12 +66,12 @@ export async function accountAvatars(
   const orgIds = [
     ...new Set(accounts.filter((a) => !a.avatarKey && a.organizationId).map((a) => String(a.organizationId))),
   ];
-  const orgs = orgIds.length
-    ? await Organization.find({ _id: { $in: orgIds }, avatarKey: { $exists: true } }).select("avatarKey")
-    : [];
-  const orgById = new Map(orgs.map((o) => [String(o._id), o]));
   const ownerIds = accounts.flatMap((a) => (a.ownerUserId ? [a.ownerUserId] : []));
-  const owners = ownerIds.length ? await User.find({ _id: { $in: ownerIds } }).select("imageUrl") : [];
+  const [orgs, owners] = await Promise.all([
+    orgIds.length ? Organization.find({ _id: { $in: orgIds }, avatarKey: { $exists: true } }).select("avatarKey") : [],
+    ownerIds.length ? User.find({ _id: { $in: ownerIds } }).select("imageUrl") : [],
+  ]);
+  const orgById = new Map(orgs.map((o) => [String(o._id), o]));
   const imageByOwner = new Map(owners.map((u) => [String(u._id), u.imageUrl]));
   return Promise.all(
     accounts.map(async (a) => {
