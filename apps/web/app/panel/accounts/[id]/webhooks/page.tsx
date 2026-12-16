@@ -25,6 +25,7 @@ const EVENT_LABELS: Record<WebhookEvent, Text> = {
   "conversation.unblocked": "El cliente desbloqueó la cuenta",
   "conversation.labeled": "El equipo cambió las etiquetas de una conversación",
   "poll.voted": "Alguien votó en una encuesta",
+  "conversation.disappearing": "Se activaron o apagaron los mensajes temporales",
 };
 
 function EventBoxes({ value, onChange }: { value: WebhookEvent[]; onChange: (events: WebhookEvent[]) => void }) {

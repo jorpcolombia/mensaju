@@ -5,6 +5,7 @@ import type {
   GetConversationResponse,
   ReportConversationRequest,
   SetConversationLabelsRequest,
+  SetDisappearingRequest,
   StartConversationRequest,
   StartConversationResponse,
   UpdateConversationPreferencesRequest,
@@ -22,6 +23,7 @@ import { markConversationRead } from "../lib/messages.js";
 import { reportConversation } from "../lib/reports.js";
 import { toConversationDto } from "../lib/dto.js";
 import { setConversationLabels } from "../lib/teamTools.js";
+import { setDisappearing } from "../lib/ephemeral.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -29,6 +31,7 @@ import {
   listConversationsQuerySchema,
   reportConversationSchema,
   setConversationLabelsSchema,
+  setDisappearingSchema,
   startConversationSchema,
   updateConversationSchema,
 } from "../lib/schemas.js";
@@ -74,6 +77,17 @@ conversationsRouter.patch(
     const preferences = await listPreferences(req, [conversation._id]);
     const [dto] = await presentConversations([conversation], true, preferences);
     const body: GetConversationResponse = { conversation: dto! };
+    res.json(body);
+  }),
+);
+
+/** Turns disappearing messages on or off. Either side may. */
+conversationsRouter.put(
+  "/:id/disappearing",
+  validateBody(setDisappearingSchema),
+  asyncHandler(async (req, res) => {
+    const { afterMs } = req.body as SetDisappearingRequest;
+    const body: GetConversationResponse = { conversation: await setDisappearing(req, req.params.id!, afterMs) };
     res.json(body);
   }),
 );

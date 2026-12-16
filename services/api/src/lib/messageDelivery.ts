@@ -30,6 +30,7 @@ export async function storeMessage(
     conversationId: conversation._id,
     accountId: conversation.accountId,
     status: "sent",
+    expiresAt: conversation.disappearAfterMs ? new Date(Date.now() + conversation.disappearAfterMs) : undefined,
   });
   conversation.lastMessageAt = message.createdAt;
   conversation.lastMessageId = message._id;
@@ -58,6 +59,14 @@ export async function storeMessage(
       : undefined,
     message.senderType === "customer"
       ? enqueue({ name: "autoReply", data: { messageId }, id: `auto-${messageId}` })
+      : undefined,
+    message.expiresAt
+      ? enqueue({
+          name: "expireMessage",
+          data: { messageId },
+          id: `expire-${messageId}`,
+          delay: Math.max(1, message.expiresAt.getTime() - Date.now()),
+        })
       : undefined,
   ]);
   return message;

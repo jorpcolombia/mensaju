@@ -110,6 +110,7 @@ export async function sendMessage(
     interactive,
     interactiveReply,
     poll,
+    viewOnce,
     clientId,
   } = input;
   let { text, replyToId } = input;
@@ -172,6 +173,10 @@ export async function sendMessage(
     throw new HttpError(403, "account_blocked");
   }
   const accountIdStr = String(account._id);
+
+  if (viewOnce && !["image", "video"].includes(attachments?.[0]?.type ?? "")) {
+    throw new HttpError(400, "view_once_needs_one_photo_or_video");
+  }
 
   // Attachment keys are scoped to a conversation, so they can only be sent
   // into an existing thread (new threads start with text).
@@ -274,6 +279,7 @@ export async function sendMessage(
           button: interactive.type === "list" ? interactive.button : undefined,
         },
         interactiveReply: tapped,
+        viewOnce: viewOnce || undefined,
         poll: poll && {
           question: poll.question,
           options: poll.options.map((option, i) => ({ id: String(i + 1), text: option })),
@@ -499,6 +505,7 @@ export async function listConversationMedia(
     deletedAt: { $exists: false },
     ...(before ? { _id: { $lt: before } } : {}),
     ...MEDIA_FILTERS[kind],
+    viewOnce: { $ne: true },
   })
     .sort({ _id: -1 })
     .limit(limit + 1);

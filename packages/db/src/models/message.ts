@@ -115,6 +115,12 @@ export interface MessageDoc {
   /** Read by a customer who hides read receipts: the team is shown "delivered". */
   receiptHidden?: boolean;
   forwarded?: boolean;
+  /** Sent while the conversation's disappearing messages were on: removed at this moment. */
+  expiresAt?: Date;
+  /** A single photo or video the recipient can open once. */
+  viewOnce?: boolean;
+  /** When the recipient opened it; its file is gone soon after. */
+  viewedAt?: Date;
   /** Written by the account on its own: a greeting or away message. */
   automated?: boolean;
   editedAt?: Date;
@@ -232,6 +238,9 @@ const messageSchema = new Schema<MessageDoc>(
     reactions: { type: reactionsSchema },
     clientId: { type: String },
     automated: { type: Boolean },
+    expiresAt: { type: Date },
+    viewOnce: { type: Boolean },
+    viewedAt: { type: Date },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },
     deliveredAt: { type: Date },
     readAt: { type: Date },
@@ -245,6 +254,8 @@ const messageSchema = new Schema<MessageDoc>(
 
 // Serves a thread page by page, newest first.
 messageSchema.index({ conversationId: 1, _id: -1 });
+// A net under the job that removes disappearing messages with their files, in case it never ran.
+messageSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 60 * 60 });
 // Serves unread-count aggregation per conversation.
 messageSchema.index({ conversationId: 1, senderType: 1, status: 1 });
 // Narrows the text search of an account's inbox, newest first.

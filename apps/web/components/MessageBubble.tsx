@@ -12,7 +12,7 @@ import {
 import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
 import { friendlyError } from "../lib/errors";
 import type { Text } from "../lib/i18n";
-import { formatTime } from "../lib/labels";
+import { formatDateTime, formatTime } from "../lib/labels";
 import { useLongPress } from "../lib/longPress";
 import { dropMessage, retryMessage, type OutgoingMessage } from "../lib/outbox";
 import { attachmentTypeFor } from "../lib/upload";
@@ -20,6 +20,7 @@ import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
 import { ContactCard } from "./ContactCard";
 import { InteractiveOptions, PollCard } from "./Interactive";
+import { ViewOnceCard } from "./Ephemeral";
 import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks } from "./Icons";
 import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
@@ -200,7 +201,9 @@ export function MessageBubble({
       location={m.location}
       contact={m.contact}
       extra={
-        m.poll ? (
+        m.viewOnce ? (
+          <ViewOnceCard message={m} mine={mine} getToken={getToken} />
+        ) : m.poll ? (
           <PollCard poll={m.poll} viewer={viewer} peerName={peerName} onVote={onVote} />
         ) : (
           m.interactive && <InteractiveOptions interactive={m.interactive} onTap={mine ? undefined : onTap} />
@@ -232,6 +235,12 @@ export function MessageBubble({
             <span className="estrella" title={t("Destacado")}>
               <StarIcon />
               <span className="visually-hidden">{t("Destacado")}</span>
+            </span>
+          )}
+          {m.expiresAt && (
+            <span title={t("Desaparece el {0}", formatDateTime(t, m.expiresAt))}>
+              <ClockIcon />
+              <span className="visually-hidden">{t("Mensaje temporal")}</span>
             </span>
           )}
           {m.editedAt && <span>{t("Editado")}</span>}
@@ -289,7 +298,14 @@ export function OutgoingBubble({
       contact={m.contact}
       text={m.poll ? undefined : m.text}
       extra={
-        m.poll ? (
+        m.viewOnce ? (
+          <span className="ver-una-vez">
+            <span className="uno" aria-hidden>
+              1
+            </span>
+            {t("Para ver una vez")}
+          </span>
+        ) : m.poll ? (
           <PollCard
             poll={{ question: m.poll.question, multiple: m.poll.multiple ?? false, votes: {}, options: m.poll.options.map((text, i) => ({ id: String(i + 1), text })) }}
             viewer="agent"
@@ -310,7 +326,7 @@ export function OutgoingBubble({
           </div>
         )
       }
-      files={m.files.map(({ file, url }) => {
+      files={(m.viewOnce ? [] : m.files).map(({ file, url }) => {
         const type = attachmentTypeFor(file);
         return {
           visual: type === "image" || type === "video",

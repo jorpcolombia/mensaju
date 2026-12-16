@@ -198,6 +198,17 @@ export interface UpdateConversationPreferencesRequest {
 export type AutoRepliesResponse = AutoReplies;
 export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
 
+/** Turns disappearing messages on for one of the allowed times, or off with null. */
+export interface SetDisappearingRequest {
+  afterMs: number | null;
+}
+export interface OpenViewOnceResponse {
+  /** Valid for a few minutes; the file is removed soon after. */
+  url: string;
+  type: "image" | "video";
+  mimeType: string;
+}
+
 export interface ScheduleMessageRequest {
   text: string;
   /** ISO date, from one minute to 90 days ahead. */
@@ -339,6 +350,8 @@ export interface SendMessageRequest {
   };
   /** Customers only: the option they tap of a message with buttons or a list. Its title becomes the text. */
   interactiveReply?: { messageId: string; optionId: string };
+  /** With one photo or video only: the recipient can open it once. */
+  viewOnce?: boolean;
   /** A poll, sent alone. */
   poll?: { question: string; options: string[]; multiple?: boolean };
   /** Message of the same conversation this one answers. */
@@ -705,7 +718,8 @@ export type WebhookEvent =
   | "conversation.blocked"
   | "conversation.unblocked"
   | "conversation.labeled"
-  | "poll.voted";
+  | "poll.voted"
+  | "conversation.disappearing";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -715,6 +729,7 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "conversation.unblocked",
   "conversation.labeled",
   "poll.voted",
+  "conversation.disappearing",
 ];
 
 export interface Webhook {

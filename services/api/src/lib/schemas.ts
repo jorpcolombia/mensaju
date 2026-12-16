@@ -257,6 +257,7 @@ export const sendMessageSchema = z
     interactive: messageInteractive.optional(),
     interactiveReply: z.object({ messageId: objectId, optionId: z.string().min(1).max(64) }).optional(),
     poll: messagePoll.optional(),
+    viewOnce: z.boolean().optional(),
     replyToId: objectId.optional(),
     clientId: z.string().min(1).max(64).optional(),
   })
@@ -274,6 +275,10 @@ export const sendMessageSchema = z
       ALONE.filter((k) => v[k]).length <= 1 &&
       (!(v.location || v.contact || v.poll) || (!v.text && !v.attachments?.length)),
     { message: "goes_alone" },
+  )
+  .refine(
+    (v) => !v.viewOnce || (!v.text && v.attachments?.length === 1),
+    { message: "view_once_needs_one_photo_or_video" },
   )
   .refine((v) => !v.interactive || (v.text && !v.attachments?.length && !ALONE.some((k) => v[k])), {
     message: "interactive_needs_text_alone",
@@ -482,6 +487,8 @@ export const updateAutoRepliesSchema = z
   .refine((v) => !v.greeting?.enabled || v.greeting.text, { message: "text_required", path: ["greeting"] })
   .refine((v) => !v.away?.enabled || v.away.text, { message: "text_required", path: ["away"] });
 
+export const setDisappearingSchema = z.object({ afterMs: z.number().int().positive().nullable() });
+
 export const scheduleMessageSchema = z.object({
   text: messageText,
   sendAt: z.string().datetime({ offset: true }),
@@ -541,6 +548,7 @@ const webhookEvents = z
       "conversation.unblocked",
       "conversation.labeled",
       "poll.voted",
+      "conversation.disappearing",
     ]),
   )
   .min(1)

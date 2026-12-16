@@ -1966,4 +1966,56 @@ export const en = {
     "Those waiting, soonest first, and those that failed in the last week, in {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancels one that hasn't gone out yet.",
+  "7 días":
+    "7 days",
+  "24 horas":
+    "24 hours",
+  "90 días":
+    "90 days",
+  "Abierta":
+    "Opened",
+  "Al cerrarla no podrás volver a verla.":
+    "Once you close it you won't be able to see it again.",
+  "Desactivados":
+    "Off",
+  "Desaparece el {0}":
+    "Disappears {0}",
+  "Foto":
+    "Photo",
+  "Los mensajes nuevos de los dos lados desaparecen pasado ese tiempo, con sus archivos. Los que ya se enviaron no cambian. La otra persona puede guardarlos antes, con una captura o reenviándolos.":
+    "New messages from both sides disappear after that time, with their files. Those already sent don't change. The other person can keep them before, with a screenshot or by forwarding them.",
+  "Mensaje temporal":
+    "Disappearing message",
+  "Mensajes temporales":
+    "Disappearing messages",
+  "Mensajes temporales: desaparecen {0} después de enviarse.":
+    "Disappearing messages: they disappear {0} after being sent.",
+  "Mensajes temporales: {0}":
+    "Disappearing messages: {0}",
+  "No pudimos abrirla. Inténtalo de nuevo.":
+    "We couldn't open it. Try again.",
+  "Para ver una vez":
+    "View once",
+  "Ver una vez":
+    "View once",
+  "Ver {0} una vez":
+    "View {0} once",
+  "{0} para ver una vez":
+    "{0} to view once",
+  "Se activaron o apagaron los mensajes temporales":
+    "Disappearing messages were turned on or off",
+  "Ya la abriste: solo se puede ver una vez.":
+    "You already opened it: it can only be viewed once.",
+  "Solo la persona que la recibe puede abrirla.":
+    "Only the person who receives it can open it.",
+  "Ese tiempo no es uno de los permitidos.":
+    "That time is not one of the allowed ones.",
+  "Ver una vez va con una sola foto o video, sin texto.":
+    "View once goes with a single photo or video, without text.",
+  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.":
+    "With {0} and a single photo or video, without text: the customer can open it once and then it is deleted. That file never comes in {1}; the message brings {2}, with {3} once it was opened. What the customer sends this way only opens in the app.",
+  "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.":
+    "Turns disappearing messages on with {0} at 86400000 (24 hours), 604800000 (7 days) or 7776000000 (90 days), or off with {1}. The customer can too. Messages sent from then on bring {2} and are deleted, with their files, at that time: keep what you need on your server before.",
+  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
+    "One of the two turned disappearing messages on or off. Brings {0} ({1} if turned off) and {2}.",
 };

@@ -102,6 +102,7 @@ export function toConversationDto(doc: WithId<ConversationDoc>, unreadCount?: nu
     unreadCount,
     requestPending: doc.requestedAt ? true : undefined,
     blocked: doc.blockedAt ? true : undefined,
+    disappearAfterMs: doc.disappearAfterMs,
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -126,7 +127,8 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
     viaApiToken: doc.viaApiToken || undefined,
     text: doc.text,
     // Plain objects: these are Mongoose subdocuments, whose fields are lost when spread.
-    attachments: doc.attachments.map((a) => ({
+    // A view-once file never travels with its message: it is opened through its own route.
+    attachments: (doc.viewOnce ? [] : doc.attachments).map((a) => ({
       type: a.type,
       s3Key: a.s3Key,
       mimeType: a.mimeType,
@@ -187,6 +189,13 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
     readAt: hidden ? undefined : doc.readAt?.toISOString(),
     forwarded: doc.forwarded || undefined,
     automated: doc.automated || undefined,
+    expiresAt: doc.expiresAt?.toISOString(),
+    viewOnce: doc.viewOnce
+      ? {
+          type: doc.attachments[0]?.type === "video" ? "video" : "image",
+          viewedAt: doc.viewedAt?.toISOString(),
+        }
+      : undefined,
     editedAt: doc.editedAt?.toISOString(),
     deletedAt: doc.deletedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),

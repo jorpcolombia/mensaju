@@ -83,3 +83,8 @@ export const MAX_POLL_OPTIONS = 12;
 export const MIN_SCHEDULE_AHEAD_MS = 60 * 1000;
 export const MAX_SCHEDULE_AHEAD_MS = 90 * 24 * 60 * 60 * 1000;
 export const MAX_SCHEDULED_PER_CONVERSATION = 20;
+
+/** The times disappearing messages can be set to, as WhatsApp: 24 hours, 7 days, 90 days. */
+export const DISAPPEAR_AFTER_MS = [24 * 60 * 60 * 1000, 7 * 24 * 60 * 60 * 1000, 90 * 24 * 60 * 60 * 1000] as const;
+/** How long the link to open a view-once photo lasts, and its file after it is opened. */
+export const VIEW_ONCE_OPEN_SECONDS = 5 * 60;

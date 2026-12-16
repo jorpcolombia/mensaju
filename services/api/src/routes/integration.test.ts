@@ -4161,3 +4161,87 @@ describeDb("scheduled messages", () => {
     expect((await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token))).body.messages).toHaveLength(2);
   });
 });
+
+describeDb("disappearing and view-once messages", () => {
+  const runDelayed = async () => {
+    const { jobHandlers } = await import("../lib/jobHandlers.js");
+    for (const job of delayedJobs.splice(0)) {
+      await (jobHandlers[job.name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>)(job.data);
+    }
+  };
+
+  it("removes messages sent while disappearing messages are on, when their time comes", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const customerToken = await customerTokenFor("cust@example.com");
+    delayedJobs.length = 0;
+
+    expect(
+      (await request(app).put(`/conversations/${conversationId}/disappearing`).set(auth(customerToken)).send({ afterMs: 1000 }))
+        .body.error,
+    ).toBe("invalid_disappear_after");
+    const on = await request(app)
+      .put(`/conversations/${conversationId}/disappearing`)
+      .set(auth(customerToken))
+      .send({ afterMs: 24 * 3600 * 1000 });
+    expect(on.body.conversation.disappearAfterMs).toBe(24 * 3600 * 1000);
+
+    const fleeting = await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "Tu código es 1234" });
+    expect(fleeting.body.message.expiresAt).toBeTruthy();
+    await request(app).put(`/conversations/${conversationId}/disappearing`).set(auth(token)).send({ afterMs: null });
+    const kept = await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "Esto queda" });
+    expect(kept.body.message.expiresAt).toBeUndefined();
+
+    // Its time comes.
+    await db.Message.collection.updateOne(
+      { _id: (await db.Message.findById(fleeting.body.message.id))!._id },
+      { $set: { expiresAt: new Date() } },
+    );
+    published.length = 0;
+    await runDelayed();
+    const { body } = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    expect(body.messages.map((m: { text: string }) => m.text)).toEqual(["hello", "Esto queda"]);
+    expect(published.some((p) => p.event === "message.expired")).toBe(true);
+  });
+
+  it("lets the recipient open a view-once photo once, and nobody download it otherwise", async () => {
+    const { token, account } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const key = `accounts/${account._id}/conversations/${conversationId}/once.png`;
+    s3Sizes.set(key, 100);
+    const photo = { type: "image", mimeType: "image/png", sizeBytes: 100, s3Key: key };
+
+    const withText = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId, text: "mira", attachments: [photo], viewOnce: true });
+    expect(withText.status).toBe(400);
+    const once = await request(app).post("/messages").set(auth(token)).send({ conversationId, attachments: [photo], viewOnce: true });
+    expect(once.status).toBe(201);
+    expect(once.body.message.attachments).toEqual([]);
+    expect(once.body.message.viewOnce).toEqual({ type: "image" });
+    const id = once.body.message.id;
+
+    const customerToken = await customerTokenFor("cust@example.com");
+    const link = await request(app)
+      .get(`/attachments/url?conversationId=${conversationId}&s3Key=${encodeURIComponent(key)}`)
+      .set(auth(customerToken));
+    expect(link.status).toBe(404);
+    expect((await request(app).post(`/messages/${id}/open`).set(auth(token))).body.error).toBe("not_for_you");
+    expect((await request(app).post(`/messages/${id}/forward`).set(auth(token)).send({ conversationIds: [conversationId] })).body.error).toBe(
+      "cannot_forward",
+    );
+
+    const opened = await request(app).post(`/messages/${id}/open`).set(auth(customerToken));
+    expect(opened.status).toBe(200);
+    expect(opened.body.url).toContain(key);
+    expect((await request(app).post(`/messages/${id}/open`).set(auth(customerToken))).status).toBe(410);
+
+    await runDelayed();
+    expect(s3Sizes.has(key)).toBe(false);
+    const after = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    expect(after.body.messages.find((m: { id: string }) => m.id === id).viewOnce.viewedAt).toBeTruthy();
+  });
+});

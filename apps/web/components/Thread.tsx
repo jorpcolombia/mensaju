@@ -42,6 +42,7 @@ import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
 import { ChevronIcon, ClockIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
 import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
+import { DisappearingBar, DisappearingDialog, disappearLabel, useDisappearing } from "./Ephemeral";
 import { InteractiveDialog } from "./InteractiveDialog";
 import { PollDialog } from "./PollDialog";
 import { MediaViewer } from "./MediaViewer";
@@ -111,9 +112,9 @@ export function Thread({
   const [viewing, setViewing] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   /** A dialog that writes something besides text and files. */
-  const [composing, setComposing] = useState<"location" | "contact" | "poll" | "interactive" | "schedule" | null>(
-    null,
-  );
+  const [composing, setComposing] = useState<
+    "location" | "contact" | "poll" | "interactive" | "schedule" | "disappearing" | null
+  >(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   /** The ids of the messages the reader starred. */
   const [starred, setStarred] = useState<Set<string>>(() => new Set());
@@ -141,6 +142,7 @@ export function Thread({
   const menuMessage = menu && messages.find((m) => m.id === menu.id);
   const stickers = useStickers(conversationId, getToken, panel === "stickers" || Boolean(menuMessage?.sticker));
   const scheduled = useScheduled(conversationId, getToken, viewer === "agent" && canWrite);
+  const [disappearAfter, setDisappearAfter] = useDisappearing(conversationId, getToken);
   const reloadScheduledRef = useRef(scheduled.reload);
   reloadScheduledRef.current = scheduled.reload;
 
@@ -342,6 +344,13 @@ export function Thread({
         // A scheduled one went out: it leaves the list of those waiting.
         if (message.clientId?.startsWith("scheduled-")) void reloadScheduledRef.current().catch(() => {});
       });
+      channel.subscribe("message.expired", (msg) => {
+        const { messageId } = msg.data as { messageId: string };
+        setList((current) => ({ ...current, messages: current.messages.filter((m) => m.id !== messageId) }));
+      });
+      channel.subscribe("conversation.disappearing", (msg) =>
+        setDisappearAfter((msg.data as { disappearAfterMs: number | null }).disappearAfterMs ?? undefined),
+      );
       channel.subscribe("message.updated", (msg) => setList((current) => withUpdated(current, msg.data as Message)));
       channel.subscribe("message.status", (msg) => {
         const { id, status, deliveredAt, readAt } = msg.data as Message;
@@ -382,7 +391,7 @@ export function Thread({
       ably?.close();
       showOnline(conversationId, false);
     };
-  }, [conversationId, getToken, loadLatest, viewer]);
+  }, [conversationId, getToken, loadLatest, setDisappearAfter, viewer]);
 
   // "En línea" means looking at the conversation.
   useEffect(() => {
@@ -532,6 +541,12 @@ export function Thread({
     { key: "location", label: t("Ubicación"), icon: <MapPinIcon />, onPick: () => setComposing("location") },
     { key: "contact", label: t("Contacto"), icon: <UserIcon />, onPick: () => setComposing("contact") },
     { key: "poll", label: t("Encuesta"), icon: <PollIcon />, onPick: () => setComposing("poll") },
+    {
+      key: "disappearing",
+      label: disappearAfter ? t("Mensajes temporales: {0}", disappearLabel(t, disappearAfter)) : t("Mensajes temporales"),
+      icon: <ClockIcon />,
+      onPick: () => setComposing("disappearing"),
+    },
     ...(viewer === "agent"
       ? [
           { key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") },
@@ -679,6 +694,7 @@ export function Thread({
         {notice}
       </p>
       {banner}
+      {canWrite && <DisappearingBar afterMs={disappearAfter} onOpen={() => setComposing("disappearing")} />}
       {canWrite && viewer === "agent" && (
         <ScheduledBar
           scheduled={scheduled.scheduled}
@@ -713,6 +729,15 @@ export function Thread({
       />}
       {composing === "location" && (
         <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "disappearing" && (
+        <DisappearingDialog
+          conversationId={conversationId}
+          afterMs={disappearAfter}
+          getToken={getToken}
+          onSaved={setDisappearAfter}
+          onClose={() => setComposing(null)}
+        />
       )}
       {composing === "schedule" && (
         <ScheduleDialog

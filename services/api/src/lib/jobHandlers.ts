@@ -5,6 +5,7 @@ import type { JobHandlers } from "./jobs.js";
 import { addLinkPreview } from "./linkPreview.js";
 import { sendAutoReplies } from "./autoReplies.js";
 import { sendScheduled } from "./scheduled.js";
+import { expireMessage, purgeViewOnce } from "./ephemeral.js";
 import { notifyMessage } from "./messageDelivery.js";
 import { pushToDevice } from "./push.js";
 import { notifyAdminsOfReport } from "./reports.js";
@@ -26,5 +27,7 @@ export const jobHandlers: JobHandlers = {
   linkPreview: ({ messageId }) => addLinkPreview(messageId),
   autoReply: ({ messageId }) => sendAutoReplies(messageId),
   scheduledSend: ({ scheduledId }) => sendScheduled(scheduledId),
+  expireMessage: ({ messageId }) => expireMessage(messageId),
+  purgeViewOnce: ({ messageId }) => purgeViewOnce(messageId),
   deleteConversationData: ({ conversationId }) => deleteConversationData(conversationId),
 };

@@ -24,6 +24,10 @@ export interface Jobs {
   linkPreview: { messageId: string };
   /** Answers a customer's message with the account's greeting or away message. */
   autoReply: { messageId: string };
+  /** Removes a disappearing message whose time came. */
+  expireMessage: { messageId: string };
+  /** Removes the file of a view-once message after it was opened. */
+  purgeViewOnce: { messageId: string };
   /** Sends a scheduled message when its time comes. */
   scheduledSend: { scheduledId: string };
   /** Removes a conversation of a customer who deleted their data: files, messages and the thread. */

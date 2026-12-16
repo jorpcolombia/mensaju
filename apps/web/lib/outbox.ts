@@ -34,6 +34,7 @@ export interface OutgoingMessage {
   /** The option of a team's message the customer tapped; `text` is its title. */
   interactiveReply?: SendMessageRequest["interactiveReply"];
   poll?: SendMessageRequest["poll"];
+  viewOnce?: boolean;
   replyTo?: MessageReply;
   /** Why it did not go out; it waits for a retry. */
   error?: string;
@@ -100,6 +101,7 @@ async function deliver(item: OutgoingMessage) {
     interactive: item.interactive,
     interactiveReply: item.interactiveReply,
     poll: item.poll,
+    viewOnce: item.viewOnce || undefined,
     // The tapped option already says what it answers.
     text: item.interactiveReply ? undefined : item.text,
     replyToId: item.interactiveReply ? undefined : item.replyTo?.messageId,
@@ -140,6 +142,7 @@ export function sendMessage(
     interactive?: SendMessageRequest["interactive"];
     interactiveReply?: SendMessageRequest["interactiveReply"];
     poll?: SendMessageRequest["poll"];
+    viewOnce?: boolean;
     replyTo?: MessageReply;
   },
   getToken: GetToken,

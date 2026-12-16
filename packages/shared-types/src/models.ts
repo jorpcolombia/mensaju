@@ -177,6 +177,8 @@ export interface Conversation {
   labelIds?: ObjectIdString[];
   /** Staff only: when the customer last used the app, unless they hide it. */
   customerLastSeenAt?: string;
+  /** Set by either side: new messages disappear this long after they are sent. */
+  disappearAfterMs?: number;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
   /**
@@ -373,6 +375,13 @@ export interface Message {
   status: MessageStatus;
   deliveredAt?: string;
   readAt?: string;
+  /** When it disappears, sent while the conversation had disappearing messages on. */
+  expiresAt?: string;
+  /**
+   * A photo or video the recipient opens once with `POST /messages/:id/open`. Its file never comes
+   * in `attachments`; `viewedAt` says it was opened.
+   */
+  viewOnce?: { type: "image" | "video"; viewedAt?: string };
   /** Buttons or a list under the text, sent by the team. */
   interactive?: MessageInteractive;
   /** On a customer's answer: the option they tapped. */

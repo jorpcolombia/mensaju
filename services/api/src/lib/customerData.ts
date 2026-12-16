@@ -67,7 +67,8 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
           contact: m.deletedAt || !m.contact
             ? undefined
             : { name: m.contact.name, phones: [...m.contact.phones], emails: [...m.contact.emails] },
-          attachments: m.deletedAt
+          // A view-once file is not handed out again.
+          attachments: m.deletedAt || m.viewOnce
             ? []
             : await Promise.all(
                 m.attachments.map(async (a) => ({

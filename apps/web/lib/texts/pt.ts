@@ -1971,4 +1971,56 @@ export const pt: Record<Text, string> = {
     "Os que esperam, o mais próximo primeiro, e os que falharam na última semana, em {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancela uma que ainda não saiu.",
+  "7 días":
+    "7 dias",
+  "24 horas":
+    "24 horas",
+  "90 días":
+    "90 dias",
+  "Abierta":
+    "Aberta",
+  "Al cerrarla no podrás volver a verla.":
+    "Ao fechá-la você não poderá vê-la de novo.",
+  "Desactivados":
+    "Desativadas",
+  "Desaparece el {0}":
+    "Desaparece em {0}",
+  "Foto":
+    "Foto",
+  "Los mensajes nuevos de los dos lados desaparecen pasado ese tiempo, con sus archivos. Los que ya se enviaron no cambian. La otra persona puede guardarlos antes, con una captura o reenviándolos.":
+    "As mensagens novas dos dois lados desaparecem depois desse tempo, com seus arquivos. As já enviadas não mudam. A outra pessoa pode guardá-las antes, com uma captura de tela ou encaminhando-as.",
+  "Mensaje temporal":
+    "Mensagem temporária",
+  "Mensajes temporales":
+    "Mensagens temporárias",
+  "Mensajes temporales: desaparecen {0} después de enviarse.":
+    "Mensagens temporárias: desaparecem {0} depois de enviadas.",
+  "Mensajes temporales: {0}":
+    "Mensagens temporárias: {0}",
+  "No pudimos abrirla. Inténtalo de nuevo.":
+    "Não conseguimos abri-la. Tente de novo.",
+  "Para ver una vez":
+    "Para ver uma vez",
+  "Ver una vez":
+    "Ver uma vez",
+  "Ver {0} una vez":
+    "Ver {0} uma vez",
+  "{0} para ver una vez":
+    "{0} para ver uma vez",
+  "Se activaron o apagaron los mensajes temporales":
+    "As mensagens temporárias foram ativadas ou desativadas",
+  "Ya la abriste: solo se puede ver una vez.":
+    "Você já a abriu: só pode ser vista uma vez.",
+  "Solo la persona que la recibe puede abrirla.":
+    "Só a pessoa que a recebe pode abri-la.",
+  "Ese tiempo no es uno de los permitidos.":
+    "Esse tempo não é um dos permitidos.",
+  "Ver una vez va con una sola foto o video, sin texto.":
+    "Ver uma vez vai com uma só foto ou vídeo, sem texto.",
+  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.":
+    "Com {0} e uma só foto ou vídeo, sem texto: o cliente pode abri-lo uma vez e depois ele é apagado. Esse arquivo nunca vem em {1}; a mensagem traz {2}, com {3} quando já foi aberto. O que o cliente envia assim só abre no app.",
+  "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.":
+    "Ativa as mensagens temporárias com {0} em 86400000 (24 horas), 604800000 (7 dias) ou 7776000000 (90 dias), ou as desativa com {1}. O cliente também pode. As mensagens enviadas desde então trazem {2} e são apagadas, com seus arquivos, nessa hora: guarde no seu servidor o que precisar antes.",
+  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
+    "Um dos dois ativou ou desativou as mensagens temporárias. Traz {0} ({1} se desativadas) e {2}.",
 };

@@ -199,6 +199,18 @@ curl -X POST {API}/messages \\
               </>,
             ],
             [
+              "viewOnce",
+              <>
+                {t.rich(
+                  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.",
+                  <code>true</code>,
+                  <code>attachments</code>,
+                  <code>viewOnce</code>,
+                  <code>viewedAt</code>,
+                )}
+              </>,
+            ],
+            [
               "poll",
               <>
                 {t.rich(
@@ -326,6 +338,16 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "customerName": "Laura Gómez" }'`}</CodeBlock>
+
+        <Endpoint method="PUT" path="/conversations/:id/disappearing" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.",
+            <code>afterMs</code>,
+            <code>null</code>,
+            <code>expiresAt</code>,
+          )}
+        </p>
 
         <h3 id="etiquetas">{t("Etiquetas")}</h3>
         <p>
@@ -756,6 +778,17 @@ curl -X PUT {API}/account/auto-replies \\
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
             [
+              "conversation.disappearing",
+              <>
+                {t.rich(
+                  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.",
+                  <code>disappearAfterMs</code>,
+                  <code>null</code>,
+                  <code>by</code>,
+                )}
+              </>,
+            ],
+            [
               "poll.voted",
               <>
                 {t.rich(
@@ -879,6 +912,11 @@ function fromMensaju(rawBody, header, secret) {
             [
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
+            ],
+            ["400 invalid_disappear_after", t("Ese tiempo no es uno de los permitidos.")],
+            [
+              "400 view_once_needs_one_photo_or_video",
+              t("Ver una vez va con una sola foto o video, sin texto."),
             ],
             ["400 option_not_found", t("Esa opción no existe en ese mensaje.")],
             ["400 only_one_option", t("La encuesta solo admite una opción.")],

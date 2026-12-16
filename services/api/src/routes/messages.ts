@@ -18,6 +18,7 @@ import type {
   MessageResponse,
   ReactToMessageRequest,
   ReactToMessageResponse,
+  OpenViewOnceResponse,
   VotePollRequest,
   VotePollResponse,
   SearchMessagesResponse,
@@ -49,6 +50,7 @@ import {
   updateMessageStatusSchema,
 } from "../lib/schemas.js";
 import { announceStatus, saveChangedMessage, storeMessage } from "../lib/messageDelivery.js";
+import { openViewOnce } from "../lib/ephemeral.js";
 import {
   editMessage,
   listConversationMedia,
@@ -290,7 +292,7 @@ messagesRouter.post(
     const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
     if (!source.conversation) return res.status(403).json({ error: "forbidden" });
     // A poll belongs to where it was asked.
-    if (original.poll) return res.status(400).json({ error: "cannot_forward" });
+    if (original.poll || original.viewOnce) return res.status(400).json({ error: "cannot_forward" });
 
     const staff = isStaff(req);
     // Every check goes first, so that it reaches all the conversations or none.
@@ -337,6 +339,16 @@ messagesRouter.post(
     }
     const body: ForwardMessageResponse = { messages: messages.map((m) => toMessageDto(m)) };
     res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
+  }),
+);
+
+/** Opens a view-once photo or video, once, for its recipient. */
+messagesRouter.post(
+  "/messages/:id/open",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const body: OpenViewOnceResponse = await openViewOnce(req, req.params.id!);
+    res.json(body);
   }),
 );
 

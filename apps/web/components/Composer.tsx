@@ -70,7 +70,7 @@ export function Composer({
   /** While set, the text box changes this message instead of writing another. */
   editing: Message | null;
   onCancelContext: () => void;
-  onSend: (content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker }) => void;
+  onSend: (content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker; viewOnce?: boolean }) => void;
   onEdit: (text: string) => void;
   onProblem: (problem: string | null) => void;
   /** What the attach menu offers besides files. */
@@ -84,6 +84,8 @@ export function Composer({
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [recording, setRecording] = useState(false);
+  /** The one photo or video goes to be seen once. */
+  const [once, setOnce] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -158,7 +160,15 @@ export function Composer({
   function submit() {
     if (!hasContent || preparing) return;
     if (editing) return onEdit(text.trim());
-    onSend({ text: draft.trim() || undefined, files: files.map(({ file }) => file) });
+    const single = files.length === 1 && ["image", "video"].includes(attachmentTypeFor(files[0]!.file) ?? "");
+    if (single && once) {
+      // A view-once photo goes without a caption: the text, if any, follows as its own message.
+      onSend({ files: [files[0]!.file], viewOnce: true });
+      if (draft.trim()) onSend({ text: draft.trim() });
+    } else {
+      onSend({ text: draft.trim() || undefined, files: files.map(({ file }) => file) });
+    }
+    setOnce(false);
     files.forEach(({ url }) => URL.revokeObjectURL(url));
     setFiles([]);
     setDraft("");
@@ -231,6 +241,20 @@ export function Composer({
             );
           })}
           {preparing && <li className="muted">{t("Preparando…")}</li>}
+          {files.length === 1 && ["image", "video"].includes(attachmentTypeFor(files[0]!.file) ?? "") && (
+            <li className="una-vez">
+              <button
+                type="button"
+                className={once ? "redondo activo" : "redondo"}
+                aria-pressed={once}
+                title={t("Ver una vez")}
+                onClick={() => setOnce(!once)}
+              >
+                1
+              </button>
+              <span className="visually-hidden">{t("Ver una vez")}</span>
+            </li>
+          )}
         </ul>
       )}
       {matches.length > 0 && (
