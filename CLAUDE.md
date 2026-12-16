@@ -47,6 +47,17 @@ Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plu
 - Commit on `develop`, or on a branch that is merged into `develop`. `main` is production: never commit or merge into it unless a production release is asked for.
 - Do not push unless asked.
 
+## New features: check the API and its documentation
+
+Whenever a task adds or changes a feature (in the web, the inbox, settings, messages, accounts…), before calling it done check whether the API should change with it, and say in the final report what was checked:
+
+- Should it be reachable by an account's server? Then add or extend the REST route usable with an API token (`resolveRequester`, token `scopes`), and the MCP tool in `lib/mcp.ts` if it fits one.
+- Does it change a request or response the API already has (new fields, new error codes, new limits)? Update `packages/shared-types` and the routes that return it.
+- Does something new happen in a conversation that an account's server would want to know? Emit a webhook event and add it to `WEBHOOK_EVENTS`.
+- Update the documentation of whatever changed: `components/ApiDocs.tsx` (public at `/docs`) for routes, errors and webhook events, `components/settings/McpGuide.tsx` for MCP tools, with their texts in `lib/texts/en.ts` and `pt.ts`.
+
+If nothing in the API needs to change, say so and why.
+
 ## Architecture
 
 ### Workspaces
