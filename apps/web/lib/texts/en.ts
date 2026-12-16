@@ -649,6 +649,7 @@ export const en = {
   "Subir foto": "Upload photo",
   "Quitar foto": "Remove photo",
   // components/SearchSelect.tsx
+  "Busca país o código": "Search country or code",
   "Nada coincide con «{0}».": "Nothing matches “{0}”.",
   "{0} resultados": "{0} results",
   // components/settings/WebsitesField.tsx

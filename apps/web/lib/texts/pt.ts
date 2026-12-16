@@ -653,6 +653,7 @@ export const pt: Record<Text, string> = {
   "Subir foto": "Enviar foto",
   "Quitar foto": "Remover foto",
   // components/SearchSelect.tsx
+  "Busca país o código": "Busque país ou código",
   "Nada coincide con «{0}».": "Nada corresponde a “{0}”.",
   "{0} resultados": "{0} resultados",
   // components/settings/WebsitesField.tsx

@@ -533,11 +533,15 @@ button.cita { cursor: pointer; }
 .acceso-telefono .field > label { font-weight: 700; font-size: 1rem; }
 .telefono { display: flex; gap: 8px; }
 .telefono input { flex: 1; min-width: 0; min-height: 54px !important; font-size: 1.15rem; letter-spacing: .02em; }
-.telefono-pais { position: relative; display: inline-flex; align-items: center; flex: none; min-height: 54px; padding: 0 30px 0 12px; border: 1.5px solid #8ba09c; border-radius: var(--radio); background: var(--papel); font-size: 1.1rem; font-weight: 700; }
-.telefono-pais::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; border: solid var(--gris); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); }
+.telefono-pais { position: relative; flex: none; }
+.telefono-pais > button { position: relative; display: inline-flex; align-items: center; height: 100%; min-height: 54px; padding: 0 30px 0 12px; border: 1.5px solid #8ba09c; border-radius: var(--radio); background: var(--papel); color: inherit; font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.telefono-pais > button::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; border: solid var(--gris); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); }
+.telefono-pais > button:focus-visible { outline: 3px solid var(--mango); outline-offset: 2px; }
 .telefono-pais .bandera { margin-right: 6px; }
-.telefono-pais select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
-.telefono-pais:has(:focus-visible) { outline: 3px solid var(--mango); outline-offset: 2px; }
+.telefono-pais-lista { right: auto; width: min(320px, calc(100vw - 48px)); }
+.telefono-pais-lista > input { width: 100%; margin-bottom: 6px; }
+.telefono-pais-lista li { flex-direction: row; align-items: center; justify-content: flex-start; }
+.telefono-pais-lista li small { display: inline; color: var(--gris); }
 .sin-cortar { white-space: nowrap; }
 .umbral .codigo { min-height: 60px; }
 .o-bien { display: flex; align-items: center; gap: 12px; margin-top: 24px; color: var(--gris); }

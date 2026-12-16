@@ -18,7 +18,7 @@ import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { friendlyError } from "../lib/errors";
 import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
-import { Flag } from "./Flag";
+import { PhoneCountryPicker } from "./PhoneCountryPicker";
 import { ChatIcon, PhoneIcon } from "./Icons";
 import { useT } from "./I18n";
 import { LegalNotice } from "./LegalNotice";
@@ -245,7 +245,6 @@ export function CustomerLogin({
     </p>
   );
 
-  const chosenCountry = countries.find((c) => c.code === country);
   const phoneForm = (
     <form
       className="acceso-telefono"
@@ -257,18 +256,7 @@ export function CustomerLogin({
       <div className="field">
         <label htmlFor="telefono">{t("Tu número de celular")}</label>
         <div className="telefono">
-          <label className="telefono-pais">
-            <span aria-hidden="true">
-              {chosenCountry && <Flag country={chosenCountry.code} />}+{chosenCountry?.callingCode}
-            </span>
-            <select aria-label={t("País")} value={country} onChange={(e) => setCountry(e.target.value)}>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name} (+{c.callingCode})
-                </option>
-              ))}
-            </select>
-          </label>
+          <PhoneCountryPicker countries={countries} value={country} onChange={setCountry} />
           <input
             id="telefono"
             type="tel"
