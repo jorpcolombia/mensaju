@@ -1817,4 +1817,54 @@ export const pt: Record<Text, string> = {
     "Ver as etiquetas da conta.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":
     "Ver as respostas rápidas da equipe, para responder com elas.",
+  "Cada horario debe terminar después de empezar.":
+    "Cada horário deve terminar depois de começar.",
+  "Cerrado":
+    "Fechado",
+  "Desde":
+    "De",
+  "Domingo":
+    "Domingo",
+  "En la zona horaria de la cuenta: {0}.":
+    "No fuso horário da conta: {0}.",
+  "Fuera del horario de atención, como mucho una vez cada 12 horas en cada conversación.":
+    "Fora do horário de atendimento, no máximo uma vez a cada 12 horas em cada conversa.",
+  "Hasta":
+    "Até",
+  "Horario de atención":
+    "Horário de atendimento",
+  "Jueves":
+    "Quinta-feira",
+  "La cuenta responde sola cuando un cliente escribe. Estos mensajes no cuentan en el plan y el cliente los ve como de la cuenta.":
+    "A conta responde sozinha quando um cliente escreve. Essas mensagens não contam no plano e o cliente as vê como da conta.",
+  "Lunes":
+    "Segunda-feira",
+  "Martes":
+    "Terça-feira",
+  "Mensaje automático":
+    "Mensagem automática",
+  "Mensaje de ausencia":
+    "Mensagem de ausência",
+  "Mensaje de bienvenida":
+    "Mensagem de boas-vindas",
+  "Mensajes automáticos":
+    "Mensagens automáticas",
+  "Mensajes automáticos guardados.":
+    "Mensagens automáticas salvas.",
+  "Miércoles":
+    "Quarta-feira",
+  "Otro horario":
+    "Outro horário",
+  "Para quien escribe por primera vez, o después de 14 días sin hablar.":
+    "Para quem escreve pela primeira vez, ou depois de 14 dias sem conversar.",
+  "Sin horario, el mensaje de ausencia sale siempre.":
+    "Sem horário, a mensagem de ausência sai sempre.",
+  "Sábado":
+    "Sábado",
+  "Viernes":
+    "Sexta-feira",
+  "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.":
+    "O que a conta responde sozinha quando um cliente escreve: {0}, para quem escreve pela primeira vez ou depois de 14 dias; {1}, fora de {2}, no máximo uma vez a cada 12 horas por conversa. Sem horário, a ausência sai sempre. Essas mensagens não contam no plano e chegam com {3}.",
+  "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
+    "Muda o que você enviar; o resto fica como estava. Os horários ficam no fuso horário da conta e o dia 0 é domingo.",
 };

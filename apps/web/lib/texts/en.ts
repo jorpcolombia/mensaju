@@ -1812,4 +1812,54 @@ export const en = {
     "See the account's labels.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":
     "See the team's quick replies, to answer with them.",
+  "Cada horario debe terminar después de empezar.":
+    "Each time slot must end after it starts.",
+  "Cerrado":
+    "Closed",
+  "Desde":
+    "From",
+  "Domingo":
+    "Sunday",
+  "En la zona horaria de la cuenta: {0}.":
+    "In the account's time zone: {0}.",
+  "Fuera del horario de atención, como mucho una vez cada 12 horas en cada conversación.":
+    "Outside business hours, at most once every 12 hours in each conversation.",
+  "Hasta":
+    "To",
+  "Horario de atención":
+    "Business hours",
+  "Jueves":
+    "Thursday",
+  "La cuenta responde sola cuando un cliente escribe. Estos mensajes no cuentan en el plan y el cliente los ve como de la cuenta.":
+    "The account answers on its own when a customer writes. These messages don't count toward the plan and the customer sees them as from the account.",
+  "Lunes":
+    "Monday",
+  "Martes":
+    "Tuesday",
+  "Mensaje automático":
+    "Automatic message",
+  "Mensaje de ausencia":
+    "Away message",
+  "Mensaje de bienvenida":
+    "Greeting message",
+  "Mensajes automáticos":
+    "Automatic messages",
+  "Mensajes automáticos guardados.":
+    "Automatic messages saved.",
+  "Miércoles":
+    "Wednesday",
+  "Otro horario":
+    "Another time slot",
+  "Para quien escribe por primera vez, o después de 14 días sin hablar.":
+    "For whoever writes for the first time, or after 14 days without talking.",
+  "Sin horario, el mensaje de ausencia sale siempre.":
+    "With no hours, the away message always goes out.",
+  "Sábado":
+    "Saturday",
+  "Viernes":
+    "Friday",
+  "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.":
+    "What the account answers on its own when a customer writes: {0}, for whoever writes for the first time or after 14 days; {1}, outside {2}, at most once every 12 hours per conversation. With no hours, the away message always goes out. These messages don't count toward the plan and arrive with {3}.",
+  "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
+    "Changes what you send; the rest stays as it was. Hours are in the account's time zone and day 0 is Sunday.",
 };

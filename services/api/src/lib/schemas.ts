@@ -5,6 +5,7 @@ import {
   LABEL_COLORS,
   LANGUAGES,
   MAX_BROADCAST_MEMBERS,
+  MAX_BUSINESS_HOURS,
   MAX_FORWARD_TARGETS,
   MAX_LABELS,
   MAX_WEBSITES,
@@ -404,6 +405,26 @@ export const createQuickReplySchema = z.object({ accountId: objectId, shortcut, 
 export const updateQuickReplySchema = z
   .object({ shortcut: shortcut.optional(), text: messageText.optional() })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time");
+const autoReplyText = z.string().trim().max(1000);
+export const updateAutoRepliesSchema = z
+  .object({
+    greeting: z.object({ enabled: z.boolean(), text: autoReplyText }).optional(),
+    away: z.object({ enabled: z.boolean(), text: autoReplyText }).optional(),
+    hours: z
+      .array(
+        z
+          .object({ day: z.number().int().min(0).max(6), from: clock, to: clock })
+          .refine((h) => h.from < h.to, { message: "invalid_hours" }),
+      )
+      .max(MAX_BUSINESS_HOURS)
+      .optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" })
+  .refine((v) => !v.greeting?.enabled || v.greeting.text, { message: "text_required", path: ["greeting"] })
+  .refine((v) => !v.away?.enabled || v.away.text, { message: "text_required", path: ["away"] });
 
 export const accountFilterQuerySchema = z.object({ accountId: objectId.optional() });
 

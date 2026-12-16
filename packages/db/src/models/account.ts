@@ -11,6 +11,35 @@ import {
 
 export type AccountOwnerType = "organization" | "individual";
 
+/** A stretch of a weekday the team answers, in the account's time zone. */
+export interface BusinessHoursDoc {
+  /** 0 is Sunday. */
+  day: number;
+  /** "HH:MM", 24 hours. */
+  from: string;
+  to: string;
+}
+
+/** What the account answers on its own when a customer writes. */
+export interface AutoRepliesDoc {
+  greeting?: { enabled: boolean; text: string };
+  away?: { enabled: boolean; text: string };
+  /** Outside these the away message goes out; none means always away. */
+  hours?: BusinessHoursDoc[];
+}
+
+const autoRepliesSchema = new Schema<AutoRepliesDoc>(
+  {
+    greeting: { type: { enabled: Boolean, text: String }, _id: false },
+    away: { type: { enabled: Boolean, text: String }, _id: false },
+    hours: {
+      type: [new Schema<BusinessHoursDoc>({ day: Number, from: String, to: String }, { _id: false })],
+      default: undefined,
+    },
+  },
+  { _id: false },
+);
+
 /**
  * An account is the sender identity customers talk to (name, photo, description).
  * It belongs either to an organization (which can have many accounts, managed by the
@@ -51,6 +80,7 @@ export interface AccountDoc {
   plan?: Plan;
   /** Agreed with an Enterprise customer. */
   planLimits?: PlanLimits;
+  autoReplies?: AutoRepliesDoc;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -80,6 +110,7 @@ const accountSchema = new Schema<AccountDoc>(
     decidedAt: { type: Date },
     plan: { type: String, enum: PLAN_NAMES, default: "free" },
     planLimits: { type: planLimitsSchema },
+    autoReplies: { type: autoRepliesSchema },
   },
   { timestamps: true },
 );

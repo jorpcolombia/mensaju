@@ -16,6 +16,10 @@ export interface ConversationDoc {
   acceptedAt?: Date;
   /** The customer blocked the account: it can't write to them until they unblock it. */
   blockedAt?: Date;
+  /** When the account last greeted the customer on its own. */
+  greetedAt?: Date;
+  /** When the account last answered on its own that the team is away. */
+  awayRepliedAt?: Date;
   /** The account's labels on it. Never shown to the customer. */
   labelIds?: Types.ObjectId[];
   createdAt: Date;
@@ -33,6 +37,8 @@ const conversationSchema = new Schema<ConversationDoc>(
     acceptedAt: { type: Date },
     blockedAt: { type: Date },
     labelIds: { type: [{ type: Schema.Types.ObjectId, ref: "Label" }], default: undefined },
+    greetedAt: { type: Date },
+    awayRepliedAt: { type: Date },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

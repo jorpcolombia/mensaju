@@ -3,6 +3,7 @@ import { notifyUnregisteredCustomer } from "./customerNotify.js";
 import { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
 import type { JobHandlers } from "./jobs.js";
 import { addLinkPreview } from "./linkPreview.js";
+import { sendAutoReplies } from "./autoReplies.js";
 import { notifyMessage } from "./messageDelivery.js";
 import { pushToDevice } from "./push.js";
 import { notifyAdminsOfReport } from "./reports.js";
@@ -22,5 +23,6 @@ export const jobHandlers: JobHandlers = {
   reportEmail: sendReportEmail,
   webhookDelivery: deliverWebhook,
   linkPreview: ({ messageId }) => addLinkPreview(messageId),
+  autoReply: ({ messageId }) => sendAutoReplies(messageId),
   deleteConversationData: ({ conversationId }) => deleteConversationData(conversationId),
 };

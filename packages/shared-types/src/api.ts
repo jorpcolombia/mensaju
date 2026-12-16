@@ -11,6 +11,7 @@ import type {
   Customer,
   CustomerAuthProviderName,
   IdentifierType,
+  AutoReplies,
   Label,
   LabelColor,
   Message,
@@ -191,6 +192,9 @@ export interface UpdateConversationPreferencesRequest {
   /** Shows it as unread to the requester until they open it. */
   unread?: boolean;
 }
+
+export type AutoRepliesResponse = AutoReplies;
+export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
 
 export interface ListLabelsResponse {
   labels: Label[];

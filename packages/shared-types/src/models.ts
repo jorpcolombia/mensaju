@@ -189,6 +189,25 @@ export interface Conversation {
   createdAt: string;
 }
 
+/** A stretch of a weekday the team answers, in the account's time zone. */
+export interface BusinessHours {
+  /** 0 is Sunday. */
+  day: number;
+  /** "HH:MM", 24 hours; `to` after `from`. */
+  from: string;
+  to: string;
+}
+
+/** What an account answers on its own when a customer writes. */
+export interface AutoReplies {
+  /** To whoever writes for the first time, or after 14 days without a word. */
+  greeting: { enabled: boolean; text: string };
+  /** Outside business hours, at most once every 12 hours per conversation. */
+  away: { enabled: boolean; text: string };
+  /** When the team answers. Empty means the away message always goes out. */
+  hours: BusinessHours[];
+}
+
 export type LabelColor = "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink";
 
 /** A tag an account's team puts on conversations. The customer never sees it. */
@@ -315,6 +334,8 @@ export interface Message {
   deliveredAt?: string;
   readAt?: string;
   forwarded?: boolean;
+  /** Sent by the account on its own: a greeting or an away message. */
+  automated?: boolean;
   editedAt?: string;
   /** Its sender took it back: there is no text, attachment or sticker left. */
   deletedAt?: string;

@@ -3963,3 +3963,48 @@ describeDb("labels and quick replies", () => {
     expect(changed.body.quickReply.text).toBe("Abrimos a las 8.");
   });
 });
+
+describeDb("greeting and away messages", () => {
+  it("greets and says the team is away, once, without counting them in the plan", async () => {
+    const { token, account } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    // The team's first message is old: the next customer message opens a new talk.
+    await db.Message.collection.updateMany(
+      { conversationId: (await db.Conversation.findById(conversationId))!._id },
+      { $set: { createdAt: new Date(Date.now() - 15 * 24 * 3600 * 1000) } },
+    );
+
+    const set = await request(app)
+      .put(`/accounts/${account._id}/auto-replies`)
+      .set(auth(token))
+      .send({ greeting: { enabled: true, text: "¡Hola! Gracias por escribir." }, away: { enabled: true, text: "Ya cerramos." } });
+    expect(set.status).toBe(200);
+    expect(set.body.hours).toEqual([]);
+    const half = await request(app)
+      .put(`/accounts/${account._id}/auto-replies`)
+      .set(auth(token))
+      .send({ hours: [{ day: 1, from: "18:00", to: "08:00" }] });
+    expect(half.status).toBe(400);
+
+    const customerToken = await customerTokenFor("cust@example.com");
+    await request(app).post("/messages").set(auth(customerToken)).send({ conversationId, text: "hola" });
+    await request(app).post("/messages").set(auth(customerToken)).send({ conversationId, text: "¿hay alguien?" });
+
+    const { body } = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
+    const automated = body.messages.filter((m: { automated?: boolean }) => m.automated);
+    expect(automated.map((m: { text: string }) => m.text)).toEqual(["¡Hola! Gracias por escribir.", "Ya cerramos."]);
+    expect(automated.every((m: { senderType: string }) => m.senderType === "agent")).toBe(true);
+
+    // The token's own route reads the same.
+    const key = await request(app)
+      .post(`/accounts/${account._id}/tokens`)
+      .set(auth(token))
+      .send({ name: "srv", scopes: ["messages:read"] });
+    const read = await request(app).get("/account/auto-replies").set(auth(key.body.secret));
+    expect(read.body.greeting.enabled).toBe(true);
+    expect((await request(app).put("/account/auto-replies").set(auth(key.body.secret)).send({ hours: [] })).status).toBe(
+      403,
+    );
+  });
+});

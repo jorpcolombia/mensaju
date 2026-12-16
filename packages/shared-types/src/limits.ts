@@ -63,3 +63,10 @@ export const QUICK_REPLY_SHORTCUT = /^[a-z0-9_-]{1,30}$/;
 /** Labels one account may keep, and the colors they come in. */
 export const MAX_LABELS = 20;
 export const LABEL_COLORS = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"] as const;
+
+/** A greeting goes out again after this long without a word in the conversation. */
+export const GREETING_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
+/** An away message goes out at most this often in one conversation. */
+export const AWAY_EVERY_MS = 12 * 60 * 60 * 1000;
+/** Stretches of business hours an account may set in a week. */
+export const MAX_BUSINESS_HOURS = 21;

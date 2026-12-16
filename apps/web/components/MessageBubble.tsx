@@ -72,6 +72,7 @@ function Bubble({
   text,
   sticker,
   forwarded,
+  automated,
   quote,
   files,
   linkPreview,
@@ -87,6 +88,8 @@ function Bubble({
   text?: string;
   sticker?: Sticker;
   forwarded?: boolean;
+  /** The account sent it on its own; only its team is told. */
+  automated?: boolean;
   quote?: ReactNode;
   /** Photos and videos first, then the rest. */
   files: { visual: boolean; view: ReactNode }[];
@@ -108,6 +111,7 @@ function Bubble({
           <ForwardIcon /> {t("Reenviado")}
         </small>
       )}
+      {automated && mine && <small className="automatico">{t("Mensaje automático")}</small>}
       {quote}
       {sticker && (
         <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
@@ -177,6 +181,7 @@ export function MessageBubble({
       text={m.text}
       sticker={m.sticker}
       forwarded={m.forwarded}
+      automated={m.automated}
       linkPreview={m.linkPreview}
       location={m.location}
       contact={m.contact}

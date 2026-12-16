@@ -654,6 +654,27 @@ curl -X PUT {API}/account/photo \\
 
         <Endpoint method="DELETE" path="/account/photo" needs="profile:write" />
         <p>{t("Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.")}</p>
+
+        <Endpoint method="GET" path="/account/auto-replies" needs={t("cualquiera")} />
+        <p>
+          {t.rich(
+            "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.",
+            <code>greeting</code>,
+            <code>away</code>,
+            <code>hours</code>,
+            <code>{`"automated": true`}</code>,
+          )}
+        </p>
+        <Endpoint method="PUT" path="/account/auto-replies" needs="profile:write" />
+        <p>{t("Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.")}</p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/account/auto-replies \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "away": { "enabled": true, "text": "Volvemos mañana a las 8." },
+    "hours": [{ "day": 1, "from": "08:00", "to": "18:00" }]
+  }'`}</CodeBlock>
       </section>
 
       <section id="webhooks">

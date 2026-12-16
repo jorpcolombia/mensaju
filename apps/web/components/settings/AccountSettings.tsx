@@ -72,6 +72,7 @@ export function AccountSettings({ children }: { children: ReactNode }) {
         { href: `${base}/link`, label: t("Enlace") },
         { href: `${base}/verification`, label: t("Verificación") },
         isOrg ? { href: `${base}/access`, label: t("Quién la usa") } : { href: `${base}/plan`, label: t("Plan") },
+        { href: `${base}/auto-replies`, label: t("Mensajes automáticos") },
         { href: `${base}/quick-replies`, label: t("Respuestas rápidas") },
         { href: `${base}/labels`, label: t("Etiquetas") },
         { href: `${base}/tokens`, label: t("Claves de API") },

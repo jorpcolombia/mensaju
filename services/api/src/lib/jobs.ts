@@ -22,6 +22,8 @@ export interface Jobs {
   webhookDelivery: { webhookId: string; payload: WebhookPayload };
   /** Reads the page the message links to and adds its card. */
   linkPreview: { messageId: string };
+  /** Answers a customer's message with the account's greeting or away message. */
+  autoReply: { messageId: string };
   /** Removes a conversation of a customer who deleted their data: files, messages and the thread. */
   deleteConversationData: { conversationId: string };
 }

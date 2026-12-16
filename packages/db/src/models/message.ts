@@ -82,6 +82,8 @@ export interface MessageDoc {
   /** Read by a customer who hides read receipts: the team is shown "delivered". */
   receiptHidden?: boolean;
   forwarded?: boolean;
+  /** Written by the account on its own: a greeting or away message. */
+  automated?: boolean;
   editedAt?: Date;
   /** Taken back by its sender: the content is gone, only the place it had remains. */
   deletedAt?: Date;
@@ -169,6 +171,7 @@ const messageSchema = new Schema<MessageDoc>(
     contact: { type: contactSchema },
     reactions: { type: reactionsSchema },
     clientId: { type: String },
+    automated: { type: Boolean },
     status: { type: String, enum: ["sent", "delivered", "read"], default: "sent" },
     deliveredAt: { type: Date },
     readAt: { type: Date },

@@ -168,6 +168,7 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
     deliveredAt: doc.deliveredAt?.toISOString(),
     readAt: hidden ? undefined : doc.readAt?.toISOString(),
     forwarded: doc.forwarded || undefined,
+    automated: doc.automated || undefined,
     editedAt: doc.editedAt?.toISOString(),
     deletedAt: doc.deletedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),

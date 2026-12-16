@@ -12,6 +12,7 @@ import {
 } from "@messages/db";
 import type {
   AccountLinkResponse,
+  AutoRepliesResponse,
   CreateAccountRequest,
   CreateAccountResponse,
   CreateApiTokenRequest,
@@ -35,6 +36,7 @@ import type {
   UpdateAccountRequest,
   UpdateAccountResponse,
   UpdateApiTokenRequest,
+  UpdateAutoRepliesRequest,
 } from "@messages/shared-types";
 import { ACCOUNT_PERMISSIONS, MAX_WEBHOOKS_PER_ACCOUNT } from "@messages/shared-types";
 import { randomUUID } from "node:crypto";
@@ -43,6 +45,7 @@ import { webhookUrlProblem } from "../lib/webhookTransport.js";
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
+import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
@@ -61,6 +64,7 @@ import {
   requestVerificationSchema,
   setAccountAccessSchema,
   updateAccountSchema,
+  updateAutoRepliesSchema,
   updateApiTokenSchema,
   updateWebhookSchema,
 } from "../lib/schemas.js";
@@ -204,6 +208,26 @@ accountsRouter.patch(
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
+    res.json(body);
+  }),
+);
+
+/** What the account answers on its own: greeting, away message and business hours. */
+accountsRouter.get(
+  "/:id/auto-replies",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = toAutoReplies(req.account!.autoReplies);
+    res.json(body);
+  }),
+);
+
+accountsRouter.put(
+  "/:id/auto-replies",
+  loadAccount({ manage: true }),
+  validateBody(updateAutoRepliesSchema),
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = await updateAutoReplies(req.account!, req.body as UpdateAutoRepliesRequest);
     res.json(body);
   }),
 );

@@ -821,3 +821,14 @@ button.cita { cursor: pointer; }
 .sugerencias-rapidas [aria-selected="true"] button { background: var(--niebla); }
 .sugerencias-rapidas code { flex: none; font-weight: 700; }
 .sugerencias-rapidas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Greeting, away message and business hours ---- */
+.respuesta-auto { border: 1px solid var(--linea); border-radius: var(--radio); padding: 8px 14px 14px; }
+.respuesta-auto legend { padding: 0 6px; }
+.respuesta-auto textarea { width: 100%; }
+.horario { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.horario li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.horario .dia { width: 96px; font-weight: 600; }
+.horario .tramos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.horario .tramo { display: inline-flex; gap: 4px; align-items: center; }
+.automatico { font-size: .7rem; font-weight: 700; color: var(--gris); }

@@ -7,7 +7,9 @@ import {
   type AccountProfile,
   type AccountProfileResponse,
   type ApiTokenScope,
+  type AutoRepliesResponse,
   type UpdateAccountProfileRequest,
+  type UpdateAutoRepliesRequest,
 } from "@messages/shared-types";
 import { resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus } from "../lib/accessControl.js";
@@ -15,7 +17,8 @@ import { applyAvatarKey, MAX_AVATAR_BYTES } from "../lib/avatars.js";
 import { buildAvatarKey, getObjectStream, putObjectStream } from "../lib/s3.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
-import { updateAccountProfileSchema } from "../lib/schemas.js";
+import { updateAccountProfileSchema, updateAutoRepliesSchema } from "../lib/schemas.js";
+import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 
 /**
  * The profile of an API token's own account: what customers see of it. Only for tokens; people
@@ -106,6 +109,25 @@ accountRouter.patch(
       throw err;
     }
     const body: AccountProfileResponse = { account: await toProfile(account) };
+    res.json(body);
+  }),
+);
+
+/** What the token's account answers on its own. */
+accountRouter.get(
+  "/auto-replies",
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = toAutoReplies(req.apiAccount!.autoReplies);
+    res.json(body);
+  }),
+);
+
+accountRouter.put(
+  "/auto-replies",
+  requireScope("profile:write"),
+  validateBody(updateAutoRepliesSchema),
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = await updateAutoReplies(req.apiAccount!, req.body as UpdateAutoRepliesRequest);
     res.json(body);
   }),
 );

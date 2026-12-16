@@ -56,6 +56,9 @@ export async function storeMessage(
     firstLink(message.text)
       ? enqueue({ name: "linkPreview", data: { messageId }, id: `preview-${messageId}` })
       : undefined,
+    message.senderType === "customer"
+      ? enqueue({ name: "autoReply", data: { messageId }, id: `auto-${messageId}` })
+      : undefined,
   ]);
   return message;
 }
