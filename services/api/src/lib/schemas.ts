@@ -370,8 +370,19 @@ export const forwardMessageSchema = z.object({
 export const searchMessagesQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
 
 export const conversationPreferencesSchema = z
-  .object({ pinned: z.boolean().optional(), archived: z.boolean().optional(), muted: z.boolean().optional() })
+  .object({
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    muted: z.boolean().optional(),
+    unread: z.boolean().optional(),
+  })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
+
+export const conversationMediaQuerySchema = z.object({
+  kind: z.enum(["media", "documents", "links"]),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  before: objectId.optional(),
+});
 
 export const listMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),

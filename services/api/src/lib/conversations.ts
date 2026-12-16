@@ -58,7 +58,12 @@ export async function presentConversations(
 }
 
 function presentPreference(p: Preference | undefined) {
-  return { pinned: Boolean(p?.pinnedAt), archived: Boolean(p?.archived), muted: Boolean(p?.muted) };
+  return {
+    pinned: Boolean(p?.pinnedAt),
+    archived: Boolean(p?.archived),
+    muted: Boolean(p?.muted),
+    markedUnread: p?.markedUnread || undefined,
+  };
 }
 
 function presentLastMessage(m?: Pick<MessageDoc, "senderType" | "status">): ConversationDto["lastMessage"] {

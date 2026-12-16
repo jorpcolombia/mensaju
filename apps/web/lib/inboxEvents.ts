@@ -214,5 +214,8 @@ export function useInboxEvents({
 
 /** What the tab's title and the app's badge count: unread messages in the conversations that are not muted or open. */
 export function unreadTotal(conversations: Conversation[], activeId: string | undefined): number {
-  return conversations.reduce((sum, c) => sum + (c.muted || c.id === activeId ? 0 : (c.unreadCount ?? 0)), 0);
+  return conversations.reduce(
+    (sum, c) => sum + (c.muted || c.id === activeId ? 0 : c.unreadCount || (c.markedUnread ? 1 : 0)),
+    0,
+  );
 }

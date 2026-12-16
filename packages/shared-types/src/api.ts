@@ -185,6 +185,21 @@ export interface UpdateConversationPreferencesRequest {
   pinned?: boolean;
   archived?: boolean;
   muted?: boolean;
+  /** Shows it as unread to the requester until they open it. */
+  unread?: boolean;
+}
+
+/** The requester's starred messages of a conversation, most recently starred first. */
+export interface ListStarredMessagesResponse {
+  messages: Message[];
+}
+
+export type ConversationMediaKind = "media" | "documents" | "links";
+
+/** Photos and videos, documents, or messages with links of a conversation, newest first. */
+export interface ListConversationMediaResponse {
+  messages: Message[];
+  nextCursor?: string;
 }
 
 /** Sent every few seconds while someone writes or records, so the other side can see it. */

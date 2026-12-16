@@ -379,6 +379,19 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
           )}
         </p>
 
+        <Endpoint method="GET" path="/conversations/:id/media?kind=…" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.",
+            <code>media</code>,
+            <code>documents</code>,
+            <code>links</code>,
+            <code>limit</code>,
+            <code>before</code>,
+            <code>nextCursor</code>,
+          )}
+        </p>
+
         <Endpoint method="POST" path="/conversations/:id/typing" needs="messages:send" />
         <p>
           {t.rich(

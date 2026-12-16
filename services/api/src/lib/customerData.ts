@@ -8,6 +8,7 @@ import {
   CustomerIdentifier,
   Device,
   Message,
+  StarredMessage,
   StickerFavorite,
 } from "@messages/db";
 import type { CustomerDataExport } from "@messages/shared-types";
@@ -121,6 +122,7 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     Device.deleteMany(owner),
     ConversationPreference.deleteMany(owner),
     StickerFavorite.deleteMany(owner),
+    StarredMessage.deleteMany(owner),
     AccountReport.updateMany({ customerId }, { $unset: { customerId: 1, conversationId: 1 } }),
   ]);
   await Customer.deleteOne({ _id: customerId });
@@ -140,6 +142,7 @@ export async function deleteConversationData(conversationId: string): Promise<vo
   for (const key of keys) await deleteObject(key);
   await Message.deleteMany({ conversationId });
   await ConversationPreference.deleteMany({ conversationId });
+  await StarredMessage.deleteMany({ conversationId });
   await BroadcastList.updateMany({ conversationIds: conversationId }, { $pull: { conversationIds: conversationId } });
   await Conversation.deleteOne({ _id: conversationId });
 }

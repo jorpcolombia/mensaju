@@ -10,7 +10,9 @@ import type {
   Message as MessageDto,
   ForwardMessageRequest,
   ForwardMessageResponse,
+  ListConversationMediaResponse,
   ListMessagesResponse,
+  ListStarredMessagesResponse,
   MarkConversationReadResponse,
   MarkDeliveredRequest,
   MessageResponse,
@@ -34,6 +36,7 @@ import { validateBody } from "../lib/validate.js";
 import {
   editMessageSchema,
   forwardMessageSchema,
+  conversationMediaQuerySchema,
   listMessagesQuerySchema,
   markDeliveredSchema,
   reactToMessageSchema,
@@ -45,13 +48,16 @@ import {
 import { announceStatus, saveChangedMessage, storeMessage } from "../lib/messageDelivery.js";
 import {
   editMessage,
+  listConversationMedia,
   listMessages,
+  listStarred,
   loadMessageToChange,
   loadOwnMessage,
   markConversationRead,
   searchMessages,
   senderOf,
   sendMessage,
+  setStarred,
 } from "../lib/messages.js";
 
 export const messagesRouter: ExpressRouter = Router();
@@ -61,6 +67,18 @@ export const messagesRouter: ExpressRouter = Router();
 // different Clerk app) and reject their tokens.
 
 const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
+
+/** The apps download files with signed links, added to each attachment. */
+async function withDownloadUrls(messages: MessageDto[]): Promise<MessageDto[]> {
+  return Promise.all(
+    messages.map(async (m) => ({
+      ...m,
+      attachments: await Promise.all(
+        m.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key, { fileName: a.fileName }) })),
+      ),
+    })),
+  );
+}
 
 /** API tokens see files by their id and download them through this server; the apps get signed links. */
 function shown(req: Request, message: MessageDto) {
@@ -77,18 +95,54 @@ messagesRouter.get(
       listMessagesQuerySchema.parse(req.query),
     );
     if (req.apiToken) return res.json({ messages: messages.map(toApiMessage), nextCursor });
-    const body: ListMessagesResponse = {
-      messages: await Promise.all(
-        messages.map(async (m) => ({
-          ...m,
-          attachments: await Promise.all(
-            m.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key, { fileName: a.fileName }) })),
-          ),
-        })),
-      ),
-      nextCursor,
+    const body: ListMessagesResponse = { messages: await withDownloadUrls(messages), nextCursor };
+    res.json(body);
+  }),
+);
+
+/** Photos and videos, documents, or messages with links: what a conversation's info shows. */
+messagesRouter.get(
+  "/conversations/:id/media",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const { messages, nextCursor } = await listConversationMedia(
+      req,
+      req.params.id!,
+      conversationMediaQuerySchema.parse(req.query),
+    );
+    if (req.apiToken) return res.json({ messages: messages.map(toApiMessage), nextCursor });
+    const body: ListConversationMediaResponse = { messages: await withDownloadUrls(messages), nextCursor };
+    res.json(body);
+  }),
+);
+
+/** The requester's own starred messages of a conversation. */
+messagesRouter.get(
+  "/conversations/:id/starred",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const body: ListStarredMessagesResponse = {
+      messages: await withDownloadUrls(await listStarred(req, req.params.id!)),
     };
     res.json(body);
+  }),
+);
+
+messagesRouter.put(
+  "/messages/:id/star",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    await setStarred(req, req.params.id!, true);
+    res.status(204).end();
+  }),
+);
+
+messagesRouter.delete(
+  "/messages/:id/star",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    await setStarred(req, req.params.id!, false);
+    res.status(204).end();
   }),
 );
 

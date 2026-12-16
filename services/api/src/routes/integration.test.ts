@@ -291,6 +291,7 @@ beforeEach(async () => {
       db.AccountReport,
       db.Webhook,
       db.WebhookDelivery,
+      db.StarredMessage,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -3720,5 +3721,98 @@ describeDb("files and profile through an API token", () => {
 
     const removed = await request(app).delete("/account/photo").set(auth(editor));
     expect(removed.body.account.photoUrl).toBeUndefined();
+  });
+});
+
+describeDb("location and contact cards", () => {
+  it("sends each alone, keeps it, and forwards it", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const location = { latitude: 4.65, longitude: -74.05, name: "Sede norte" };
+    const res = await request(app).post("/messages").set(auth(token)).send({ conversationId, location });
+    expect(res.status).toBe(201);
+    expect(res.body.message.location).toEqual(location);
+    const conversation = await db.Conversation.findById(conversationId);
+    expect(conversation!.lastMessagePreview).toBe("📍 Sede norte");
+
+    const contact = { name: "Ana", phones: ["+57 300 123 4567"] };
+    const card = await request(app).post("/messages").set(auth(token)).send({ conversationId, contact });
+    expect(card.body.message.contact).toEqual({ ...contact, emails: [] });
+
+    const mixed = await request(app).post("/messages").set(auth(token)).send({ conversationId, location, text: "hi" });
+    expect(mixed.status).toBe(400);
+    const empty = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId, contact: { name: "Nadie", phones: [] } });
+    expect(empty.status).toBe(400);
+    const far = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .send({ conversationId, location: { latitude: 91, longitude: 0 } });
+    expect(far.status).toBe(400);
+  });
+});
+
+describeDb("starred messages, media and marking as unread", () => {
+  it("keeps each person's stars to themselves", async () => {
+    const { org, token, account } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const messageId = sent.body.message.id;
+    const customerToken = await customerTokenFor("cust@example.com");
+
+    expect((await request(app).put(`/messages/${messageId}/star`).set(auth(customerToken))).status).toBe(204);
+    // Twice is the same as once.
+    await request(app).put(`/messages/${messageId}/star`).set(auth(customerToken));
+    const mine = await request(app).get(`/conversations/${conversationId}/starred`).set(auth(customerToken));
+    expect(mine.body.messages.map((m: { id: string }) => m.id)).toEqual([messageId]);
+    const team = await request(app).get(`/conversations/${conversationId}/starred`).set(auth(token));
+    expect(team.body.messages).toEqual([]);
+
+    // Nobody else can star what they can't read.
+    const other = await makeOrg("approved", "Other");
+    expect((await request(app).put(`/messages/${messageId}/star`).set(auth(other.token))).status).toBe(403);
+    const member = await makeMember(org._id, "reader");
+    await grant(account._id, member.user._id, ["messages:read"]);
+    expect((await request(app).put(`/messages/${messageId}/star`).set(auth(member.token))).status).toBe(204);
+
+    await request(app).delete(`/messages/${messageId}/star`).set(auth(customerToken));
+    const after = await request(app).get(`/conversations/${conversationId}/starred`).set(auth(customerToken));
+    expect(after.body.messages).toEqual([]);
+  });
+
+  it("lists photos, documents and links apart", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token, "cust@example.com", "mira https://shop.example.invalid/p");
+    const conversationId = sent.body.message.conversationId;
+    await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "sin enlace" });
+    const links = await request(app).get(`/conversations/${conversationId}/media?kind=links`).set(auth(token));
+    expect(links.status).toBe(200);
+    expect(links.body.messages.map((m: { id: string }) => m.id)).toEqual([sent.body.message.id]);
+    const media = await request(app).get(`/conversations/${conversationId}/media?kind=media`).set(auth(token));
+    expect(media.body.messages).toEqual([]);
+    expect((await request(app).get(`/conversations/${conversationId}/media?kind=nope`).set(auth(token))).status).toBe(400);
+  });
+
+  it("shows a conversation marked as unread until its reader opens it", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const customerToken = await customerTokenFor("cust@example.com");
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+
+    const marked = await request(app)
+      .put(`/conversations/${conversationId}/preferences`)
+      .set(auth(customerToken))
+      .send({ unread: true });
+    expect(marked.body.conversation.markedUnread).toBe(true);
+    const team = await request(app).get(`/conversations/${conversationId}`).set(auth(token));
+    expect(team.body.conversation.markedUnread).toBeUndefined();
+
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+    const opened = await request(app).get(`/conversations/${conversationId}`).set(auth(customerToken));
+    expect(opened.body.conversation.markedUnread).toBeUndefined();
   });
 });

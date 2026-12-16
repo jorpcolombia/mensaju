@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useActivity } from "../lib/live";
 import { Avatar } from "./Avatar";
-import { BackIcon, SearchIcon, Seal } from "./Icons";
+import { BackIcon, InfoIcon, SearchIcon, Seal } from "./Icons";
 import { useT } from "./I18n";
 
 export function ActivityText({ typing }: { typing: TypingKind }) {
@@ -23,6 +23,7 @@ export function ThreadHeader({
   verified,
   searching,
   onSearch,
+  onInfo,
   children,
 }: {
   conversationId: string;
@@ -35,6 +36,8 @@ export function ThreadHeader({
   verified?: boolean;
   searching: boolean;
   onSearch: () => void;
+  /** Opens what the conversation keeps: media, documents, links and stars. */
+  onInfo?: () => void;
   /** Actions on the thread. */
   children?: ReactNode;
 }) {
@@ -70,6 +73,11 @@ export function ThreadHeader({
       >
         <SearchIcon />
       </button>
+      {onInfo && (
+        <button type="button" className="redondo" aria-label={t("Info del chat")} onClick={onInfo}>
+          <InfoIcon />
+        </button>
+      )}
       {children}
     </header>
   );

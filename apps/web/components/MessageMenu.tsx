@@ -22,6 +22,8 @@ export function MessageMenu({
   onEdit,
   onDelete,
   onFavorite,
+  starred,
+  onStar,
   onClose,
 }: {
   message: Message;
@@ -37,6 +39,9 @@ export function MessageMenu({
   onEdit?: () => void;
   onDelete?: () => void;
   onFavorite: (favorite: boolean) => void;
+  /** Whether the reader starred the message. */
+  starred: boolean;
+  onStar: (starred: boolean) => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -91,6 +96,9 @@ export function MessageMenu({
             )}
             <button type="button" onClick={() => act(onForward)}>
               <ForwardIcon /> {t("Reenviar")}
+            </button>
+            <button type="button" onClick={() => act(() => onStar(!starred))}>
+              <StarIcon /> {starred ? t("Quitar destacado") : t("Destacar")}
             </button>
             {message.sticker && (
               <button type="button" disabled={favorite === undefined} onClick={() => act(() => onFavorite(!favorite))}>

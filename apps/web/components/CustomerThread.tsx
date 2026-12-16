@@ -30,9 +30,11 @@ export function CustomerThread({
   // The list may leave it out, e.g. when it is archived.
   const [loaded, setLoaded] = useState<Conversation | null>(null);
   const [searching, setSearching] = useState(false);
+  const [info, setInfo] = useState(false);
   const listed = conversations.find((c) => c.id === conversationId);
   useEffect(() => {
     setSearching(false);
+    setInfo(false);
   }, [conversationId]);
   // Again when a message arrives: writing back accepts a request.
   useEffect(() => {
@@ -65,6 +67,7 @@ export function CustomerThread({
         subtitle={verified ? t("Verificada") : undefined}
         searching={searching}
         onSearch={() => setSearching(!searching)}
+        onInfo={() => setInfo(true)}
       >
         {conversation && (
           <AccountMenu
@@ -85,6 +88,8 @@ export function CustomerThread({
         peerName={conversation?.accountName ?? t("Organización")}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
+        infoOpen={info}
+        onInfoClose={() => setInfo(false)}
         canWrite={!conversation?.blocked}
         banner={
           conversation && (

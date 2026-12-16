@@ -6,6 +6,7 @@ import {
   messagePreview,
   type EditMessageRequest,
   type ListMessagesResponse,
+  type ListStarredMessagesResponse,
   type Message,
   type MessageReactions,
   type MessageResponse,
@@ -33,6 +34,7 @@ import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
 import { Composer, type ComposerExtra, type ComposerHandle, type Panel } from "./Composer";
 import { ContactDialog } from "./ContactDialog";
+import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
 import { ChevronIcon, MapPinIcon, UserIcon } from "./Icons";
@@ -68,6 +70,8 @@ export function Thread({
   sendableAccounts,
   searching,
   onSearchEnd,
+  infoOpen = false,
+  onInfoClose,
   banner,
   canWrite = true,
 }: {
@@ -79,6 +83,9 @@ export function Thread({
   sendableAccounts?: string[];
   searching: boolean;
   onSearchEnd: () => void;
+  /** Shows what the conversation keeps: media, documents, links and the reader's stars. */
+  infoOpen?: boolean;
+  onInfoClose?: () => void;
   /** Shown above the composer: a message request, or a block. */
   banner?: ReactNode;
   /** False hides the composer, e.g. when the customer blocked the account. */
@@ -97,6 +104,8 @@ export function Thread({
   /** A dialog that writes something besides text and files. */
   const [composing, setComposing] = useState<"location" | "contact" | null>(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
+  /** The ids of the messages the reader starred. */
+  const [starred, setStarred] = useState<Set<string>>(() => new Set());
   const [target, setTarget] = useState<string | null>(null);
   /** The first message that had not been read on arriving here, and how many there were. */
   const [unread, setUnread] = useState<{ id: string; count: number } | null>(null);
@@ -264,6 +273,41 @@ export function Thread({
     const timer = setTimeout(() => setTarget(null), 1600);
     return () => clearTimeout(timer);
   }, [target]);
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const { messages } = await apiFetch<ListStarredMessagesResponse>(
+          `/conversations/${conversationId}/starred`,
+          await getToken(),
+        );
+        if (current) setStarred(new Set(messages.map((m) => m.id)));
+      } catch {
+        // Without them the thread still works; the stars show on the next visit.
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [conversationId, getToken]);
+
+  async function star(message: Message, on: boolean) {
+    const change = (add: boolean) =>
+      setStarred((set) => {
+        const next = new Set(set);
+        if (add) next.add(message.id);
+        else next.delete(message.id);
+        return next;
+      });
+    change(on);
+    try {
+      await apiFetch(`/messages/${message.id}/star`, await getToken(), { method: on ? "PUT" : "DELETE" });
+    } catch (err) {
+      change(!on);
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
+    }
+  }
 
   // ---- Realtime ----
 
@@ -496,6 +540,7 @@ export function Thread({
                   <MessageBubble
                     message={message}
                     mine={sender === viewer}
+                    starred={starred.has(message.id)}
                     changes={changes}
                     highlighted={message.id === target}
                     authorOf={authorOf}
@@ -536,6 +581,8 @@ export function Thread({
             composerRef.current?.focus();
           }}
           onForward={() => setForwarding(menuMessage)}
+          starred={starred.has(menuMessage.id)}
+          onStar={(on) => void star(menuMessage, on)}
           onEdit={
             menuIsMine && menuMessage.text && menuAge < EDIT_WINDOW_MS
               ? () => {
@@ -602,6 +649,15 @@ export function Thread({
           authorOf={authorOf}
           getToken={getToken}
           onClose={closeViewer}
+        />
+      )}
+      {infoOpen && (
+        <ConversationInfo
+          conversationId={conversationId}
+          getToken={getToken}
+          authorOf={authorOf}
+          onGo={(id) => void goTo(id)}
+          onClose={() => onInfoClose?.()}
         />
       )}
       {forwarding && (

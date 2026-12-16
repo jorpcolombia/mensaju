@@ -23,6 +23,7 @@ export default function ConversationThreadPage() {
   // Not taken from the inbox: a search or another account's filter may leave this thread out of it.
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [searching, setSearching] = useState(false);
+  const [info, setInfo] = useState(false);
 
   async function load() {
     const { conversation } = await apiFetch<GetConversationResponse>(
@@ -33,6 +34,7 @@ export default function ConversationThreadPage() {
   }
   useEffect(() => {
     setSearching(false);
+    setInfo(false);
     // The thread below reports its own loading errors; without this the header stays generic.
     load().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,6 +56,7 @@ export default function ConversationThreadPage() {
         backHref="/conversations"
         searching={searching}
         onSearch={() => setSearching(!searching)}
+        onInfo={() => setInfo(true)}
         {...(current ? customerLabel(t, current) : { title: t("Conversación") })}
         subtitle={current?.accountName ? t("Respondes como {0}", current.accountName) : undefined}
       >
@@ -76,6 +79,8 @@ export default function ConversationThreadPage() {
         sendableAccounts={sendable}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
+        infoOpen={info}
+        onInfoClose={() => setInfo(false)}
         canWrite={!current?.blocked}
         banner={current && <TeamRequestNotice conversation={current} />}
       />

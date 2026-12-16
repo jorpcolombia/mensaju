@@ -224,6 +224,12 @@ export const FlagIcon = () => (
     <path d="M6 20.500V4.500M6 5h11l-2 4 2 4H6" />
   </svg>
 );
+export const InfoIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
 export const MapPinIcon = () => (
   <svg {...line}>
     <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />

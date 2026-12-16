@@ -3,13 +3,13 @@
 import { translatePreview } from "@messages/shared-types";
 import type { Conversation, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatListTime } from "../lib/labels";
 import { prefetchMessages } from "../lib/messageCache";
 import { useActivity } from "../lib/live";
 import { useLongPress } from "../lib/longPress";
 import { Avatar } from "./Avatar";
-import { ArchiveIcon, BackIcon, BellOffIcon, ChevronIcon, PinIcon, Seal, Ticks } from "./Icons";
+import { ArchiveIcon, BackIcon, BellOffIcon, ChatIcon, ChevronIcon, PinIcon, Seal, Ticks } from "./Icons";
 import { Popover } from "./Popover";
 import { ActivityText } from "./ThreadHeader";
 import { useT } from "./I18n";
@@ -68,6 +68,13 @@ export function ConversationRow({
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The open thread marks its messages as read, so its count is stale by definition.
   const unread = active ? 0 : (c.unreadCount ?? 0);
+  const marked = !active && !unread && c.markedUnread;
+  // Opening it is what the mark waited for.
+  const opened = active && c.markedUnread;
+  useEffect(() => {
+    if (opened) onPreference({ unread: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened]);
   const mine = !c.matchedText && c.lastMessage?.senderType === viewer ? c.lastMessage.status : null;
 
   const option = (change: UpdateConversationPreferencesRequest, icon: ReactNode, label: string) => (
@@ -85,7 +92,7 @@ export function ConversationRow({
   return (
     <li className="con-opciones">
       <Link
-        className={unread ? "fila sin-leer" : "fila"}
+        className={unread || marked ? "fila sin-leer" : "fila"}
         href={href}
         aria-current={active ? "page" : undefined}
         {...press}
@@ -141,6 +148,11 @@ export function ConversationRow({
                   <span className="visually-hidden">{t("Fijada")}</span>
                 </span>
               )}
+              {marked && (
+                <span className="cuenta marcada">
+                  <span className="visually-hidden">{t("Marcada como no leída")}</span>
+                </span>
+              )}
               {unread > 0 && (
                 <span className="cuenta">
                   {unread}
@@ -164,6 +176,9 @@ export function ConversationRow({
         <Popover anchor={menu} align="right" label={t("Opciones de {0}", title)} onClose={() => setMenu(null)}>
           <div className="acciones-mensaje">
             {!c.archived && option({ pinned: !c.pinned }, <PinIcon />, c.pinned ? t("Dejar de fijar") : t("Fijar"))}
+            {unread || c.markedUnread
+              ? option({ unread: false }, <ChatIcon />, t("Marcar como leída"))
+              : option({ unread: true }, <ChatIcon />, t("Marcar como no leída"))}
             {option({ muted: !c.muted }, <BellOffIcon />, c.muted ? t("Dejar de silenciar") : t("Silenciar"))}
             {option({ archived: !c.archived }, <ArchiveIcon />, c.archived ? t("Desarchivar") : t("Archivar"))}
           </div>

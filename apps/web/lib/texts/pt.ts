@@ -1653,4 +1653,42 @@ export const pt: Record<Text, string> = {
     "Um lugar: {0}, com {1} e {2} opcionais. Vai sozinho, como uma figurinha.",
   "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
     "Um cartão de contato: {0}, com pelo menos um telefone ou e-mail (até 5 de cada). Vai sozinho.",
+  "Destacado":
+    "Favoritada",
+  "Destacar":
+    "Favoritar",
+  "Info del chat":
+    "Dados da conversa",
+  "Ir al mensaje":
+    "Ir para a mensagem",
+  "Marcada como no leída":
+    "Marcada como não lida",
+  "Marcar como leída":
+    "Marcar como lida",
+  "Marcar como no leída":
+    "Marcar como não lida",
+  "Quitar destacado":
+    "Desfavoritar",
+  "Ver en el chat":
+    "Ver na conversa",
+  "Ver más":
+    "Ver mais",
+  "Multimedia":
+    "Mídia",
+  "Documentos":
+    "Documentos",
+  "Enlaces":
+    "Links",
+  "Destacados":
+    "Favoritas",
+  "No hay fotos ni videos en esta conversación.":
+    "Não há fotos nem vídeos nesta conversa.",
+  "No hay documentos en esta conversación.":
+    "Não há documentos nesta conversa.",
+  "No hay enlaces en esta conversación.":
+    "Não há links nesta conversa.",
+  "Destaca un mensaje desde su menú para encontrarlo aquí.":
+    "Favorite uma mensagem pelo menu dela para encontrá-la aqui.",
+  "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
+    "As mensagens da conversa com fotos ou vídeos ({0}), documentos ({1}) ou links ({2}), da mais recente à mais antiga, em páginas de {3} com {4} e {5}.",
 };

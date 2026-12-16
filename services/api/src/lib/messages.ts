@@ -1,7 +1,12 @@
-import { Account, Conversation, Message } from "@messages/db";
+import { Account, Conversation, ConversationPreference, Message, StarredMessage } from "@messages/db";
 import type { AccountDoc, ConversationDoc, MessageDoc } from "@messages/db";
 import { EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
-import type { Message as MessageDto, MessageMatch, SendMessageRequest } from "@messages/shared-types";
+import type {
+  ConversationMediaKind,
+  Message as MessageDto,
+  MessageMatch,
+  SendMessageRequest,
+} from "@messages/shared-types";
 import type { Request } from "express";
 import { Types, type HydratedDocument } from "mongoose";
 import { isStaff } from "../middleware/requester.js";
@@ -307,6 +312,14 @@ export async function editMessage(req: Request, messageId: string, text: string)
 /** Marks every unread message from the other party as read. Returns the ids of those that changed. */
 export async function markConversationRead(req: Request, conversationId: string): Promise<string[]> {
   const conversation = await requireConversation(req, conversationId, "messages:read");
+  // Opening it is what a mark to come back to waited for.
+  const owner = favoriteOwner(req);
+  if (owner) {
+    await ConversationPreference.updateOne(
+      { ...owner, conversationId: conversation._id, markedUnread: true },
+      { $unset: { markedUnread: 1 } },
+    );
+  }
   // Reading a request tells the team nothing until it is accepted.
   if (!isStaff(req) && conversation.requestedAt) return [];
 
@@ -339,4 +352,68 @@ export async function markConversationRead(req: Request, conversationId: string)
     }
   }
   return ids.map(String);
+}
+
+/** Stars or unstars a message for the requester alone. API tokens have no stars of their own. */
+export async function setStarred(req: Request, messageId: string, starred: boolean): Promise<void> {
+  const owner = favoriteOwner(req);
+  if (!owner) throw new HttpError(403, "forbidden");
+  const message = Types.ObjectId.isValid(messageId) ? await Message.findById(messageId) : null;
+  if (!message || message.deletedAt) throw new HttpError(404, "not_found");
+  await requireConversation(req, String(message.conversationId), "messages:read");
+  if (starred) {
+    await StarredMessage.updateOne(
+      { ...owner, messageId: message._id },
+      { $setOnInsert: { conversationId: message.conversationId } },
+      { upsert: true },
+    );
+  } else {
+    await StarredMessage.deleteOne({ ...owner, messageId: message._id });
+  }
+}
+
+/** The requester's starred messages of a conversation, most recently starred first. */
+export async function listStarred(req: Request, conversationId: string): Promise<MessageDto[]> {
+  const owner = favoriteOwner(req);
+  if (!owner) throw new HttpError(403, "forbidden");
+  const conversation = await requireConversation(req, conversationId, "messages:read");
+  const stars = await StarredMessage.find({ ...owner, conversationId: conversation._id })
+    .sort({ createdAt: -1 })
+    .limit(MAX_STARRED_SHOWN);
+  const messages = await Message.find({ _id: { $in: stars.map((s) => s.messageId) }, deletedAt: { $exists: false } });
+  const byId = new Map(messages.map((m) => [String(m._id), m]));
+  return stars.flatMap((s) => {
+    const message = byId.get(String(s.messageId));
+    return message ? [toMessageDto(message)] : [];
+  });
+}
+
+const MAX_STARRED_SHOWN = 500;
+
+const MEDIA_FILTERS: Record<ConversationMediaKind, Record<string, unknown>> = {
+  media: { "attachments.type": { $in: ["image", "video"] } },
+  documents: { "attachments.type": "document" },
+  links: { $or: [{ "linkPreview.url": { $exists: true } }, { text: { $regex: "(https?://|www\\.)", $options: "i" } }] },
+};
+
+/** Photos and videos, documents, or messages with links of a conversation, newest first. */
+export async function listConversationMedia(
+  req: Request,
+  conversationId: string,
+  { kind, limit, before }: { kind: ConversationMediaKind; limit: number; before?: string },
+): Promise<{ messages: MessageDto[]; nextCursor?: string }> {
+  const conversation = await requireConversation(req, conversationId, "messages:read");
+  const page = await Message.find({
+    conversationId: conversation._id,
+    deletedAt: { $exists: false },
+    ...(before ? { _id: { $lt: before } } : {}),
+    ...MEDIA_FILTERS[kind],
+  })
+    .sort({ _id: -1 })
+    .limit(limit + 1);
+  const messages = page.slice(0, limit);
+  return {
+    messages: messages.map(toMessageDto),
+    nextCursor: page.length > limit ? String(messages.at(-1)!._id) : undefined,
+  };
 }

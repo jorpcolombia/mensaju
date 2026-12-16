@@ -86,7 +86,7 @@ conversationsRouter.put(
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const { pinned, archived, muted } = req.body as UpdateConversationPreferencesRequest;
+    const { pinned, archived, muted, unread } = req.body as UpdateConversationPreferencesRequest;
     if (pinned) {
       const others = { ...owner, conversationId: { $ne: conversation._id }, pinnedAt: { $exists: true } };
       if ((await ConversationPreference.countDocuments(others)) >= MAX_PINNED_CONVERSATIONS) {
@@ -96,6 +96,7 @@ conversationsRouter.put(
     const set: Partial<Preference> = {};
     if (muted !== undefined) set.muted = muted;
     if (archived !== undefined) set.archived = archived;
+    if (unread !== undefined) set.markedUnread = unread;
     // Pinned and archived exclude each other.
     if (pinned) Object.assign(set, { pinnedAt: new Date(), archived: false });
     const unpin = pinned === false || (archived && !pinned);

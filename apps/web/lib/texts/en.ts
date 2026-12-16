@@ -1648,4 +1648,42 @@ export const en = {
     "A place: {0}, with optional {1} and {2}. It goes alone, like a sticker.",
   "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
     "A contact card: {0}, with at least one phone or email (up to 5 of each). It goes alone.",
+  "Destacado":
+    "Starred",
+  "Destacar":
+    "Star",
+  "Info del chat":
+    "Chat info",
+  "Ir al mensaje":
+    "Go to the message",
+  "Marcada como no leída":
+    "Marked as unread",
+  "Marcar como leída":
+    "Mark as read",
+  "Marcar como no leída":
+    "Mark as unread",
+  "Quitar destacado":
+    "Unstar",
+  "Ver en el chat":
+    "See in the chat",
+  "Ver más":
+    "See more",
+  "Multimedia":
+    "Media",
+  "Documentos":
+    "Documents",
+  "Enlaces":
+    "Links",
+  "Destacados":
+    "Starred",
+  "No hay fotos ni videos en esta conversación.":
+    "There are no photos or videos in this conversation.",
+  "No hay documentos en esta conversación.":
+    "There are no documents in this conversation.",
+  "No hay enlaces en esta conversación.":
+    "There are no links in this conversation.",
+  "Destaca un mensaje desde su menú para encontrarlo aquí.":
+    "Star a message from its menu to find it here.",
+  "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
+    "The conversation's messages with photos or videos ({0}), documents ({1}) or links ({2}), newest first, in pages of {3} with {4} and {5}.",
 };

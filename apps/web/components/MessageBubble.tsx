@@ -19,7 +19,7 @@ import { attachmentTypeFor } from "../lib/upload";
 import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
 import { ContactCard } from "./ContactCard";
-import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, Ticks } from "./Icons";
+import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks } from "./Icons";
 import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
 import { useT } from "./I18n";
@@ -127,6 +127,7 @@ function Bubble({
 export function MessageBubble({
   message: m,
   mine,
+  starred = false,
   changes,
   highlighted,
   authorOf,
@@ -137,6 +138,8 @@ export function MessageBubble({
 }: {
   message: Message;
   mine: boolean;
+  /** The reader starred it. */
+  starred?: boolean;
   /** The one before is from the other side. */
   changes: boolean;
   highlighted: boolean;
@@ -199,6 +202,12 @@ export function MessageBubble({
       }))}
       footer={
         <>
+          {starred && (
+            <span className="estrella" title={t("Destacado")}>
+              <StarIcon />
+              <span className="visually-hidden">{t("Destacado")}</span>
+            </span>
+          )}
           {m.editedAt && <span>{t("Editado")}</span>}
           <time dateTime={m.createdAt}>{formatTime(t, m.createdAt)}</time>
           {mine && (
