@@ -348,6 +348,8 @@ export const pt: Record<Text, string> = {
   // components/ThreadHeader.tsx
   "grabando audio…": "gravando áudio…",
   "Volver a los mensajes": "Voltar para as mensagens",
+  "escribiendo…": "digitando…",
+  "En línea · {0}": "Online · {0}",
   "En línea": "Online",
   "Buscar en esta conversación": "Buscar nesta conversa",
   // components/ConversationRow.tsx

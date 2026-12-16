@@ -347,6 +347,8 @@ export const en = {
   // components/ThreadHeader.tsx
   "grabando audio…": "recording audio…",
   "Volver a los mensajes": "Back to messages",
+  "escribiendo…": "typing…",
+  "En línea · {0}": "Online · {0}",
   "En línea": "Online",
   "Buscar en esta conversación": "Search this conversation",
   // components/ConversationRow.tsx
