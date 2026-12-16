@@ -362,6 +362,8 @@ export interface AuthMethodsResponse {
   otpChannels: OtpChannel[];
   /** Whether a person can get in by sending a code to Mensaju's WhatsApp. */
   whatsappLogin: boolean;
+  /** Cloudflare Turnstile site key: when present, `POST /auth/otp/request` needs a `captchaToken`. */
+  captchaSiteKey?: string;
 }
 
 /**
@@ -399,6 +401,8 @@ export interface ClerkSignInResponse {
 export interface RequestOtpRequest {
   channel: OtpChannel;
   phone: string;
+  /** The Turnstile token, when `GET /auth/methods` gave a `captchaSiteKey`. */
+  captchaToken?: string;
 }
 
 export type VerifyOtpRequest = PhoneProof;

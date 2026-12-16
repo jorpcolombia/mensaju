@@ -49,6 +49,10 @@ export const pt: Record<Text, string> = {
     "Este convite foi enviado para outro e-mail. Entre com esse e-mail para aceitá-lo.",
   "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
     "Este convite não é válido ou já venceu. Peça que enviem outro.",
+  "Comprobación de que no eres un robot": "Verificação de que você não é um robô",
+  "Confirma que no eres un robot antes de pedir el código.": "Confirme que você não é um robô antes de pedir o código.",
+  "No pudimos confirmar que no eres un robot. Inténtalo de nuevo.":
+    "Não conseguimos confirmar que você não é um robô. Tente de novo.",
   "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
     "Tentativas demais. Espere alguns minutos e peça um novo código.",
   "El código no es correcto o ya venció.": "O código está incorreto ou já venceu.",

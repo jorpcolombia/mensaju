@@ -520,6 +520,8 @@ button.cita { cursor: pointer; }
 .btn.grande svg { width: 22px; height: 22px; flex: none; }
 .umbral .acceso-telefono { gap: 12px; }
 .acceso-telefono .field { margin-bottom: 8px; }
+/* Turnstile's robot check: its own height while it loads, so the buttons don't jump. */
+.captcha { min-height: 65px; }
 .acceso-telefono .field > label { font-weight: 700; font-size: 1rem; }
 .telefono { display: flex; gap: 8px; }
 .telefono input { flex: 1; min-width: 0; min-height: 54px !important; font-size: 1.15rem; letter-spacing: .02em; }

@@ -48,6 +48,10 @@ export const en = {
     "This invitation was sent to another email. Sign in with that email to accept it.",
   "Esta invitación no es válida o ya venció. Pide que te envíen otra.":
     "This invitation isn't valid or has expired. Ask for a new one.",
+  "Comprobación de que no eres un robot": "Robot check",
+  "Confirma que no eres un robot antes de pedir el código.": "Confirm you are not a robot before asking for the code.",
+  "No pudimos confirmar que no eres un robot. Inténtalo de nuevo.":
+    "We couldn't confirm you are not a robot. Please try again.",
   "Demasiados intentos. Espera unos minutos y pide un código nuevo.":
     "Too many attempts. Wait a few minutes and ask for a new code.",
   "El código no es correcto o ya venció.": "The code is wrong or has expired.",

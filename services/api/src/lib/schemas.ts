@@ -250,6 +250,7 @@ export const atriaMessageSchema = z.object({
 export const requestOtpSchema = z.object({
   channel: z.enum(["sms", "whatsapp"]),
   phone: z.string().trim().min(1),
+  captchaToken: z.string().max(2048).optional(),
 });
 
 export const verifyOtpSchema = phoneProof;
