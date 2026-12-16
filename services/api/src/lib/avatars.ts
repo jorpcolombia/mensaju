@@ -3,7 +3,7 @@ import type { PresignAvatarRequest, PresignAvatarResponse } from "@messages/shar
 import { HttpError } from "./httpError.js";
 import { avatarKeyPrefix, buildAvatarKey, getObjectSize, presignDownload, presignUpload } from "./s3.js";
 
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const AVATAR_URL_TTL_SECONDS = 60 * 60;
 
 /**

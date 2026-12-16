@@ -1,9 +1,14 @@
-import type { AccountPermission, Conversation, OrgRole } from "@messages/shared-types";
+import type { AccountPermission, ApiTokenScope, Conversation, OrgRole } from "@messages/shared-types";
 import type { T, Text } from "./i18n";
 
 export const PERMISSION_LABELS: Record<AccountPermission, Text> = {
   "messages:read": "Leer mensajes",
   "messages:send": "Enviar mensajes",
+};
+
+export const SCOPE_LABELS: Record<ApiTokenScope, Text> = {
+  ...PERMISSION_LABELS,
+  "profile:write": "Editar el perfil",
 };
 
 export const ROLE_LABELS: Record<OrgRole, Text> = { admin: "Admin", member: "Miembro" };

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
@@ -134,5 +135,52 @@ export async function getObjectSize(s3Key: string): Promise<number | null> {
     return head.ContentLength ?? 0;
   } catch {
     return null;
+  }
+}
+
+/** Stores a body that arrives as a stream of exactly `sizeBytes`, with metadata to read back with `headObject`. */
+export async function putObjectStream(
+  s3Key: string,
+  body: Readable,
+  { sizeBytes, mimeType, metadata }: { sizeBytes: number; mimeType: string; metadata?: Record<string, string> },
+): Promise<void> {
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: required("S3_BUCKET"),
+      Key: s3Key,
+      Body: body,
+      ContentLength: sizeBytes,
+      ContentType: mimeType,
+      Metadata: metadata,
+    }),
+  );
+}
+
+export interface StoredObjectInfo {
+  sizeBytes: number;
+  mimeType?: string;
+  metadata: Record<string, string>;
+}
+
+/** What is stored under `s3Key`, without its content; null if nothing is. */
+export async function headObject(s3Key: string): Promise<StoredObjectInfo | null> {
+  try {
+    const head = await s3().send(new HeadObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key }));
+    return { sizeBytes: head.ContentLength ?? 0, mimeType: head.ContentType, metadata: head.Metadata ?? {} };
+  } catch {
+    return null;
+  }
+}
+
+/** The stored object as a stream, to pass on without holding it in memory; null if it doesn't exist. */
+export async function getObjectStream(
+  s3Key: string,
+): Promise<{ body: Readable; sizeBytes?: number; mimeType?: string } | null> {
+  try {
+    const object = await s3().send(new GetObjectCommand({ Bucket: required("S3_BUCKET"), Key: s3Key }));
+    return object.Body ? { body: object.Body as Readable, sizeBytes: object.ContentLength, mimeType: object.ContentType } : null;
+  } catch (err) {
+    if ((err as Error).name === "NoSuchKey") return null;
+    throw err;
   }
 }

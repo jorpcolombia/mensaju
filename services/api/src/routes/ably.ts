@@ -14,7 +14,11 @@ import { ablyTokenSchema } from "../lib/schemas.js";
 
 export const ablyRouter: ExpressRouter = Router();
 
-ablyRouter.use(resolveRequester);
+ablyRouter.use(resolveRequester, (req, res, next) => {
+  // Realtime is for the apps of this site: API tokens hear of new messages through webhooks.
+  if (req.apiToken) return res.status(404).json({ error: "not_found" });
+  next();
+});
 
 /**
  * A token lists every channel it may use, and it can't grow without end: an account may have

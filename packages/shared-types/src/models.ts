@@ -45,6 +45,10 @@ export interface User {
 export const ACCOUNT_PERMISSIONS = ["messages:read", "messages:send"] as const;
 export type AccountPermission = (typeof ACCOUNT_PERMISSIONS)[number];
 
+/** What an API token may do: what a member may do on its account, or edit the account's profile. */
+export const API_TOKEN_SCOPES = [...ACCOUNT_PERMISSIONS, "profile:write"] as const;
+export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number];
+
 export interface OrganizationMember {
   userId: ObjectIdString;
   displayName: string;
@@ -110,7 +114,7 @@ export interface ApiToken {
   accountId: ObjectIdString;
   name: string;
   prefix: string;
-  scopes: AccountPermission[];
+  scopes: ApiTokenScope[];
   createdBy: ObjectIdString;
   lastUsedAt?: string;
   expiresAt?: string;
@@ -195,6 +199,20 @@ export interface Attachment {
   waveform?: number[];
   /** Short-lived presigned download URL; only populated on message list responses. */
   url?: string;
+}
+
+/**
+ * A file as the API shows it to tokens and webhooks: where it is kept stays ours. `url` downloads it
+ * with the same key, and is relative to the site's origin.
+ */
+export interface ApiAttachment extends Omit<Attachment, "s3Key" | "url"> {
+  fileId: string;
+  url: string;
+}
+
+/** A message as the API shows it to tokens and webhooks. */
+export interface ApiMessage extends Omit<Message, "attachments"> {
+  attachments: ApiAttachment[];
 }
 
 export interface Sticker {

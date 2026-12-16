@@ -15,7 +15,7 @@ const SECTIONS: [id: string, label: Text][] = [
   ["mensajes", "Leer mensajes"],
   ["stickers", "Stickers"],
   ["archivos", "Archivos"],
-  ["tiempo-real", "Tiempo real"],
+  ["perfil", "Perfil de la cuenta"],
   ["webhooks", "Webhooks"],
   ["mcp", "IA y MCP"],
   ["limites", "Límites"],
@@ -90,13 +90,17 @@ curl -X POST {API}/messages \\
           rows={[
             [
               "messages:read",
-              t("Leer mensajes: ver conversaciones y mensajes, marcarlos como leídos y recibirlos en tiempo real."),
+              t("Leer mensajes: ver conversaciones y mensajes, descargar sus archivos y marcarlos como leídos."),
             ],
             [
               "messages:send",
               t(
                 "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.",
               ),
+            ],
+            [
+              "profile:write",
+              t("Editar el perfil: el nombre, la descripción, la foto, el enlace y los demás datos que ven tus clientes."),
             ],
           ]}
         />
@@ -413,43 +417,43 @@ curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
       <section id="archivos">
         <h2>{t("Archivos")}</h2>
         <p>
-          {t(
-            "Se envían en una conversación que ya existe, en tres pasos: pides un enlace, subes el archivo y envías el mensaje.",
+          {t.rich(
+            "Se envían en una conversación que ya existe, en dos pasos: subes el archivo y envías el mensaje con el {0} que te devolvemos.",
+            <code>fileId</code>,
           )}
         </p>
-        <Endpoint method="POST" path="/attachments/presign" needs="messages:send" />
-        <CodeBlock label={t("1. Pide el enlace de subida")}>{`
-curl -X POST {API}/attachments/presign \\
+        <Endpoint method="POST" path="/conversations/:id/files" needs="messages:send" />
+        <CodeBlock label={t("1. Sube el archivo")}>{`
+curl -X POST "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files?fileName=factura.pdf" \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "conversationId": "66f1c0a2e4b0a1b2c3d4e5f0",
-    "type": "image",
-    "mimeType": "image/jpeg",
-    "sizeBytes": 482113
-  }'`}</CodeBlock>
+  -H "Content-Type: application/pdf" \\
+  --data-binary @factura.pdf`}</CodeBlock>
         <p>
           {t.rich(
-            "Responde con {0}, {1} y {2}. El enlace dura 5 minutos.",
-            <code>uploadUrl</code>,
-            <code>s3Key</code>,
-            <code>expiresAt</code>,
+            "El cuerpo de la petición es el archivo, y {0} dice qué es. Un documento necesita también {1}, con su extensión; si no sabes su tipo, envía {2} y lo tomamos del nombre.",
+            <code>Content-Type</code>,
+            <code>fileName</code>,
+            <code>application/octet-stream</code>,
           )}
         </p>
-        <CodeBlock label={t("2. Sube el archivo, con el mismo tipo")}>{`
-curl -X PUT "$UPLOAD_URL" \\
-  -H "Content-Type: image/jpeg" \\
-  --data-binary @foto.jpg`}</CodeBlock>
-        <CodeBlock label={t("3. Envía el mensaje")}>{`
+        <CodeBlock label={t("Respuesta 201")}>{`
+{
+  "file": {
+    "fileId": "3f9c2a1e-8b7d-4c6e-9a0f-1d2e3f4a5b6c.pdf",
+    "type": "document",
+    "mimeType": "application/pdf",
+    "sizeBytes": 482113,
+    "fileName": "factura.pdf"
+  }
+}`}</CodeBlock>
+        <CodeBlock label={t("2. Envía el mensaje")}>{`
 curl -X POST {API}/messages \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "conversationId": "66f1c0a2e4b0a1b2c3d4e5f0",
-    "text": "Así quedó.",
-    "attachments": [
-      { "type": "image", "s3Key": "EL_S3KEY_DEL_PASO_1", "mimeType": "image/jpeg", "sizeBytes": 482113 }
-    ]
+    "text": "${t("Aquí está tu factura.")}",
+    "attachments": [{ "fileId": "3f9c2a1e-8b7d-4c6e-9a0f-1d2e3f4a5b6c.pdf" }]
   }'`}</CodeBlock>
         <Fields
           title={t("Tipo")}
@@ -463,78 +467,107 @@ curl -X POST {API}/messages \\
             ],
           ]}
         />
+        <p>{t("El tipo sale de {0}: imagen, video o audio, y documento todo lo demás.", "Content-Type")}</p>
+        <Endpoint method="GET" path="/conversations/:id/files/:fileId" needs="messages:read" />
         <p>
           {t.rich(
-            "Un documento necesita también {0}, con su extensión, tanto al pedir el enlace como al enviar el mensaje. Su {1} debe ser el de esa extensión.",
-            <code>fileName</code>,
-            <code>mimeType</code>,
-          )}
-        </p>
-        <p>
-          {t.rich(
-            "Al leer mensajes, cada archivo trae una {0} temporal para descargarlo. Si venció, pide otra con {1}.",
+            "Al leer mensajes, cada archivo trae su {0} y una {1} para descargarlo con la misma clave, relativa a la dirección de este sitio. Se puede descargar mientras el mensaje exista.",
+            <code>fileId</code>,
             <code>url</code>,
-            <code>GET /attachments/url?conversationId=…&amp;s3Key=…</code>,
           )}
         </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-9a0f-1d2e3f4a5b6c.pdf" \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
       </section>
 
-      <section id="tiempo-real">
-        <h2>{t("Tiempo real")}</h2>
-        <Endpoint method="POST" path="/ably/token" needs="messages:read" />
+      <section id="perfil">
+        <h2>{t("Perfil de la cuenta")}</h2>
+        <Endpoint method="GET" path="/account" needs={t("cualquiera")} />
+        <p>{t("Lo que ven tus clientes de la cuenta de la clave.")}</p>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{
+  "account": {
+    "id": "66f1b000e4b0a1b2c3d4e5aa",
+    "name": "Soporte",
+    "description": "${t("Te ayudamos con tus pedidos.")}",
+    "photoUrl": "/api/account/photo",
+    "link": "/m/acme-soporte",
+    "linkName": "acme-soporte",
+    "country": "CO",
+    "timeZone": "America/Bogota",
+    "language": "es",
+    "websites": ["https://acme.com"],
+    "verified": true
+  }
+}`}</CodeBlock>
         <p>
           {t.rich(
-            "Los mensajes nuevos se reciben por Ably. Esta ruta devuelve el permiso temporal que pide su cliente en {0}. Solo sirve para escuchar; para escribir usa {1}.",
-            <code>authCallback</code>,
-            <code>POST /messages</code>,
+            "{0} y {1} son relativos a la dirección de este sitio. {2} descarga la foto con la misma clave; {3} indica que es la de la organización, porque la cuenta no tiene una propia.",
+            <code>photoUrl</code>,
+            <code>link</code>,
+            <code>GET /account/photo</code>,
+            <code>photoInherited</code>,
+          )}
+        </p>
+
+        <Endpoint method="PATCH" path="/account" needs="profile:write" />
+        <p>
+          {t.rich(
+            "Cambia los campos que envíes. En los opcionales, {0} lo quita. Responde con el perfil.",
+            <code>null</code>,
           )}
         </p>
         <Fields
-          title={t("Canal")}
+          title={t("Campo")}
           rows={[
+            ["name", t("El nombre, de hasta 200 caracteres.")],
+            ["description", t("Opcional. Hasta 1000 caracteres.")],
             [
-              "account:ID:notifications",
+              "linkName",
               <>
                 {t.rich(
-                  "Avisa con {0} y {1}, que traen {2} y, si es por un mensaje nuevo, quién lo escribió ({3}), {4}, {5} y {6}. Cuando alguien de tu equipo lee la conversación llega {7}. Cuando el cliente recibe o lee el último mensaje llega {8}, y cuando está escribiendo, {9}.",
-                  <code>conversation.created</code>,
-                  <code>conversation.updated</code>,
-                  <code>conversationId</code>,
-                  <code>senderType</code>,
-                  <code>messageId</code>,
-                  <code>lastMessageAt</code>,
-                  <code>lastMessagePreview</code>,
-                  <code>conversation.read</code>,
-                  <code>conversation.status</code>,
-                  <code>typing</code>,
+                  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.",
+                  <code>/m/…</code>,
                 )}
               </>,
             ],
+            ["country", <>{t.rich("Opcional. El código ISO del país, como {0}.", <code>CO</code>)}</>],
+            ["timeZone", <>{t.rich("Opcional. La zona horaria, como {0}.", <code>America/Bogota</code>)}</>],
             [
-              "conversation:ID",
+              "language",
               <>
                 {t.rich(
-                  "Trae cada mensaje en {0}, y los cambios de estado en {1}, {2} y {3}. Las reacciones llegan en {4}, y los mensajes editados o eliminados en {5}.",
-                  <code>message.new</code>,
-                  <code>message.status</code>,
-                  <code>messages.delivered</code>,
-                  <code>messages.read</code>,
-                  <code>message.reaction</code>,
-                  <code>message.updated</code>,
+                  "Opcional. {0}, {1} o {2}: el idioma de los avisos a quien aún no ha entrado.",
+                  <code>es</code>,
+                  <code>en</code>,
+                  <code>pt</code>,
                 )}
               </>,
             ],
+            ["websites", t("Hasta 5 direcciones.")],
           ]}
         />
+        <CodeBlock label={t("Petición")}>{`
+curl -X PATCH {API}/account \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "name": "Soporte Acme", "linkName": "acme-soporte" }'`}</CodeBlock>
+
+        <Endpoint method="PUT" path="/account/photo" needs="profile:write" />
         <p>
-          {t.rich(
-            "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.",
-            <code>conversation.created</code>,
-            <code>auth.authorize()</code>,
-            <code>conversationId</code>,
-            <a href="#webhooks">{t("Webhooks")}</a>,
+          {t(
+            "El cuerpo de la petición es la foto: JPEG, PNG, WebP o GIF, de hasta 5 MB. Una cuenta personal muestra la foto de su dueño, que no se cambia por aquí.",
           )}
         </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/account/photo \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: image/png" \\
+  --data-binary @logo.png`}</CodeBlock>
+
+        <Endpoint method="DELETE" path="/account/photo" needs="profile:write" />
+        <p>{t("Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.")}</p>
       </section>
 
       <section id="webhooks">
@@ -642,7 +675,7 @@ function fromMensaju(rawBody, header, secret) {
           title={t("Error")}
           rows={[
             ["400 invalid_request", <>{t.rich("Falta un dato o no es válido. {0} dice cuál.", <code>issues</code>)}</>],
-            ["400 attachment_not_uploaded", t("El archivo no se ha subido al enlace del paso 1.")],
+            ["400 file_not_found", <>{t.rich("Ese {0} no se subió a esa conversación.", <code>fileId</code>)}</>],
             [
               "400 attachment_type_mismatch",
               <>
@@ -663,6 +696,8 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 photo_type_not_allowed", t("La foto no es JPEG, PNG, WebP ni GIF.")],
+            ["400 photo_of_the_owner", t("Una cuenta personal muestra la foto de su dueño.")],
             ["401 invalid_api_token", t("La clave no existe, venció o fue revocada.")],
             ["403 forbidden", t("La clave no tiene ese permiso, o la conversación es de otra cuenta.")],
             ["403 not_your_message", t("Solo puedes cambiar los mensajes que escribió tu cuenta.")],
@@ -670,11 +705,14 @@ function fromMensaju(rawBody, header, secret) {
             ["403 blocked_by_customer", t("El cliente bloqueó la cuenta.")],
             ["404 not_found", t("No existe.")],
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
+            ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
             [
               "409 request_pending",
               t("Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda."),
             ],
+            ["411 length_required", <>{t.rich("Falta el encabezado {0}.", <code>Content-Length</code>)}</>],
             ["413 attachment_too_large", t("El archivo pasa del tamaño permitido.")],
+            ["413 photo_too_large", t("La foto pasa de 5 MB.")],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [
               "429 daily_messages_exceeded",

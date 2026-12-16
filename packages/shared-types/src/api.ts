@@ -2,6 +2,8 @@ import type {
   Account,
   AccountAccessEntry,
   AccountPermission,
+  ApiAttachment,
+  ApiTokenScope,
   ApiToken,
   Attachment,
   AttachmentType,
@@ -145,7 +147,7 @@ export interface SetAccountAccessRequest {
 
 export interface CreateApiTokenRequest {
   name: string;
-  scopes: AccountPermission[];
+  scopes: ApiTokenScope[];
   /** ISO timestamp; omit for a token that does not expire. */
   expiresAt?: string;
 }
@@ -156,7 +158,7 @@ export interface CreateApiTokenResponse {
 }
 export interface UpdateApiTokenRequest {
   name?: string;
-  scopes?: AccountPermission[];
+  scopes?: ApiTokenScope[];
 }
 export interface ListApiTokensResponse {
   tokens: ApiToken[];
@@ -693,4 +695,42 @@ export interface CustomerDataExport {
     }[];
   }[];
   reports: { account: string; reason: ReportReason; note?: string; createdAt: string }[];
+}
+
+// ---- The API of an account's token ----------------------------------------
+
+/** GET/PATCH /account: the profile of the token's account, as customers see it. */
+export interface AccountProfile {
+  id: string;
+  name: string;
+  description?: string;
+  /** Downloads the photo with the same key, relative to the site's origin. Absent without one. */
+  photoUrl?: string;
+  /** Shown from its organization because the account has none of its own. */
+  photoInherited?: boolean;
+  /** The public link, relative to the site's origin. */
+  link: string;
+  linkName?: string;
+  country?: string;
+  timeZone?: string;
+  language?: Language;
+  websites: string[];
+  verified: boolean;
+}
+export interface AccountProfileResponse {
+  account: AccountProfile;
+}
+export interface UpdateAccountProfileRequest {
+  name?: string;
+  description?: string;
+  linkName?: string | null;
+  country?: string | null;
+  timeZone?: string | null;
+  language?: Language | null;
+  websites?: string[];
+}
+
+/** POST /conversations/:id/files: a file sent as the request body, ready to go in a message. */
+export interface UploadFileResponse {
+  file: Omit<ApiAttachment, "url">;
 }
