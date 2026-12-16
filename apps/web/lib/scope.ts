@@ -48,6 +48,16 @@ export function useScope(me: MeResponse | null): Scope {
   return null;
 }
 
+/**
+ * The scope as stored, before knowing whether the user still reaches it, so the inbox can be asked
+ * for without waiting for their accounts: the API leaves out whatever they can't read.
+ */
+export function useStoredScope(): Scope {
+  const stored = useSyncExternalStore(subscribe, read, () => null);
+  const [type, id] = stored?.split(":") ?? [];
+  return (type === "account" || type === "organization") && id ? { type, id } : null;
+}
+
 export function inScope(scope: Scope, account: MyAccount): boolean {
   if (!scope) return true;
   return scope.type === "account" ? account.id === scope.id : account.organizationId === scope.id;

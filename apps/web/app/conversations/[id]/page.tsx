@@ -39,9 +39,11 @@ export default function ConversationThreadPage() {
   }, [conversationId]);
 
   const loaded = conversation?.id === conversationId ? conversation : null;
-  // The inbox row hears at once when the customer accepts or blocks.
+  // The inbox row hears at once when the customer accepts or blocks, and fills the header until this loads.
   const listed = conversations.find((c) => c.id === conversationId);
-  const current = loaded && listed ? { ...loaded, requestPending: listed.requestPending, blocked: listed.blocked } : loaded;
+  const current = loaded && listed
+    ? { ...loaded, requestPending: listed.requestPending, blocked: listed.blocked }
+    : (loaded ?? listed ?? null);
   const sendable = me?.accounts.filter((a) => a.permissions.includes("messages:send")).map((a) => a.id) ?? [];
   const canName = current && sendable.includes(current.accountId);
 

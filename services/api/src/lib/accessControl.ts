@@ -55,24 +55,28 @@ export async function listUserAccounts(
 ): Promise<{ account: AccountHydrated; access: AccountAccessInfo }[]> {
   const result = new Map<string, { account: AccountHydrated; access: AccountAccessInfo }>();
 
-  const own = await Account.findOne({ ownerType: "individual", ownerUserId: userId });
+  // Two round trips to the database instead of five: each one costs as much as the query.
+  const [own, memberships, allGrants] = await Promise.all([
+    Account.findOne({ ownerType: "individual", ownerUserId: userId }),
+    OrganizationMember.find({ userId }),
+    AccountAccess.find({ userId }),
+  ]);
   if (own) result.set(String(own._id), { account: own, access: { permissions: [...ALL], canManage: true } });
 
-  const memberships = await OrganizationMember.find({ userId });
   const adminOrgIds = memberships.filter((m) => m.role === "admin").map((m) => m.organizationId);
   const memberOrgIds = new Set(memberships.map((m) => String(m.organizationId)));
+  const grants = allGrants.filter((g) => g.permissions.length > 0);
 
-  if (adminOrgIds.length) {
-    const accounts = await Account.find({ organizationId: { $in: adminOrgIds } });
-    for (const account of accounts) {
-      result.set(String(account._id), { account, access: { permissions: [...ALL], canManage: true } });
-    }
+  const [adminAccounts, grantedAccounts] = await Promise.all([
+    adminOrgIds.length ? Account.find({ organizationId: { $in: adminOrgIds } }) : [],
+    grants.length ? Account.find({ _id: { $in: grants.map((g) => g.accountId) } }) : [],
+  ]);
+  for (const account of adminAccounts) {
+    result.set(String(account._id), { account, access: { permissions: [...ALL], canManage: true } });
   }
 
-  const grants = (await AccountAccess.find({ userId })).filter((g) => g.permissions.length > 0);
   if (grants.length) {
-    const accounts = await Account.find({ _id: { $in: grants.map((g) => g.accountId) } });
-    const byId = new Map(accounts.map((a) => [String(a._id), a]));
+    const byId = new Map(grantedAccounts.map((a) => [String(a._id), a]));
     for (const grant of grants) {
       const account = byId.get(String(grant.accountId));
       // Ignore stale grants for accounts that are gone or whose organization the user left.

@@ -21,7 +21,8 @@ import { customerLabel } from "../lib/labels";
 import { useMe } from "../lib/me";
 import { useUnreadBadge } from "../lib/notifications";
 import { useOwnCustomer, type OwnCustomer } from "../lib/ownCustomer";
-import { inScope, useScope } from "../lib/scope";
+import { cachedPage, cachePage } from "../lib/inboxCache";
+import { inScope, useScope, useStoredScope } from "../lib/scope";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { InboxTabs, type InboxTab } from "./InboxTabs";
 import { SearchIcon } from "./Icons";
@@ -72,7 +73,7 @@ const matches = (c: Conversation, query: string) =>
  */
 export function StaffInbox({ children }: { children: ReactNode }) {
   const t = useT();
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const { id: openId } = useParams<{ id?: string }>();
   // The same conversation can be in both lists when someone writes to themself from their account.
   const pathname = usePathname();
@@ -85,6 +86,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const { me, error: meError } = useMe();
   const scope = useScope(me);
+  // The list is asked for without waiting for the accounts; once they are known the scope is checked.
+  const storedScope = useStoredScope();
+  const listScope = me ? scope : storedScope;
   const accounts = me?.accounts ?? NO_ACCOUNTS;
   const [search, setSearch] = useState("");
   // What the list is filtered by; follows `search` once the person pauses.
@@ -110,7 +114,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   receivedActiveRef.current = receivedActiveId;
 
   const params = new URLSearchParams();
-  if (scope) params.set(`${scope.type}Id`, scope.id);
+  if (listScope) params.set(`${listScope.type}Id`, listScope.id);
   if (query) params.set("q", query);
   else if (archived) params.set("archived", "true");
   const filters = params.toString();
@@ -120,7 +124,10 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   // What organizations write to the person is theirs: it shows with all the accounts or with their personal one.
   const personal =
     !scope || (scope.type === "account" && accounts.some((a) => a.id === scope.id && a.ownerType === "individual"));
-  const showReceived = own.status === "ready" && personal;
+  // While their customer session is on its way, the last list seen in this tab stands in for it.
+  const receivedKey = `received:${archived}`;
+  const showReceived =
+    personal && (own.status === "ready" || (own.status === "loading" && Boolean(cachedPage(userId, receivedKey))));
   const archivedRef = useRef(archived);
   archivedRef.current = archived;
 
@@ -134,6 +141,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setConversations((shown) => mergeLoaded(shown, page.conversations));
     setNextCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setArchivedCount(page.archivedCount);
+    cachePage(userId, `staff:${wanted}`, page);
     setShown(wanted);
     setError(null);
   }
@@ -168,6 +176,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     setReceived((shown) => mergeLoaded(shown, page.conversations));
     setReceivedCursor(page.nextCursor);
     if (page.archivedCount !== undefined) setReceivedArchived(page.archivedCount);
+    cachePage(userId, `received:${wanted}`, page);
     // What accounts wrote first is listed apart; the first page says whether there is any.
     if (page.requestCount !== undefined) {
       const pending = page.requestCount
@@ -175,6 +184,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
         : [];
       void reportDelivered(pending, receivedActiveRef.current, token);
       setRequests((shown) => mergeLoaded(shown, pending));
+      cachePage(userId, "requests", { conversations: pending });
     }
   }
 
@@ -196,20 +206,32 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Accounts first (it creates the local user on first sign-in), then the threads. Also
-  // reloads when moving between threads, so the unread counts stay true.
-  const ready = me !== null;
+  // Not waiting for the accounts: the API creates the local user on first sign-in either way. Moving
+  // between threads loads nothing: realtime keeps the rows and their unread counts true.
   useEffect(() => {
-    if (!ready) return;
+    // What this tab last saw with these filters shows until the server answers.
+    const cached = cachedPage(userId, `staff:${filters}`);
+    if (cached) {
+      setConversations(cached.conversations);
+      setNextCursor(cached.nextCursor);
+      if (cached.archivedCount !== undefined) setArchivedCount(cached.archivedCount);
+    }
     refresh().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, filters, openId]);
+  }, [filters]);
 
   useEffect(() => {
     if (!showReceived) return;
+    const cached = cachedPage(userId, receivedKey);
+    if (cached && !ownToken) {
+      setReceived(cached.conversations);
+      setReceivedCursor(cached.nextCursor);
+      if (cached.archivedCount !== undefined) setReceivedArchived(cached.archivedCount);
+      if (!archived) setRequests(cachedPage(userId, "requests")?.conversations ?? []);
+    }
     refreshReceived().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showReceived, ownToken, archived, openId]);
+  }, [showReceived, ownToken, archived]);
 
   useEffect(() => {
     if (!ownToken) return;
