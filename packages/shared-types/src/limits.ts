@@ -55,3 +55,11 @@ export const MAX_REQUEST_MESSAGES = 3;
 
 /** Webhooks one account may have. */
 export const MAX_WEBHOOKS_PER_ACCOUNT = 5;
+
+/** Quick replies one account may keep, and how their shortcuts look. */
+export const MAX_QUICK_REPLIES = 100;
+export const QUICK_REPLY_SHORTCUT = /^[a-z0-9_-]{1,30}$/;
+
+/** Labels one account may keep, and the colors they come in. */
+export const MAX_LABELS = 20;
+export const LABEL_COLORS = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"] as const;

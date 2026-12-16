@@ -781,3 +781,43 @@ button.cita { cursor: pointer; }
 .lista-info .documento, .lista-info .destacado { display: flex; gap: 10px; align-items: center; padding: 8px; border: 0; border-radius: 10px; background: var(--niebla); color: inherit; text-align: left; cursor: pointer; }
 .lista-info .destacado > span { display: flex; flex-direction: column; min-width: 0; }
 .lista-info .destacado svg { width: 18px; height: 18px; flex: none; color: var(--mango); }
+
+/* ---- Labels and quick replies ---- */
+.chip-etiqueta, .color { --c: #8a9399; }
+[data-color="red"] { --c: #d64545; }
+[data-color="orange"] { --c: #e07b24; }
+[data-color="yellow"] { --c: #c9a000; }
+[data-color="green"] { --c: #2f9e5b; }
+[data-color="blue"] { --c: #2f74c0; }
+[data-color="purple"] { --c: #7b52c2; }
+[data-color="pink"] { --c: #cf4f93; }
+.chip-etiqueta {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+  font-size: .72rem; font-weight: 700; color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+}
+.colores { display: flex; gap: 6px; flex-wrap: wrap; }
+.color { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; padding: 0; }
+.color[aria-checked="true"] { outline: 2px solid var(--c); outline-offset: 2px; }
+.lista-etiquetas, .respuestas-rapidas { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.lista-etiquetas li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.respuestas-rapidas li { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--niebla); }
+.respuestas-rapidas li p { margin: 4px 0 0; white-space: pre-wrap; }
+.atajo-campo { display: flex; align-items: center; gap: 4px; }
+.atajo-campo > span { font-family: monospace; font-weight: 700; }
+.atajo-campo input { flex: 1; }
+.etiquetas-hilo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.etiquetas-hilo .btn svg { width: 14px; height: 14px; vertical-align: -2px; }
+.menu-etiquetas { display: grid; gap: 8px; padding: 10px 12px; min-width: 200px; }
+.filtro-etiqueta select { width: 100%; margin: 4px 0 8px; }
+.sugerencias-rapidas {
+  list-style: none; margin: 0; padding: 4px; max-height: 240px; overflow-y: auto;
+  border-top: 1px solid var(--niebla); background: var(--papel);
+}
+.sugerencias-rapidas button {
+  display: flex; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: none; text-align: left; cursor: pointer; color: inherit; font: inherit;
+}
+.sugerencias-rapidas [aria-selected="true"] button { background: var(--niebla); }
+.sugerencias-rapidas code { flex: none; font-weight: 700; }
+.sugerencias-rapidas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

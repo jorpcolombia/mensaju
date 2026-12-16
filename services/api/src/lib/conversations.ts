@@ -1,7 +1,7 @@
 import { Account, Conversation, Customer, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
 import type { Conversation as ConversationDto, ListConversationsResponse } from "@messages/shared-types";
 import type { Request } from "express";
-import type { HydratedDocument } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import type { z } from "zod";
 import { isStaff } from "../middleware/requester.js";
 import { accountAvatars } from "./avatars.js";
@@ -62,6 +62,7 @@ export async function presentConversations(
     accountName: accountById.get(String(c.accountId))?.name,
     accountAvatarUrl: avatarById.get(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
+    labelIds: staff && c.labelIds?.length ? c.labelIds.map(String) : undefined,
   }));
 }
 
@@ -84,7 +85,17 @@ function presentLastMessage(
 /** A page of the requester's inbox, newest first. Shared by the REST route and the MCP server. */
 export async function listConversations(
   req: Request,
-  { limit, before, accountId, organizationId, q, archived, requests, blocked }: z.output<typeof listConversationsQuerySchema>,
+  {
+    limit,
+    before,
+    accountId,
+    organizationId,
+    q,
+    labelId,
+    archived,
+    requests,
+    blocked,
+  }: z.output<typeof listConversationsQuerySchema>,
 ): Promise<ListConversationsResponse> {
   const staff = isStaff(req);
 
@@ -101,6 +112,7 @@ export async function listConversations(
     if (accountId) readable = readable.filter((id) => id === accountId);
     if (organizationId) readable = await accountIdsOfOrganization(readable, organizationId);
     filter.accountId = { $in: readable };
+    if (labelId) filter.labelIds = new Types.ObjectId(labelId);
     if (q) {
       const search = await searchConversations(readable, q);
       filter = { ...filter, ...search.filter };

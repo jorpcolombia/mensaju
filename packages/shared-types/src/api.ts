@@ -11,6 +11,8 @@ import type {
   Customer,
   CustomerAuthProviderName,
   IdentifierType,
+  Label,
+  LabelColor,
   Message,
   MessageContact,
   MessageLocation,
@@ -20,6 +22,7 @@ import type {
   Organization,
   OrganizationMember,
   OrgRole,
+  QuickReply,
   Sticker,
   StickerPack,
   User,
@@ -187,6 +190,42 @@ export interface UpdateConversationPreferencesRequest {
   muted?: boolean;
   /** Shows it as unread to the requester until they open it. */
   unread?: boolean;
+}
+
+export interface ListLabelsResponse {
+  labels: Label[];
+}
+export interface CreateLabelRequest {
+  accountId: string;
+  name: string;
+  color: LabelColor;
+}
+export interface UpdateLabelRequest {
+  name?: string;
+  color?: LabelColor;
+}
+export interface LabelResponse {
+  label: Label;
+}
+/** Replaces the labels of a conversation: all of them must be its account's. */
+export interface SetConversationLabelsRequest {
+  labelIds: string[];
+}
+
+export interface ListQuickRepliesResponse {
+  quickReplies: QuickReply[];
+}
+export interface CreateQuickReplyRequest {
+  accountId: string;
+  shortcut: string;
+  text: string;
+}
+export interface UpdateQuickReplyRequest {
+  shortcut?: string;
+  text?: string;
+}
+export interface QuickReplyResponse {
+  quickReply: QuickReply;
 }
 
 /** What a customer lets the teams that write to them know. */
@@ -628,7 +667,8 @@ export type WebhookEvent =
   | "conversation.read"
   | "conversation.accepted"
   | "conversation.blocked"
-  | "conversation.unblocked";
+  | "conversation.unblocked"
+  | "conversation.labeled";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -636,6 +676,7 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "conversation.accepted",
   "conversation.blocked",
   "conversation.unblocked",
+  "conversation.labeled",
 ];
 
 export interface Webhook {

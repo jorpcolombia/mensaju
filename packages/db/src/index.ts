@@ -18,3 +18,5 @@ export * from "./models/broadcastList.js";
 export * from "./models/accountReport.js";
 export * from "./models/webhook.js";
 export * from "./models/starredMessage.js";
+export * from "./models/quickReply.js";
+export * from "./models/label.js";

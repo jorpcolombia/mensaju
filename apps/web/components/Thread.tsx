@@ -32,7 +32,7 @@ import {
 } from "../lib/messageList";
 import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
-import { Composer, type ComposerExtra, type ComposerHandle, type Panel } from "./Composer";
+import { Composer, type ComposerExtra, type ComposerHandle, type ComposerQuickReply, type Panel } from "./Composer";
 import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
@@ -74,6 +74,7 @@ export function Thread({
   onInfoClose,
   banner,
   canWrite = true,
+  quickReplies,
 }: {
   conversationId: string;
   getToken: () => Promise<string | null>;
@@ -90,6 +91,8 @@ export function Thread({
   banner?: ReactNode;
   /** False hides the composer, e.g. when the customer blocked the account. */
   canWrite?: boolean;
+  /** For staff, the account's saved texts, written with "/". */
+  quickReplies?: ComposerQuickReply[];
 }) {
   const t = useT();
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
@@ -614,6 +617,7 @@ export function Thread({
       {banner}
       {canWrite && <Composer
         ref={composerRef}
+        quickReplies={quickReplies}
         conversationId={conversationId}
         getToken={getToken}
         stickers={stickers}

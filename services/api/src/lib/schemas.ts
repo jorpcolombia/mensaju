@@ -2,11 +2,14 @@ import {
   isCountry,
   isLinkName,
   isTimeZone,
+  LABEL_COLORS,
   LANGUAGES,
   MAX_BROADCAST_MEMBERS,
   MAX_FORWARD_TARGETS,
+  MAX_LABELS,
   MAX_WEBSITES,
   PLANS,
+  QUICK_REPLY_SHORTCUT,
   SOCIAL_IMPACT_KINDS,
   websiteUrl,
 } from "@messages/shared-types";
@@ -378,6 +381,32 @@ export const conversationPreferencesSchema = z
   })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
 
+const labelName = z.string().trim().min(1).max(40);
+const labelColor = z.enum(LABEL_COLORS);
+
+export const createLabelSchema = z.object({ accountId: objectId, name: labelName, color: labelColor });
+export const updateLabelSchema = z
+  .object({ name: labelName.optional(), color: labelColor.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+export const setConversationLabelsSchema = z.object({
+  labelIds: z
+    .array(objectId)
+    .max(MAX_LABELS)
+    .transform((ids) => [...new Set(ids)]),
+});
+
+const shortcut = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(QUICK_REPLY_SHORTCUT, "invalid_shortcut");
+export const createQuickReplySchema = z.object({ accountId: objectId, shortcut, text: messageText });
+export const updateQuickReplySchema = z
+  .object({ shortcut: shortcut.optional(), text: messageText.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+export const accountFilterQuerySchema = z.object({ accountId: objectId.optional() });
+
 export const customerPrivacySchema = z
   .object({ showLastSeen: z.boolean().optional(), sendReadReceipts: z.boolean().optional() })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
@@ -401,6 +430,8 @@ export const listConversationsQuerySchema = z.object({
   accountId: objectId.optional(),
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),
+  /** Staff only: the conversations with this label. */
+  labelId: objectId.optional(),
   archived: z.enum(["true"]).optional(),
   /** Customers only: the message requests waiting for them, or the accounts they blocked. */
   requests: z.enum(["true"]).optional(),
@@ -426,6 +457,7 @@ const webhookEvents = z
       "conversation.accepted",
       "conversation.blocked",
       "conversation.unblocked",
+      "conversation.labeled",
     ]),
   )
   .min(1)

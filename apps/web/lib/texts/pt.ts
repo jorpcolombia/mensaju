@@ -1709,4 +1709,112 @@ export const pt: Record<Text, string> = {
     "Se você desativá-las, as contas verão suas mensagens como entregues mesmo que você as tenha lido.",
   "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
     "{0} é a última vez que o cliente usou o Mensaju; não vem se ele o ocultar. Se o cliente desativou as confirmações de leitura, as mensagens que ele leu ficam em {1}.",
+  "Administrar etiquetas":
+    "Gerenciar etiquetas",
+  "Agregar etiqueta":
+    "Adicionar etiqueta",
+  "Agregar respuesta":
+    "Adicionar resposta",
+  "Amarillo":
+    "Amarelo",
+  "Atajo":
+    "Atalho",
+  "Azul":
+    "Azul",
+  "Color":
+    "Cor",
+  "El equipo cambió las etiquetas de una conversación":
+    "A equipe mudou as etiquetas de uma conversa",
+  "Esta cuenta aún no tiene etiquetas.":
+    "Esta conta ainda não tem etiquetas.",
+  "Etiqueta agregada.":
+    "Etiqueta adicionada.",
+  "Etiqueta eliminada.":
+    "Etiqueta excluída.",
+  "Etiqueta guardada.":
+    "Etiqueta salva.",
+  "Etiquetar":
+    "Etiquetar",
+  "Etiquetas":
+    "Etiquetas",
+  "Filtrar por etiqueta":
+    "Filtrar por etiqueta",
+  "Gris":
+    "Cinza",
+  "Morado":
+    "Roxo",
+  "Naranja":
+    "Laranja",
+  "No pudimos guardar las etiquetas. Inténtalo de nuevo.":
+    "Não conseguimos salvar as etiquetas. Tente de novo.",
+  "Nueva etiqueta":
+    "Nova etiqueta",
+  "Nueva respuesta":
+    "Nova resposta",
+  "Nuevo nombre de la etiqueta":
+    "Novo nome da etiqueta",
+  "Ordena las conversaciones con etiquetas como «Pago pendiente» o «Nuevo cliente», y filtra la bandeja por ellas. El cliente nunca las ve.":
+    "Organize as conversas com etiquetas como “Pagamento pendente” ou “Novo cliente” e filtre a caixa de entrada por elas. O cliente nunca as vê.",
+  "Renombrar":
+    "Renomear",
+  "Respuesta agregada.":
+    "Resposta adicionada.",
+  "Respuesta eliminada.":
+    "Resposta excluída.",
+  "Respuesta guardada.":
+    "Resposta salva.",
+  "Respuestas rápidas":
+    "Respostas rápidas",
+  "Rojo":
+    "Vermelho",
+  "Rosado":
+    "Rosa",
+  "Textos que el equipo escribe seguido. En una conversación, escribe / y el atajo para usarlos. Se pueden revisar antes de enviar.":
+    "Textos que a equipe escreve com frequência. Em uma conversa, digite / e o atalho para usá-los. Dá para revisar antes de enviar.",
+  "Todas las etiquetas":
+    "Todas as etiquetas",
+  "Todavía no hay etiquetas.":
+    "Ainda não há etiquetas.",
+  "Todavía no hay respuestas rápidas.":
+    "Ainda não há respostas rápidas.",
+  "Verde":
+    "Verde",
+  "{0} se cambia por el nombre que le diste al cliente y {1}, por el de esta cuenta.":
+    "{0} vira o nome que você deu ao cliente, e {1} o desta conta.",
+  "¿Eliminar la etiqueta {0}? Se quitará de todas las conversaciones.":
+    "Excluir a etiqueta {0}? Ela será removida de todas as conversas.",
+  "¿Eliminar la respuesta /{0}?":
+    "Excluir a resposta /{0}?",
+  "Ya hay una etiqueta con ese nombre.":
+    "Já existe uma etiqueta com esse nome.",
+  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até 20 etiquetas. Exclua alguma para criar outra.",
+  "Esa etiqueta ya no existe. Recarga la página.":
+    "Essa etiqueta não existe mais. Recarregue a página.",
+  "Ya hay una respuesta rápida con ese atajo.":
+    "Já existe uma resposta rápida com esse atalho.",
+  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até 100 respostas rápidas. Exclua alguma para criar outra.",
+  "Alguna etiqueta no existe o es de otra cuenta.":
+    "Alguma etiqueta não existe ou é de outra conta.",
+  "Cambiar las etiquetas de una conversación.":
+    "Mudar as etiquetas de uma conversa.",
+  "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.":
+    "Cria ({0}, {1}: gray, red, orange, yellow, green, blue, purple ou pink), muda ou exclui etiquetas, até 20 por conta. Excluir uma a remove de todas as conversas.",
+  "La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies.":
+    "A conta chegou a 20 etiquetas, ou a 100 respostas rápidas com too_many_quick_replies.",
+  "Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.":
+    "As etiquetas da conta, em {0}, com {1}, {2} e {3}.",
+  "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.":
+    "Os textos salvos da sua equipe, em {0}, cada um com {1} e {2}. No texto, {3} é o nome do cliente e {4} o da conta: substitua-os antes de enviar. Com {5} eles são criados, alterados e excluídos em {6}, até 100.",
+  "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.":
+    "Substitui as etiquetas de uma conversa pelas de {0}; uma lista vazia remove todas. Responde com a conversa.",
+  "Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.":
+    "Sua equipe mudou as etiquetas de uma conversa. Traz todas as que ficaram em {0}.",
+  "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
+    "Sua equipe organiza as conversas com etiquetas. O cliente nunca as vê. Cada conversa traz as suas em {0}, e {1} filtra a lista por uma.",
+  "Ver las etiquetas de la cuenta.":
+    "Ver as etiquetas da conta.",
+  "Ver las respuestas rápidas del equipo, para responder con ellas.":
+    "Ver as respostas rápidas da equipe, para responder com elas.",
 };

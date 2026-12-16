@@ -102,10 +102,13 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["list_conversations", t("Ver las conversaciones, o buscarlas por nombre, teléfono o texto.")],
           ["get_messages", t("Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.")],
           ["search_messages", t("Buscar un texto dentro de una conversación.")],
+          ["list_labels", t("Ver las etiquetas de la cuenta.")],
           ["mark_as_read", t("Marcar como leído lo que escribió el cliente.")],
           ["reply", t("Responder en una conversación.")],
           ["start_conversation", t("Escribirle a un cliente por su teléfono, correo o documento.")],
           ["edit_message", t("Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.")],
+          ["list_quick_replies", t("Ver las respuestas rápidas del equipo, para responder con ellas.")],
+          ["set_conversation_labels", t("Cambiar las etiquetas de una conversación.")],
           [
             "list_broadcast_lists",
             t("Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan."),

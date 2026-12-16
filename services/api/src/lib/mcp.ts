@@ -25,6 +25,7 @@ import { incrWithTtl } from "./counter.js";
 import { HttpError } from "./httpError.js";
 import { editMessage, listMessages, markConversationRead, searchMessages, sendMessage } from "./messages.js";
 import { customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
+import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
 
 const INSTRUCTIONS = `${APP_NAME} es la mensajería de una organización con sus clientes. Estás conectado a una sola cuenta: lees sus conversaciones y lo que escribes le llega al cliente de inmediato, en nombre de la cuenta.
 
@@ -61,6 +62,7 @@ const ERRORS: Record<string, string> = {
     "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
   broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
   blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
+  label_not_found: "Esa etiqueta no existe en esta cuenta. Búscalas con list_labels.",
   request_pending:
     "La persona no ha aceptado la solicitud de la cuenta y ya recibió los mensajes que se permiten hasta entonces.",
 };
@@ -232,6 +234,7 @@ function registerReadTools(server: McpServer, req: Request) {
             unreadCount: c.unreadCount,
             requestPending: c.requestPending,
             blockedByCustomer: c.blocked,
+            labelIds: c.labelIds,
           })),
           nextCursor,
         });
@@ -280,6 +283,21 @@ function registerReadTools(server: McpServer, req: Request) {
   );
 
   server.registerTool(
+    "list_labels",
+    {
+      title: "Ver las etiquetas",
+      description:
+        "Las etiquetas que el equipo de la cuenta pone en sus conversaciones («Pago pendiente», «Nuevo cliente»…), con su id. El cliente nunca las ve. list_conversations da los `labelIds` de cada conversación.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () =>
+      answer(async () =>
+        plain({ labels: (await listLabels(req)).map(({ id, name, color }) => ({ id, name, color })) }),
+      ),
+  );
+
+  server.registerTool(
     "mark_as_read",
     {
       title: "Marcar como leída",
@@ -312,6 +330,40 @@ function registerSendTools(server: McpServer, req: Request) {
       answer(async () =>
         sent(await sendMessage(req, { conversationId: id, text: body, replyToId, clientId: retryId(key, id, body) })),
       ),
+  );
+
+  server.registerTool(
+    "list_quick_replies",
+    {
+      title: "Ver las respuestas rápidas",
+      description:
+        "Los textos que el equipo de la cuenta tiene guardados para responder, con su atajo. Úsalos cuando encajen con lo que pregunta el cliente. `{nombre}` es el nombre del cliente y `{cuenta}` el de la cuenta: reemplázalos antes de enviar.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    () =>
+      answer(async () =>
+        plain({ quickReplies: (await listQuickReplies(req)).map(({ shortcut, text }) => ({ shortcut, text })) }),
+      ),
+  );
+
+  server.registerTool(
+    "set_conversation_labels",
+    {
+      title: "Etiquetar una conversación",
+      description:
+        "Reemplaza las etiquetas de una conversación por las que indiques (una lista vacía las quita todas). Los ids salen de list_labels. El cliente no las ve.",
+      inputSchema: z.object({
+        conversationId,
+        labelIds: z.array(objectId).max(20).describe("Todas las etiquetas que debe quedar teniendo."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ conversationId: id, labelIds }) =>
+      answer(async () => {
+        const conversation = await setConversationLabels(req, id, [...new Set(labelIds)]);
+        return plain({ conversationId: String(conversation._id), labelIds: (conversation.labelIds ?? []).map(String) });
+      }),
   );
 
   server.registerTool(

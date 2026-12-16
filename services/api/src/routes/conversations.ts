@@ -4,6 +4,7 @@ import { MAX_PINNED_CONVERSATIONS } from "@messages/shared-types";
 import type {
   GetConversationResponse,
   ReportConversationRequest,
+  SetConversationLabelsRequest,
   StartConversationRequest,
   StartConversationResponse,
   UpdateConversationPreferencesRequest,
@@ -20,12 +21,14 @@ import { acceptRequest, setBlocked } from "../lib/messageRequests.js";
 import { markConversationRead } from "../lib/messages.js";
 import { reportConversation } from "../lib/reports.js";
 import { toConversationDto } from "../lib/dto.js";
+import { setConversationLabels } from "../lib/teamTools.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
   conversationPreferencesSchema,
   listConversationsQuerySchema,
   reportConversationSchema,
+  setConversationLabelsSchema,
   startConversationSchema,
   updateConversationSchema,
 } from "../lib/schemas.js";
@@ -68,6 +71,20 @@ conversationsRouter.patch(
     const { customerName } = req.body as UpdateConversationRequest;
     conversation.customerName = customerName ?? undefined;
     await conversation.save();
+    const preferences = await listPreferences(req, [conversation._id]);
+    const [dto] = await presentConversations([conversation], true, preferences);
+    const body: GetConversationResponse = { conversation: dto! };
+    res.json(body);
+  }),
+);
+
+/** Replaces the account's labels on a conversation. The customer never sees them. */
+conversationsRouter.put(
+  "/:id/labels",
+  validateBody(setConversationLabelsSchema),
+  asyncHandler(async (req, res) => {
+    const { labelIds } = req.body as SetConversationLabelsRequest;
+    const conversation = await setConversationLabels(req, req.params.id!, labelIds);
     const preferences = await listPreferences(req, [conversation._id]);
     const [dto] = await presentConversations([conversation], true, preferences);
     const body: GetConversationResponse = { conversation: dto! };

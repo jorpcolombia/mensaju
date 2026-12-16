@@ -28,6 +28,11 @@ export interface ComposerExtra {
   icon: ReactNode;
   onPick: () => void;
 }
+/** A saved text the team writes by typing "/" and its shortcut, already filled in for this conversation. */
+export interface ComposerQuickReply {
+  shortcut: string;
+  text: string;
+}
 export interface ComposerHandle {
   attach: (files: File[]) => void;
   focus: () => void;
@@ -49,6 +54,7 @@ export function Composer({
   onEdit,
   onProblem,
   extras = [],
+  quickReplies = [],
 }: {
   ref: Ref<ComposerHandle>;
   /** Where the draft is kept, and the conversation told that someone is typing. */
@@ -69,6 +75,8 @@ export function Composer({
   onProblem: (problem: string | null) => void;
   /** What the attach menu offers besides files. */
   extras?: ComposerExtra[];
+  /** Offered while the text is "/" and the start of a shortcut. */
+  quickReplies?: ComposerQuickReply[];
 }) {
   const t = useT();
   const [draft, setDraft] = useState(() => drafts.get(conversationId) ?? "");
@@ -128,6 +136,23 @@ export function Composer({
     attach: (picked) => void attach(picked),
     focus: () => textRef.current?.focus(),
   }));
+
+  // ---- Quick replies: "/" and the start of a shortcut ----
+  const [pick, setPick] = useState(0);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const slash = !editing && quickReplies.length ? /^\/([a-z0-9_-]*)$/i.exec(text) : null;
+  const matches =
+    slash && dismissed !== text
+      ? quickReplies.filter((r) => r.shortcut.startsWith(slash[1]!.toLowerCase())).slice(0, 8)
+      : [];
+  const picked = Math.min(pick, Math.max(matches.length - 1, 0));
+  function applyReply(reply: ComposerQuickReply) {
+    const next = reply.text.slice(0, MAX_TEXT);
+    caretRef.current = next.length;
+    setText(next);
+    setPick(0);
+    placeCaret.current = true;
+  }
 
   const hasContent = text.trim() !== "" || files.length > 0;
   function submit() {
@@ -206,6 +231,23 @@ export function Composer({
             );
           })}
           {preparing && <li className="muted">{t("Preparando…")}</li>}
+        </ul>
+      )}
+      {matches.length > 0 && (
+        <ul className="sugerencias-rapidas" role="listbox" aria-label={t("Respuestas rápidas")}>
+          {matches.map((reply, i) => (
+            <li key={reply.shortcut} role="option" aria-selected={i === picked}>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setPick(i)}
+                onClick={() => applyReply(reply)}
+              >
+                <code>/{reply.shortcut}</code>
+                <span>{reply.text}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       )}
       {recording ? (
@@ -289,6 +331,21 @@ export function Composer({
               if (hasTouch()) onPanel(null);
             }}
             onKeyDown={(e) => {
+              if (matches.length) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  return setPick((picked + step + matches.length) % matches.length);
+                }
+                if ((e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) || e.key === "Tab") {
+                  e.preventDefault();
+                  return applyReply(matches[picked]!);
+                }
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  return setDismissed(text);
+                }
+              }
               // Enter sends; Shift+Enter adds a line. Ignore the Enter that confirms an IME suggestion.
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();

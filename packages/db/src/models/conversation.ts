@@ -16,6 +16,8 @@ export interface ConversationDoc {
   acceptedAt?: Date;
   /** The customer blocked the account: it can't write to them until they unblock it. */
   blockedAt?: Date;
+  /** The account's labels on it. Never shown to the customer. */
+  labelIds?: Types.ObjectId[];
   createdAt: Date;
 }
 
@@ -30,6 +32,7 @@ const conversationSchema = new Schema<ConversationDoc>(
     requestedAt: { type: Date },
     acceptedAt: { type: Date },
     blockedAt: { type: Date },
+    labelIds: { type: [{ type: Schema.Types.ObjectId, ref: "Label" }], default: undefined },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
@@ -44,6 +47,9 @@ conversationSchema.index({ accountId: 1, lastMessageAt: -1 });
 // Serves the customer-side "list my conversations across all accounts" query,
 // sorted by recency (GET /conversations with req.customerId).
 conversationSchema.index({ customerId: 1, lastMessageAt: -1 });
+
+// Serves the inbox filtered by a label.
+conversationSchema.index({ labelIds: 1, lastMessageAt: -1 });
 
 export const Conversation = model<ConversationDoc>("Conversation", conversationSchema);
 

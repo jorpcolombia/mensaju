@@ -173,6 +173,8 @@ export interface Conversation {
   muted?: boolean;
   /** The requester marked it to come back to: it shows as unread until they open it. */
   markedUnread?: boolean;
+  /** Staff only: the account's labels on it. */
+  labelIds?: ObjectIdString[];
   /** Staff only: when the customer last used the app, unless they hide it. */
   customerLastSeenAt?: string;
   /** Messages from the other party that the requester hasn't read yet. */
@@ -185,6 +187,25 @@ export interface Conversation {
   /** The customer blocked the account: the team can't write to them. */
   blocked?: boolean;
   createdAt: string;
+}
+
+export type LabelColor = "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink";
+
+/** A tag an account's team puts on conversations. The customer never sees it. */
+export interface Label {
+  id: ObjectIdString;
+  accountId: ObjectIdString;
+  name: string;
+  color: LabelColor;
+}
+
+/** A text an account's team sends often, written by typing "/" and its shortcut. */
+export interface QuickReply {
+  id: ObjectIdString;
+  accountId: ObjectIdString;
+  shortcut: string;
+  /** May hold {nombre} (what the team calls the customer) and {cuenta} (the account's name). */
+  text: string;
 }
 
 export type AttachmentType = "image" | "video" | "audio" | "document";

@@ -1,7 +1,8 @@
 "use client";
 
 import { translatePreview } from "@messages/shared-types";
-import type { Conversation, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import type { Conversation, Label, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import { LabelChip } from "./LabelChip";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatListTime } from "../lib/labels";
@@ -42,6 +43,7 @@ export function ConversationRow({
   verified,
   active,
   onPreference,
+  labels = [],
 }: {
   conversation: Conversation;
   viewer: MessageSenderType;
@@ -54,6 +56,8 @@ export function ConversationRow({
   verified?: boolean;
   active: boolean;
   onPreference: (change: UpdateConversationPreferencesRequest) => void;
+  /** The team's labels on it. */
+  labels?: Label[];
 }) {
   const t = useT();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -131,6 +135,10 @@ export function ConversationRow({
               )}
             </span>
             <span className="marcas">
+              {labels.slice(0, 2).map((label) => (
+                <LabelChip key={label.id} label={label} />
+              ))}
+              {labels.length > 2 && <span className="muted">+{labels.length - 2}</span>}
               {viewer === "agent" && (c.blocked || c.requestPending) && (
                 <span className="etiqueta" title={c.blocked ? t("Esta persona bloqueó la cuenta") : t("Aún no acepta tus mensajes")}>
                   {c.blocked ? t("Bloqueada") : t("Sin aceptar")}

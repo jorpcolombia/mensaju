@@ -292,6 +292,8 @@ beforeEach(async () => {
       db.Webhook,
       db.WebhookDelivery,
       db.StarredMessage,
+      db.Label,
+      db.QuickReply,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -2688,9 +2690,11 @@ describeDb("stickers under review", () => {
 
 // A real MCP client over HTTP, against the same app.
 describeDb("MCP server", () => {
-  const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "mark_as_read"];
+  const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "list_labels", "mark_as_read"];
   const SEND_TOOLS = [
     "reply",
+    "list_quick_replies",
+    "set_conversation_labels",
     "start_conversation",
     "edit_message",
     "list_broadcast_lists",
@@ -2949,6 +2953,8 @@ describeDb("MCP server", () => {
       "list_conversations",
       "get_messages",
       "search_messages",
+      "list_labels",
+      "list_quick_replies",
       "list_broadcast_lists",
       "get_broadcast_list",
     ]);
@@ -3865,5 +3871,95 @@ describeDb("last seen and read receipts", () => {
     expect(theirs.body.conversations[0].unreadCount).toBe(0);
     const mine = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(customerToken));
     expect(mine.body.messages[0].status).toBe("read");
+  });
+});
+
+describeDb("labels and quick replies", () => {
+  it("lets managers keep labels, the team put them on conversations, and keeps them from customers", async () => {
+    const { org, token, account } = await makeOrg("approved");
+    const accountId = String(account._id);
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+
+    const created = await request(app).post("/labels").set(auth(token)).send({ accountId, name: "Pago pendiente", color: "red" });
+    expect(created.status).toBe(201);
+    const labelId = created.body.label.id;
+    const twice = await request(app).post("/labels").set(auth(token)).send({ accountId, name: "Pago pendiente", color: "blue" });
+    expect(twice.status).toBe(409);
+
+    const member = await makeMember(org._id, "agent");
+    await grant(account._id, member.user._id, ["messages:read", "messages:send"]);
+    expect((await request(app).post("/labels").set(auth(member.token)).send({ accountId, name: "X", color: "red" })).status).toBe(403);
+    expect((await request(app).get("/labels").set(auth(member.token))).body.labels).toHaveLength(1);
+
+    webhookPosts.length = 0;
+    await db.Webhook.create({
+      accountId,
+      url: "https://hooks.example.com/x",
+      secret: "s",
+      events: ["conversation.labeled"],
+      createdBy: member.user._id,
+    });
+    const put = await request(app)
+      .put(`/conversations/${conversationId}/labels`)
+      .set(auth(member.token))
+      .send({ labelIds: [labelId] });
+    expect(put.status).toBe(200);
+    expect(put.body.conversation.labelIds).toEqual([labelId]);
+    await vi.waitFor(() => expect(webhookPosts.some((p) => p.body.includes("conversation.labeled"))).toBe(true));
+
+    const filtered = await request(app).get(`/conversations?labelId=${labelId}`).set(auth(token));
+    expect(filtered.body.conversations).toHaveLength(1);
+
+    const customerToken = await customerTokenFor("cust@example.com");
+    const theirs = await request(app).get(`/conversations/${conversationId}`).set(auth(customerToken));
+    expect(theirs.body.conversation.labelIds).toBeUndefined();
+    expect((await request(app).get("/labels").set(auth(customerToken))).status).toBe(403);
+
+    // Another account's label can't go on it.
+    const other = await makeOrg("approved", "Other");
+    const foreign = await request(app)
+      .post("/labels")
+      .set(auth(other.token))
+      .send({ accountId: String(other.account._id), name: "Ajena", color: "blue" });
+    const wrong = await request(app)
+      .put(`/conversations/${conversationId}/labels`)
+      .set(auth(token))
+      .send({ labelIds: [foreign.body.label.id] });
+    expect(wrong.status).toBe(400);
+
+    await request(app).delete(`/labels/${labelId}`).set(auth(token));
+    expect((await db.Conversation.findById(conversationId))!.labelIds).toEqual([]);
+  });
+
+  it("gives the account's quick replies to whoever sends", async () => {
+    const { org, token, account } = await makeOrg("approved");
+    const accountId = String(account._id);
+    const made = await request(app)
+      .post("/quick-replies")
+      .set(auth(token))
+      .send({ accountId, shortcut: "Horario", text: "Atendemos de 8 a 6, {nombre}." });
+    expect(made.status).toBe(201);
+    expect(made.body.quickReply.shortcut).toBe("horario");
+    expect(
+      (await request(app).post("/quick-replies").set(auth(token)).send({ accountId, shortcut: "con espacio", text: "x" }))
+        .status,
+    ).toBe(400);
+
+    const reader = await makeMember(org._id, "reader");
+    await grant(account._id, reader.user._id, ["messages:read"]);
+    expect((await request(app).get("/quick-replies").set(auth(reader.token))).body.quickReplies).toEqual([]);
+    const sender = await makeMember(org._id, "sender");
+    await grant(account._id, sender.user._id, ["messages:send"]);
+    expect((await request(app).get("/quick-replies").set(auth(sender.token))).body.quickReplies).toHaveLength(1);
+    expect(
+      (await request(app).patch(`/quick-replies/${made.body.quickReply.id}`).set(auth(sender.token)).send({ text: "y" }))
+        .status,
+    ).toBe(403);
+    const changed = await request(app)
+      .patch(`/quick-replies/${made.body.quickReply.id}`)
+      .set(auth(token))
+      .send({ text: "Abrimos a las 8." });
+    expect(changed.body.quickReply.text).toBe("Abrimos a las 8.");
   });
 });

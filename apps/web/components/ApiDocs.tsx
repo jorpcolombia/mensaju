@@ -300,6 +300,52 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "customerName": "Laura Gómez" }'`}</CodeBlock>
+
+        <h3 id="etiquetas">{t("Etiquetas")}</h3>
+        <p>
+          {t.rich(
+            "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.",
+            <code>labelIds</code>,
+            <code>GET /conversations?labelId=…</code>,
+          )}
+        </p>
+        <Endpoint method="GET" path="/labels" needs="messages:read" />
+        <p>{t.rich("Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.", <code>labels</code>, <code>id</code>, <code>name</code>, <code>color</code>)}</p>
+        <Endpoint method="PUT" path="/conversations/:id/labels" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.",
+            <code>labelIds</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/labels \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "labelIds": ["66f1c9d0e4b0a1b2c3d4e600"] }'`}</CodeBlock>
+        <Endpoint method="POST, PATCH, DELETE" path="/labels" needs="profile:write" />
+        <p>
+          {t.rich(
+            "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.",
+            <code>name</code>,
+            <code>color</code>,
+          )}
+        </p>
+
+        <h3 id="respuestas-rapidas">{t("Respuestas rápidas")}</h3>
+        <Endpoint method="GET" path="/quick-replies" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.",
+            <code>quickReplies</code>,
+            <code>shortcut</code>,
+            <code>text</code>,
+            <code>{"{nombre}"}</code>,
+            <code>{"{cuenta}"}</code>,
+            <code>profile:write</code>,
+            <code>POST, PATCH, DELETE /quick-replies</code>,
+          )}
+        </p>
       </section>
 
       <section id="mensajes">
@@ -628,6 +674,10 @@ curl -X PUT {API}/account/photo \\
             ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
+            [
+              "conversation.labeled",
+              <>{t.rich("Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.", <code>labelIds</code>)}</>,
+            ],
           ]}
         />
         <CodeBlock label={t("Lo que recibe tu servidor")}>{`
@@ -736,6 +786,7 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 label_not_found", t("Alguna etiqueta no existe o es de otra cuenta.")],
             ["400 photo_type_not_allowed", t("La foto no es JPEG, PNG, WebP ni GIF.")],
             ["400 photo_of_the_owner", t("Una cuenta personal muestra la foto de su dueño.")],
             ["401 invalid_api_token", t("La clave no existe, venció o fue revocada.")],
@@ -746,6 +797,12 @@ function fromMensaju(rawBody, header, secret) {
             ["404 not_found", t("No existe.")],
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
+            ["409 label_name_taken", t("Ya hay una etiqueta con ese nombre.")],
+            ["409 shortcut_taken", t("Ya hay una respuesta rápida con ese atajo.")],
+            [
+              "409 too_many_labels",
+              t("La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies."),
+            ],
             [
               "409 request_pending",
               t("Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda."),

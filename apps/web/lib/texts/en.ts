@@ -1704,4 +1704,112 @@ export const en = {
     "If you turn them off, accounts will see your messages as delivered even if you read them.",
   "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
     "{0} is the last time the customer used Mensaju; it is missing if they hide it. If the customer turned read receipts off, the messages they read stay {1}.",
+  "Administrar etiquetas":
+    "Manage labels",
+  "Agregar etiqueta":
+    "Add label",
+  "Agregar respuesta":
+    "Add reply",
+  "Amarillo":
+    "Yellow",
+  "Atajo":
+    "Shortcut",
+  "Azul":
+    "Blue",
+  "Color":
+    "Color",
+  "El equipo cambió las etiquetas de una conversación":
+    "The team changed a conversation's labels",
+  "Esta cuenta aún no tiene etiquetas.":
+    "This account has no labels yet.",
+  "Etiqueta agregada.":
+    "Label added.",
+  "Etiqueta eliminada.":
+    "Label deleted.",
+  "Etiqueta guardada.":
+    "Label saved.",
+  "Etiquetar":
+    "Label",
+  "Etiquetas":
+    "Labels",
+  "Filtrar por etiqueta":
+    "Filter by label",
+  "Gris":
+    "Gray",
+  "Morado":
+    "Purple",
+  "Naranja":
+    "Orange",
+  "No pudimos guardar las etiquetas. Inténtalo de nuevo.":
+    "We couldn't save the labels. Try again.",
+  "Nueva etiqueta":
+    "New label",
+  "Nueva respuesta":
+    "New reply",
+  "Nuevo nombre de la etiqueta":
+    "New name for the label",
+  "Ordena las conversaciones con etiquetas como «Pago pendiente» o «Nuevo cliente», y filtra la bandeja por ellas. El cliente nunca las ve.":
+    "Sort conversations with labels such as “Payment due” or “New customer”, and filter the inbox by them. The customer never sees them.",
+  "Renombrar":
+    "Rename",
+  "Respuesta agregada.":
+    "Reply added.",
+  "Respuesta eliminada.":
+    "Reply deleted.",
+  "Respuesta guardada.":
+    "Reply saved.",
+  "Respuestas rápidas":
+    "Quick replies",
+  "Rojo":
+    "Red",
+  "Rosado":
+    "Pink",
+  "Textos que el equipo escribe seguido. En una conversación, escribe / y el atajo para usarlos. Se pueden revisar antes de enviar.":
+    "Texts your team writes often. In a conversation, type / and the shortcut to use one. You can review it before sending.",
+  "Todas las etiquetas":
+    "All labels",
+  "Todavía no hay etiquetas.":
+    "No labels yet.",
+  "Todavía no hay respuestas rápidas.":
+    "No quick replies yet.",
+  "Verde":
+    "Green",
+  "{0} se cambia por el nombre que le diste al cliente y {1}, por el de esta cuenta.":
+    "{0} becomes the name you gave the customer, and {1} this account's name.",
+  "¿Eliminar la etiqueta {0}? Se quitará de todas las conversaciones.":
+    "Delete the label {0}? It will be removed from every conversation.",
+  "¿Eliminar la respuesta /{0}?":
+    "Delete the reply /{0}?",
+  "Ya hay una etiqueta con ese nombre.":
+    "There is already a label with that name.",
+  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
+    "An account can have up to 20 labels. Delete one to create another.",
+  "Esa etiqueta ya no existe. Recarga la página.":
+    "That label no longer exists. Reload the page.",
+  "Ya hay una respuesta rápida con ese atajo.":
+    "There is already a quick reply with that shortcut.",
+  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
+    "An account can have up to 100 quick replies. Delete one to create another.",
+  "Alguna etiqueta no existe o es de otra cuenta.":
+    "A label doesn't exist or belongs to another account.",
+  "Cambiar las etiquetas de una conversación.":
+    "Change a conversation's labels.",
+  "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.":
+    "Creates ({0}, {1}: gray, red, orange, yellow, green, blue, purple or pink), changes or deletes labels, up to 20 per account. Deleting one removes it from every conversation.",
+  "La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies.":
+    "The account reached 20 labels, or 100 quick replies with too_many_quick_replies.",
+  "Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.":
+    "The account's labels, in {0}, with {1}, {2} and {3}.",
+  "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.":
+    "Your team's saved texts, in {0}, each with {1} and {2}. In the text, {3} is the customer's name and {4} the account's: replace them before sending. With {5} they are created, changed and deleted at {6}, up to 100.",
+  "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.":
+    "Replaces a conversation's labels with those in {0}; an empty list removes them all. Answers with the conversation.",
+  "Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.":
+    "Your team changed a conversation's labels. Brings all the ones it has now in {0}.",
+  "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
+    "Your team sorts conversations with labels. The customer never sees them. Each conversation brings its own in {0}, and {1} filters the list by one.",
+  "Ver las etiquetas de la cuenta.":
+    "See the account's labels.",
+  "Ver las respuestas rápidas del equipo, para responder con ellas.":
+    "See the team's quick replies, to answer with them.",
 };

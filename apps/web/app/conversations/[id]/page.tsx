@@ -12,6 +12,8 @@ import { ThreadHeader } from "../../../components/ThreadHeader";
 import { apiFetch } from "../../../lib/api";
 import { customerLabel } from "../../../lib/labels";
 import { useMe } from "../../../lib/me";
+import { fillQuickReply, useAllLabels, useQuickReplies } from "../../../lib/teamTools";
+import { ConversationLabels } from "../../../components/ConversationLabels";
 import { useT } from "../../../components/I18n";
 
 export default function ConversationThreadPage() {
@@ -48,6 +50,13 @@ export default function ConversationThreadPage() {
     : (loaded ?? listed ?? null);
   const sendable = me?.accounts.filter((a) => a.permissions.includes("messages:send")).map((a) => a.id) ?? [];
   const canName = current && sendable.includes(current.accountId);
+  const labels = useAllLabels(() => getToken());
+  const savedReplies = useQuickReplies(canName ? current.accountId : undefined, () => getToken());
+  const quickReplies = savedReplies.map((r) => ({
+    shortcut: r.shortcut,
+    text: fillQuickReply(r.text, { customer: current?.customerName, account: current?.accountName }),
+  }));
+  const manages = me?.accounts.find((a) => a.id === current?.accountId)?.canManage ?? false;
 
   return (
     <>
@@ -61,6 +70,16 @@ export default function ConversationThreadPage() {
         {...(current ? customerLabel(t, current) : { title: t("Conversación") })}
         subtitle={current?.accountName ? t("Respondes como {0}", current.accountName) : undefined}
       >
+        {canName && (
+          <ConversationLabels
+            conversation={current}
+            labels={labels}
+            canManage={manages}
+            onSaved={async () => {
+              await Promise.all([load(), refresh()]);
+            }}
+          />
+        )}
         {canName && (
           <CustomerName
             key={conversationId}
@@ -83,6 +102,7 @@ export default function ConversationThreadPage() {
         infoOpen={info}
         onInfoClose={() => setInfo(false)}
         canWrite={!current?.blocked}
+        quickReplies={quickReplies}
         banner={current && <TeamRequestNotice conversation={current} />}
       />
     </>
