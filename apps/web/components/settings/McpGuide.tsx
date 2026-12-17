@@ -121,6 +121,9 @@ export function McpGuide({ children }: { children: ReactNode }) {
             t("Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan."),
           ],
           ["get_broadcast_list", t("Ver quiénes están en una lista de difusión.")],
+          ["create_broadcast_list", t("Crear una lista de difusión, vacía o con personas.")],
+          ["rename_broadcast_list", t("Cambiarle el nombre a una lista.")],
+          ["delete_broadcast_list", t("Eliminar una lista. Las conversaciones y lo ya enviado no cambian.")],
           [
             "add_to_broadcast_list",
             t("Agregar a una lista personas que ya tienen una conversación con la cuenta."),
@@ -136,7 +139,7 @@ export function McpGuide({ children }: { children: ReactNode }) {
       />
       <p>
         {t(
-          "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».",
+          "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».",
         )}
       </p>
       <p className="nota">

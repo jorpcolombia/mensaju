@@ -1627,8 +1627,14 @@ export const en = {
     "Remove people from a list. Their conversation doesn't change.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
     "Send the same text message to a whole list. Each person gets it in their own conversation, and it counts as one message of the plan.",
-  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
-    "Lists are created and deleted in the app, under Messages, Broadcast. To send to a list or change it, the key needs the “Send messages” permission.",
+  "Crear una lista de difusión, vacía o con personas.":
+    "Create a broadcast list, empty or with people.",
+  "Cambiarle el nombre a una lista.":
+    "Rename a list.",
+  "Eliminar una lista. Las conversaciones y lo ya enviado no cambian.":
+    "Delete a list. The conversations and what was already sent don't change.",
+  "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».":
+    "To see, create, change, delete or send to a list, the key needs the “Send messages” permission.",
   "Más opciones": "More options",
   "Bloquear a {0}": "Block {0}",
   "Desbloquear a {0}": "Unblock {0}",
@@ -2006,6 +2012,34 @@ export const en = {
     "Those waiting, soonest first, and those that failed in the last week, in {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancels one that hasn't gone out yet.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.":
+    "A list gathers customers of the account to send them the same message. Each one gets it in their own conversation, without seeing the others, and it counts in the plan as one message per person. People in a list are given by the id of their conversation with the account: to add someone who doesn't have one yet, write to them first with POST /messages.",
+  "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
+    "The account's lists, in {0}, with {1}, {2} and {3}; and in {4}, how many people each list can have under the plan.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.":
+    "Creates a list with {0} (up to 80 characters) and, if you like, {1}. The account can have up to 50. Answers 201 with the list in {2}. Creating it writes to no one.",
+  "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
+    "The list in {0} and its people in {1}, each as their conversation in {2}, in the order they were added.",
+  "Cambia {0}, o reemplaza todas sus personas con {1}.":
+    "Changes {0}, or replaces all its people with {1}.",
+  "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adds the conversations in {0}. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
+  "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.":
+    "Removes the conversations in {0}; those that weren't in it are ignored. To remove just one, {1} works too. Their conversation with the account doesn't change.",
+  "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
+    "Deletes the list. The conversations and the messages already sent don't change.",
+  "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
+    "Sends {0} or {1} to everyone in the list, with a {2} of your own: repeating it with the same one only writes to those who were missed. Answers {3}, how many got it, and {4}, who didn't and why. If the plan's allowance runs out, it stops. Files can't be sent to a list through the API.",
+  "Alguna conversación no es de la cuenta de la lista.":
+    "A conversation is not of the list's account.",
+  "La lista no tiene a nadie.":
+    "The list has no one in it.",
+  "Por la API, a una lista solo se le envía texto o un sticker.":
+    "Through the API, only text or a sticker can be sent to a list.",
+  "La lista pasaría las personas que permite el plan, que vienen en {0}.":
+    "The list would go over the people the plan allows, given in {0}.",
+  "La cuenta ya tiene 50 listas de difusión.":
+    "The account already has 50 broadcast lists.",
   "7 días":
     "7 days",
   "24 horas":

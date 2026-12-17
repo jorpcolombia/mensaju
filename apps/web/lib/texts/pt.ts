@@ -1632,8 +1632,14 @@ export const pt: Record<Text, string> = {
     "Remover pessoas de uma lista. A conversa delas não muda.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
     "Enviar uma mesma mensagem de texto para uma lista inteira. Cada pessoa a recebe na própria conversa, e conta como uma mensagem do plano.",
-  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
-    "As listas são criadas e excluídas no aplicativo, em Mensagens, Transmissão. Para enviar para uma lista ou alterá-la, a chave precisa da permissão “Enviar mensagens”.",
+  "Crear una lista de difusión, vacía o con personas.":
+    "Criar uma lista de transmissão, vazia ou com pessoas.",
+  "Cambiarle el nombre a una lista.":
+    "Renomear uma lista.",
+  "Eliminar una lista. Las conversaciones y lo ya enviado no cambian.":
+    "Excluir uma lista. As conversas e o que já foi enviado não mudam.",
+  "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».":
+    "Para ver, criar, alterar, excluir ou enviar para uma lista, a chave precisa da permissão “Enviar mensagens”.",
   "Más opciones": "Mais opções",
   "Bloquear a {0}": "Bloquear {0}",
   "Desbloquear a {0}": "Desbloquear {0}",
@@ -2011,6 +2017,34 @@ export const pt: Record<Text, string> = {
     "Os que esperam, o mais próximo primeiro, e os que falharam na última semana, em {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancela uma que ainda não saiu.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.":
+    "Uma lista reúne clientes da conta para enviar a eles a mesma mensagem. Cada um a recebe na sua própria conversa, sem ver os outros, e ela conta no plano como uma mensagem por pessoa. As pessoas de uma lista são indicadas pelo id da sua conversa com a conta: para adicionar alguém que ainda não tem uma, escreva primeiro com POST /messages.",
+  "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
+    "As listas da conta, em {0}, com {1}, {2} e {3}; e em {4}, quantas pessoas cada lista pode ter segundo o plano.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.":
+    "Cria uma lista com {0} (até 80 caracteres) e, se quiser, {1}. A conta pode ter até 50. Responde 201 com a lista em {2}. Criá-la não escreve para ninguém.",
+  "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
+    "A lista em {0} e suas pessoas em {1}, cada uma como sua conversa em {2}, na ordem em que foram adicionadas.",
+  "Cambia {0}, o reemplaza todas sus personas con {1}.":
+    "Altera {0}, ou substitui todas as suas pessoas com {1}.",
+  "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adiciona as conversas de {0}. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
+  "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.":
+    "Remove as conversas de {0}; as que não estavam são ignoradas. Para remover só uma, {1} também serve. A conversa delas com a conta não muda.",
+  "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
+    "Exclui a lista. As conversas e as mensagens já enviadas não mudam.",
+  "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
+    "Envia {0} ou {1} para todas as pessoas da lista, com um {2} seu: repetir com o mesmo só escreve para quem faltou. Responde {3}, quantos receberam, e {4}, quem não recebeu e por quê. Se a cota do plano acabar, para. Pela API não se enviam arquivos para uma lista.",
+  "Alguna conversación no es de la cuenta de la lista.":
+    "Alguma conversa não é da conta da lista.",
+  "La lista no tiene a nadie.":
+    "A lista não tem ninguém.",
+  "Por la API, a una lista solo se le envía texto o un sticker.":
+    "Pela API, só se envia texto ou um sticker para uma lista.",
+  "La lista pasaría las personas que permite el plan, que vienen en {0}.":
+    "A lista passaria das pessoas que o plano permite, indicadas em {0}.",
+  "La cuenta ya tiene 50 listas de difusión.":
+    "A conta já tem 50 listas de transmissão.",
   "7 días":
     "7 dias",
   "24 horas":

@@ -30,8 +30,8 @@ import { buildBroadcastAttachmentKey, copyObject, deleteObject, getObjectSize, p
 
 // Broadcast lists: one account writes the same message to many of its customers (as many as its
 // plan allows), each in their own conversation, so nobody in the list sees the others. Only staff
-// or API tokens with `messages:send` on the account may see, change or use its lists; the REST
-// routes are for signed-in staff, and tokens reach them through the MCP server.
+// or API tokens with `messages:send` on the account may see, change or use its lists, through the
+// REST routes or the MCP tools.
 
 type List = HydratedDocument<BroadcastListDoc>;
 
@@ -140,9 +140,10 @@ export async function createBroadcastList(
   req: Request,
   input: CreateBroadcastListRequest,
 ): Promise<BroadcastListDto> {
-  const account = Types.ObjectId.isValid(input.accountId)
-    ? await Account.findById(input.accountId)
-    : null;
+  // A token's lists are always of its own account.
+  const accountId = req.apiToken ? String(req.apiToken.accountId) : input.accountId;
+  if (!accountId) throw new HttpError(400, "accountId_required");
+  const account = Types.ObjectId.isValid(accountId) ? await Account.findById(accountId) : null;
   // Same answer for "no such account" and "not yours".
   if (!account || !(await staffHasPermission(req, account, "messages:send"))) {
     throw new HttpError(403, "forbidden");
@@ -150,12 +151,14 @@ export async function createBroadcastList(
   if ((await BroadcastList.countDocuments({ accountId: account._id })) >= MAX_BROADCAST_LISTS) {
     throw new HttpError(409, "broadcast_list_limit_reached");
   }
-  await assertMembers(account, input.conversationIds);
+  const conversationIds = input.conversationIds ?? [];
+  await assertMembers(account, conversationIds);
   const list = await BroadcastList.create({
     accountId: account._id,
     name: input.name,
-    conversationIds: input.conversationIds,
-    createdBy: req.user!._id,
+    conversationIds,
+    // A token's list is put down to whoever made the token.
+    createdBy: req.user?._id ?? req.apiToken!.createdBy,
   });
   return toDto(list, account.name);
 }

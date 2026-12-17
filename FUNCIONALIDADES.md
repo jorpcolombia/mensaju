@@ -413,8 +413,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Un reintento no le escribe dos veces a nadie.
   - Se salta a quien bloqueó la cuenta o no ha aceptado la solicitud.
 - **Web:** `/conversations/broadcasts`.
-- **API:** `GET|POST /broadcast-lists`, `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Solo personal con `messages:send`.
-- **MCP:** `list_broadcast_lists`, `get_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`. Por MCP no se crean ni se borran listas.
+- **API:** `GET|POST /broadcast-lists`, `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/members` (agregar), `POST /broadcast-lists/:id/members/remove` y `DELETE /broadcast-lists/:id/members/:conversationId` (quitar), `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Personal y tokens de API con `messages:send`; un token solo ve y crea listas de su cuenta, y no envía archivos a una lista (solo texto o sticker) ni pide subidas.
+- **MCP:** `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
 - **Código:** `lib/broadcasts.ts`, modelo `broadcastList`.
 
 ---
@@ -441,7 +441,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Programados: `schedule_message`, `list_scheduled_messages`, `cancel_scheduled_message`.
   - Notas: `list_notes`, `add_note`.
   - Enlace: `list_link_visits`.
-  - Listas de difusión: `list_broadcast_lists`, `get_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
+  - Listas de difusión: `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
 - **Límites:** 300 llamadas por minuto por token y 10 búsquedas en toda la bandeja por minuto.
 - **Reglas:** lo que escriben los clientes se devuelve marcado como dato (`fromCustomers()`).
 - **Web:** guía en `/panel/accounts/:id/mcp` (`components/settings/McpGuide.tsx`).

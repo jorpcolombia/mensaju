@@ -78,6 +78,7 @@ const MESSAGES: [code: string, text: Text][] = [
   ["broadcast_members_limit", "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más."],
   ["broadcast_list_limit_reached", "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra."],
   ["broadcast_list_empty", "La lista está vacía. Agrega personas antes de enviar."],
+  ["broadcast_files_not_supported", "Por la API, a una lista solo se le envía texto o un sticker."],
   ["invalid_send_at", "Elige una hora entre un minuto y 90 días desde ahora."],
   ["too_many_scheduled", "Esta conversación ya tiene 20 mensajes programados. Cancela alguno."],
   ["already_sent", "Ese mensaje ya salió."],

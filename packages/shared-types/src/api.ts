@@ -705,9 +705,15 @@ export interface GetBroadcastListResponse {
   maxMembers: number;
 }
 export interface CreateBroadcastListRequest {
-  accountId: string;
+  /** Required for staff; an API token's list is always of its own account. */
+  accountId?: string;
   name: string;
-  /** Conversations of that account, one per member. */
+  /** Conversations of that account, one per member. None if left out. */
+  conversationIds?: string[];
+}
+/** POST /broadcast-lists/:id/members and POST /broadcast-lists/:id/members/remove. */
+export interface BroadcastMembersRequest {
+  /** Conversations of the list's account: those already in (or not in) the list are ignored. */
   conversationIds: string[];
 }
 export interface UpdateBroadcastListRequest {

@@ -13,6 +13,7 @@ const SECTIONS: [id: string, label: Text][] = [
   ["enviar", "Enviar mensajes"],
   ["conversaciones", "Conversaciones"],
   ["mensajes", "Leer mensajes"],
+  ["broadcast-lists", "Listas de difusión"],
   ["stickers", "Stickers"],
   ["archivos", "Archivos"],
   ["perfil", "Perfil de la cuenta"],
@@ -627,6 +628,97 @@ curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
         <p>{t("Cancela uno que aún no ha salido.")}</p>
       </section>
 
+      <section id="broadcast-lists">
+        <h2>{t("Listas de difusión")}</h2>
+        <p>
+          {t(
+            "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.",
+          )}
+        </p>
+        <Endpoint method="GET" path="/broadcast-lists" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.",
+            <code>lists</code>,
+            <code>id</code>,
+            <code>name</code>,
+            <code>memberCount</code>,
+            <code>maxMembers</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/broadcast-lists" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.",
+            <code>name</code>,
+            <code>conversationIds</code>,
+            <code>list</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "name": "Clientes VIP", "conversationIds": ["66f1c0a2e4b0a1b2c3d4e5f0"] }'`}</CodeBlock>
+        <Endpoint method="GET" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>
+          {t.rich(
+            "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.",
+            <code>list</code>,
+            <code>members</code>,
+            <code>GET /conversations</code>,
+          )}
+        </p>
+        <Endpoint method="PATCH" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Cambia {0}, o reemplaza todas sus personas con {1}.",
+            <code>name</code>,
+            <code>conversationIds</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/broadcast-lists/:id/members" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.",
+            <code>conversationIds</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/members \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "conversationIds": ["66f1c0a2e4b0a1b2c3d4e5f0", "66f1c0a2e4b0a1b2c3d4e5f1"] }'`}</CodeBlock>
+        <Endpoint method="POST" path="/broadcast-lists/:id/members/remove" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.",
+            <code>conversationIds</code>,
+            <code>DELETE /broadcast-lists/:id/members/:conversationId</code>,
+          )}
+        </p>
+        <Endpoint method="DELETE" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>{t("Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.")}</p>
+        <Endpoint method="POST" path="/broadcast-lists/:id/messages" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.",
+            <code>text</code>,
+            <code>stickerId</code>,
+            <code>clientId</code>,
+            <code>sent</code>,
+            <code>failed</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/messages \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "text": "Esta semana, 20 % de descuento.", "clientId": "promo-2026-12" }'`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{ "sent": 41, "failed": [{ "conversationId": "66f1c0a2e4b0a1b2c3d4e5f3", "error": "blocked_by_customer" }] }`}</CodeBlock>
+      </section>
+
       <section id="stickers">
         <h2>{t("Stickers")}</h2>
         <Endpoint method="GET" path="/stickers?conversationId=…" needs="messages:read" />
@@ -998,6 +1090,9 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 invalid_members", t("Alguna conversación no es de la cuenta de la lista.")],
+            ["400 broadcast_list_empty", t("La lista no tiene a nadie.")],
+            ["400 broadcast_files_not_supported", t("Por la API, a una lista solo se le envía texto o un sticker.")],
             ["400 not_in_team", t("Alguna de las personas mencionadas no lee esa conversación.")],
             ["403 not_your_note", t("Solo quien escribió la nota puede borrarla.")],
             ["400 invalid_disappear_after", t("Ese tiempo no es uno de los permitidos.")],
@@ -1020,6 +1115,11 @@ function fromMensaju(rawBody, header, secret) {
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
             ["409 link_name_requires_verification", t("La organización aún no está verificada: su enlace es al azar.")],
+            [
+              "409 broadcast_members_limit",
+              <>{t.rich("La lista pasaría las personas que permite el plan, que vienen en {0}.", <code>limit</code>)}</>,
+            ],
+            ["409 broadcast_list_limit_reached", t("La cuenta ya tiene 50 listas de difusión.")],
             ["409 label_name_taken", t("Ya hay una etiqueta con ese nombre.")],
             ["409 shortcut_taken", t("Ya hay una respuesta rápida con ese atajo.")],
             [

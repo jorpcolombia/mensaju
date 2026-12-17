@@ -1,6 +1,7 @@
 import { Router, type Router as ExpressRouter } from "express";
 import type {
   BroadcastListResponse,
+  BroadcastMembersRequest,
   CreateBroadcastListRequest,
   PresignBroadcastAttachmentRequest,
   ListBroadcastListsResponse,
@@ -8,11 +9,11 @@ import type {
   SendBroadcastResponse,
   UpdateBroadcastListRequest,
 } from "@messages/shared-types";
-import { requireOrgSession } from "../middleware/auth.js";
-import { loadUser } from "../middleware/userContext.js";
+import { isStaff, resolveRequester } from "../middleware/requester.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
+  broadcastMembersSchema,
   createBroadcastListSchema,
   listBroadcastListsQuerySchema,
   presignBroadcastAttachmentSchema,
@@ -20,19 +21,27 @@ import {
   updateBroadcastListSchema,
 } from "../lib/schemas.js";
 import {
+  addBroadcastMembers,
   createBroadcastList,
   deleteBroadcastList,
   getBroadcastList,
   listBroadcastLists,
   presignBroadcastAttachment,
+  removeBroadcastMembers,
   sendBroadcast,
   updateBroadcastList,
 } from "../lib/broadcasts.js";
 
-/** Broadcast lists of the accounts where the signed-in user may send. Not open to API tokens. */
+/**
+ * Broadcast lists of the accounts where the requester may send (`messages:send`): signed-in staff,
+ * or an API token for the lists of its own account. Customers have none.
+ */
 export const broadcastListsRouter: ExpressRouter = Router();
 
-broadcastListsRouter.use(requireOrgSession(), loadUser);
+broadcastListsRouter.use(resolveRequester, (req, res, next) => {
+  if (!isStaff(req)) return res.status(403).json({ error: "staff_only" });
+  next();
+});
 
 broadcastListsRouter.get(
   "/",
@@ -80,15 +89,49 @@ broadcastListsRouter.delete(
   }),
 );
 
+/** Adds people to the list, keeping who was already in it. */
+broadcastListsRouter.post(
+  "/:id/members",
+  validateBody(broadcastMembersSchema),
+  asyncHandler(async (req, res) => {
+    const { conversationIds } = req.body as BroadcastMembersRequest;
+    const body: BroadcastListResponse = { list: await addBroadcastMembers(req, req.params.id!, conversationIds) };
+    res.json(body);
+  }),
+);
+
+/** Takes people out of the list; a POST because many clients can't send a body with DELETE. */
+broadcastListsRouter.post(
+  "/:id/members/remove",
+  validateBody(broadcastMembersSchema),
+  asyncHandler(async (req, res) => {
+    const { conversationIds } = req.body as BroadcastMembersRequest;
+    const body: BroadcastListResponse = { list: await removeBroadcastMembers(req, req.params.id!, conversationIds) };
+    res.json(body);
+  }),
+);
+
+/** Takes one person out of the list. */
+broadcastListsRouter.delete(
+  "/:id/members/:conversationId",
+  asyncHandler(async (req, res) => {
+    const body: BroadcastListResponse = {
+      list: await removeBroadcastMembers(req, req.params.id!, [req.params.conversationId!]),
+    };
+    res.json(body);
+  }),
+);
+
 broadcastListsRouter.post(
   "/:id/messages",
   validateBody(sendBroadcastSchema),
   asyncHandler(async (req, res) => {
-    const body: SendBroadcastResponse = await sendBroadcast(
-      req,
-      req.params.id!,
-      req.body as SendBroadcastRequest,
-    );
+    const input = req.body as SendBroadcastRequest;
+    // Files of a list are uploaded to storage directly, which the public API never shows.
+    if (req.apiToken && input.attachments?.length) {
+      return res.status(400).json({ error: "broadcast_files_not_supported" });
+    }
+    const body: SendBroadcastResponse = await sendBroadcast(req, req.params.id!, input);
     res.json(body);
   }),
 );
@@ -98,6 +141,7 @@ broadcastListsRouter.post(
   "/:id/attachments/presign",
   validateBody(presignBroadcastAttachmentSchema),
   asyncHandler(async (req, res) => {
+    if (req.apiToken) return res.status(404).json({ error: "not_found" });
     res.json(await presignBroadcastAttachment(req, req.params.id!, req.body as PresignBroadcastAttachmentRequest));
   }),
 );

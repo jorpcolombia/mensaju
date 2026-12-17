@@ -306,9 +306,19 @@ const broadcastMembers = z
   .transform((ids) => [...new Set(ids)]);
 
 export const createBroadcastListSchema = z.object({
-  accountId: objectId,
+  // Implied for an API token: it belongs to one account.
+  accountId: objectId.optional(),
   name: broadcastName,
-  conversationIds: broadcastMembers,
+  conversationIds: broadcastMembers.default([]),
+});
+
+/** People to add to a list or take out of it, by their conversation with the account. */
+export const broadcastMembersSchema = z.object({
+  conversationIds: z
+    .array(objectId)
+    .min(1)
+    .max(MAX_BROADCAST_MEMBERS, "too_many_members")
+    .transform((ids) => [...new Set(ids)]),
 });
 
 export const updateBroadcastListSchema = z

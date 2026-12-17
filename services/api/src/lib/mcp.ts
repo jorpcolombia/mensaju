@@ -20,10 +20,13 @@ import { env } from "../env.js";
 import { getApprovalStatus } from "./accessControl.js";
 import {
   addBroadcastMembers,
+  createBroadcastList,
+  deleteBroadcastList,
   getBroadcastList,
   listBroadcastLists,
   removeBroadcastMembers,
   sendBroadcast,
+  updateBroadcastList,
 } from "./broadcasts.js";
 import { listConversations } from "./conversations.js";
 import { incrWithTtl } from "./counter.js";
@@ -69,6 +72,8 @@ const ERRORS: Record<string, string> = {
   invalid_members:
     "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
   broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
+  broadcast_list_limit_reached:
+    "No se creó: la cuenta ya tiene 50 listas de difusión, el máximo. Elimina alguna con delete_broadcast_list.",
   blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
   invalid_send_at: "La hora debe estar entre un minuto y 90 días desde ahora.",
   too_many_scheduled: "Esa conversación ya tiene 20 mensajes programados. Cancela alguno.",
@@ -619,12 +624,14 @@ const members = z
   .max(MAX_BROADCAST_MEMBERS)
   .describe("Los ids de las conversaciones de esas personas con la cuenta, de list_conversations.");
 
+const listName = z.string().trim().min(1).max(80).describe("El nombre de la lista; solo lo ve el equipo.");
+
 /** A list as the model sees it. Its name and the customers' names are written by the team. */
 const presentList = (l: BroadcastList) => ({ id: l.id, name: l.name, memberCount: l.memberCount });
 
 /**
  * Broadcast lists of the account: the same message to many customers, each in their own conversation.
- * They need `messages:send`, like the REST routes; lists are made and deleted in the web app.
+ * They need `messages:send`, like the REST routes.
  */
 function registerBroadcastTools(server: McpServer, req: Request) {
   server.registerTool(
@@ -632,7 +639,7 @@ function registerBroadcastTools(server: McpServer, req: Request) {
     {
       title: "Ver las listas de difusión",
       description:
-        "Muestra las listas de difusión de la cuenta: su id, nombre y cuántas personas tienen, y `maxMembers`, cuántas puede tener cada lista según el plan. Las listas se crean en la aplicación web.",
+        "Muestra las listas de difusión de la cuenta: su id, nombre y cuántas personas tienen, y `maxMembers`, cuántas puede tener cada lista según el plan.",
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () =>
@@ -659,6 +666,49 @@ function registerBroadcastTools(server: McpServer, req: Request) {
           maxMembers,
           members: people.map((c) => ({ conversationId: c.id, customerName: c.customerName })),
         });
+      }),
+  );
+
+  server.registerTool(
+    "create_broadcast_list",
+    {
+      title: "Crear una lista de difusión",
+      description:
+        "Crea una lista de difusión de la cuenta con un nombre y, si se dan, las personas que la forman, por el id de su conversación con la cuenta. La cuenta puede tener hasta 50 listas. Crearla no le escribe a nadie.",
+      inputSchema: z.object({
+        name: listName,
+        conversationIds: members.optional(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ name, conversationIds }) =>
+      answer(async () => plain(presentList(await createBroadcastList(req, { name, conversationIds })))),
+  );
+
+  server.registerTool(
+    "rename_broadcast_list",
+    {
+      title: "Cambiar el nombre de una lista",
+      description: "Cambia el nombre de una lista de difusión. Las personas de la lista no lo ven.",
+      inputSchema: z.object({ listId, name: listName }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ listId: id, name }) => answer(async () => plain(presentList(await updateBroadcastList(req, id, { name })))),
+  );
+
+  server.registerTool(
+    "delete_broadcast_list",
+    {
+      title: "Eliminar una lista de difusión",
+      description:
+        "Elimina una lista de difusión. Las conversaciones de sus personas y los mensajes que ya se enviaron no cambian. No se puede deshacer: confírmalo con el usuario.",
+      inputSchema: z.object({ listId }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ listId: id }) =>
+      answer(async () => {
+        await deleteBroadcastList(req, id);
+        return plain({ deleted: id });
       }),
   );
 

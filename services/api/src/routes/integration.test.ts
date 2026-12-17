@@ -2992,6 +2992,9 @@ describeDb("MCP server", () => {
     "edit_message",
     "list_broadcast_lists",
     "get_broadcast_list",
+    "create_broadcast_list",
+    "rename_broadcast_list",
+    "delete_broadcast_list",
     "add_to_broadcast_list",
     "remove_from_broadcast_list",
     "send_to_broadcast_list",
@@ -3236,6 +3239,29 @@ describeDb("MCP server", () => {
     expect(await db.Message.countDocuments({ text: { $in: ["no", "después"] } })).toBe(0);
   });
 
+  it("creates, renames and deletes broadcast lists of its own account", async () => {
+    const { account, token } = await makeOrg("approved");
+    const a = (await outreach(token, "a@example.com")).body.message.conversationId;
+    const client = await connect((await apiToken(token)).secret);
+
+    const created = await data(client, "create_broadcast_list", { name: "Clientes", conversationIds: [a] });
+    expect(created).toMatchObject({ name: "Clientes", memberCount: 1 });
+    const list = await db.BroadcastList.findById(created.id);
+    expect(String(list!.accountId)).toBe(String(account._id));
+    expect((await data(client, "create_broadcast_list", { name: "Vacía" })).memberCount).toBe(0);
+    expect((await data(client, "rename_broadcast_list", { listId: created.id, name: "VIP" })).name).toBe("VIP");
+    expect(await data(client, "delete_broadcast_list", { listId: created.id })).toEqual({ deleted: created.id });
+    expect(await db.BroadcastList.exists({ _id: created.id })).toBeNull();
+    expect((await call(client, "rename_broadcast_list", { listId: created.id, name: "x" })).text).toContain(
+      "No existe",
+    );
+
+    await db.BroadcastList.insertMany(
+      Array.from({ length: 49 }, (_, i) => ({ accountId: account._id, name: `L${i}`, createdBy: list!.createdBy })),
+    );
+    expect((await call(client, "create_broadcast_list", { name: "Una más" })).text).toContain("50 listas");
+  });
+
   it("says which tools only read and which overwrite", async () => {
     const { token } = await makeOrg("approved");
     const { tools } = await (await connect((await apiToken(token)).secret)).listTools();
@@ -3254,7 +3280,12 @@ describeDb("MCP server", () => {
       "list_broadcast_lists",
       "get_broadcast_list",
     ]);
-    expect(names("destructiveHint")).toEqual(["cancel_scheduled_message", "edit_message", "remove_from_broadcast_list"]);
+    expect(names("destructiveHint")).toEqual([
+      "cancel_scheduled_message",
+      "edit_message",
+      "delete_broadcast_list",
+      "remove_from_broadcast_list",
+    ]);
     expect(tools.every((t) => t.title && t.description && t.annotations)).toBe(true);
   });
 
@@ -3618,6 +3649,83 @@ describeDb("broadcast lists", () => {
       204,
     );
     expect(await db.BroadcastList.countDocuments()).toBe(0);
+  });
+
+  it("lets an API token with messages:send manage its own account's lists", async () => {
+    const { account, token } = await makeOrg("approved");
+    const other = await makeOrg("approved", "Other");
+    const a = (await outreach(token, "a@example.com")).body.message.conversationId;
+    const b = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const theirs = (await outreach(other.token)).body.message.conversationId;
+    const makeToken = async (userToken: string, accountId: unknown, scopes: string[]) =>
+      (
+        await request(app)
+          .post(`/accounts/${accountId}/tokens`)
+          .set(auth(userToken))
+          .send({ name: "server", scopes })
+      ).body.secret as string;
+    const secret = await makeToken(token, account._id, ["messages:read", "messages:send"]);
+    const api = auth(secret);
+
+    // Without accountId, or with another one: always its own account.
+    const created = await request(app)
+      .post("/broadcast-lists")
+      .set(api)
+      .send({ accountId: String(other.account._id), name: "Clientes" });
+    expect(created.status).toBe(201);
+    expect(created.body.list).toMatchObject({ accountId: String(account._id), memberCount: 0 });
+    const listId = created.body.list.id;
+    expect((await request(app).post("/broadcast-lists").set(auth(token)).send({ name: "x" })).body.error).toBe(
+      "accountId_required",
+    );
+
+    const members = (path: string, conversationIds: string[]) =>
+      request(app).post(`/broadcast-lists/${listId}/${path}`).set(api).send({ conversationIds });
+    expect((await members("members", [a, b, a])).body.list.memberCount).toBe(2);
+    expect((await members("members", [a])).body.list.memberCount).toBe(2);
+    expect((await members("members", [theirs])).body.error).toBe("invalid_members");
+    expect((await members("members", [])).status).toBe(400);
+    expect((await members("members/remove", [a])).body.list.memberCount).toBe(1);
+    const removed = await request(app).delete(`/broadcast-lists/${listId}/members/${b}`).set(api);
+    expect(removed.body.list.memberCount).toBe(0);
+    await members("members", [a]);
+
+    const renamed = await request(app).patch(`/broadcast-lists/${listId}`).set(api).send({ name: "VIP" });
+    expect(renamed.body.list.name).toBe("VIP");
+    expect((await request(app).get("/broadcast-lists").set(api)).body).toMatchObject({
+      lists: [{ id: listId, name: "VIP", memberCount: 1 }],
+      maxMembers: { [String(account._id)]: 50 },
+    });
+    expect((await request(app).get(`/broadcast-lists/${listId}`).set(api)).body.members[0].id).toBe(a);
+
+    expect((await send(secret, listId, { text: "Oferta", clientId: "t1" })).body).toEqual({ sent: 1, failed: [] });
+    const file = { type: "image", mimeType: "image/png", fileName: "a.png", sizeBytes: 10 };
+    expect((await request(app).post(`/broadcast-lists/${listId}/attachments/presign`).set(api).send(file)).status).toBe(
+      404,
+    );
+    const withFile = await send(secret, listId, {
+      clientId: "t2",
+      attachments: [{ ...file, s3Key: `accounts/${account._id}/broadcasts/${listId}/a.png` }],
+    });
+    expect(withFile.body.error).toBe("broadcast_files_not_supported");
+
+    // Another account's lists, a token without messages:send, and customers get nothing.
+    const otherList = (
+      await request(app)
+        .post("/broadcast-lists")
+        .set(auth(other.token))
+        .send({ accountId: String(other.account._id), name: "Suya" })
+    ).body.list.id;
+    expect((await request(app).delete(`/broadcast-lists/${otherList}`).set(api)).status).toBe(404);
+    const reader = auth(await makeToken(token, account._id, ["messages:read"]));
+    expect((await request(app).get("/broadcast-lists").set(reader)).body.lists).toEqual([]);
+    expect((await request(app).post("/broadcast-lists").set(reader).send({ name: "x" })).status).toBe(403);
+    expect((await request(app).delete(`/broadcast-lists/${listId}`).set(reader)).status).toBe(404);
+    const customer = auth(await customerTokenFor("a@example.com"));
+    expect((await request(app).get("/broadcast-lists").set(customer)).body.error).toBe("staff_only");
+
+    expect((await request(app).delete(`/broadcast-lists/${listId}`).set(api)).status).toBe(204);
+    expect(await db.BroadcastList.exists({ _id: listId })).toBeNull();
   });
 });
 
