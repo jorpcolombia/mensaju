@@ -31,6 +31,7 @@ import { editMessage, listMessages, markConversationRead, searchMessages, sendMe
 import { customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
 import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
 import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
+import { createNote, listNotes, listTeam } from "./notes.js";
 
 const INSTRUCTIONS = `${APP_NAME} es la mensajería de una organización con sus clientes. Estás conectado a una sola cuenta: lees sus conversaciones y lo que escribes le llega al cliente de inmediato, en nombre de la cuenta.
 
@@ -408,6 +409,39 @@ function registerSendTools(server: McpServer, req: Request) {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     ({ scheduledId }) => answer(async () => plain(await cancelScheduled(req, scheduledId))),
+  );
+
+  server.registerTool(
+    "list_notes",
+    {
+      title: "Ver las notas internas",
+      description:
+        "Las notas que el equipo dejó en una conversación para sí mismo, las más recientes. El cliente no las ve. Para mencionar a alguien en add_note, sus ids salen de `team`.",
+      inputSchema: z.object({ conversationId }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ conversationId: id }) =>
+      answer(async () => {
+        const [{ notes }, team] = await Promise.all([listNotes(req, id), listTeam(req, id)]);
+        return plain({ notes, team: team.map(({ id: memberId, name }) => ({ id: memberId, name })) });
+      }),
+  );
+
+  server.registerTool(
+    "add_note",
+    {
+      title: "Dejar una nota interna",
+      description:
+        "Deja una nota para el equipo en una conversación; el cliente nunca la ve. Las personas en `mentions` (ids de `team` en list_notes) reciben un aviso.",
+      inputSchema: z.object({
+        conversationId,
+        text,
+        mentions: z.array(objectId).max(20).optional().describe("Ids de miembros del equipo a avisar."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ conversationId: id, text: body, mentions }) =>
+      answer(async () => plain(await createNote(req, id, { text: body, mentions }))),
   );
 
   server.registerTool(

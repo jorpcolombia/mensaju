@@ -888,3 +888,16 @@ button.ver-una-vez:not(:disabled) { cursor: pointer; }
 .visor-una-vez img, .visor-una-vez video { display: block; max-width: 100%; max-height: calc(100vh - 80px); margin: 40px auto 0; object-fit: contain; }
 .visor-una-vez .redondo { position: absolute; top: 12px; right: 12px; color: #fff; }
 .visor-una-vez p { text-align: center; font-size: .85rem; opacity: .8; }
+
+/* ---- Internal notes ---- */
+.nota-interna {
+  align-self: center; width: min(560px, 92%); margin: 6px auto; padding: 8px 12px; list-style: none;
+  border: 1px dashed #d8b64a; border-radius: var(--radio); background: #fff8dc; color: #4a3d10; font-size: .9rem;
+}
+.nota-interna p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nota-cabeza { display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.nota-cabeza svg { width: 14px; height: 14px; }
+.nota-cabeza time { color: var(--gris); }
+.nota-cabeza .redondo { margin-left: auto; width: 28px; height: 28px; }
+.nota-menciones { border: 0; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.nota-menciones .opcion { display: flex; align-items: center; gap: 8px; }

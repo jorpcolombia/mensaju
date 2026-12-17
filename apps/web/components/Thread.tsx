@@ -7,6 +7,7 @@ import {
   type EditMessageRequest,
   type ListMessagesResponse,
   type ListStarredMessagesResponse,
+  type ConversationNote,
   type Message,
   type MessagePoll,
   type MessageReactions,
@@ -40,9 +41,10 @@ import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon, ClockIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { ChevronIcon, ClockIcon, EditIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
 import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
 import { DisappearingBar, DisappearingDialog, disappearLabel, useDisappearing } from "./Ephemeral";
+import { NoteDialog, NoteItem, useNotes } from "./Notes";
 import { InteractiveDialog } from "./InteractiveDialog";
 import { PollDialog } from "./PollDialog";
 import { MediaViewer } from "./MediaViewer";
@@ -113,7 +115,7 @@ export function Thread({
   const [panel, setPanel] = useState<Panel>(null);
   /** A dialog that writes something besides text and files. */
   const [composing, setComposing] = useState<
-    "location" | "contact" | "poll" | "interactive" | "schedule" | "disappearing" | null
+    "location" | "contact" | "poll" | "interactive" | "schedule" | "disappearing" | "note" | null
   >(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   /** The ids of the messages the reader starred. */
@@ -143,6 +145,9 @@ export function Thread({
   const stickers = useStickers(conversationId, getToken, panel === "stickers" || Boolean(menuMessage?.sticker));
   const scheduled = useScheduled(conversationId, getToken, viewer === "agent" && canWrite);
   const [disappearAfter, setDisappearAfter] = useDisappearing(conversationId, getToken);
+  const notes = useNotes(conversationId, getToken, viewer === "agent");
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const reloadScheduledRef = useRef(scheduled.reload);
   reloadScheduledRef.current = scheduled.reload;
 
@@ -344,6 +349,11 @@ export function Thread({
         // A scheduled one went out: it leaves the list of those waiting.
         if (message.clientId?.startsWith("scheduled-")) void reloadScheduledRef.current().catch(() => {});
       });
+      if (viewer === "agent") {
+        const team = client.channels.get(`conversation:${conversationId}:team`);
+        team.subscribe("note.created", (msg) => notesRef.current.added(msg.data as ConversationNote));
+        team.subscribe("note.deleted", (msg) => notesRef.current.removed((msg.data as { noteId: string }).noteId));
+      }
       channel.subscribe("message.expired", (msg) => {
         const { messageId } = msg.data as { messageId: string };
         setList((current) => ({ ...current, messages: current.messages.filter((m) => m.id !== messageId) }));
@@ -551,16 +561,30 @@ export function Thread({
       ? [
           { key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") },
           { key: "schedule", label: t("Programar mensaje"), icon: <ClockIcon />, onPick: () => setComposing("schedule") },
+          { key: "note", label: t("Nota interna"), icon: <EditIcon />, onPick: () => setComposing("note") },
         ]
       : []),
   ];
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
   const menuIsMine = menuMessage?.senderType === viewer;
   const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
-  const rows = [
-    ...messages.map((message) => ({ key: message.id, message, pending: null })),
+  // The team's notes go among the messages by time, from the oldest message loaded on.
+  const since = olderCursor ? messages[0]?.createdAt : undefined;
+  const rows: {
+    key: string;
+    message: Message | null;
+    pending: (typeof pending)[number] | null;
+    note?: ConversationNote;
+  }[] = [
+    ...[
+      ...messages.map((message) => ({ key: message.id, message, pending: null })),
+      ...notes.notes
+        .filter((note) => !since || note.createdAt >= since)
+        .map((note) => ({ key: `note-${note.id}`, message: null, pending: null, note })),
+    ].sort((a, b) => ((a.message ?? a.note)!.createdAt < (b.message ?? b.note)!.createdAt ? -1 : 1)),
     ...pending.map((item) => ({ key: item.clientId, message: null, pending: item })),
   ];
+  const rowAt = (row: (typeof rows)[number]) => (row.message ?? row.note ?? row.pending)!.createdAt;
 
   return (
     <div
@@ -599,10 +623,10 @@ export function Thread({
           <p className="hilo-vacio">{loaded ? t("Escribe el primer mensaje de esta conversación.") : t("Cargando…")}</p>
         )}
         <ol aria-live="polite" ref={listRef}>
-          {rows.map(({ key, message, pending: item }, i) => {
-            const { createdAt } = message ?? item;
+          {rows.map(({ key, message, pending: item, note }, i) => {
+            const createdAt = rowAt(rows[i]!);
             const prev = rows[i - 1];
-            const prevAt = prev && (prev.message ?? prev.pending).createdAt;
+            const prevAt = prev && rowAt(prev);
             const newDay = !prevAt || formatDay(t, prevAt) !== formatDay(t, createdAt);
             const sender = message?.senderType ?? viewer;
             const changes = Boolean(prev) && !newDay && (prev!.message?.senderType ?? viewer) !== sender;
@@ -614,7 +638,9 @@ export function Thread({
                     {unread.count === 1 ? t("1 mensaje sin leer") : t("{0} mensajes sin leer", unread.count)}
                   </li>
                 )}
-                {message ? (
+                {note ? (
+                  <NoteItem note={note} getToken={getToken} onRemoved={() => notes.removed(note.id)} />
+                ) : message ? (
                   <MessageBubble
                     message={message}
                     mine={sender === viewer}
@@ -632,7 +658,7 @@ export function Thread({
                     onVote={(optionIds) => void vote(message, optionIds)}
                   />
                 ) : (
-                  <OutgoingBubble message={item} changes={changes} authorOf={authorOf} />
+                  <OutgoingBubble message={item!} changes={changes} authorOf={authorOf} />
                 )}
               </Fragment>
             );
@@ -729,6 +755,14 @@ export function Thread({
       />}
       {composing === "location" && (
         <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "note" && (
+        <NoteDialog
+          conversationId={conversationId}
+          getToken={getToken}
+          onAdded={notes.added}
+          onClose={() => setComposing(null)}
+        />
       )}
       {composing === "disappearing" && (
         <DisappearingDialog

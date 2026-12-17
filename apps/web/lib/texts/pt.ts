@@ -2023,4 +2023,48 @@ export const pt: Record<Text, string> = {
     "Ativa as mensagens temporárias com {0} em 86400000 (24 horas), 604800000 (7 dias) ou 7776000000 (90 dias), ou as desativa com {1}. O cliente também pode. As mensagens enviadas desde então trazem {2} e são apagadas, com seus arquivos, nessa hora: guarde no seu servidor o que precisar antes.",
   "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
     "Um dos dois ativou ou desativou as mensagens temporárias. Traz {0} ({1} se desativadas) e {2}.",
+  "Alguien del equipo dejó una nota interna":
+    "Alguém da equipe deixou uma nota interna",
+  "Alguien del equipo dejó una nota interna. Trae la nota, con {0}.":
+    "Alguém da equipe deixou uma nota interna. Traz a nota, com {0}.",
+  "Alguna de las personas mencionadas no lee esa conversación.":
+    "Alguma das pessoas mencionadas não lê essa conversa.",
+  "Alguna de las personas mencionadas no lee esta conversación.":
+    "Alguma das pessoas mencionadas não lê esta conversa.",
+  "Avisar a":
+    "Avisar",
+  "Avisó a {0}":
+    "Avisou {0}",
+  "Borra una nota; solo quien la escribió.":
+    "Apaga uma nota; só quem a escreveu.",
+  "Borrar nota":
+    "Apagar nota",
+  "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.":
+    "Deixa uma nota com {0}, assinada com o nome da chave. Em {1} vão os ids de quem deve receber um aviso, de {2}; avisa também com {3}.",
+  "Dejar una nota interna y avisar a alguien del equipo.":
+    "Deixar uma nota interna e avisar alguém da equipe.",
+  "Guardar nota":
+    "Salvar nota",
+  "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.":
+    "As notas que a equipe deixa numa conversa para si mesma: o cliente nunca as vê. Chegam de 50 em 50, da mais antiga à mais recente; {0} traz as anteriores.",
+  "No pudimos borrarla. Inténtalo de nuevo.":
+    "Não conseguimos apagá-la. Tente de novo.",
+  "No pudimos guardar la nota. Inténtalo de nuevo.":
+    "Não conseguimos salvar a nota. Tente de novo.",
+  "Nota":
+    "Nota",
+  "Nota interna":
+    "Nota interna",
+  "Nota interna de {0}":
+    "Nota interna de {0}",
+  "Notas internas":
+    "Notas internas",
+  "Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.":
+    "Quem da equipe lê a conversa, em {0}: podem ser mencionados.",
+  "Solo la ve tu equipo; el cliente nunca.":
+    "Só sua equipe a vê; o cliente nunca.",
+  "Solo quien escribió la nota puede borrarla.":
+    "Só quem escreveu a nota pode apagá-la.",
+  "Ver las notas internas de una conversación y a quién se puede mencionar.":
+    "Ver as notas internas de uma conversa e quem pode ser mencionado.",
 };

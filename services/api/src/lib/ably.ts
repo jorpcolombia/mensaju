@@ -16,6 +16,11 @@ export function conversationChannelName(conversationId: string): string {
   return `conversation:${conversationId}`;
 }
 
+/** Where the team of a conversation hears of its notes: only staff tokens reach it. */
+export function teamChannelName(conversationId: string): string {
+  return `conversation:${conversationId}:team`;
+}
+
 export function accountNotificationsChannelName(accountId: string): string {
   return `account:${accountId}:notifications`;
 }

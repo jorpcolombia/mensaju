@@ -301,6 +301,7 @@ beforeEach(async () => {
       db.Label,
       db.QuickReply,
       db.ScheduledMessage,
+      db.ConversationNote,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -2577,9 +2578,14 @@ describeDb("realtime and notifications", () => {
     const other = await makeThread("Other", "other@example.com");
     const channels = async (t: string, body: object) =>
       Object.keys(JSON.parse((await request(app).post("/ably/token").set(auth(t)).send(body)).body.capability));
-    expect(await channels(token, { conversationId })).toEqual([`conversation:${conversationId}`]);
+    expect(await channels(token, { conversationId })).toEqual([
+      `conversation:${conversationId}`,
+      `conversation:${conversationId}:team`,
+    ]);
     expect(await channels(token, { conversationId: null })).toEqual([`account:${account._id}:notifications`]);
     expect(await channels(customerToken, { conversationId: null })).toHaveLength(1);
+    // The team channel, where notes go, never reaches a customer.
+    expect(await channels(customerToken, { conversationId })).toEqual([`conversation:${conversationId}`]);
     const foreign = request(app).post("/ably/token").set(auth(token));
     expect((await foreign.send({ conversationId: other.conversationId })).status).toBe(403);
   });
@@ -2703,6 +2709,8 @@ describeDb("MCP server", () => {
     "schedule_message",
     "list_scheduled_messages",
     "cancel_scheduled_message",
+    "list_notes",
+    "add_note",
     "send_poll",
     "list_quick_replies",
     "set_conversation_labels",
@@ -2966,6 +2974,7 @@ describeDb("MCP server", () => {
       "search_messages",
       "list_labels",
       "list_scheduled_messages",
+      "list_notes",
       "list_quick_replies",
       "list_broadcast_lists",
       "get_broadcast_list",
@@ -4243,5 +4252,43 @@ describeDb("disappearing and view-once messages", () => {
     expect(s3Sizes.has(key)).toBe(false);
     const after = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(token));
     expect(after.body.messages.find((m: { id: string }) => m.id === id).viewOnce.viewedAt).toBeTruthy();
+  });
+});
+
+describeDb("internal notes", () => {
+  it("keeps notes for the team, notifies who they mention and never shows them to the customer", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const ana = await makeMember(String(org._id), "ana");
+    await grant(account._id, ana.user._id, ["messages:read"]);
+    const customerToken = await customerTokenFor("cust@example.com");
+
+    const team = await request(app).get(`/conversations/${conversationId}/team`).set(auth(token));
+    expect(team.body.members.map((m: { id: string }) => m.id)).toContain(String(ana.user._id));
+    expect((await request(app).get(`/conversations/${conversationId}/team`).set(auth(customerToken))).status).toBe(403);
+
+    const stranger = "6650f0f0f0f0f0f0f0f0f0f0";
+    expect(
+      (await request(app).post(`/conversations/${conversationId}/notes`).set(auth(token)).send({ text: "hi", mentions: [stranger] }))
+        .body.error,
+    ).toBe("not_in_team");
+    published.length = 0;
+    const note = await request(app)
+      .post(`/conversations/${conversationId}/notes`)
+      .set(auth(token))
+      .send({ text: "@ana mira este caso", mentions: [String(ana.user._id)] });
+    expect(note.status).toBe(201);
+    expect(note.body.note.mentions[0].name).toBeTruthy();
+    expect(published.every((p) => p.channel === `conversation:${conversationId}:team`)).toBe(true);
+
+    expect((await request(app).get(`/conversations/${conversationId}/notes`).set(auth(customerToken))).status).toBe(403);
+    const listed = await request(app).get(`/conversations/${conversationId}/notes`).set(auth(ana.token));
+    expect(listed.body.notes.map((n: { text: string }) => n.text)).toEqual(["@ana mira este caso"]);
+    const messages = await request(app).get(`/conversations/${conversationId}/messages`).set(auth(customerToken));
+    expect(JSON.stringify(messages.body)).not.toContain("mira este caso");
+
+    expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(ana.token))).body.error).toBe("not_your_note");
+    expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(token))).status).toBe(204);
   });
 });

@@ -26,6 +26,8 @@ import type {
   OrgRole,
   QuickReply,
   ScheduledMessage,
+  ConversationNote,
+  TeamMember,
   Sticker,
   StickerPack,
   User,
@@ -197,6 +199,22 @@ export interface UpdateConversationPreferencesRequest {
 
 export type AutoRepliesResponse = AutoReplies;
 export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
+
+export interface ListNotesResponse {
+  notes: ConversationNote[];
+  nextCursor?: string;
+}
+export interface CreateNoteRequest {
+  text: string;
+  /** Ids of team members to notify, from `GET /conversations/:id/team`. */
+  mentions?: string[];
+}
+export interface NoteResponse {
+  note: ConversationNote;
+}
+export interface ListTeamResponse {
+  members: TeamMember[];
+}
 
 /** Turns disappearing messages on for one of the allowed times, or off with null. */
 export interface SetDisappearingRequest {
@@ -719,7 +737,8 @@ export type WebhookEvent =
   | "conversation.unblocked"
   | "conversation.labeled"
   | "poll.voted"
-  | "conversation.disappearing";
+  | "conversation.disappearing"
+  | "note.created";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -730,6 +749,7 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "conversation.labeled",
   "poll.voted",
   "conversation.disappearing",
+  "note.created",
 ];
 
 export interface Webhook {

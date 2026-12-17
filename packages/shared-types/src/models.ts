@@ -422,3 +422,21 @@ export interface ApprovalAuditLogEntry {
   note?: string;
   createdAt: string;
 }
+
+/** A note the team leaves in a conversation for itself; the customer never sees it. */
+export interface ConversationNote {
+  id: ObjectIdString;
+  conversationId: ObjectIdString;
+  author: { type: "user" | "token"; id: ObjectIdString; name: string };
+  text: string;
+  /** Members of the team mentioned in it, who were notified. */
+  mentions: TeamMember[];
+  createdAt: string;
+}
+
+/** Someone of the team who reads an account's conversations, to mention in a note. */
+export interface TeamMember {
+  id: ObjectIdString;
+  name: string;
+  imageUrl?: string;
+}

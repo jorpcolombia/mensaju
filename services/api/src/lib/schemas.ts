@@ -487,6 +487,11 @@ export const updateAutoRepliesSchema = z
   .refine((v) => !v.greeting?.enabled || v.greeting.text, { message: "text_required", path: ["greeting"] })
   .refine((v) => !v.away?.enabled || v.away.text, { message: "text_required", path: ["away"] });
 
+export const createNoteSchema = z.object({
+  text: z.string().trim().min(1).max(4096),
+  mentions: z.array(objectId).max(20).optional(),
+});
+
 export const setDisappearingSchema = z.object({ afterMs: z.number().int().positive().nullable() });
 
 export const scheduleMessageSchema = z.object({
@@ -549,6 +554,7 @@ const webhookEvents = z
       "conversation.labeled",
       "poll.voted",
       "conversation.disappearing",
+      "note.created",
     ]),
   )
   .min(1)

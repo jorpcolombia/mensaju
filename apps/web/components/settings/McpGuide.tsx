@@ -110,6 +110,8 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["schedule_message", t("Programar un mensaje para más tarde.")],
           ["list_scheduled_messages", t("Ver los mensajes programados de una conversación.")],
           ["cancel_scheduled_message", t("Cancelar un mensaje programado.")],
+          ["list_notes", t("Ver las notas internas de una conversación y a quién se puede mencionar.")],
+          ["add_note", t("Dejar una nota interna y avisar a alguien del equipo.")],
           ["send_poll", t("Enviar una encuesta al cliente.")],
           ["list_quick_replies", t("Ver las respuestas rápidas del equipo, para responder con ellas.")],
           ["set_conversation_labels", t("Cambiar las etiquetas de una conversación.")],

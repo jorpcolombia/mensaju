@@ -10,6 +10,7 @@ import {
   Message,
   StarredMessage,
   ScheduledMessage,
+  ConversationNote,
   StickerFavorite,
 } from "@messages/db";
 import type { CustomerDataExport } from "@messages/shared-types";
@@ -145,6 +146,7 @@ export async function deleteConversationData(conversationId: string): Promise<vo
   await Message.deleteMany({ conversationId });
   await ConversationPreference.deleteMany({ conversationId });
   await StarredMessage.deleteMany({ conversationId });
+  await ConversationNote.deleteMany({ conversationId });
   await ScheduledMessage.deleteMany({ conversationId });
   await BroadcastList.updateMany({ conversationIds: conversationId }, { $pull: { conversationIds: conversationId } });
   await Conversation.deleteOne({ _id: conversationId });

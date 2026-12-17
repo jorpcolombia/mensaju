@@ -2018,4 +2018,48 @@ export const en = {
     "Turns disappearing messages on with {0} at 86400000 (24 hours), 604800000 (7 days) or 7776000000 (90 days), or off with {1}. The customer can too. Messages sent from then on bring {2} and are deleted, with their files, at that time: keep what you need on your server before.",
   "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
     "One of the two turned disappearing messages on or off. Brings {0} ({1} if turned off) and {2}.",
+  "Alguien del equipo dejó una nota interna":
+    "Someone on the team left an internal note",
+  "Alguien del equipo dejó una nota interna. Trae la nota, con {0}.":
+    "Someone on the team left an internal note. Brings the note, with {0}.",
+  "Alguna de las personas mencionadas no lee esa conversación.":
+    "One of the people mentioned doesn't read that conversation.",
+  "Alguna de las personas mencionadas no lee esta conversación.":
+    "One of the people mentioned doesn't read this conversation.",
+  "Avisar a":
+    "Notify",
+  "Avisó a {0}":
+    "Notified {0}",
+  "Borra una nota; solo quien la escribió.":
+    "Deletes a note; only whoever wrote it.",
+  "Borrar nota":
+    "Delete note",
+  "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.":
+    "Leaves a note with {0}, signed with the key's name. {1} holds the ids of those who should be notified, from {2}; it is also announced with {3}.",
+  "Dejar una nota interna y avisar a alguien del equipo.":
+    "Leave an internal note and notify someone on the team.",
+  "Guardar nota":
+    "Save note",
+  "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.":
+    "The notes the team leaves in a conversation for itself: the customer never sees them. They come 50 at a time, oldest to newest; {0} brings the earlier ones.",
+  "No pudimos borrarla. Inténtalo de nuevo.":
+    "We couldn't delete it. Try again.",
+  "No pudimos guardar la nota. Inténtalo de nuevo.":
+    "We couldn't save the note. Try again.",
+  "Nota":
+    "Note",
+  "Nota interna":
+    "Internal note",
+  "Nota interna de {0}":
+    "Internal note by {0}",
+  "Notas internas":
+    "Internal notes",
+  "Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.":
+    "Who on the team reads the conversation, in {0}: they can be mentioned.",
+  "Solo la ve tu equipo; el cliente nunca.":
+    "Only your team sees it; the customer never does.",
+  "Solo quien escribió la nota puede borrarla.":
+    "Only whoever wrote the note can delete it.",
+  "Ver las notas internas de una conversación y a quién se puede mencionar.":
+    "See a conversation's internal notes and who can be mentioned.",
 };

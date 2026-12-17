@@ -79,6 +79,8 @@ const MESSAGES: [code: string, text: Text][] = [
   ["invalid_send_at", "Elige una hora entre un minuto y 90 días desde ahora."],
   ["too_many_scheduled", "Esta conversación ya tiene 20 mensajes programados. Cancela alguno."],
   ["already_sent", "Ese mensaje ya salió."],
+  ["not_in_team", "Alguna de las personas mencionadas no lee esta conversación."],
+  ["not_your_note", "Solo quien escribió la nota puede borrarla."],
   ["already_viewed", "Ya la abriste: solo se puede ver una vez."],
   ["not_for_you", "Solo la persona que la recibe puede abrirla."],
   ["option_not_found", "Esa opción ya no existe."],

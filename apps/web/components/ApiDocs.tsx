@@ -349,6 +349,34 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
           )}
         </p>
 
+        <h3 id="notas">{t("Notas internas")}</h3>
+        <Endpoint method="GET" path="/conversations/:id/notes" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.",
+            <code>?before=nextCursor</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/conversations/:id/notes" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.",
+            <code>text</code>,
+            <code>mentions</code>,
+            <code>GET /conversations/:id/team</code>,
+            <code>note.created</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/notes \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "text": "Ya le enviamos el reembolso.", "mentions": ["66f1c0a2e4b0a1b2c3d4e5f9"] }'`}</CodeBlock>
+        <Endpoint method="GET" path="/conversations/:id/team" needs="messages:read" />
+        <p>{t.rich("Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.", <code>members</code>)}</p>
+        <Endpoint method="DELETE" path="/notes/:id" needs="messages:read" />
+        <p>{t("Borra una nota; solo quien la escribió.")}</p>
+
         <h3 id="etiquetas">{t("Etiquetas")}</h3>
         <p>
           {t.rich(
@@ -778,6 +806,10 @@ curl -X PUT {API}/account/auto-replies \\
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
             [
+              "note.created",
+              <>{t.rich("Alguien del equipo dejó una nota interna. Trae la nota, con {0}.", <code>mentions</code>)}</>,
+            ],
+            [
               "conversation.disappearing",
               <>
                 {t.rich(
@@ -913,6 +945,8 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 not_in_team", t("Alguna de las personas mencionadas no lee esa conversación.")],
+            ["403 not_your_note", t("Solo quien escribió la nota puede borrarla.")],
             ["400 invalid_disappear_after", t("Ese tiempo no es uno de los permitidos.")],
             [
               "400 view_once_needs_one_photo_or_video",

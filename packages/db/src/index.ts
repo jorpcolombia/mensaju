@@ -21,3 +21,4 @@ export * from "./models/starredMessage.js";
 export * from "./models/quickReply.js";
 export * from "./models/label.js";
 export * from "./models/scheduledMessage.js";
+export * from "./models/conversationNote.js";
