@@ -21,6 +21,7 @@ export default function nextConfig(phase) {
         ["/conversations/telefono", "/conversations/phone"],
         ["/c/cuenta", "/account"],
         ["/documentacion", "/docs"],
+        ["/panel/organizations/:id/api", "/docs"],
         ["/precios", "/pricing"],
         ["/privacidad", "/privacy"],
         ["/terminos", "/terms"],

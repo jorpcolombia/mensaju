@@ -33,17 +33,16 @@ function Endpoint({ method, path, needs }: { method: string; path: string; needs
 }
 
 /**
- * The API documentation, written by hand: update it whenever a route usable with an API token changes.
- * Inside an organization's settings its links go to that organization; on the public page, to the panel and the plans.
+ * The API documentation, public at /docs and nowhere else, written by hand: update it whenever a route usable
+ * with an API token changes. Its links go to the panel and the plans.
  */
-export function ApiDocs({ organizationId }: { organizationId?: string }) {
+export function ApiDocs() {
   const t = useT();
-  const panel = organizationId ? `/panel/organizations/${organizationId}` : "/panel";
-  const Title = organizationId ? "h2" : "h1";
+  const panel = "/panel";
   return (
     <div className="docs">
       <section>
-        <Title>{t("Documentación de la API")}</Title>
+        <h1>{t("Documentación de la API")}</h1>
         <p className="muted">{t("Envía y lee los mensajes de una cuenta desde tu propio servidor.")}</p>
         <nav className="indice" aria-label={t("Contenido")}>
           {SECTIONS.map(([id, label]) => (
@@ -656,7 +655,7 @@ curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
             "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.",
             <code>url</code>,
             <code>sticker</code>,
-            <Link href={organizationId ? `${panel}/stickers` : panel}>{t("Stickers")}</Link>,
+            <Link href={panel}>{t("Stickers")}</Link>,
           )}
         </p>
       </section>
@@ -953,11 +952,7 @@ function fromMensaju(rawBody, header, secret) {
           <li>
             {t.rich(
               "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.",
-              organizationId ? (
-                <Link href={`${panel}/plan`}>{t("Ver tu plan y lo que llevas")}</Link>
-              ) : (
-                <Link href="/pricing">{t("Ver los planes")}</Link>
-              ),
+              <Link href="/pricing">{t("Ver los planes")}</Link>,
             )}
           </li>
           <li>

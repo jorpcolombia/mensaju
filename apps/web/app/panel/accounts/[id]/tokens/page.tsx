@@ -39,9 +39,7 @@ export default function AccountTokensPage() {
           <code>Authorization: Bearer snd_…</code>,
           <Link href={`/panel/accounts/${account.id}/mcp`}>{t("conectar un asistente de IA")}</Link>,
         )}{" "}
-        {account.organizationId && (
-          <Link href={`/panel/organizations/${account.organizationId}/api`}>{t("Ver la documentación")}</Link>
-        )}
+        <Link href="/docs">{t("Ver la documentación")}</Link>
       </p>
       {newSecret && (
         <div className="secreto" role="status">

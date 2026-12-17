@@ -52,7 +52,7 @@ function EventBoxes({ value, onChange }: { value: WebhookEvent[]; onChange: (eve
 
 export default function AccountWebhooksPage() {
   const t = useT();
-  const { account, path, call, run, fail, setMessage } = useAccountSettings();
+  const { path, call, run, fail, setMessage } = useAccountSettings();
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(["message.created"]);
@@ -80,9 +80,7 @@ export default function AccountWebhooksPage() {
         {t(
           "Mensaju avisa a tu servidor, con un POST firmado, de lo que pasa en las conversaciones de esta cuenta: así no tienes que preguntar cada rato si hay mensajes nuevos.",
         )}{" "}
-        {account.organizationId && (
-          <Link href={`/panel/organizations/${account.organizationId}/api#webhooks`}>{t("Ver la documentación")}</Link>
-        )}
+        <Link href="/docs#webhooks">{t("Ver la documentación")}</Link>
       </p>
       {newSecret && (
         <div className="secreto" role="status">

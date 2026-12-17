@@ -857,7 +857,7 @@ export const en = {
     "Leave {0}? You'll lose access to its accounts.",
   "Saliste de la organización.": "You left the organization.",
   "Salir de la organización": "Leave the organization",
-  // app/panel/organizations/[id]/api/page.tsx
+  // components/ApiDocs.tsx
   "Primer mensaje": "First message",
   "Claves y permisos": "Keys and permissions",
   Archivos: "Files",
@@ -948,7 +948,6 @@ export const en = {
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Your plan's limits, also across all accounts: messages per day and contacts per month. A contact is each different customer you write to in the month. {0}.",
   "Ver los planes": "See the plans",
-  "Ver tu plan y lo que llevas": "See your plan and what you've used",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requests per minute with each key. Those that arrive without a valid key are counted by IP address.",
   "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":

@@ -428,7 +428,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/apiTokens.ts`, `middleware/requester.ts` (`resolveRequester`).
 
 ### Documentación de la API
-- **Qué hace:** documentación escrita a mano de las rutas, errores y eventos de webhook. Es pública en `/docs` y también está en `/panel/organizations/:id/api`.
+- **Qué hace:** documentación escrita a mano de las rutas, errores y eventos de webhook. Es pública en `/docs`, su única copia, enlazada desde el pie de página, la configuración de cada organización y las páginas de claves de API y webhooks.
 - **Código:** `components/ApiDocs.tsx`.
 
 ### Servidor MCP
