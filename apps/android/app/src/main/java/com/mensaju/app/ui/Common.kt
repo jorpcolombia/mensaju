@@ -33,13 +33,14 @@ import java.time.format.FormatStyle
 
 /**
  * What a conversation is called: the account for a customer; for the team, the name it gave the
- * customer, or "Cliente" and the last 4 of the id (the API never tells staff who the customer is).
+ * customer, else the name in the customer's profile, else "Cliente" and the last 4 of the id.
  */
 fun conversationTitle(context: Context, conversation: Conversation, staff: Boolean): String =
     if (!staff) {
         conversation.accountName ?: context.getString(R.string.app_name)
     } else {
-        conversation.customerName ?: context.getString(R.string.customer_code, conversation.customerId.takeLast(4).uppercase())
+        conversation.customerName ?: conversation.customerProfileName
+            ?: context.getString(R.string.customer_code, conversation.customerId.takeLast(4).uppercase())
     }
 
 /** The language of the phone among those the app is written in (es, en, pt); Spanish otherwise. */

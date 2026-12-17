@@ -224,8 +224,9 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/conversations.ts`, `routes/conversations.ts`, modelo `conversation`.
 
 ### Nombre del cliente para el equipo
-- **Qué hace:** el equipo le pone al cliente un nombre propio, que el cliente nunca ve, y lo puede buscar por él.
-- **API:** `PATCH /conversations/:id` (`customerName`), o `customer.name` en `POST /messages`.
+- **Qué hace:** el equipo le pone al cliente un nombre propio, que el cliente nunca ve, y lo puede buscar por él. Si no le ha puesto uno, la bandeja (web y Android) muestra el nombre que el cliente tiene en su perfil de Clerk, y si tampoco hay, "Cliente" y 4 caracteres de su id. El equipo también busca por el nombre del perfil.
+- **Reglas:** el nombre del perfil es solo nombre y apellido de Clerk, nunca el usuario ni el correo; se toma cada vez que el cliente entra con Clerk y con el webhook `user.updated`. Quien entra solo con código por teléfono no tiene nombre de perfil.
+- **API:** `PATCH /conversations/:id` (`customerName`), o `customer.name` en `POST /messages`. `customerProfileName` viene en las conversaciones del equipo (REST y la herramienta MCP de conversaciones), nunca en las del cliente.
 
 ### Mensajes en tiempo real
 - **Qué hace:** los mensajes aparecen al instante en los dos lados.

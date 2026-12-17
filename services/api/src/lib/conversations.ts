@@ -64,22 +64,27 @@ export async function presentConversations(
   const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
   const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
   const preferenceById = new Map(preferences.map((p) => [String(p.conversationId), p]));
-  // Teams see when each customer was last here, unless they hide it.
-  const seen = staff
-    ? await Customer.find({ _id: { $in: conversations.map((c) => c.customerId) }, hideLastSeen: { $ne: true } }).select(
-        "lastSeenAt",
+  // Teams see the name each customer gave and when they were last here, unless they hide it.
+  const customers = staff
+    ? await Customer.find({ _id: { $in: conversations.map((c) => c.customerId) } }).select(
+        "displayName lastSeenAt hideLastSeen",
       )
     : [];
-  const lastSeenById = new Map(seen.map((s) => [String(s._id), s.lastSeenAt?.toISOString()]));
+  const customerById = new Map(customers.map((s) => [String(s._id), s]));
+  const lastSeen = (id: string) => {
+    const customer = customerById.get(id);
+    return customer?.hideLastSeen ? undefined : customer?.lastSeenAt?.toISOString();
+  };
 
   return conversations.map((c) => ({
     ...toConversationDto(c, unreadById.get(String(c._id)) ?? 0),
     ...presentPreference(preferenceById.get(String(c._id))),
     lastMessage: presentLastMessage(lastById.get(String(c._id)), staff),
-    customerLastSeenAt: staff ? lastSeenById.get(String(c.customerId)) : undefined,
+    customerLastSeenAt: staff ? lastSeen(String(c.customerId)) : undefined,
     accountName: accountById.get(String(c.accountId))?.name,
     accountAvatarUrl: avatarById.get(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
+    customerProfileName: staff ? customerById.get(String(c.customerId))?.displayName : undefined,
     labelIds: staff && c.labelIds?.length ? c.labelIds.map(String) : undefined,
   }));
 }

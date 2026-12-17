@@ -195,7 +195,8 @@ vi.mock("../lib/email.js", () => {
 
 const clerkEmails = vi.hoisted(() => new Map<string, string[]>());
 const clerkProfiles = vi.hoisted(
-  () => new Map<string, { displayName: string; emails: string[]; phones?: string[]; imageUrl?: string }>(),
+  () =>
+    new Map<string, { displayName: string; fullName?: string; emails: string[]; phones?: string[]; imageUrl?: string }>(),
 );
 vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/clerkUsers.js")>()),
@@ -648,6 +649,45 @@ describeDb("finding conversations", () => {
 
     expect((await rename(a.token, null)).body.conversation.customerName).toBeUndefined();
     expect((await request(app).get("/conversations/nope").set(auth(a.token))).status).toBe(404);
+  });
+
+  it("shows staff the name in the customer's profile, below the one they gave", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const id = await writeTo(a.token, "+573001112233", "Hola");
+    clerkProfiles.set("ana", {
+      displayName: "ana@example.com",
+      fullName: "Ana Ruiz",
+      emails: ["ana@example.com"],
+      phones: ["+573001112233"],
+    });
+    const signIn = await request(app).post("/auth/clerk").set(auth("clerk:ana")).send();
+    expect(signIn.status).toBe(200);
+
+    const staffSees = async () =>
+      (await request(app).get(`/conversations/${id}`).set(auth(a.token))).body.conversation as {
+        customerName?: string;
+        customerProfileName?: string;
+      };
+    expect(await staffSees()).toMatchObject({ customerProfileName: "Ana Ruiz" });
+    expect((await staffSees()).customerName).toBeUndefined();
+    expect(ids(await find(a.token, { q: "ana ruiz" }))).toEqual([id]);
+    // Never another account's customers.
+    const b = await makeOrg("approved", "Beta");
+    expect(await find(b.token, { q: "ana ruiz" })).toEqual([]);
+
+    await request(app).patch(`/conversations/${id}`).set(auth(a.token)).send({ customerName: "Laura" });
+    expect(await staffSees()).toMatchObject({ customerName: "Laura", customerProfileName: "Ana Ruiz" });
+
+    // The customer is never told what the team sees.
+    const own = await request(app).get("/conversations?requests=true").set(auth(signIn.body.token));
+    expect(own.body.conversations[0]).not.toHaveProperty("customerProfileName");
+
+    const { handleClerkEvent } = await import("../lib/clerkEvents.js");
+    await handleClerkEvent({ type: "user.updated", data: { id: "ana", first_name: "Ana", last_name: "Gómez" } });
+    expect((await staffSees()).customerProfileName).toBe("Ana Gómez");
+    // A username or email is never shown as their name.
+    await handleClerkEvent({ type: "user.updated", data: { id: "ana", username: "ana_r" } });
+    expect((await staffSees()).customerProfileName).toBeUndefined();
   });
 });
 

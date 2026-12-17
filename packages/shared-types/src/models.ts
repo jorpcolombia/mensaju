@@ -161,6 +161,8 @@ export interface Conversation {
   customerId: ObjectIdString;
   /** What the account's team calls this customer; only in staff responses. */
   customerName?: string;
+  /** The name the customer gave in their own profile, shown when the team has not named them; only in staff responses. */
+  customerProfileName?: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
   /** In search results, the latest message that contains the search. */

@@ -18,12 +18,11 @@ export function permissionsText(t: T, permissions: AccountPermission[]): string 
   return t(permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos");
 }
 
-/** The API does not tell staff who the customer is; until they name them, a thread gets a short stable label. */
-export function customerLabel(t: T, { customerName, customerId }: Conversation) {
+/** What the team called the customer, else the name in their profile, else a short stable label. */
+export function customerLabel(t: T, { customerName, customerProfileName, customerId }: Conversation) {
+  const name = customerName ?? customerProfileName;
   const code = customerId.slice(-4).toUpperCase();
-  return customerName
-    ? { title: customerName, avatarName: customerName }
-    : { title: t("Cliente {0}", code), avatarName: code };
+  return name ? { title: name, avatarName: name } : { title: t("Cliente {0}", code), avatarName: code };
 }
 
 export const formatDate = (t: T, iso: string) =>

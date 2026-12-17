@@ -55,7 +55,7 @@ export default function ConversationThreadPage() {
   const savedReplies = useQuickReplies(canName ? current.accountId : undefined, () => getToken());
   const quickReplies = savedReplies.map((r) => ({
     shortcut: r.shortcut,
-    text: fillQuickReply(r.text, { customer: current?.customerName, account: current?.accountName }),
+    text: fillQuickReply(r.text, { customer: current?.customerName ?? current?.customerProfileName, account: current?.accountName }),
   }));
   const manages = me?.accounts.find((a) => a.id === current?.accountId)?.canManage ?? false;
 

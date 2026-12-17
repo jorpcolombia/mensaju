@@ -16,7 +16,7 @@ export async function customerOfClerkUser(
   clerkUserId: string,
   provenPhone?: string,
 ): Promise<HydratedDocument<CustomerDoc>> {
-  const { phones: inClerk, emails } = await getClerkProfile(clerkUserId);
+  const { phones: inClerk, emails, fullName } = await getClerkProfile(clerkUserId);
   const phones = [...new Set([...(provenPhone ? [provenPhone] : []), ...inClerk])];
   const verified: Verified[] = [
     ...phones.map((value) => ({ type: "phone" as const, value })),
@@ -48,6 +48,8 @@ export async function customerOfClerkUser(
     customer.authProviders.push({ provider: "clerk", providerUserId: clerkUserId, linkedAt: new Date() });
   }
   customer.lastLoginAt = new Date();
+  // The teams they write to see it, as in their Clerk profile (never their username or email).
+  customer.displayName = fullName;
   await customer.save();
 
   for (const identifier of verified) await claim(customer, identifier);

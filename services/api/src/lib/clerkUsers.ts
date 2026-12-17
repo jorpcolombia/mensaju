@@ -7,12 +7,19 @@ function clerk() {
 
 export interface ClerkProfile {
   displayName: string;
+  /** First and last name, if they gave one: unlike `displayName`, never their username or email. */
+  fullName?: string;
   /** Unset when they never chose a photo (Clerk then serves a generated one). */
   imageUrl?: string;
   /** Lower-cased, *verified* email addresses. */
   emails: string[];
   /** *Verified* phone numbers, in E.164. */
   phones: string[];
+}
+
+/** The first and last name Clerk has, or undefined. */
+export function fullNameOf(firstName?: string | null, lastName?: string | null): string | undefined {
+  return [firstName, lastName].map((part) => part?.trim()).filter(Boolean).join(" ").slice(0, 120) || undefined;
 }
 
 /** Display name from the parts Clerk may have: full name, username, then the first email. */
@@ -50,6 +57,7 @@ export async function getClerkProfile(clerkUserId: string): Promise<ClerkProfile
       email: user.emailAddresses[0]?.emailAddress,
       fallback: clerkUserId,
     }),
+    fullName: fullNameOf(user.firstName, user.lastName),
     imageUrl: user.hasImage ? user.imageUrl : undefined,
     emails,
     phones: user.phoneNumbers.filter((p) => p.verification?.status === "verified").map((p) => p.phoneNumber),

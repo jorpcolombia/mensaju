@@ -1,4 +1,4 @@
-import { Account, CustomerIdentifier, Message } from "@messages/db";
+import { Account, Conversation, Customer, CustomerIdentifier, Message } from "@messages/db";
 import { Types } from "mongoose";
 
 /**
@@ -37,6 +37,22 @@ export function snippet(text: string, pattern: string): string {
 export async function searchConversations(accountIds: string[], query: string) {
   const pattern = searchPattern(query);
   const any: Record<string, unknown>[] = [{ customerName: { $regex: pattern, $options: "i" } }];
+  // Or by the name they gave in their own profile.
+  const named = await Conversation.aggregate<{ _id: Types.ObjectId }>([
+    { $match: { accountId: { $in: accountIds.map((id) => new Types.ObjectId(id)) } } },
+    {
+      $lookup: {
+        from: Customer.collection.name,
+        localField: "customerId",
+        foreignField: "_id",
+        pipeline: [{ $match: { displayName: { $regex: pattern, $options: "i" } } }, { $project: { _id: 1 } }],
+        as: "customer",
+      },
+    },
+    { $match: { "customer.0": { $exists: true } } },
+    { $project: { _id: 1 } },
+  ]);
+  if (named.length) any.push({ _id: { $in: named.map((c) => c._id) } });
 
   const digits = query.replace(/\D/g, "");
   if (digits.length >= MIN_PHONE_DIGITS && /^[\d\s()+.-]+$/.test(query)) {

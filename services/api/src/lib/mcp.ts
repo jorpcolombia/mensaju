@@ -279,6 +279,7 @@ function registerReadTools(server: McpServer, req: Request) {
           conversations: conversations.map((c) => ({
             id: c.id,
             customerName: c.customerName,
+            customerProfileName: c.customerProfileName,
             lastMessage: c.lastMessage && { from: from(c.lastMessage.senderType), status: c.lastMessage.status },
             lastMessagePreview: c.lastMessagePreview,
             lastMessageAt: c.lastMessageAt,

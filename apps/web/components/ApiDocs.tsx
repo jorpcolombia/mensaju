@@ -299,6 +299,7 @@ curl -G {API}/conversations \\
       "accountName": "Soporte",
       "customerId": "66f1bfffe4b0a1b2c3d4e5cc",
       "customerName": "Laura Gómez",
+      "customerProfileName": "Laura M. Gómez",
       "lastMessageAt": "2026-01-15T14:05:10.000Z",
       "lastMessagePreview": "¡Gracias!",
       "matchedText": "¿Me envías la factura?",
@@ -320,6 +321,11 @@ curl -G {API}/conversations \\
             "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.",
             <code>requestPending</code>,
             <code>blocked</code>,
+          )}{" "}
+          {t.rich(
+            "{0} es el nombre que le puso tu equipo al cliente y {1}, el que el cliente tiene en su perfil; cada uno solo viene si existe.",
+            <code>customerName</code>,
+            <code>customerProfileName</code>,
           )}{" "}
           {t.rich(
             "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.",
