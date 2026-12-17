@@ -2067,4 +2067,8 @@ export const pt: Record<Text, string> = {
     "Só quem escreveu a nota pode apagá-la.",
   "Ver las notas internas de una conversación y a quién se puede mencionar.":
     "Ver as notas internas de uma conversa e quem pode ser mencionado.",
+  "1 programado":
+    "1 programada",
+  "1 no salió":
+    "1 não saiu",
 };

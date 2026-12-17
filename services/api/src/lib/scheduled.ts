@@ -33,11 +33,15 @@ export function toScheduledDto(doc: HydratedDocument<ScheduledMessageDoc>): Sche
 /** A job may come a little early; one that comes much earlier waits again. */
 const EARLY_MS = 5000;
 
-const queueSend = (doc: HydratedDocument<ScheduledMessageDoc>) =>
+/**
+ * `again` is for a job that came early and waits once more: BullMQ ignores a job whose id is still
+ * taken, as the running one's is, so that one gets an id of its own.
+ */
+const queueSend = (doc: HydratedDocument<ScheduledMessageDoc>, again = false) =>
   enqueue({
     name: "scheduledSend",
     data: { scheduledId: String(doc._id) },
-    id: `scheduled-${doc._id}-${doc.sendAt.getTime()}`,
+    id: `scheduled-${doc._id}-${doc.sendAt.getTime()}${again ? `-${Date.now()}` : ""}`,
     delay: Math.max(1, doc.sendAt.getTime() - Date.now()),
   });
 
@@ -106,7 +110,7 @@ async function requesterOf(doc: HydratedDocument<ScheduledMessageDoc>): Promise<
 export async function sendScheduled(scheduledId: string): Promise<void> {
   const doc = await ScheduledMessage.findById(scheduledId);
   if (!doc || doc.status !== "pending") return;
-  if (doc.sendAt.getTime() - Date.now() > EARLY_MS) return void (await queueSend(doc));
+  if (doc.sendAt.getTime() - Date.now() > EARLY_MS) return void (await queueSend(doc, true));
 
   const req = await requesterOf(doc);
   try {

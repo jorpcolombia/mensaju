@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import type { T, Text } from "../lib/i18n";
-import { ClockIcon, CloseIcon } from "./Icons";
+import { CloseIcon, TimerIcon } from "./Icons";
 import { useT } from "./I18n";
 
 const DURATIONS: Record<number, Text> = {
@@ -27,7 +27,7 @@ export function DisappearingBar({ afterMs, onOpen }: { afterMs?: number; onOpen:
   if (!afterMs) return null;
   return (
     <button type="button" className="temporales" onClick={onOpen}>
-      <ClockIcon /> {t("Mensajes temporales: desaparecen {0} después de enviarse.", disappearLabel(t, afterMs))}
+      <TimerIcon /> {t("Mensajes temporales: desaparecen {0} después de enviarse.", disappearLabel(t, afterMs))}
     </button>
   );
 }

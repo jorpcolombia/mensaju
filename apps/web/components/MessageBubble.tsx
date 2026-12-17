@@ -21,7 +21,7 @@ import { AudioPlayer } from "./AudioPlayer";
 import { ContactCard } from "./ContactCard";
 import { InteractiveOptions, PollCard } from "./Interactive";
 import { ViewOnceCard } from "./Ephemeral";
-import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks } from "./Icons";
+import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks, TimerIcon } from "./Icons";
 import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
 import { useT } from "./I18n";
@@ -239,7 +239,7 @@ export function MessageBubble({
           )}
           {m.expiresAt && (
             <span title={t("Desaparece el {0}", formatDateTime(t, m.expiresAt))}>
-              <ClockIcon />
+              <TimerIcon />
               <span className="visually-hidden">{t("Mensaje temporal")}</span>
             </span>
           )}

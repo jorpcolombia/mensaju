@@ -107,6 +107,13 @@ export const ClockIcon = () => (
     <path d="M12 7.500V12l3 2" />
   </svg>
 );
+/** A stopwatch: disappearing messages. */
+export const TimerIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="13.500" r="7.500" />
+    <path d="M10 3h4M12 3v3M12 13.500l3-3" />
+  </svg>
+);
 export const StarIcon = () => (
   <svg {...line}>
     <path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z" />

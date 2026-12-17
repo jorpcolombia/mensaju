@@ -343,6 +343,7 @@ export async function loadMessageToChange(req: Request, id: string) {
 /** Sets the requester's side's choice in a poll and tells both sides and the account's server. */
 export async function votePoll(req: Request, id: string, optionIds: string[]): Promise<MessagePoll> {
   const { message, conversation } = await loadMessageToChange(req, id);
+  optionIds = [...new Set(optionIds)];
   const poll = message.poll;
   if (!poll) throw new HttpError(400, "not_a_poll");
   if (optionIds.some((o) => !poll.options.some((option) => option.id === o))) {

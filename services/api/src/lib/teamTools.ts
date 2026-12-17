@@ -81,7 +81,8 @@ export async function deleteLabel(req: Request, id: string): Promise<void> {
 }
 
 /** Replaces the labels of a conversation, only with labels of its own account, and tells the account's server. */
-export async function setConversationLabels(req: Request, conversationId: string, labelIds: string[]) {
+export async function setConversationLabels(req: Request, conversationId: string, chosen: string[]) {
+  const labelIds = [...new Set(chosen)];
   if (!isStaff(req)) throw new HttpError(403, "staff_only");
   const conversation = await requireConversation(req, conversationId, "messages:send");
   const found = await Label.find({ _id: { $in: labelIds }, accountId: conversation.accountId }).select("_id");

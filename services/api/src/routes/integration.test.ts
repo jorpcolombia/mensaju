@@ -4017,6 +4017,14 @@ describeDb("greeting and away messages", () => {
     expect(automated.map((m: { text: string }) => m.text)).toEqual(["¡Hola! Gracias por escribir.", "Ya cerramos."]);
     expect(automated.every((m: { senderType: string }) => m.senderType === "agent")).toBe(true);
 
+    // A try that claimed the conversation and failed before sending: the retry still sends, once.
+    const { sendAutoReplies } = await import("../lib/autoReplies.js");
+    const first = body.messages.find((m: { text: string }) => m.text === "hola");
+    await db.Message.deleteMany({ clientId: `auto-greeting-${first.id}` });
+    await sendAutoReplies(first.id);
+    await sendAutoReplies(first.id);
+    expect(await db.Message.countDocuments({ clientId: `auto-greeting-${first.id}` })).toBe(1);
+
     // The token's own route reads the same.
     const key = await request(app)
       .post(`/accounts/${account._id}/tokens`)

@@ -2062,4 +2062,8 @@ export const en = {
     "Only whoever wrote the note can delete it.",
   "Ver las notas internas de una conversación y a quién se puede mencionar.":
     "See a conversation's internal notes and who can be mentioned.",
+  "1 programado":
+    "1 scheduled",
+  "1 no salió":
+    "1 didn't go out",
 };

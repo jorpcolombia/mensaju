@@ -41,7 +41,7 @@ import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
 import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon, ClockIcon, EditIcon, ListIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { ChevronIcon, ClockIcon, EditIcon, ListIcon, TimerIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
 import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
 import { DisappearingBar, DisappearingDialog, disappearLabel, useDisappearing } from "./Ephemeral";
 import { NoteDialog, NoteItem, useNotes } from "./Notes";
@@ -554,7 +554,7 @@ export function Thread({
     {
       key: "disappearing",
       label: disappearAfter ? t("Mensajes temporales: {0}", disappearLabel(t, disappearAfter)) : t("Mensajes temporales"),
-      icon: <ClockIcon />,
+      icon: <TimerIcon />,
       onPick: () => setComposing("disappearing"),
     },
     ...(viewer === "agent"

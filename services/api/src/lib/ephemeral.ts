@@ -36,12 +36,15 @@ export async function setDisappearing(req: Request, conversationId: string, afte
   return toConversationDto(conversation);
 }
 
-/** Leaves the removal of a disappearing message for its time. */
-export async function scheduleExpiry(messageId: Types.ObjectId, expiresAt: Date): Promise<void> {
+/**
+ * Leaves the removal of a disappearing message for later, when its job came early. Its own id:
+ * BullMQ ignores a job whose id is still taken, as the running one's is.
+ */
+async function scheduleExpiry(messageId: Types.ObjectId, expiresAt: Date): Promise<void> {
   await enqueue({
     name: "expireMessage",
     data: { messageId: String(messageId) },
-    id: `expire-${messageId}`,
+    id: `expire-${messageId}-${Date.now()}`,
     delay: Math.max(1, expiresAt.getTime() - Date.now()),
   });
 }

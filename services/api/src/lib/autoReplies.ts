@@ -84,10 +84,15 @@ export async function sendAutoReplies(messageId: string): Promise<void> {
       (await Conversation.updateOne(
         {
           _id: conversation._id,
-          $or: [{ greetedAt: { $exists: false } }, { greetedAt: { $lt: new Date(at.getTime() - GREETING_AFTER_MS) } }],
+          // Or already by this same message: a try that failed after claiming it sends it again.
+          $or: [
+            { greetedAt: { $exists: false } },
+            { greetedAt: { $lt: new Date(at.getTime() - GREETING_AFTER_MS) } },
+            { greetedAt: at },
+          ],
         },
         { greetedAt: at },
-      )).modifiedCount > 0;
+      )).matchedCount > 0;
     const already = await Message.exists({ senderId: account._id, clientId });
     if (claimed && !already) await sendOwn(conversation, account, rules.greeting.text, clientId);
   }
@@ -98,10 +103,15 @@ export async function sendAutoReplies(messageId: string): Promise<void> {
       (await Conversation.updateOne(
         {
           _id: conversation._id,
-          $or: [{ awayRepliedAt: { $exists: false } }, { awayRepliedAt: { $lt: new Date(at.getTime() - AWAY_EVERY_MS) } }],
+          // Or already by this same message: a try that failed after claiming it sends it again.
+          $or: [
+            { awayRepliedAt: { $exists: false } },
+            { awayRepliedAt: { $lt: new Date(at.getTime() - AWAY_EVERY_MS) } },
+            { awayRepliedAt: at },
+          ],
         },
         { awayRepliedAt: at },
-      )).modifiedCount > 0;
+      )).matchedCount > 0;
     const already = await Message.exists({ senderId: account._id, clientId });
     if (claimed && !already) {
       const fresh = await Conversation.findById(conversation._id);

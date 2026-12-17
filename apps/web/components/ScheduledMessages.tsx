@@ -144,12 +144,18 @@ export function ScheduledBar({
   const [error, setError] = useState<string | null>(null);
   if (!scheduled.length) return null;
   const failed = scheduled.filter((s) => s.status === "failed").length;
+  const waiting = scheduled.length - failed;
   return (
     <div className="programados">
       <button type="button" className="enlace" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ClockIcon />{" "}
-        {t("{0} programados", scheduled.length - failed)}
-        {failed > 0 && <span className="error-texto"> · {t("{0} no salieron", failed)}</span>}
+        {waiting === 1 ? t("1 programado") : waiting > 1 ? t("{0} programados", waiting) : null}
+        {failed > 0 && (
+          <span className="error-texto">
+            {waiting > 0 && " · "}
+            {failed === 1 ? t("1 no salió") : t("{0} no salieron", failed)}
+          </span>
+        )}
       </button>
       {open && (
         <ul>
