@@ -107,7 +107,7 @@ function Bubble({
 } & Omit<LiHTMLAttributes<HTMLLIElement>, "className">) {
   const t = useT();
   const visual = files.filter((f) => f.visual).map((f) => f.view);
-  const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && "pegatina", className];
+  const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && (sticker.gif ? "con-gif" : "pegatina"), className];
   return (
     <li className={classes.filter(Boolean).join(" ")} {...rest}>
       <span className="visually-hidden">{mine ? t("Tú:") : t("Respuesta:")} </span>
@@ -118,8 +118,16 @@ function Bubble({
       )}
       {automated && mine && <small className="automatico">{t("Mensaje automático")}</small>}
       {quote}
-      {sticker && (
-        <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
+      {sticker?.gif ? (
+        <img
+          className="gif"
+          src={sticker.url}
+          alt={t("GIF: {0}", sticker.label)}
+          width={sticker.width ?? 240}
+          height={sticker.height ?? 240}
+        />
+      ) : (
+        sticker && <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
       )}
       {visual.length > 1 ? <div className="album">{visual}</div> : visual}
       {files.filter((f) => !f.visual).map((f) => f.view)}

@@ -65,7 +65,7 @@ export function messagePreview(
   message: {
     text?: string;
     attachments: readonly { type: AttachmentType; fileName?: string; waveform?: readonly number[] }[];
-    sticker?: { label: string };
+    sticker?: { label: string; gif?: boolean };
     location?: { name?: string };
     contact?: { name: string };
     poll?: { question: string };
@@ -76,6 +76,7 @@ export function messagePreview(
   const texts = TEXTS[language];
   if (message.deletedAt) return `🚫 ${texts.deleted}`;
   if (message.text) return message.text.slice(0, 140);
+  if (message.sticker?.gif) return message.sticker.label === "GIF" ? "GIF" : `GIF: ${message.sticker.label}`;
   if (message.sticker) return `${texts.sticker}: ${message.sticker.label}`;
   if (message.location) return `📍 ${message.location.name ?? texts.location}`;
   if (message.contact) return `👤 ${message.contact.name}`;

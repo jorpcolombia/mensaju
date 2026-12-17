@@ -41,6 +41,7 @@ fun messagePreview(message: Message, language: String): String {
     val t = texts(language)
     if (message.deletedAt != null) return "🚫 ${t.deleted}"
     message.text?.takeIf { it.isNotEmpty() }?.let { return it.take(140) }
+    message.sticker?.takeIf { it.gif }?.let { return if (it.label == "GIF") "GIF" else "GIF: ${it.label}" }
     message.sticker?.let { return "${t.sticker}: ${it.label}" }
     message.location?.let { return "📍 ${it.name ?: t.location}" }
     message.contact?.let { return "👤 ${it.name}" }

@@ -163,6 +163,12 @@ curl -X POST {API}/messages \\
               </>,
             ],
             [
+              "klipy",
+              <>
+                {t.rich("Un GIF o sticker de KLIPY, solo como un sticker. Mira {0}.", <a href="#gifs">{t("GIFs de KLIPY")}</a>)}
+              </>,
+            ],
+            [
               "location",
               <>
                 {t.rich(
@@ -788,6 +794,42 @@ curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/messages \\
             <code>url</code>,
             <code>sticker</code>,
             <Link href={panel}>{t("Stickers")}</Link>,
+          )}
+        </p>
+      </section>
+
+      <section id="gifs">
+        <h2>{t("GIFs de KLIPY")}</h2>
+        <p>
+          {t.rich(
+            "Para enviar un GIF o un sticker de KLIPY, búscalo tú en su API con tu propia llave de KLIPY y manda en {0} lo que te dio: {1} ({2} o {3}), su {4}, su {5} si quieres, y una de sus direcciones de {6} con su {7} y {8}. Solo se aceptan direcciones https de {9}, tal como KLIPY las da: no guardamos copia del archivo.",
+            <code>klipy</code>,
+            <code>type</code>,
+            <code>"gif"</code>,
+            <code>"sticker"</code>,
+            <code>slug</code>,
+            <code>title</code>,
+            <code>file</code>,
+            <code>width</code>,
+            <code>height</code>,
+            <code>static.klipy.com</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/messages \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "conversationId": "66f1c0a2e4b0a1b2c3d4e5f3", "clientId": "gif-1",
+        "klipy": { "type": "gif", "slug": "hola-saludo--knYOX", "title": "Hola",
+                   "url": "https://static.klipy.com/ii/…/lXkVtX81.webp", "width": 252, "height": 252 } }'`}</CodeBlock>
+        <p>
+          {t.rich(
+            "El mensaje lo trae en {0}, con {1} {2}, {3} con la dirección de KLIPY y, si es un GIF, {4}. También se puede enviar a una lista de difusión.",
+            <code>sticker</code>,
+            <code>provider</code>,
+            <code>"klipy"</code>,
+            <code>url</code>,
+            <code>{`"gif": true`}</code>,
           )}
         </p>
       </section>

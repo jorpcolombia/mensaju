@@ -29,6 +29,7 @@ import type {
   ScheduledMessage,
   ConversationNote,
   TeamMember,
+  KlipyPick,
   Sticker,
   StickerPack,
   User,
@@ -367,6 +368,8 @@ export interface SendMessageRequest {
   attachments?: Attachment[];
   /** Sent alone, without text or attachments. */
   stickerId?: string;
+  /** A GIF or sticker from KLIPY, sent alone like `stickerId`. It comes back in the message's `sticker`. */
+  klipy?: KlipyPick;
   /** A place on the map, sent alone. */
   location?: MessageLocation;
   /** A person's card, sent alone. */
@@ -414,6 +417,13 @@ export interface ReactToMessageResponse {
 }
 
 /** What can be sent in a conversation, plus the requester's own favorites. */
+/** GET /stickers/klipy: what the app needs to search KLIPY itself. */
+export interface KlipyConfigResponse {
+  /** null when this server has no KLIPY key: then GIFs are not offered. */
+  appKey: string | null;
+  /** KLIPY's `customer_id` for whoever asks: the same every time, and not their id here. */
+  customerId: string;
+}
 export interface ListStickersResponse {
   packs: StickerPack[];
   favorites: Sticker[];
@@ -741,6 +751,8 @@ export interface SendBroadcastRequest {
   attachments?: Attachment[];
   /** Sent alone, without text or files. */
   stickerId?: string;
+  /** A GIF or sticker from KLIPY, sent alone like `stickerId`. */
+  klipy?: KlipyPick;
   /** Unique to this broadcast: sending it again never writes twice to anyone. */
   clientId: string;
 }

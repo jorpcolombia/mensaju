@@ -344,6 +344,7 @@ export async function sendBroadcast(
         text: input.text,
         attachments: copies.length ? copies : undefined,
         stickerId: input.stickerId,
+        klipy: input.klipy,
         clientId: `${input.clientId}:${conversationId}`,
       });
     } catch (err) {

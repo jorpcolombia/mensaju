@@ -11,6 +11,7 @@ import type {
   Sticker,
 } from "@messages/shared-types";
 import { useSyncExternalStore } from "react";
+import { stickerAsKlipy } from "./klipy";
 import { apiFetch } from "./api";
 import { uploadAttachment, type VoiceInfo } from "./upload";
 
@@ -95,7 +96,9 @@ async function deliver(item: OutgoingMessage) {
     conversationId: item.conversationId,
     clientId: item.clientId,
     attachments: done.length ? done : undefined,
-    stickerId: item.sticker?.id,
+    // One from KLIPY goes as what was picked there; the server keeps it as a sticker.
+    stickerId: item.sticker && !item.sticker.provider ? item.sticker.id : undefined,
+    klipy: item.sticker && stickerAsKlipy(item.sticker),
     location: item.location,
     contact: item.contact,
     interactive: item.interactive,

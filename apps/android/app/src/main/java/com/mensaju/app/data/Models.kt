@@ -21,7 +21,18 @@ data class Attachment(
 )
 
 @Serializable
-data class Sticker(val id: String, val url: String, val label: String, val animated: Boolean = false)
+data class Sticker(
+    val id: String,
+    val url: String,
+    val label: String,
+    val animated: Boolean = false,
+    /** "klipy" when picked from KLIPY's catalog: `url` is a full address of theirs. */
+    val provider: String? = null,
+    /** A KLIPY GIF rather than a sticker: shown larger, on its own size. */
+    val gif: Boolean = false,
+    val width: Int? = null,
+    val height: Int? = null,
+)
 
 @Serializable
 data class StickerPack(val id: String, val name: String, val stickers: List<Sticker> = emptyList())

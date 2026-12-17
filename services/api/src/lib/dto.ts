@@ -18,7 +18,7 @@ import type {
   Organization,
   User,
 } from "@messages/shared-types";
-import { stickerUrl } from "./stickerUrl.js";
+import { toMessageSticker } from "./stickerUrl.js";
 
 type WithId<T> = T & { _id: Types.ObjectId };
 
@@ -139,12 +139,7 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
       fileName: a.fileName,
       waveform: a.waveform?.length ? [...a.waveform] : undefined,
     })),
-    sticker: doc.sticker && {
-      id: doc.sticker.stickerId,
-      url: stickerUrl(doc.sticker.stickerId),
-      label: doc.sticker.label,
-      animated: doc.sticker.animated,
-    },
+    sticker: doc.sticker && toMessageSticker(doc.sticker),
     replyTo: doc.replyTo && {
       messageId: id(doc.replyTo.messageId),
       senderType: doc.replyTo.senderType,

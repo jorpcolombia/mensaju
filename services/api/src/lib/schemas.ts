@@ -23,6 +23,7 @@ import {
   websiteUrl,
 } from "@messages/shared-types";
 import { z } from "zod";
+import { klipyPickSchema } from "./klipy.js";
 import { isPushServiceUrl } from "./webPush.js";
 
 export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
@@ -248,7 +249,7 @@ export const votePollSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 });
 
-const ALONE = ["stickerId", "location", "contact", "poll"] as const;
+const ALONE = ["stickerId", "klipy", "location", "contact", "poll"] as const;
 
 export const sendMessageSchema = z
   .object({
@@ -264,6 +265,7 @@ export const sendMessageSchema = z
     text: messageText.optional(),
     attachments: z.array(sentAttachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
+    klipy: klipyPickSchema.optional(),
     location: messageLocation.optional(),
     contact: messageContact.optional(),
     interactive: messageInteractive.optional(),
@@ -279,7 +281,7 @@ export const sendMessageSchema = z
   .refine((v) => v.text || v.attachments?.length || ALONE.some((k) => v[k]) || v.interactiveReply, {
     message: "text_or_attachments_or_sticker_required",
   })
-  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
+  .refine((v) => !(v.stickerId || v.klipy) || (!v.text && !v.attachments?.length), {
     message: "sticker_goes_alone",
   })
   .refine(
@@ -336,13 +338,15 @@ export const sendBroadcastSchema = z
     text: messageText.optional(),
     attachments: z.array(attachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
+    klipy: klipyPickSchema.optional(),
     // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
     clientId: z.string().min(1).max(36),
   })
-  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+  .refine((v) => v.text || v.attachments?.length || v.stickerId || v.klipy, {
     message: "text_or_attachments_or_sticker_required",
   })
-  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" });
+  .refine((v) => !(v.stickerId || v.klipy) || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" })
+  .refine((v) => !(v.stickerId && v.klipy), { message: "goes_alone" });
 
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),

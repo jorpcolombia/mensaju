@@ -24,10 +24,17 @@ export interface MessageReplyDoc {
 }
 
 export interface MessageStickerDoc {
-  /** A Sticker id, or the fixed id of one that ships with the app. */
+  /** A Sticker id, the fixed id of one that ships with the app, or `klipy:<slug>`. */
   stickerId: string;
   label: string;
   animated: boolean;
+  /** From KLIPY: its file address, as KLIPY gave it to the sender's app (no copy is kept). */
+  provider?: "klipy";
+  url?: string;
+  /** A KLIPY GIF rather than a sticker. */
+  gif?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export interface MessageLocationDoc {
@@ -149,6 +156,11 @@ const stickerSchema = new Schema<MessageStickerDoc>(
     stickerId: { type: String, required: true },
     label: { type: String, required: true },
     animated: { type: Boolean, default: false },
+    provider: { type: String, enum: ["klipy"] },
+    url: { type: String },
+    gif: { type: Boolean },
+    width: { type: Number },
+    height: { type: Number },
   },
   { _id: false },
 );

@@ -263,6 +263,12 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `GET /stickers`, `PUT|DELETE /stickers/favorites/:stickerId`.
 - **Código:** `lib/stickers.ts` (pack propio, ids `mensaju:<slug>`), `apps/web/public/stickers/mensaju`.
 
+### GIFs y stickers de KLIPY
+- **Qué hace:** en la pestaña GIFs del panel de emojis se buscan GIFs y stickers de KLIPY (o se ven los más usados) y se envían con un toque, solos como un sticker. El navegador busca y carga los archivos directo en KLIPY, sin pasar por el servidor y sin guardar copia, como piden sus condiciones; el buscador dice "Search KLIPY". Filtro de contenido medio (G y PG). Se pueden enviar también a listas de difusión. No se pueden marcar como favoritos. Sin la llave (`KLIP_API_KEY`) la pestaña avisa que no están disponibles.
+- **API:** `GET /stickers/klipy` (la llave y un `customer_id` estable por persona, sin su id real; solo personas, no tokens) y el campo `klipy` de `POST /messages` y `POST /broadcast-lists/:id/messages`. El mensaje lo guarda en `sticker` con `provider: "klipy"` y `gif`, así las apps Android ya instaladas lo muestran como sticker.
+- **Android:** muestra los GIFs con su tamaño; todavía no tiene selector para enviarlos.
+- **Código:** `lib/klipy.ts` (servidor y web), `components/KlipyPicker.tsx`.
+
 ### Responder, emojis y reacciones
 - **Qué hace:** se puede citar un mensaje de la misma conversación, elegir emojis por nombre y reaccionar con un emoji por lado.
 - **API:** `replyTo` al enviar; `PUT /messages/:id/reaction`.

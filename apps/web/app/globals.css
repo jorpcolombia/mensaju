@@ -389,6 +389,7 @@ button.cita { cursor: pointer; }
 .cita strong { color: var(--petroleo-claro); }
 .pegatina, .pegatina.mia { background: none; padding: 2px 0; }
 .pegatina .sticker { width: 168px; height: 168px; margin: 0; border-radius: 0; object-fit: contain; }
+.con-gif .gif { display: block; width: 240px; max-width: 100%; height: auto; margin: 0; border-radius: 10px; }
 .pegatina .pie { position: relative; width: fit-content; margin: -4px 0 0 auto; padding: 1px 9px; border-radius: 999px; background: var(--papel); }
 .pegatina.mia .pie { background: var(--mango-suave); }
 .pegatina .cita { background: var(--papel); }
@@ -434,6 +435,13 @@ button.cita { cursor: pointer; }
 .expresiones-lista h3 { padding: 10px 4px 6px; font-size: .9rem; color: var(--gris); }
 .expresiones-lista > p { padding: 12px 4px; }
 .expresiones-lista section { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.klipy-busqueda { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 8px; }
+.klipy-busqueda .filtros { padding-bottom: 0; }
+.klipy-busqueda input { flex: 1 1 180px; min-height: 36px; }
+.klipy-gifs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.klipy-gifs button { padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--niebla); cursor: pointer; aspect-ratio: 1; }
+.klipy-gifs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.klipy-marca { padding: 8px 4px 0; font-size: .75rem; color: var(--gris); text-align: center; }
 .pestanas-iconos { display: flex; flex: none; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--linea); }
 .pestanas-iconos button { display: inline-flex; align-items: center; justify-content: center; flex: 1 0 34px; max-width: 48px; height: 40px; padding: 4px; border: 0; border-radius: 10px; background: none; font-size: 1.15rem; line-height: 1; cursor: pointer; }
 .pestanas-iconos button:hover { background: var(--niebla); }

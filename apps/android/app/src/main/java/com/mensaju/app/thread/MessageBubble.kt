@@ -134,7 +134,17 @@ fun MessageBubble(
                     AsyncImage(
                         model = (context.applicationContext as com.mensaju.app.MensajuApp).container.api.absolute(sticker.url),
                         contentDescription = sticker.label,
-                        modifier = Modifier.size(140.dp),
+                        // A GIF keeps its own shape, as wide as a photo; a sticker is a fixed square.
+                        modifier = if (sticker.gif) {
+                            val ratio = if (sticker.width != null && sticker.height != null && sticker.height > 0) {
+                                sticker.width.toFloat() / sticker.height
+                            } else {
+                                1f
+                            }
+                            Modifier.width(220.dp).aspectRatio(ratio.coerceIn(0.5f, 2.5f)).clip(RoundedCornerShape(12.dp))
+                        } else {
+                            Modifier.size(140.dp)
+                        },
                     )
                 }
                 message.location?.let { place ->

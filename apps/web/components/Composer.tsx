@@ -10,6 +10,7 @@ import { FileCard, formatSize } from "./AttachmentView";
 import { EmojiPicker } from "./EmojiPicker";
 import { AttachIcon, CheckIcon, CloseIcon, FileIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
 import { Popover } from "./Popover";
+import { KlipyPicker } from "./KlipyPicker";
 import { StickerPicker } from "./StickerPicker";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useT } from "./I18n";
@@ -20,7 +21,7 @@ const ACCEPT = ["image/*", "video/*", "audio/*", ...Object.keys(DOCUMENT_TYPES).
 
 const hasTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
-export type Panel = "emojis" | "stickers" | null;
+export type Panel = "emojis" | "stickers" | "gifs" | null;
 /** Something besides files that the attach menu offers, such as a location. */
 export interface ComposerExtra {
   key: string;
@@ -314,7 +315,7 @@ export function Composer({
           <button
             type="button"
             className="redondo"
-            aria-label={t("Emojis y stickers")}
+            aria-label={t("Emojis, stickers y GIFs")}
             aria-expanded={panel !== null}
             onClick={() => onPanel(panel ? null : "emojis")}
           >
@@ -442,9 +443,14 @@ export function Composer({
             <button type="button" aria-pressed={panel === "stickers"} onClick={() => onPanel("stickers")}>
               {t("Stickers")}
             </button>
+            <button type="button" aria-pressed={panel === "gifs"} onClick={() => onPanel("gifs")}>
+              {t("GIFs")}
+            </button>
           </div>
           {panel === "emojis" ? (
             <EmojiPicker onPick={insertEmoji} />
+          ) : panel === "gifs" ? (
+            <KlipyPicker getToken={getToken} onPick={(sticker) => onSend({ sticker })} />
           ) : (
             <StickerPicker stickers={stickers} onPick={(sticker) => onSend({ sticker })} />
           )}

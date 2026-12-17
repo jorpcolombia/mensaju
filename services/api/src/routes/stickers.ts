@@ -1,12 +1,13 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Account, Sticker, StickerFavorite } from "@messages/db";
-import type { ListStickersResponse } from "@messages/shared-types";
+import type { KlipyConfigResponse, ListStickersResponse } from "@messages/shared-types";
 import { Types } from "mongoose";
 import { resolveRequester } from "../middleware/requester.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
 import { imageRateLimit } from "../lib/httpRateLimit.js";
 import { getObject } from "../lib/s3.js";
+import { klipyConfig } from "../lib/klipy.js";
 import { listStickersQuerySchema } from "../lib/schemas.js";
 import { addFavorite, favoriteOwner, listFavorites, packsForAccount } from "../lib/stickers.js";
 
@@ -50,6 +51,16 @@ stickersRouter.get(
     res.json(body);
   }),
 );
+
+/**
+ * The key the apps search KLIPY with, and the person's `customer_id` there. For people only: an
+ * account's server sends a KLIPY pick it found on its own.
+ */
+stickersRouter.get("/klipy", (req, res) => {
+  if (!favoriteOwner(req)) return res.status(404).json({ error: "not_found" });
+  const body: KlipyConfigResponse = klipyConfig(req);
+  res.json(body);
+});
 
 stickersRouter.put(
   "/favorites/:stickerId",

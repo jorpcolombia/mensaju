@@ -25,6 +25,7 @@ import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccep
 import { reserveSend, type Reservation } from "./plans.js";
 import { accountLanguage } from "./language.js";
 import { getObjectSize } from "./s3.js";
+import { klipySticker } from "./klipy.js";
 import { favoriteOwner, findSendableSticker } from "./stickers.js";
 import { emitWebhookEvent } from "./webhooks.js";
 
@@ -105,6 +106,7 @@ export async function sendMessage(
     customer,
     attachments,
     stickerId,
+    klipy,
     location,
     contact,
     interactive,
@@ -211,8 +213,13 @@ export async function sendMessage(
     tapped = { messageId: offered._id, optionId: option.id };
   }
 
-  const sticker = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
-  if (stickerId && !sticker) throw new HttpError(400, "sticker_not_available");
+  const found = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
+  if (stickerId && !found) throw new HttpError(400, "sticker_not_available");
+  const sticker = klipy
+    ? klipySticker(klipy)
+    : found
+      ? { stickerId: found.id, label: found.label, animated: found.animated }
+      : undefined;
 
   const answered =
     replyToId && conversation
@@ -264,9 +271,7 @@ export async function sendMessage(
         ...senderOf(req),
         text,
         attachments: attachments ?? [],
-        sticker: sticker
-          ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
-          : undefined,
+        sticker,
         location,
         contact,
         interactive: interactive && {

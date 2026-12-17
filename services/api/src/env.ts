@@ -34,6 +34,9 @@ export const env = {
 
   ablyApiKey: process.env.ABLY_API_KEY,
 
+  // KLIPY (GIFs and stickers). The apps search it themselves with this key; unset = no GIFs.
+  klipyApiKey: process.env.KLIP_API_KEY,
+
   s3Bucket: process.env.S3_BUCKET,
   s3Region: process.env.S3_REGION,
   // Optional S3-compatible endpoint (Cloudflare R2); unset = AWS S3.

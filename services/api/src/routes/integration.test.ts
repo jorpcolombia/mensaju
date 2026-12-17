@@ -10,6 +10,7 @@ vi.hoisted(() => {
   process.env.CLERK_SECRET_KEY = "clerk-secret";
   process.env.ADMIN_CLERK_USER_IDS = "admin_1";
   process.env.ABLY_API_KEY = "x.y:z";
+  process.env.KLIP_API_KEY = "klipy-test-key";
   process.env.S3_BUCKET = "bucket";
   process.env.S3_REGION = "us-east-1";
 });
@@ -2620,6 +2621,43 @@ describeDb("stickers", () => {
     expect(inbox.body.conversations[0].lastMessagePreview).toBe("Sticker: ¡Hola!");
     expect((await send(customerToken, { stickerId: "mensaju:hola", text: "y texto" })).status).toBe(400);
     expect((await send(customerToken, { stickerId: "mensaju:nada" })).body.error).toBe("sticker_not_available");
+  });
+
+  it("sends a GIF or sticker from KLIPY with KLIPY's own address, and nobody else's", async () => {
+    const { token, customerToken, send } = await makeThread();
+    const url = "https://static.klipy.com/ii/abc/8f/cc/lXkVtX81.webp";
+    const gif = await send(token, {
+      klipy: { type: "gif", slug: "hola-saludo--knYOX", title: "Hola", url, width: 252, height: 200 },
+    });
+    expect(gif.status).toBe(201);
+    expect(gif.body.message.sticker).toEqual({
+      id: "klipy:hola-saludo--knYOX",
+      url,
+      label: "Hola",
+      animated: true,
+      provider: "klipy",
+      gif: true,
+      width: 252,
+      height: 200,
+    });
+    const inbox = await request(app).get("/conversations").set(auth(token));
+    expect(inbox.body.conversations[0].lastMessagePreview).toBe("GIF: Hola");
+
+    const sticker = await send(customerToken, { klipy: { type: "sticker", slug: "gato", url } });
+    expect(sticker.body.message.sticker).toMatchObject({ id: "klipy:gato", label: "Sticker", provider: "klipy" });
+    expect(sticker.body.message.sticker.gif).toBeUndefined();
+
+    for (const bad of ["https://evil.example/x.webp", "http://static.klipy.com/x.webp", "/api/stickers/x/image"]) {
+      expect((await send(token, { klipy: { type: "gif", slug: "x", url: bad } })).status).toBe(400);
+    }
+    expect((await send(token, { klipy: { type: "gif", slug: "x", url }, text: "y texto" })).status).toBe(400);
+    expect((await send(token, { klipy: { type: "gif", slug: "x", url }, stickerId: "mensaju:hola" })).status).toBe(400);
+
+    // The key goes to people, each with their own customer_id; not to an account's server.
+    const config = await request(app).get("/stickers/klipy").set(auth(customerToken));
+    expect(config.body).toEqual({ appKey: "klipy-test-key", customerId: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    const again = await request(app).get("/stickers/klipy").set(auth(customerToken));
+    expect(again.body.customerId).toBe(config.body.customerId);
   });
 
   it("has a picture in the web app for every built-in sticker", async () => {

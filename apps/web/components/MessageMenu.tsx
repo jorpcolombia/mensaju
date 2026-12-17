@@ -110,7 +110,7 @@ export function MessageMenu({
                 <ChatIcon /> {t("Marcar como no leído desde aquí")}
               </button>
             )}
-            {message.sticker && (
+            {message.sticker && !message.sticker.provider && (
               <button type="button" disabled={favorite === undefined} onClick={() => act(() => onFavorite(!favorite))}>
                 <StarIcon /> {favorite ? t("Quitar de favoritos") : t("Agregar a favoritos")}
               </button>

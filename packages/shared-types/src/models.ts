@@ -307,10 +307,30 @@ export interface ApiMessage extends Omit<Message, "attachments"> {
 
 export interface Sticker {
   id: string;
-  /** Public and permanent. Relative to the site's origin. */
+  /** Public and permanent. Relative to the site's origin, or a full address for one from KLIPY. */
   url: string;
   label: string;
   animated: boolean;
+  /**
+   * Picked from KLIPY's catalog (`id` is `klipy:<slug>`): `url` is theirs, to load as it is, and it
+   * can't be a favorite.
+   */
+  provider?: "klipy";
+  /** A GIF from KLIPY rather than a sticker: shown larger, on its own size. */
+  gif?: boolean;
+  width?: number;
+  height?: number;
+}
+
+/** A GIF or sticker picked from KLIPY, as the sender's app got it from KLIPY's API. */
+export interface KlipyPick {
+  type: "gif" | "sticker";
+  slug: string;
+  title?: string;
+  /** One of the item's `file` URLs, from static.klipy.com, as KLIPY gave it. */
+  url: string;
+  width?: number;
+  height?: number;
 }
 
 export interface StickerPack {
