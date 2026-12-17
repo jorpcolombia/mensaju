@@ -5,7 +5,7 @@ Mensaju is a WhatsApp-style messaging platform that lets **approved organization
 ## Platforms
 
 - **Web** app — in production: the staff console, the customer inbox (one door at `/login`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
-- **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos and videos, notifications. See [apps/android](apps/android/README.md).
+- **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos, videos, documents, voice notes, stickers, location and contacts, notifications. See [apps/android](apps/android/README.md).
 - **iOS** app — source skeleton only, not buildable yet.
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
@@ -290,9 +290,10 @@ Not done / not verifiable without more tooling:
 
 - **iOS app** is source only: there is no Xcode project and the sign-in SDKs are stubs.
 - **Android app** builds and was tried on an emulator against the local server (sign-in,
-  inbox, text, photos and videos, reactions, realtime, notifications). Push with the app
-  closed needs a Firebase project (`google-services.json`, `FCM_SERVICE_ACCOUNT_JSON`), and it
-  doesn't yet send stickers, voice notes, documents or the team tools; see
+  inbox, text, photos, videos, documents, voice notes, stickers, location, contacts, reactions,
+  realtime, notifications). Push with the app closed needs a Firebase project
+  (`google-services.json`, `FCM_SERVICE_ACCOUNT_JSON`), and it doesn't yet create polls,
+  forward, or have the team tools; see
   [apps/android/CLAUDE.md](apps/android/CLAUDE.md).
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
