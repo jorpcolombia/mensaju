@@ -1621,8 +1621,8 @@ export const en = {
     "See the account's broadcast lists and how many people each can have under the plan.",
   "Ver quiénes están en una lista de difusión.":
     "See who is on a broadcast list.",
-  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
-    "Add to a list people who already have a conversation with the account.",
+  "Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta.":
+    "Add to a list, by conversation, phone, email or ID document, people who already have a conversation with the account.",
   "Quitar personas de una lista. Su conversación no cambia.":
     "Remove people from a list. Their conversation doesn't change.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
@@ -2012,20 +2012,26 @@ export const en = {
     "Those waiting, soonest first, and those that failed in the last week, in {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancels one that hasn't gone out yet.",
-  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.":
-    "A list gathers customers of the account to send them the same message. Each one gets it in their own conversation, without seeing the others, and it counts in the plan as one message per person. People in a list are given by the id of their conversation with the account: to add someone who doesn't have one yet, write to them first with POST /messages.",
+  "Ids de conversaciones de la cuenta, hasta 1000.":
+    "Ids of the account's conversations, up to 1000.",
+  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.":
+    "Up to 1000 people as {0}, with {1} {2}, {3} or {4}, as in POST /messages.",
+  "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.":
+    "With {0}, the response brings {1}: those who don't have a conversation with the account yet, as you sent them. The rest were added.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.":
+    "A list gathers customers of the account to send them the same message. Each one gets it in their own conversation, without seeing the others, and it counts in the plan as one message per person. People in a list are given by the id of their conversation with the account or by their phone, email or ID document. Only those who already have a conversation with the account get in: write to anyone who doesn't yet with POST /messages first.",
   "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
     "The account's lists, in {0}, with {1}, {2} and {3}; and in {4}, how many people each list can have under the plan.",
-  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.":
-    "Creates a list with {0} (up to 80 characters) and, if you like, {1}. The account can have up to 50. Answers 201 with the list in {2}. Creating it writes to no one.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.":
+    "Creates a list with {0} (up to 80 characters) and, if you like, its people in {1} or {2}. The account can have up to 50. Answers 201 with the list in {3}. Creating it writes to no one.",
   "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
     "The list in {0} and its people in {1}, each as their conversation in {2}, in the order they were added.",
   "Cambia {0}, o reemplaza todas sus personas con {1}.":
     "Changes {0}, or replaces all its people with {1}.",
-  "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
-    "Adds the conversations in {0}. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
-  "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.":
-    "Removes the conversations in {0}; those that weren't in it are ignored. To remove just one, {1} works too. Their conversation with the account doesn't change.",
+  "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adds people by {0}, by {1} or both. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
+  "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
+    "Removes people by {0}, by {1} or both; whoever wasn't in it is ignored. To remove just one, {2} works too. Their conversation with the account doesn't change.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Deletes the list. The conversations and the messages already sent don't change.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":

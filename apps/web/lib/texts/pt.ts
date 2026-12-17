@@ -1626,8 +1626,8 @@ export const pt: Record<Text, string> = {
     "Ver as listas de transmissão da conta e quantas pessoas cada uma pode ter segundo o plano.",
   "Ver quiénes están en una lista de difusión.":
     "Ver quem está em uma lista de transmissão.",
-  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
-    "Adicionar a uma lista pessoas que já têm uma conversa com a conta.",
+  "Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta.":
+    "Adicionar a uma lista, por conversa, telefone, e-mail ou documento, pessoas que já têm uma conversa com a conta.",
   "Quitar personas de una lista. Su conversación no cambia.":
     "Remover pessoas de uma lista. A conversa delas não muda.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
@@ -2017,20 +2017,26 @@ export const pt: Record<Text, string> = {
     "Os que esperam, o mais próximo primeiro, e os que falharam na última semana, em {0}.",
   "Cancela uno que aún no ha salido.":
     "Cancela uma que ainda não saiu.",
-  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.":
-    "Uma lista reúne clientes da conta para enviar a eles a mesma mensagem. Cada um a recebe na sua própria conversa, sem ver os outros, e ela conta no plano como uma mensagem por pessoa. As pessoas de uma lista são indicadas pelo id da sua conversa com a conta: para adicionar alguém que ainda não tem uma, escreva primeiro com POST /messages.",
+  "Ids de conversaciones de la cuenta, hasta 1000.":
+    "Ids de conversas da conta, até 1000.",
+  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.":
+    "Até 1000 pessoas como {0}, com {1} {2}, {3} ou {4}, como em POST /messages.",
+  "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.":
+    "Com {0}, a resposta traz {1}: as que ainda não têm conversa com a conta, tal como você as enviou. As demais foram adicionadas.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.":
+    "Uma lista reúne clientes da conta para enviar a eles a mesma mensagem. Cada um a recebe na sua própria conversa, sem ver os outros, e ela conta no plano como uma mensagem por pessoa. As pessoas de uma lista são indicadas pelo id da sua conversa com a conta ou pelo seu telefone, e-mail ou documento. Só entra quem já tem uma conversa com a conta: para quem ainda não tem, escreva primeiro com POST /messages.",
   "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
     "As listas da conta, em {0}, com {1}, {2} e {3}; e em {4}, quantas pessoas cada lista pode ter segundo o plano.",
-  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.":
-    "Cria uma lista com {0} (até 80 caracteres) e, se quiser, {1}. A conta pode ter até 50. Responde 201 com a lista em {2}. Criá-la não escreve para ninguém.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.":
+    "Cria uma lista com {0} (até 80 caracteres) e, se quiser, suas pessoas em {1} ou {2}. A conta pode ter até 50. Responde 201 com a lista em {3}. Criá-la não escreve para ninguém.",
   "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
     "A lista em {0} e suas pessoas em {1}, cada uma como sua conversa em {2}, na ordem em que foram adicionadas.",
   "Cambia {0}, o reemplaza todas sus personas con {1}.":
     "Altera {0}, ou substitui todas as suas pessoas com {1}.",
-  "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
-    "Adiciona as conversas de {0}. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
-  "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.":
-    "Remove as conversas de {0}; as que não estavam são ignoradas. Para remover só uma, {1} também serve. A conversa delas com a conta não muda.",
+  "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adiciona pessoas por {0}, por {1} ou por ambos. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
+  "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
+    "Remove pessoas por {0}, por {1} ou por ambos; quem não estava é ignorado. Para remover só uma, {2} também serve. A conversa delas com a conta não muda.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Exclui a lista. As conversas e as mensagens já enviadas não mudam.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":

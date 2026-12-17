@@ -710,11 +710,18 @@ export interface CreateBroadcastListRequest {
   name: string;
   /** Conversations of that account, one per member. None if left out. */
   conversationIds?: string[];
+  /** Members by phone, email or ID document: each one's conversation with the account. */
+  customers?: ResolveCustomerRequest[];
 }
-/** POST /broadcast-lists/:id/members and POST /broadcast-lists/:id/members/remove. */
+/**
+ * POST /broadcast-lists/:id/members and POST /broadcast-lists/:id/members/remove: by conversation,
+ * by customer, or both. Those already in (or not in) the list are ignored.
+ */
 export interface BroadcastMembersRequest {
-  /** Conversations of the list's account: those already in (or not in) the list are ignored. */
-  conversationIds: string[];
+  /** Conversations of the list's account. */
+  conversationIds?: string[];
+  /** Customers by phone, email or ID document; they must already have a conversation with the account. */
+  customers?: ResolveCustomerRequest[];
 }
 export interface UpdateBroadcastListRequest {
   name?: string;
@@ -722,6 +729,11 @@ export interface UpdateBroadcastListRequest {
 }
 export interface BroadcastListResponse {
   list: BroadcastList;
+  /**
+   * When adding by `customers`: those who have no conversation with the account yet, as they were
+   * sent. Write to them first with POST /messages. The rest were added.
+   */
+  notFound?: ResolveCustomerRequest[];
 }
 export interface SendBroadcastRequest {
   text?: string;

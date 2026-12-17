@@ -3249,6 +3249,26 @@ describeDb("MCP server", () => {
     const list = await db.BroadcastList.findById(created.id);
     expect(String(list!.accountId)).toBe(String(account._id));
     expect((await data(client, "create_broadcast_list", { name: "Vacía" })).memberCount).toBe(0);
+    const byEmail = await data(client, "create_broadcast_list", {
+      name: "Por correo",
+      customers: [
+        { type: "email", value: "a@example.com" },
+        { type: "email", value: "new@example.com" },
+      ],
+    });
+    expect(byEmail).toMatchObject({ memberCount: 1, notFound: [{ type: "email", value: "new@example.com" }] });
+    expect(
+      await data(client, "remove_from_broadcast_list", {
+        listId: byEmail.id,
+        customers: [{ type: "email", value: "a@example.com" }],
+      }),
+    ).toEqual({ id: byEmail.id, name: "Por correo", memberCount: 0 });
+    expect(
+      (await data(client, "add_to_broadcast_list", { listId: byEmail.id, customers: [{ type: "email", value: "a@example.com" }] }))
+        .memberCount,
+    ).toBe(1);
+    expect((await call(client, "add_to_broadcast_list", { listId: byEmail.id })).text).toContain("Di a quién");
+    await data(client, "delete_broadcast_list", { listId: byEmail.id });
     expect((await data(client, "rename_broadcast_list", { listId: created.id, name: "VIP" })).name).toBe("VIP");
     expect(await data(client, "delete_broadcast_list", { listId: created.id })).toEqual({ deleted: created.id });
     expect(await db.BroadcastList.exists({ _id: created.id })).toBeNull();
@@ -3684,11 +3704,45 @@ describeDb("broadcast lists", () => {
     expect((await members("members", [a, b, a])).body.list.memberCount).toBe(2);
     expect((await members("members", [a])).body.list.memberCount).toBe(2);
     expect((await members("members", [theirs])).body.error).toBe("invalid_members");
-    expect((await members("members", [])).status).toBe(400);
+    expect((await members("members", [])).body.error).toBe("invalid_request");
     expect((await members("members/remove", [a])).body.list.memberCount).toBe(1);
     const removed = await request(app).delete(`/broadcast-lists/${listId}/members/${b}`).set(api);
     expect(removed.body.list.memberCount).toBe(0);
     await members("members", [a]);
+
+    // By phone, email or ID: only who already has a conversation with the account, never another's.
+    await db.CustomerIdentifier.create({
+      type: "phone",
+      value: "+573001112233",
+      customerId: (await db.Conversation.findById(theirs))!.customerId,
+    });
+    const byCustomer = await request(app)
+      .post(`/broadcast-lists/${listId}/members`)
+      .set(api)
+      .send({
+        customers: [
+          { type: "email", value: " B@Example.com " },
+          { type: "email", value: "nobody@example.com" },
+          { type: "phone", value: "+57 300 111 2233" },
+        ],
+      });
+    expect(byCustomer.status).toBe(200);
+    expect(byCustomer.body.list.memberCount).toBe(2);
+    expect(byCustomer.body.notFound).toEqual([
+      { type: "email", value: "nobody@example.com" },
+      { type: "phone", value: "+57 300 111 2233" },
+    ]);
+    const takenOut = await request(app)
+      .post(`/broadcast-lists/${listId}/members/remove`)
+      .set(api)
+      .send({ customers: [{ type: "email", value: "b@example.com" }] });
+    expect(takenOut.body).toEqual({ list: expect.objectContaining({ memberCount: 1 }) });
+    const withCustomers = await request(app)
+      .post("/broadcast-lists")
+      .set(api)
+      .send({ name: "Por correo", customers: [{ type: "email", value: "a@example.com" }] });
+    expect(withCustomers.body).toMatchObject({ list: { memberCount: 1 }, notFound: [] });
+    await request(app).delete(`/broadcast-lists/${withCustomers.body.list.id}`).set(api);
 
     const renamed = await request(app).patch(`/broadcast-lists/${listId}`).set(api).send({ name: "VIP" });
     expect(renamed.body.list.name).toBe("VIP");

@@ -11,6 +11,8 @@ import {
   MAX_UTM_LENGTH,
   MIN_POLL_OPTIONS,
   type BroadcastList,
+  type BroadcastListResponse,
+  type IdentifierType,
   type Message,
   type MessageSenderType,
 } from "@messages/shared-types";
@@ -50,6 +52,23 @@ const MAX_PAGE = 50;
 /** Looking for a text in every conversation reads all the messages of the account. */
 const INBOX_SEARCHES_PER_MINUTE = 10;
 
+/** A customer by phone, email or ID document, as POST /messages takes them. */
+const customerRef = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("phone"),
+    value: z
+      .string()
+      .trim()
+      .regex(/^\+[\d\s().-]{8,24}$/, "Escribe el teléfono con + y el indicativo del país.")
+      .describe("Con + y el indicativo del país, como +573001234567."),
+  }),
+  z.object({ type: z.literal("email"), value: z.string().trim().pipe(z.email().max(320)) }),
+  z.object({
+    type: z.literal("govId"),
+    value: z.string().trim().min(1).max(320).describe("El número de documento de identidad."),
+  }),
+]);
+
 /** What the model can tell the user, or do, about each error of the shared logic. */
 const ERRORS: Record<string, string> = {
   forbidden: "Esta clave no tiene acceso a esa conversación o no tiene ese permiso.",
@@ -72,6 +91,8 @@ const ERRORS: Record<string, string> = {
   invalid_members:
     "No se guardó: alguno de esos ids no es una conversación de esta cuenta. Búscalos con list_conversations.",
   broadcast_list_empty: "La lista no tiene a nadie. Agrega personas con add_to_broadcast_list.",
+  conversationIds_or_customers_required:
+    "Di a quién: con `conversationIds`, con `customers` (teléfono, correo o documento) o con ambos.",
   broadcast_list_limit_reached:
     "No se creó: la cuenta ya tiene 50 listas de difusión, el máximo. Elimina alguna con delete_broadcast_list.",
   blocked_by_customer: "La persona bloqueó la cuenta: no se le puede escribir.",
@@ -563,21 +584,7 @@ function registerSendTools(server: McpServer, req: Request) {
       description:
         "Le escribe a un cliente por su teléfono, correo o documento. Si ya hay una conversación con esa persona, el mensaje llega ahí. Si nunca ha entrado a Mensaju, también recibe un aviso por SMS o correo, así que confirma el dato con el usuario y no lo adivines. Si es la primera vez, la persona lo recibe como solicitud: hasta que responda o la acepte solo se pueden enviar 3 mensajes. Por documento no recibe ningún aviso y hoy nadie puede ver ese mensaje: prefiere el teléfono o el correo.",
       inputSchema: z.object({
-        customer: z.discriminatedUnion("type", [
-          z.object({
-            type: z.literal("phone"),
-            value: z
-              .string()
-              .trim()
-              .regex(/^\+[\d\s().-]{8,24}$/, "Escribe el teléfono con + y el indicativo del país.")
-              .describe("Con + y el indicativo del país, como +573001234567."),
-          }),
-          z.object({ type: z.literal("email"), value: z.string().trim().pipe(z.email().max(320)) }),
-          z.object({
-            type: z.literal("govId"),
-            value: z.string().trim().min(1).max(320).describe("El número de documento de identidad."),
-          }),
-        ]),
+        customer: customerRef,
         customerName: customerName
           .optional()
           .describe("Cómo lo llama el equipo. El cliente no lo ve. Reemplaza el nombre que tuviera."),
@@ -623,6 +630,25 @@ const members = z
   .min(1)
   .max(MAX_BROADCAST_MEMBERS)
   .describe("Los ids de las conversaciones de esas personas con la cuenta, de list_conversations.");
+const customers = z
+  .array(customerRef)
+  .min(1)
+  .max(MAX_BROADCAST_MEMBERS)
+  .describe(
+    "Esas personas por teléfono, correo o documento. Solo se agrega a quien ya tiene una conversación con la cuenta; las demás vuelven en `notFound`.",
+  );
+
+/** Who to add or take out: by conversation, by customer, or both, never neither. */
+function whom(conversationIds?: string[], people?: { type: IdentifierType; value: string }[]) {
+  if (!conversationIds?.length && !people?.length) throw new HttpError(400, "conversationIds_or_customers_required");
+  return { conversationIds, customers: people };
+}
+
+/** A list after a change, and who could not be added because they have no conversation yet. */
+const presentChange = ({ list, notFound }: BroadcastListResponse) => ({
+  ...presentList(list),
+  ...(notFound?.length ? { notFound } : {}),
+});
 
 const listName = z.string().trim().min(1).max(80).describe("El nombre de la lista; solo lo ve el equipo.");
 
@@ -674,15 +700,18 @@ function registerBroadcastTools(server: McpServer, req: Request) {
     {
       title: "Crear una lista de difusión",
       description:
-        "Crea una lista de difusión de la cuenta con un nombre y, si se dan, las personas que la forman, por el id de su conversación con la cuenta. La cuenta puede tener hasta 50 listas. Crearla no le escribe a nadie.",
+        "Crea una lista de difusión de la cuenta con un nombre y, si se dan, las personas que la forman: por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta; las demás vuelven en `notFound`. La cuenta puede tener hasta 50 listas. Crearla no le escribe a nadie.",
       inputSchema: z.object({
         name: listName,
         conversationIds: members.optional(),
+        customers: customers.optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    ({ name, conversationIds }) =>
-      answer(async () => plain(presentList(await createBroadcastList(req, { name, conversationIds })))),
+    ({ name, conversationIds, customers: people }) =>
+      answer(async () =>
+        plain(presentChange(await createBroadcastList(req, { name, conversationIds, customers: people }))),
+      ),
   );
 
   server.registerTool(
@@ -717,12 +746,12 @@ function registerBroadcastTools(server: McpServer, req: Request) {
     {
       title: "Agregar personas a una lista",
       description:
-        "Agrega personas a una lista de difusión por el id de su conversación con la cuenta: solo se puede agregar a quien ya tiene una. Quien ya estaba no se repite. Falla sin cambiar nada si la lista pasaría el máximo del plan.",
-      inputSchema: z.object({ listId, conversationIds: members }),
+        "Agrega personas a una lista de difusión por el id de su conversación con la cuenta, por su teléfono, correo o documento, o de ambas formas. Solo se puede agregar a quien ya tiene una conversación con la cuenta: las demás vuelven en `notFound`, y para agregarlas hay que escribirles primero con start_conversation. Quien ya estaba no se repite. Falla sin cambiar nada si la lista pasaría el máximo del plan.",
+      inputSchema: z.object({ listId, conversationIds: members.optional(), customers: customers.optional() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    ({ listId: id, conversationIds }) =>
-      answer(async () => plain(presentList(await addBroadcastMembers(req, id, conversationIds)))),
+    ({ listId: id, conversationIds, customers: people }) =>
+      answer(async () => plain(presentChange(await addBroadcastMembers(req, id, whom(conversationIds, people))))),
   );
 
   server.registerTool(
@@ -730,12 +759,12 @@ function registerBroadcastTools(server: McpServer, req: Request) {
     {
       title: "Quitar personas de una lista",
       description:
-        "Quita personas de una lista de difusión por el id de su conversación. Su conversación con la cuenta no cambia. Los ids que no estaban en la lista se ignoran.",
-      inputSchema: z.object({ listId, conversationIds: members }),
+        "Quita personas de una lista de difusión por el id de su conversación o por su teléfono, correo o documento. Su conversación con la cuenta no cambia. Quien no estaba en la lista se ignora.",
+      inputSchema: z.object({ listId, conversationIds: members.optional(), customers: customers.optional() }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    ({ listId: id, conversationIds }) =>
-      answer(async () => plain(presentList(await removeBroadcastMembers(req, id, conversationIds)))),
+    ({ listId: id, conversationIds, customers: people }) =>
+      answer(async () => plain(presentChange(await removeBroadcastMembers(req, id, whom(conversationIds, people))))),
   );
 
   server.registerTool(

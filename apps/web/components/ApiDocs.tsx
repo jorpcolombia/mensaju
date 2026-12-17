@@ -632,7 +632,7 @@ curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
         <h2>{t("Listas de difusión")}</h2>
         <p>
           {t(
-            "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta: para agregar a alguien que aún no tiene una, escríbele primero con POST /messages.",
+            "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.",
           )}
         </p>
         <Endpoint method="GET" path="/broadcast-lists" needs="messages:send" />
@@ -649,9 +649,10 @@ curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
         <Endpoint method="POST" path="/broadcast-lists" needs="messages:send" />
         <p>
           {t.rich(
-            "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, {1}. La cuenta puede tener hasta 50. Responde 201 con la lista en {2}. Crearla no le escribe a nadie.",
+            "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.",
             <code>name</code>,
             <code>conversationIds</code>,
+            <code>customers</code>,
             <code>list</code>,
           )}
         </p>
@@ -680,20 +681,53 @@ curl -X POST {API}/broadcast-lists \\
         <Endpoint method="POST" path="/broadcast-lists/:id/members" needs="messages:send" />
         <p>
           {t.rich(
-            "Agrega las conversaciones de {0}. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.",
+            "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.",
             <code>conversationIds</code>,
+            <code>customers</code>,
+          )}
+        </p>
+        <Fields
+          title={t("Campo")}
+          rows={[
+            ["conversationIds", t("Ids de conversaciones de la cuenta, hasta 1000.")],
+            [
+              "customers",
+              <>
+                {t.rich(
+                  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.",
+                  <code>{`{ "type", "value" }`}</code>,
+                  <code>type</code>,
+                  <code>phone</code>,
+                  <code>email</code>,
+                  <code>govId</code>,
+                )}
+              </>,
+            ],
+          ]}
+        />
+        <p>
+          {t.rich(
+            "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.",
+            <code>customers</code>,
+            <code>notFound</code>,
           )}
         </p>
         <CodeBlock label={t("Petición")}>{`
 curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/members \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "conversationIds": ["66f1c0a2e4b0a1b2c3d4e5f0", "66f1c0a2e4b0a1b2c3d4e5f1"] }'`}</CodeBlock>
+  -d '{ "customers": [{ "type": "phone", "value": "+573001234567" }, { "type": "email", "value": "ana@example.com" }] }'`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{
+  "list": { "id": "66f1c0a2e4b0a1b2c3d4e5f9", "name": "Clientes VIP", "memberCount": 42, ... },
+  "notFound": [{ "type": "email", "value": "ana@example.com" }]
+}`}</CodeBlock>
         <Endpoint method="POST" path="/broadcast-lists/:id/members/remove" needs="messages:send" />
         <p>
           {t.rich(
-            "Quita las conversaciones de {0}; las que no estaban se ignoran. Para quitar a una sola también sirve {1}. Su conversación con la cuenta no cambia.",
+            "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.",
             <code>conversationIds</code>,
+            <code>customers</code>,
             <code>DELETE /broadcast-lists/:id/members/:conversationId</code>,
           )}
         </p>

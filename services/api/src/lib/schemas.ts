@@ -305,21 +305,25 @@ const broadcastMembers = z
   .max(MAX_BROADCAST_MEMBERS, "too_many_members")
   .transform((ids) => [...new Set(ids)]);
 
+/** A member named by phone, email or ID document, as in POST /messages. */
+const broadcastCustomers = z
+  .array(z.object({ type: z.enum(["phone", "email", "govId"]), value: z.string().trim().min(1).max(320) }))
+  .max(MAX_BROADCAST_MEMBERS, "too_many_members");
+
 export const createBroadcastListSchema = z.object({
   // Implied for an API token: it belongs to one account.
   accountId: objectId.optional(),
   name: broadcastName,
   conversationIds: broadcastMembers.default([]),
+  customers: broadcastCustomers.optional(),
 });
 
-/** People to add to a list or take out of it, by their conversation with the account. */
-export const broadcastMembersSchema = z.object({
-  conversationIds: z
-    .array(objectId)
-    .min(1)
-    .max(MAX_BROADCAST_MEMBERS, "too_many_members")
-    .transform((ids) => [...new Set(ids)]),
-});
+/** People to add to a list or take out of it, by their conversation with the account or who they are. */
+export const broadcastMembersSchema = z
+  .object({ conversationIds: broadcastMembers.default([]), customers: broadcastCustomers.default([]) })
+  .refine((v) => v.conversationIds.length + v.customers.length > 0, {
+    message: "conversationIds_or_customers_required",
+  });
 
 export const updateBroadcastListSchema = z
   .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })

@@ -413,8 +413,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Un reintento no le escribe dos veces a nadie.
   - Se salta a quien bloqueó la cuenta o no ha aceptado la solicitud.
 - **Web:** `/conversations/broadcasts`.
-- **API:** `GET|POST /broadcast-lists`, `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/members` (agregar), `POST /broadcast-lists/:id/members/remove` y `DELETE /broadcast-lists/:id/members/:conversationId` (quitar), `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Personal y tokens de API con `messages:send`; un token solo ve y crea listas de su cuenta, y no envía archivos a una lista (solo texto o sticker) ni pide subidas.
-- **MCP:** `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
+- **API:** `GET|POST /broadcast-lists`, `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/members` (agregar), `POST /broadcast-lists/:id/members/remove` y `DELETE /broadcast-lists/:id/members/:conversationId` (quitar); las personas se dan por conversación (`conversationIds`) o por teléfono, correo o documento (`customers`), y quien aún no tiene conversación con la cuenta vuelve en `notFound` sin crearse, `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Personal y tokens de API con `messages:send`; un token solo ve y crea listas de su cuenta, y no envía archivos a una lista (solo texto o sticker) ni pide subidas.
+- **MCP:** `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`; crear, agregar y quitar aceptan también teléfono, correo o documento.
 - **Código:** `lib/broadcasts.ts`, modelo `broadcastList`.
 
 ---

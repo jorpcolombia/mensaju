@@ -126,7 +126,7 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["delete_broadcast_list", t("Eliminar una lista. Las conversaciones y lo ya enviado no cambian.")],
           [
             "add_to_broadcast_list",
-            t("Agregar a una lista personas que ya tienen una conversación con la cuenta."),
+            t("Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta."),
           ],
           ["remove_from_broadcast_list", t("Quitar personas de una lista. Su conversación no cambia.")],
           [

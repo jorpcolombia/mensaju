@@ -56,9 +56,7 @@ broadcastListsRouter.post(
   "/",
   validateBody(createBroadcastListSchema),
   asyncHandler(async (req, res) => {
-    const body: BroadcastListResponse = {
-      list: await createBroadcastList(req, req.body as CreateBroadcastListRequest),
-    };
+    const body: BroadcastListResponse = await createBroadcastList(req, req.body as CreateBroadcastListRequest);
     res.status(201).json(body);
   }),
 );
@@ -89,13 +87,16 @@ broadcastListsRouter.delete(
   }),
 );
 
-/** Adds people to the list, keeping who was already in it. */
+/** Adds people to the list, by conversation or by phone, email or ID, keeping who was already in it. */
 broadcastListsRouter.post(
   "/:id/members",
   validateBody(broadcastMembersSchema),
   asyncHandler(async (req, res) => {
-    const { conversationIds } = req.body as BroadcastMembersRequest;
-    const body: BroadcastListResponse = { list: await addBroadcastMembers(req, req.params.id!, conversationIds) };
+    const body: BroadcastListResponse = await addBroadcastMembers(
+      req,
+      req.params.id!,
+      req.body as BroadcastMembersRequest,
+    );
     res.json(body);
   }),
 );
@@ -105,8 +106,11 @@ broadcastListsRouter.post(
   "/:id/members/remove",
   validateBody(broadcastMembersSchema),
   asyncHandler(async (req, res) => {
-    const { conversationIds } = req.body as BroadcastMembersRequest;
-    const body: BroadcastListResponse = { list: await removeBroadcastMembers(req, req.params.id!, conversationIds) };
+    const body: BroadcastListResponse = await removeBroadcastMembers(
+      req,
+      req.params.id!,
+      req.body as BroadcastMembersRequest,
+    );
     res.json(body);
   }),
 );
@@ -115,9 +119,9 @@ broadcastListsRouter.post(
 broadcastListsRouter.delete(
   "/:id/members/:conversationId",
   asyncHandler(async (req, res) => {
-    const body: BroadcastListResponse = {
-      list: await removeBroadcastMembers(req, req.params.id!, [req.params.conversationId!]),
-    };
+    const body: BroadcastListResponse = await removeBroadcastMembers(req, req.params.id!, {
+      conversationIds: [req.params.conversationId!],
+    });
     res.json(body);
   }),
 );
