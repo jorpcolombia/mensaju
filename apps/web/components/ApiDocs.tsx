@@ -752,6 +752,15 @@ curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/members \\
             <code>DELETE /broadcast-lists/:id/members/:conversationId</code>,
           )}
         </p>
+        <Endpoint method="POST" path="/broadcast-lists/match" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.",
+            <code>customers</code>,
+            <code>members</code>,
+            <code>notFound</code>,
+          )}
+        </p>
         <Endpoint method="DELETE" path="/broadcast-lists/:id" needs="messages:send" />
         <p>{t("Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.")}</p>
         <Endpoint method="POST" path="/broadcast-lists/:id/messages" needs="messages:send" />

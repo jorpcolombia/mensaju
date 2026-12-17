@@ -1385,6 +1385,78 @@ export const pt: Record<Text, string> = {
     "A lista está completa. Remova alguém para adicionar outra pessoa.",
   "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
     "Você só pode adicionar quem já tem uma conversa com esta conta.",
+  "Encontramos 1 persona en «{0}».":
+    "Encontramos 1 pessoa em “{0}”.",
+  "Encontramos 1 persona en lo que pegaste.":
+    "Encontramos 1 pessoa no que você colou.",
+  "1 fila no tiene celular, correo ni documento y no se usará.":
+    "1 linha não tem celular, e-mail nem documento e não será usada.",
+  "Listo: agregamos 1 persona a la lista.":
+    "Pronto: adicionamos 1 pessoa à lista.",
+  "1 ya estaba en la lista.":
+    "1 já estava na lista.",
+  "1 persona aún no tiene una conversación con esta cuenta":
+    "1 pessoa ainda não tem uma conversa com esta conta",
+  "Quitar a todos":
+    "Remover todos",
+  "Agregar muchas personas desde Excel o CSV":
+    "Adicionar muitas pessoas do Excel ou CSV",
+  "Busca por nombre, teléfono o mensaje":
+    "Busque por nome, telefone ou mensagem",
+  "Marcar a los {0} que aparecen":
+    "Marcar os {0} que aparecem",
+  "Agregar desde Excel o CSV":
+    "Adicionar do Excel ou CSV",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Las columnas pueden estar en cualquier orden y no hace falta preparar nada.":
+    "Cada linha é uma pessoa, com o celular, o e-mail ou o número do documento. As colunas podem estar em qualquer ordem e não é preciso preparar nada.",
+  "Ese formato no lo podemos leer. En Excel, usa «Guardar como» y elige «Libro de Excel (.xlsx)» o «CSV». También puedes copiar las filas y pegarlas abajo.":
+    "Não conseguimos ler esse formato. No Excel, use “Salvar como” e escolha “Pasta de Trabalho do Excel (.xlsx)” ou “CSV”. Você também pode copiar as linhas e colá-las abaixo.",
+  "Elige un archivo de Excel (.xlsx) o CSV.":
+    "Escolha um arquivo do Excel (.xlsx) ou CSV.",
+  "No pudimos leer ese archivo. Prueba copiando las filas y pegándolas abajo.":
+    "Não conseguimos ler esse arquivo. Tente copiar as linhas e colá-las abaixo.",
+  "No pudimos buscar a esas personas. Inténtalo de nuevo.":
+    "Não conseguimos buscar essas pessoas. Tente de novo.",
+  "Elige tu archivo":
+    "Escolha seu arquivo",
+  "o arrástralo hasta aquí. Excel (.xlsx) o CSV.":
+    "ou arraste-o até aqui. Excel (.xlsx) ou CSV.",
+  "O copia las filas en Excel y pégalas aquí":
+    "Ou copie as linhas no Excel e cole-as aqui",
+  "Por ejemplo:\nAna Pérez  300 123 4567\nluis@correo.com":
+    "Por exemplo:\nAna Pérez  300 123 4567\nluis@email.com",
+  "País de los celulares que no tienen indicativo":
+    "País dos celulares sem código do país",
+  "Los números de tu lista son":
+    "Os números da sua lista são",
+  "Celulares":
+    "Celulares",
+  "Números de documento (cédula)":
+    "Números de documento (CPF/RG)",
+  "Encontramos {0} personas en «{1}».":
+    "Encontramos {0} pessoas em “{1}”.",
+  "Encontramos {0} personas en lo que pegaste.":
+    "Encontramos {0} pessoas no que você colou.",
+  "{0} filas no tienen celular, correo ni documento y no se usarán.":
+    "{0} linhas não têm celular, e-mail nem documento e não serão usadas.",
+  "Solo se usarán las primeras {0}: es lo máximo que puede tener una lista.":
+    "Só as primeiras {0} serão usadas: é o máximo que uma lista pode ter.",
+  "y {0} más":
+    "e mais {0}",
+  "Agregar a la lista":
+    "Adicionar à lista",
+  "Listo: agregamos {0} personas a la lista.":
+    "Pronto: adicionamos {0} pessoas à lista.",
+  "No se agregó a nadie nuevo.":
+    "Ninguém novo foi adicionado.",
+  "{0} ya estaban en la lista.":
+    "{0} já estavam na lista.",
+  "{0} personas no cupieron: tu plan permite {1} por lista.":
+    "{0} pessoas não couberam: seu plano permite {1} por lista.",
+  "{0} personas aún no tienen una conversación con esta cuenta":
+    "{0} pessoas ainda não têm uma conversa com esta conta",
+  "Solo puedes agregar a quienes ya te han escrito o a quienes ya les escribiste. Envíales un primer mensaje y luego vuelve a cargar la lista.":
+    "Você só pode adicionar quem já te escreveu ou a quem você já escreveu. Envie uma primeira mensagem e depois carregue a lista de novo.",
   // Message requests, blocks, reports, webhooks and a customer's own data
   "Con medidas":
     "Com medidas",
@@ -2065,6 +2137,8 @@ export const pt: Record<Text, string> = {
     "Adiciona pessoas por {0}, por {1} ou por ambos. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
   "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
     "Remove pessoas por {0}, por {1} ou por ambos; quem não estava é ignorado. Para remover só uma, {2} também serve. A conversa delas com a conta não muda.",
+  "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.":
+    "Diz quais dessas pessoas já têm conversa com a conta, sem mudar nenhuma lista: serve para revisar uma lista importada antes de salvá-la. Recebe {0} (até 3000; várias formas de identificar a mesma pessoa valem) e responde {1}, as conversas delas sem repetir, e {2}.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Exclui a lista. As conversas e as mensagens já enviadas não mudam.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":

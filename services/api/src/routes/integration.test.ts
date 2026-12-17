@@ -3840,6 +3840,25 @@ describeDb("broadcast lists", () => {
       { type: "email", value: "nobody@example.com" },
       { type: "phone", value: "+57 300 111 2233" },
     ]);
+    // Looking people up, as an imported spreadsheet does, changes no list.
+    const matched = await request(app)
+      .post("/broadcast-lists/match")
+      .set(api)
+      .send({
+        customers: [
+          { type: "email", value: "b@example.com" },
+          { type: "email", value: "B@example.com" },
+          { type: "phone", value: "+573001112233" },
+          { type: "govId", value: "123" },
+        ],
+      });
+    expect(matched.status).toBe(200);
+    expect(matched.body.members.map((m: { id: string }) => m.id)).toEqual([b]);
+    expect(matched.body.notFound).toEqual([
+      { type: "phone", value: "+573001112233" },
+      { type: "govId", value: "123" },
+    ]);
+    expect((await request(app).post("/broadcast-lists/match").set(api).send({ customers: [] })).status).toBe(400);
     const takenOut = await request(app)
       .post(`/broadcast-lists/${listId}/members/remove`)
       .set(api)

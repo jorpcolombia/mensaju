@@ -1380,6 +1380,78 @@ export const en = {
     "The list is full. Remove someone to add another person.",
   "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
     "You can only add people who already have a conversation with this account.",
+  "Encontramos 1 persona en «{0}».":
+    "We found 1 person in “{0}”.",
+  "Encontramos 1 persona en lo que pegaste.":
+    "We found 1 person in what you pasted.",
+  "1 fila no tiene celular, correo ni documento y no se usará.":
+    "1 row has no mobile number, email or ID and won't be used.",
+  "Listo: agregamos 1 persona a la lista.":
+    "Done: we added 1 person to the list.",
+  "1 ya estaba en la lista.":
+    "1 was already in the list.",
+  "1 persona aún no tiene una conversación con esta cuenta":
+    "1 person doesn't have a conversation with this account yet",
+  "Quitar a todos":
+    "Remove everyone",
+  "Agregar muchas personas desde Excel o CSV":
+    "Add many people from Excel or CSV",
+  "Busca por nombre, teléfono o mensaje":
+    "Search by name, phone or message",
+  "Marcar a los {0} que aparecen":
+    "Select the {0} shown",
+  "Agregar desde Excel o CSV":
+    "Add from Excel or CSV",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Las columnas pueden estar en cualquier orden y no hace falta preparar nada.":
+    "Each row is one person, with their mobile number, email or ID number. Columns can be in any order and there's nothing to prepare.",
+  "Ese formato no lo podemos leer. En Excel, usa «Guardar como» y elige «Libro de Excel (.xlsx)» o «CSV». También puedes copiar las filas y pegarlas abajo.":
+    "We can't read that format. In Excel, use “Save as” and choose “Excel Workbook (.xlsx)” or “CSV”. You can also copy the rows and paste them below.",
+  "Elige un archivo de Excel (.xlsx) o CSV.":
+    "Choose an Excel (.xlsx) or CSV file.",
+  "No pudimos leer ese archivo. Prueba copiando las filas y pegándolas abajo.":
+    "We couldn't read that file. Try copying the rows and pasting them below.",
+  "No pudimos buscar a esas personas. Inténtalo de nuevo.":
+    "We couldn't look those people up. Please try again.",
+  "Elige tu archivo":
+    "Choose your file",
+  "o arrástralo hasta aquí. Excel (.xlsx) o CSV.":
+    "or drag it here. Excel (.xlsx) or CSV.",
+  "O copia las filas en Excel y pégalas aquí":
+    "Or copy the rows in Excel and paste them here",
+  "Por ejemplo:\nAna Pérez  300 123 4567\nluis@correo.com":
+    "For example:\nAna Pérez  300 123 4567\nluis@mail.com",
+  "País de los celulares que no tienen indicativo":
+    "Country of mobile numbers without a country code",
+  "Los números de tu lista son":
+    "The numbers in your list are",
+  "Celulares":
+    "Mobile numbers",
+  "Números de documento (cédula)":
+    "ID numbers",
+  "Encontramos {0} personas en «{1}».":
+    "We found {0} people in “{1}”.",
+  "Encontramos {0} personas en lo que pegaste.":
+    "We found {0} people in what you pasted.",
+  "{0} filas no tienen celular, correo ni documento y no se usarán.":
+    "{0} rows have no mobile number, email or ID and won't be used.",
+  "Solo se usarán las primeras {0}: es lo máximo que puede tener una lista.":
+    "Only the first {0} will be used: that's the most a list can hold.",
+  "y {0} más":
+    "and {0} more",
+  "Agregar a la lista":
+    "Add to the list",
+  "Listo: agregamos {0} personas a la lista.":
+    "Done: we added {0} people to the list.",
+  "No se agregó a nadie nuevo.":
+    "Nobody new was added.",
+  "{0} ya estaban en la lista.":
+    "{0} were already in the list.",
+  "{0} personas no cupieron: tu plan permite {1} por lista.":
+    "{0} people didn't fit: your plan allows {1} per list.",
+  "{0} personas aún no tienen una conversación con esta cuenta":
+    "{0} people don't have a conversation with this account yet",
+  "Solo puedes agregar a quienes ya te han escrito o a quienes ya les escribiste. Envíales un primer mensaje y luego vuelve a cargar la lista.":
+    "You can only add people who have written to you or whom you've written to. Send them a first message, then load the list again.",
   // Message requests, blocks, reports, webhooks and a customer's own data
   "Con medidas":
     "Action taken",
@@ -2060,6 +2132,8 @@ export const en = {
     "Adds people by {0}, by {1} or both. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
   "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
     "Removes people by {0}, by {1} or both; whoever wasn't in it is ignored. To remove just one, {2} works too. Their conversation with the account doesn't change.",
+  "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.":
+    "Tells which of these people already have a conversation with the account, without changing any list: useful to check an imported list before saving it. Takes {0} (up to 3000; several ways of naming the same person are fine) and returns {1}, their conversations without repeats, and {2}.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Deletes the list. The conversations and the messages already sent don't change.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":

@@ -59,7 +59,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field { display: grid; gap: 6px; }
 .field > span, .field-label { font-weight: 700; font-size: .95rem; }
 .field small { color: var(--gris); font-size: .9rem; }
-.input, .sitios input, .field input:not([type="file"]), .field select, .field textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1.5px solid #8ba09c; border-radius: var(--radio); background: var(--papel); }
+.input, .sitios input, .field input:not([type="file"], [type="checkbox"], [type="radio"]), .field select, .field textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1.5px solid #8ba09c; border-radius: var(--radio); background: var(--papel); }
 .field textarea { min-height: 96px; resize: vertical; }
 
 /* Shared pieces */
@@ -357,8 +357,31 @@ a.documento:hover { background: rgb(18 40 42 / .12); }
 .tarjeta > .btn { justify-self: start; }
 .miembro { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 8px; border-radius: var(--radio); cursor: pointer; }
 .miembro:hover { background: var(--niebla); }
-.miembro input { width: 20px; height: 20px; flex: none; accent-color: var(--petroleo); }
+.miembro input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--petroleo); }
 .miembro:has(:disabled) { opacity: .55; cursor: not-allowed; }
+.miembro-texto { display: grid; min-width: 0; line-height: 1.3; }
+.miembro-texto > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miembros-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.miembros-cabeza p { margin: 0; }
+.miembros .miembros-elegidos { padding-bottom: 6px; border-bottom: 1px solid var(--linea); }
+.miembros-todos, .importar-abrir { justify-self: start; }
+/* Bringing people from a spreadsheet. */
+.importar { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--niebla); }
+.importar h4 { margin: 0; font-size: 1rem; }
+.importar .acciones h4 { margin-right: auto; }
+.importar > p { margin: 0; }
+.importar-archivo { display: grid; justify-items: center; gap: 2px; padding: 22px 16px; border: 2px dashed #8ba09c; border-radius: var(--radio); background: var(--papel); text-align: center; cursor: pointer; }
+.importar-archivo strong { color: var(--petroleo); font-size: 1.05rem; text-decoration: underline; }
+.importar-archivo:hover, .importar-archivo[data-arrastrando] { border-color: var(--petroleo); background: rgb(15 61 62 / .05); }
+.importar-archivo:focus-within { outline: 3px solid var(--petroleo); outline-offset: 2px; }
+.importar-opciones { margin: 0; padding: 0; border: 0; }
+.importar-opciones label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.importar-opciones input { width: 20px; height: 20px; margin: 0; accent-color: var(--petroleo); }
+.importar-vista, .importar-resultado { display: grid; gap: 8px; }
+.importar-vista p, .importar-resultado p { margin: 0; }
+.importar .importar-muestra, .importar .importar-faltan ul { display: block; margin: 0; padding-left: 20px; list-style: disc; }
+.importar-faltan summary { font-weight: 700; cursor: pointer; }
+.importar .importar-faltan ul { max-height: 200px; overflow-y: auto; }
 .lienzo-vacio { margin: auto; max-width: 340px; padding: 24px; text-align: center; }
 .lienzo-vacio svg { width: 76px; height: 76px; }
 .lienzo-vacio h2 { margin: 14px 0 6px; font-size: 1.35rem; }

@@ -737,6 +737,21 @@ export interface UpdateBroadcastListRequest {
   name?: string;
   conversationIds?: string[];
 }
+/**
+ * POST /broadcast-lists/match — which of these people already have a conversation with the account,
+ * to choose them for a list. Changes nothing.
+ */
+export interface MatchBroadcastMembersRequest {
+  /** Implied for an API token: it belongs to one account. */
+  accountId?: string;
+  customers: ResolveCustomerRequest[];
+}
+export interface MatchBroadcastMembersResponse {
+  /** Their conversations, once each, in the order they were sent. */
+  members: Conversation[];
+  /** Who has no conversation with the account yet, as sent. */
+  notFound: ResolveCustomerRequest[];
+}
 export interface BroadcastListResponse {
   list: BroadcastList;
   /**

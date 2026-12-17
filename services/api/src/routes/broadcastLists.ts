@@ -5,6 +5,8 @@ import type {
   CreateBroadcastListRequest,
   PresignBroadcastAttachmentRequest,
   ListBroadcastListsResponse,
+  MatchBroadcastMembersRequest,
+  MatchBroadcastMembersResponse,
   SendBroadcastRequest,
   SendBroadcastResponse,
   UpdateBroadcastListRequest,
@@ -16,6 +18,7 @@ import {
   broadcastMembersSchema,
   createBroadcastListSchema,
   listBroadcastListsQuerySchema,
+  matchBroadcastMembersSchema,
   presignBroadcastAttachmentSchema,
   sendBroadcastSchema,
   updateBroadcastListSchema,
@@ -26,6 +29,7 @@ import {
   deleteBroadcastList,
   getBroadcastList,
   listBroadcastLists,
+  matchBroadcastMembers,
   presignBroadcastAttachment,
   removeBroadcastMembers,
   sendBroadcast,
@@ -58,6 +62,19 @@ broadcastListsRouter.post(
   asyncHandler(async (req, res) => {
     const body: BroadcastListResponse = await createBroadcastList(req, req.body as CreateBroadcastListRequest);
     res.status(201).json(body);
+  }),
+);
+
+/** Who of these people (by phone, email or ID) already has a conversation with the account. */
+broadcastListsRouter.post(
+  "/match",
+  validateBody(matchBroadcastMembersSchema),
+  asyncHandler(async (req, res) => {
+    const body: MatchBroadcastMembersResponse = await matchBroadcastMembers(
+      req,
+      req.body as MatchBroadcastMembersRequest,
+    );
+    res.json(body);
   }),
 );
 

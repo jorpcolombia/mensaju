@@ -308,9 +308,11 @@ const broadcastMembers = z
   .transform((ids) => [...new Set(ids)]);
 
 /** A member named by phone, email or ID document, as in POST /messages. */
-const broadcastCustomers = z
-  .array(z.object({ type: z.enum(["phone", "email", "govId"]), value: z.string().trim().min(1).max(320) }))
-  .max(MAX_BROADCAST_MEMBERS, "too_many_members");
+const broadcastCustomer = z.object({
+  type: z.enum(["phone", "email", "govId"]),
+  value: z.string().trim().min(1).max(320),
+});
+const broadcastCustomers = z.array(broadcastCustomer).max(MAX_BROADCAST_MEMBERS, "too_many_members");
 
 export const createBroadcastListSchema = z.object({
   // Implied for an API token: it belongs to one account.
@@ -330,6 +332,13 @@ export const broadcastMembersSchema = z
 export const updateBroadcastListSchema = z
   .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+/** People to look up by phone, email or ID document: a list imported from a spreadsheet. */
+export const matchBroadcastMembersSchema = z.object({
+  accountId: objectId.optional(),
+  // A row of a spreadsheet may name one person in more than one way.
+  customers: z.array(broadcastCustomer).min(1).max(MAX_BROADCAST_MEMBERS * 3, "too_many_members"),
+});
 
 export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.optional() });
 
