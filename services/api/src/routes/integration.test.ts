@@ -1393,8 +1393,19 @@ describeDb("account link, country and time zone", () => {
     expect((await open("acme/soporte")).body.account.id).toBe(String(account._id));
     // New accounts start under the organization, from their name.
     expect((await create(token, org._id, "Ayuda")).body.account.linkName).toBe("acme/ayuda-2");
-    // Renaming the organization moves them all, and the old links still open.
-    await request(app).patch(`/organizations/${org._id}`).set(auth(token)).send({ name: "Acme Global" });
+    // Renaming the organization puts it back under review: the links keep the old name meanwhile.
+    const renamed = await request(app).patch(`/organizations/${org._id}`).set(auth(token)).send({ name: "Acme Global" });
+    expect(renamed.body.organization.approvalStatus).toBe("pending");
+    expect((await db.Account.findById(account._id))!.linkName).toBe("acme/ayuda");
+    const stillOpen = await open("acme/ayuda");
+    expect(stillOpen.body.account).toMatchObject({ id: String(account._id), verified: false });
+    expect(await db.ApprovalAuditLog.findOne({ organizationId: org._id, action: "request" })).toMatchObject({
+      previousStatus: "approved",
+      newStatus: "pending",
+      note: "«Acme» → «Acme Global»",
+    });
+    // Approved again, they all move to the new name, and the old links still open.
+    await verify(org._id);
     expect((await db.Account.findById(account._id))!.linkName).toBe("acme-global/ayuda");
     expect((await open("acme/ayuda")).body.account.id).toBe(String(account._id));
     // Renaming the account keeps its channel; null takes the timeZone away.

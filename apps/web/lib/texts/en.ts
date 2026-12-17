@@ -671,6 +671,8 @@ export const en = {
   "Hasta 5 MB.": "Up to 5 MB.",
   "Foto actualizada.": "Photo updated.",
   "Foto quitada.": "Photo removed.",
+  "Al cambiar el nombre, la organización vuelve a revisión: pierde la verificación hasta que el equipo de Mensaju apruebe el nombre nuevo.":
+    "Changing the name puts the organization back under review: it loses its verification until the Mensaju team approves the new name.",
   "Perfil guardado.": "Profile saved.",
   Descripción: "Description",
   País: "Country",

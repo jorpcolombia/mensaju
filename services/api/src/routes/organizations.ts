@@ -32,7 +32,7 @@ import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { assertCanAddAccount, planStatus } from "../lib/plans.js";
-import { requestVerification } from "../lib/verification.js";
+import { reopenVerificationOnRename, requestVerification } from "../lib/verification.js";
 import { stickerPacksRouter } from "./stickerPacks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -148,7 +148,8 @@ organizationsRouter.patch(
     const organization = req.organization!;
 
     await applyAvatarKey(organization, avatarKey);
-    const renamed = name !== undefined && name !== organization.name;
+    const previousName = organization.name;
+    const renamed = name !== undefined && name !== previousName;
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
@@ -157,8 +158,12 @@ organizationsRouter.patch(
       organization.websiteUrl = undefined;
     }
     await organization.save();
-    // Its accounts' links start with its name; the old ones keep working.
-    if (renamed) await relinkOrganizationAccounts(organization);
+    // A verified organization that renames itself is reviewed again; its accounts' links follow
+    // its name once it is verified (the old ones keep working).
+    if (renamed) {
+      await reopenVerificationOnRename(organization, previousName, req.user!._id);
+      await relinkOrganizationAccounts(organization);
+    }
 
     const body: UpdateOrganizationProfileResponse = {
       organization: await presentOrganization(organization),

@@ -86,7 +86,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Qué hace:** `/m/<nombre o id>`, como `wa.me`. Muestra la cuenta y si está verificada, pide entrar si hace falta y abre la conversación. `?text=` deja un mensaje escrito, sin enviarlo.
 - **Reglas:**
   - En una cuenta de organización verificada el enlace es `/m/<organización>/<canal>`: la primera parte sale del nombre de la organización (con `-2`, `-3`… si otra verificada ya la tiene) y el canal lo eligen sus administradores (al principio, el nombre de la cuenta).
-  - Mientras la organización no está verificada, sus cuentas tienen un enlace aleatorio de 12 caracteres que no se puede elegir, para que nadie reparta un enlace que parezca de otro. Al verificarla, o al cambiarle el nombre, los enlaces pasan al formato nuevo.
+  - Mientras la organización no está verificada, sus cuentas tienen un enlace aleatorio de 12 caracteres que no se puede elegir, para que nadie reparta un enlace que parezca de otro. Al verificarla los enlaces pasan al formato nuevo; si cambia de nombre, pasan al nombre nuevo cuando la vuelven a aprobar.
   - Al elegir el nombre, el formulario dice si está libre y sugiere uno que lo esté, a partir de lo escrito o del nombre de la cuenta, bajo la parte de la organización (`-2`, `-3`… si hace falta). Un nombre que otra cuenta tuvo antes cuenta como ocupado, porque todavía la abre.
   - Un enlace que cambia sigue abriendo la cuenta y lleva al actual. El del id funciona siempre.
   - Las cuentas personales eligen su nombre completo, `/m/<nombre>`.
@@ -120,6 +120,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Sin verificar, el límite es de 20 mensajes por hora por organización (o por cuenta personal).
   - Una organización rechazada puede volver a pedirla; una suspendida tiene que ser restablecida primero.
   - Las cuentas de una organización se verifican a través de ella.
+  - Si una organización verificada cambia de nombre, vuelve a pendiente y se abre sola una solicitud: los administradores de la plataforma reciben el nombre anterior y el nuevo. El formulario del perfil lo advierte antes de guardar.
 - **Web:** `/panel/organizations/:id/verification`, `/panel/accounts/:id/verification`; para decidir, `/admin`.
 - **API:** `POST /organizations/:id/verification`, `POST /accounts/:id/verification`.
 - **Código:** `lib/verification.ts`, modelo `approvalAuditLog`.

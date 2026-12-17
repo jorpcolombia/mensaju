@@ -53,6 +53,13 @@ export default function OrganizationProfilePage() {
           <label className="field">
             <span>{t("Nombre")}</span>
             <input value={name} onChange={(e) => setName(e.target.value)} />
+            {organization.approvalStatus === "approved" && name.trim() !== organization.name && (
+              <small>
+                {t(
+                  "Al cambiar el nombre, la organización vuelve a revisión: pierde la verificación hasta que el equipo de Mensaju apruebe el nombre nuevo.",
+                )}
+              </small>
+            )}
           </label>
           <label className="field">
             <span>{t("Descripción")}</span>

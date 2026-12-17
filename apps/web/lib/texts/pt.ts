@@ -674,6 +674,8 @@ export const pt: Record<Text, string> = {
   "Hasta 5 MB.": "Até 5 MB.",
   "Foto actualizada.": "Foto atualizada.",
   "Foto quitada.": "Foto removida.",
+  "Al cambiar el nombre, la organización vuelve a revisión: pierde la verificación hasta que el equipo de Mensaju apruebe el nombre nuevo.":
+    "Ao mudar o nome, a organização volta para revisão: perde a verificação até que a equipe do Mensaju aprove o novo nome.",
   "Perfil guardado.": "Perfil salvo.",
   Descripción: "Descrição",
   País: "País",
