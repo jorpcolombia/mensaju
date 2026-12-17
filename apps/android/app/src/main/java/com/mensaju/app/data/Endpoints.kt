@@ -129,6 +129,9 @@ suspend fun Api.attachmentUrl(conversationId: String, s3Key: String): String =
 
 @Serializable data class AttachmentUrl(val url: String)
 
+suspend fun Api.stickers(conversationId: String): StickersResponse =
+    get("/stickers", mapOf("conversationId" to conversationId))
+
 // ---- Devices and realtime ----
 
 suspend fun Api.registerDevice(token: String) {

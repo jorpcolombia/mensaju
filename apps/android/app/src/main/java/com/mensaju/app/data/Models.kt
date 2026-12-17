@@ -24,6 +24,13 @@ data class Attachment(
 data class Sticker(val id: String, val url: String, val label: String, val animated: Boolean = false)
 
 @Serializable
+data class StickerPack(val id: String, val name: String, val stickers: List<Sticker> = emptyList())
+
+/** `GET /stickers?conversationId=…`: what can be sent in that conversation. */
+@Serializable
+data class StickersResponse(val packs: List<StickerPack> = emptyList(), val favorites: List<Sticker> = emptyList())
+
+@Serializable
 data class MessageReply(val messageId: String, val senderType: String, val preview: String)
 
 @Serializable
@@ -196,11 +203,22 @@ data class SendMessageRequest(
     val viewOnce: Boolean? = null,
     val replyToId: String? = null,
     val interactiveReply: InteractiveReply? = null,
+    /** Sent alone, without text or attachments, like `location` and `contact`. */
+    val stickerId: String? = null,
+    val location: MessageLocation? = null,
+    val contact: MessageContact? = null,
     val clientId: String,
 )
 
 @Serializable
-data class PresignRequest(val mimeType: String, val sizeBytes: Long, val type: String, val conversationId: String)
+data class PresignRequest(
+    val mimeType: String,
+    val sizeBytes: Long,
+    val type: String,
+    val conversationId: String,
+    /** Documents only: the API checks the type against the name's extension. */
+    val fileName: String? = null,
+)
 
 @Serializable
 data class PresignResponse(val uploadUrl: String, val s3Key: String)

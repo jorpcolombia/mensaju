@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
@@ -376,7 +377,11 @@ fun PendingBubble(item: Pending, onRetry: () -> Unit, onDiscard: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     item.media.take(4).forEach { media ->
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Petroleo), contentAlignment = Alignment.Center) {
-                            AsyncImage(model = media.uri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp))
+                            when (media.type) {
+                                "audio" -> Icon(Icons.Default.Mic, stringResource(R.string.voice_message), tint = Color.White)
+                                "document" -> Icon(Icons.Default.Description, media.fileName, tint = Color.White)
+                                else -> AsyncImage(model = media.uri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp))
+                            }
                             if (media.type == "video") Icon(Icons.Default.PlayArrow, null, tint = Color.White)
                         }
                     }
@@ -385,6 +390,21 @@ fun PendingBubble(item: Pending, onRetry: () -> Unit, onDiscard: () -> Unit) {
                     LinearProgressIndicator(progress = { item.progress }, color = Mango, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 }
             }
+            item.media.singleOrNull()?.takeIf { it.type == "document" }?.fileName?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            item.sticker?.let { sticker ->
+                val context = LocalContext.current
+                AsyncImage(
+                    model = (context.applicationContext as com.mensaju.app.MensajuApp).container.api.absolute(sticker.url),
+                    contentDescription = sticker.label,
+                    modifier = Modifier.size(120.dp),
+                )
+            }
+            item.location?.let { place ->
+                Text("📍 " + (place.name ?: stringResource(R.string.location)), fontWeight = FontWeight.SemiBold)
+            }
+            item.contact?.let { Text("👤 ${it.name}", fontWeight = FontWeight.SemiBold) }
             item.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (item.failed) {

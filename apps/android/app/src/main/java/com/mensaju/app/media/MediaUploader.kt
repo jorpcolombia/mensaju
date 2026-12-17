@@ -34,12 +34,15 @@ data class PreparedMedia(
     val width: Int? = null,
     val height: Int? = null,
     val durationMs: Long? = null,
+    val fileName: String? = null,
+    val waveform: List<Int>? = null,
 )
 
 /**
- * Photos and videos, as `lib/upload.ts` does in the web: photos are shrunk to 2048 px on their long
- * side and saved again as JPEG, which also drops their location; videos go as they are, up to the
- * limit of `packages/shared-types/src/limits.ts`. Files go straight to storage with a presigned link.
+ * Files to send, as `lib/upload.ts` does in the web: photos are shrunk to 2048 px on their long
+ * side and saved again as JPEG, which also drops their location; videos, voice notes and documents go
+ * as they are, up to the limits of `packages/shared-types/src/limits.ts` (documents only of the types
+ * of `DOCUMENT_TYPES`, see [documentMimeType]). Files go straight to storage with a presigned link.
  */
 class MediaUploader(private val context: Context, private val api: Api) {
 
@@ -60,6 +63,16 @@ class MediaUploader(private val context: Context, private val api: Api) {
         else -> null
     }
 
+    /** The name the file was chosen with, as the file picker gives it. */
+    fun displayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
     /** A file in the cache the camera can write to, shared through the FileProvider. */
     fun newCaptureUri(extension: String): Uri {
         val dir = File(context.cacheDir, "captures").apply { mkdirs() }
@@ -67,12 +80,34 @@ class MediaUploader(private val context: Context, private val api: Api) {
         return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 
-    suspend fun prepare(uri: Uri): PreparedMedia = withContext(Dispatchers.IO) {
-        when (typeOf(uri)) {
-            "image" -> preparePhoto(uri)
-            "video" -> prepareVideo(uri)
-            else -> throw ApiException(400, "attachment_type_mismatch")
+    /**
+     * Gets a file ready to go up as `type`: "image" and "video" from the gallery or the camera,
+     * "document" from the file picker (with its [fileName]), "audio" for a voice note (with its [voice]).
+     */
+    suspend fun prepare(uri: Uri, type: String, fileName: String? = null, voice: VoiceInfo? = null): PreparedMedia =
+        withContext(Dispatchers.IO) {
+            when (type) {
+                "image" -> preparePhoto(uri)
+                "video" -> prepareVideo(uri)
+                "audio" -> prepareVoice(uri, voice)
+                "document" -> prepareDocument(uri, fileName)
+                else -> throw ApiException(400, "attachment_type_mismatch")
+            }
         }
+
+    private fun prepareVoice(uri: Uri, voice: VoiceInfo?): PreparedMedia {
+        val size = sizeOf(uri)
+        if (size > MAX_AUDIO_BYTES) throw ApiException(413, "attachment_too_large")
+        return PreparedMedia(uri, "audio", VoiceRecorder.MIME_TYPE, size, durationMs = voice?.durationMs, waveform = voice?.waveform)
+    }
+
+    private fun prepareDocument(uri: Uri, fileName: String?): PreparedMedia {
+        // The API takes the name's last 255 characters, and its type by the extension, as the web.
+        val name = (fileName ?: displayName(uri))?.takeLast(255) ?: throw ApiException(400, "attachment_type_mismatch")
+        val mime = documentMimeType(name) ?: throw ApiException(400, "attachment_type_mismatch")
+        val size = sizeOf(uri)
+        if (size > MAX_DOCUMENT_BYTES) throw ApiException(413, "attachment_too_large")
+        return PreparedMedia(uri, "document", mime, size, fileName = name)
     }
 
     private fun preparePhoto(uri: Uri): PreparedMedia {
@@ -146,7 +181,7 @@ class MediaUploader(private val context: Context, private val api: Api) {
 
     /** Asks the API where to put it, puts it there, and gives the attachment to send. */
     suspend fun upload(media: PreparedMedia, conversationId: String, onProgress: (Float) -> Unit): Attachment {
-        val presign = api.presign(PresignRequest(media.mimeType, media.sizeBytes, media.type, conversationId))
+        val presign = api.presign(PresignRequest(media.mimeType, media.sizeBytes, media.type, conversationId, media.fileName))
         val body = ProgressBody(context, media.uri, media.mimeType.toMediaType(), media.sizeBytes, onProgress)
         api.upload(presign.uploadUrl, body)
         if (media.uri.scheme == "file") File(media.uri.path!!).delete()
@@ -158,6 +193,8 @@ class MediaUploader(private val context: Context, private val api: Api) {
             durationMs = media.durationMs,
             width = media.width,
             height = media.height,
+            fileName = media.fileName,
+            waveform = media.waveform,
         )
     }
 
@@ -191,5 +228,7 @@ class MediaUploader(private val context: Context, private val api: Api) {
         const val CHUNK = 64 * 1024L
         // MAX_ATTACHMENT_BYTES.video in packages/shared-types/src/limits.ts.
         const val MAX_VIDEO_BYTES = 100L * 1024 * 1024
+        const val MAX_AUDIO_BYTES = 25L * 1024 * 1024
+        const val MAX_DOCUMENT_BYTES = 100L * 1024 * 1024
     }
 }

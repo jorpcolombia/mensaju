@@ -3,6 +3,7 @@ package com.mensaju.app.thread
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,10 @@ import com.mensaju.app.data.Conversation
 import com.mensaju.app.data.ConversationIdEvent
 import com.mensaju.app.data.InteractiveReply
 import com.mensaju.app.data.Message
+import com.mensaju.app.data.MessageContact
+import com.mensaju.app.data.MessageLocation
+import com.mensaju.app.data.Sticker
+import com.mensaju.app.data.StickersResponse
 import com.mensaju.app.data.SendMessageRequest
 import com.mensaju.app.data.Session
 import com.mensaju.app.data.acceptRequest
@@ -30,12 +35,16 @@ import com.mensaju.app.data.openViewOnce
 import com.mensaju.app.data.react
 import com.mensaju.app.data.renameCustomer
 import com.mensaju.app.data.send
+import com.mensaju.app.data.stickers
 import com.mensaju.app.data.setPreferences
 import com.mensaju.app.data.typing
 import com.mensaju.app.data.unblock
 import com.mensaju.app.data.vote
 import com.mensaju.app.media.MediaUploader
 import com.mensaju.app.media.PreparedMedia
+import com.mensaju.app.media.VoiceInfo
+import com.mensaju.app.media.VoiceRecorder
+import com.mensaju.app.media.documentMimeType
 import com.mensaju.app.realtime.Realtime
 import com.mensaju.app.realtime.RealtimeEvent
 import com.mensaju.app.ui.errorText
@@ -48,8 +57,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 
-/** A photo or video chosen to send, shown in the tray above the composer. */
-data class StagedMedia(val uri: Uri, val type: String)
+/** A photo, video or document chosen to send, shown in the tray above the composer. */
+data class StagedMedia(val uri: Uri, val type: String, val fileName: String? = null)
 
 /** A message on its way out: shown at once, sent in order, and kept to retry if it fails. */
 data class Pending(
@@ -58,6 +67,12 @@ data class Pending(
     val media: List<StagedMedia>,
     val replyTo: Message?,
     val viewOnce: Boolean,
+    /** What travels alone instead of text and files (`stickerId`, `location`, `contact`). */
+    val sticker: Sticker? = null,
+    val location: MessageLocation? = null,
+    val contact: MessageContact? = null,
+    /** When the only file is a voice note: its length and waveform. */
+    val voice: VoiceInfo? = null,
     val progress: Float = 0f,
     val failed: Boolean = false,
     val error: String? = null,
@@ -281,6 +296,17 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
         if (staged.size != 1) viewOnce = false
     }
 
+    /** A file from the system picker, sent as a document if its type is one that can be (`documentMimeType`). */
+    fun addDocument(uri: Uri) {
+        val name = uploader.displayName(uri)
+        if (name == null || documentMimeType(name) == null) {
+            error = errorText(getApplication(), com.mensaju.app.data.ApiException(400, "attachment_type_mismatch"))
+            return
+        }
+        if (staged.size < MAX_FILES) staged.add(StagedMedia(uri, "document", name))
+        viewOnce = false
+    }
+
     fun captureUri(video: Boolean): Uri = uploader.newCaptureUri(if (video) "mp4" else "jpg")
 
     fun send() {
@@ -298,19 +324,118 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
         }
         val text = draft.trim().ifEmpty { null }
         if (text == null && staged.isEmpty()) return
-        val item = Pending(
-            clientId = UUID.randomUUID().toString(),
-            text = text,
-            media = staged.toList(),
-            replyTo = replyTo,
-            viewOnce = viewOnce && staged.size == 1,
-        )
-        pending.add(item)
+        // Documents can't be seen only once.
+        val once = viewOnce && staged.size == 1 && staged[0].type != "document"
+        enqueue(Pending(UUID.randomUUID().toString(), text, staged.toList(), replyTo, once))
         draft = ""
         staged.clear()
         viewOnce = false
+    }
+
+    /** Sticker, location and contact travel alone: what is written stays in the box for later. */
+    fun sendSticker(sticker: Sticker) {
+        rememberSticker(sticker.id)
+        enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, sticker = sticker))
+    }
+
+    fun sendLocation(location: MessageLocation) =
+        enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, location = location))
+
+    fun sendContact(contact: MessageContact) =
+        enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, contact = contact))
+
+    private fun enqueue(item: Pending) {
+        pending.add(item)
         replyTo = null
         viewModelScope.launch { process(item.clientId) }
+    }
+
+    // ---- Stickers ----
+
+    var stickers by mutableStateOf<StickersResponse?>(null); private set
+    var stickersError by mutableStateOf<String?>(null); private set
+    private val stickerPrefs = application.getSharedPreferences("stickers", android.content.Context.MODE_PRIVATE)
+
+    /** Loads what can be sent here the first time the picker opens, or again after it failed. */
+    fun loadStickers() {
+        if (stickers != null) return
+        stickersError = null
+        viewModelScope.launch {
+            runCatching { api.stickers(conversationId) }
+                .onSuccess { stickers = it }
+                .onFailure { stickersError = errorText(getApplication(), it) }
+        }
+    }
+
+    /** The ids of the stickers sent last, newest first, as the web keeps them (`messages.recentStickers`). */
+    fun recentStickers(): List<String> =
+        stickerPrefs.getString("recent", "").orEmpty().split(',').filter { it.isNotEmpty() }
+
+    private fun rememberSticker(id: String) {
+        val recent = (listOf(id) + recentStickers().filter { it != id }).take(RECENT_STICKERS)
+        stickerPrefs.edit().putString("recent", recent.joinToString(",")).apply()
+    }
+
+    // ---- Voice notes ----
+
+    private val recorder = VoiceRecorder(application)
+    private var recordingJob: Job? = null
+    var recording by mutableStateOf(false); private set
+    var recordingMs by mutableLongStateOf(0L); private set
+    /** The loudness of the last moments, 0 to 100, drawn while it records. */
+    val recordingLevels = mutableStateListOf<Int>()
+
+    /** Starts a voice note (the microphone permission is already granted). */
+    fun startRecording() {
+        if (recording) return
+        try {
+            recorder.start()
+        } catch (e: Exception) {
+            error = getApplication<Application>().getString(com.mensaju.app.R.string.error_microphone)
+            return
+        }
+        recording = true
+        recordingLevels.clear()
+        recordingJob = viewModelScope.launch {
+            var lastTypingAt = 0L
+            while (recording) {
+                val level = recorder.sample()
+                recordingLevels.add(minOf(100, (level * 150).toInt()))
+                if (recordingLevels.size > LIVE_LEVELS) recordingLevels.removeAt(0)
+                recordingMs = recorder.elapsedMs
+                if (recordingMs - lastTypingAt > 4_000 || lastTypingAt == 0L) {
+                    lastTypingAt = recordingMs.coerceAtLeast(1)
+                    launch { runCatching { api.typing(conversationId, "audio") } }
+                }
+                delay(VoiceRecorder.SAMPLE_MS)
+            }
+        }
+    }
+
+    fun cancelRecording() {
+        if (!recording) return
+        stopLoop()
+        recorder.cancel()
+    }
+
+    /** Stops and sends it; one shorter than half a second is dropped, as on the web. */
+    fun finishRecording() {
+        if (!recording) return
+        stopLoop()
+        val done = recorder.finish() ?: return
+        enqueue(
+            Pending(
+                UUID.randomUUID().toString(), null, listOf(StagedMedia(done.uri, "audio")), replyTo, false,
+                voice = done.voice,
+            ),
+        )
+    }
+
+    private fun stopLoop() {
+        recording = false
+        recordingJob?.cancel()
+        recordingJob = null
+        recordingMs = 0
     }
 
     fun retry(clientId: String) {
@@ -338,7 +463,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
             val total = item.media.size.coerceAtLeast(1)
             for (media in toUpload) {
                 val done = attachments.size
-                val prepared: PreparedMedia = uploader.prepare(media.uri)
+                val prepared: PreparedMedia = uploader.prepare(media.uri, media.type, media.fileName, item.voice)
                 val attachment = uploader.upload(prepared, conversationId) { fraction ->
                     viewModelScope.launch { updatePending(clientId) { it.copy(progress = (done + fraction) / total) } }
                 }
@@ -352,6 +477,9 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
                     attachments = attachments.ifEmpty { null },
                     viewOnce = if (item.viewOnce) true else null,
                     replyToId = item.replyTo?.id,
+                    stickerId = item.sticker?.id,
+                    location = item.location,
+                    contact = item.contact,
                     clientId = clientId,
                 ),
             )
@@ -467,6 +595,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     }
 
     override fun onCleared() {
+        recorder.cancel()
         container.notifier.openConversationId = null
         listener?.close()
     }
@@ -474,6 +603,9 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     private companion object {
         /** The web lets one message carry up to 10 files. */
         const val MAX_FILES = 10
+        /** Recent stickers kept, as the web's `RECENT_MAX`. */
+        const val RECENT_STICKERS = 16
+        const val LIVE_LEVELS = 40
     }
 }
 

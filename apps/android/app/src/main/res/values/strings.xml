@@ -17,6 +17,10 @@
     <string name="close">Cerrar</string>
     <string name="code">Código</string>
     <string name="code_sent_to">Te enviamos un código a %1$s</string>
+    <string name="contact">Contacto</string>
+    <string name="contact_email_optional">Correo (opcional)</string>
+    <string name="contact_from_phone">Elegir de mis contactos</string>
+    <string name="contact_name">Nombre</string>
     <string name="copy">Copiar</string>
     <string name="customer">Cliente</string>
     <string name="customer_code">Cliente %1$s</string>
@@ -26,6 +30,7 @@
     <string name="delete_for_everyone">Eliminar para todos</string>
     <string name="directory_title">Escribe a una cuenta</string>
     <string name="discard">Descartar</string>
+    <string name="discard_voice">Descartar nota de voz</string>
     <string name="document">Documento</string>
     <string name="edit">Editar</string>
     <string name="edited">Editado</string>
@@ -43,6 +48,7 @@
     <string name="error_forbidden">No tienes permiso para hacer esto.</string>
     <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
     <string name="error_invalid_code">El código no es correcto o ya venció.</string>
+    <string name="error_microphone">No pudimos usar el micrófono de este teléfono.</string>
     <string name="error_missing_country_code">Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567.</string>
     <string name="error_monthly_limit">Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.</string>
     <string name="error_network">No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.</string>
@@ -63,6 +69,12 @@
     <string name="from_account">Desde la cuenta</string>
     <string name="gallery">Fotos y videos</string>
     <string name="location">Ubicación</string>
+    <string name="location_address">Dirección (opcional)</string>
+    <string name="location_current">Tu ubicación actual: %1$s</string>
+    <string name="location_denied">Permite que la app vea tu ubicación para enviarla.</string>
+    <string name="location_finding">Buscando dónde estás…</string>
+    <string name="location_name">Nombre del lugar (opcional)</string>
+    <string name="location_unknown">No pudimos saber dónde estás. Revisa que la ubicación del teléfono esté activada.</string>
     <string name="login_subtitle">Las conversaciones con las organizaciones que te escriben, en un solo lugar.</string>
     <string name="login_tab_phone">Con mi teléfono</string>
     <string name="login_tab_team">Soy de un equipo</string>
@@ -72,6 +84,7 @@
     <string name="mark_unread">Marcar como no leída</string>
     <string name="message">Mensaje</string>
     <string name="message_deleted">Se eliminó este mensaje</string>
+    <string name="microphone_denied">Permite el micrófono para grabar una nota de voz.</string>
     <string name="more">Más opciones</string>
     <string name="mute">Silenciar</string>
     <string name="muted">Silenciada</string>
@@ -102,6 +115,7 @@
     <string name="pinned">Fijada</string>
     <string name="play">Reproducir</string>
     <string name="record_video">Grabar un video</string>
+    <string name="record_voice">Grabar una nota de voz</string>
     <string name="recording">grabando un audio…</string>
     <string name="remove">Quitar</string>
     <string name="rename_customer">Nombrar al cliente</string>
@@ -117,6 +131,10 @@
     <string name="send">Enviar</string>
     <string name="send_code">Enviar código</string>
     <string name="send_code_by">Por:</string>
+    <string name="send_contact">Enviar contacto</string>
+    <string name="send_location">Enviar ubicación</string>
+    <string name="send_sticker">Enviar sticker %1$s</string>
+    <string name="send_voice">Enviar nota de voz</string>
     <string name="sending">Enviando</string>
     <string name="settings">Ajustes</string>
     <string name="sign_out">Cerrar sesión</string>
@@ -126,6 +144,10 @@
     <string name="status_delivered">Entregado</string>
     <string name="status_read">Leído</string>
     <string name="status_sent">Enviado</string>
+    <string name="stickers">Stickers</string>
+    <string name="stickers_favorites">Favoritos</string>
+    <string name="stickers_none">No hay stickers para enviar en esta conversación.</string>
+    <string name="stickers_recent">Recientes</string>
     <string name="tab_archived">Archivadas</string>
     <string name="tab_chats">Chats</string>
     <string name="tab_requests">Solicitudes</string>

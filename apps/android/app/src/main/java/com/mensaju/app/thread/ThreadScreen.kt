@@ -31,6 +31,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContactPage
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -86,6 +91,7 @@ import coil3.compose.AsyncImage
 import com.mensaju.app.R
 import com.mensaju.app.data.Message
 import com.mensaju.app.data.messagePreview
+import com.mensaju.app.media.DOCUMENT_PICKER_TYPES
 import com.mensaju.app.ui.Avatar
 import com.mensaju.app.ui.appLanguage
 import com.mensaju.app.ui.conversationTitle
@@ -305,6 +311,14 @@ private fun RequestBanner(onAccept: () -> Unit, onBlock: () -> Unit) {
 private fun Composer(vm: ThreadViewModel, language: String) {
     var attachMenu by remember { mutableStateOf(false) }
     var captureUri by remember { mutableStateOf<Uri?>(null) }
+    var stickerSheet by remember { mutableStateOf(false) }
+    var locationDialog by remember { mutableStateOf(false) }
+    var contactDialog by remember { mutableStateOf(false) }
+    val startRecording = rememberStartRecording(vm)
+
+    val pickDocuments = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach(vm::addDocument)
+    }
 
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         uris.forEach(vm::addMedia)
@@ -333,7 +347,11 @@ private fun Composer(vm: ThreadViewModel, language: String) {
                 LazyRow(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(vm.staged.toList()) { media ->
                         Box(Modifier.size(80.dp).clip(RoundedCornerShape(10.dp)).background(Petroleo)) {
-                            AsyncImage(model = media.uri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(80.dp))
+                            if (media.type == "document") {
+                                DocumentChip(media.fileName.orEmpty())
+                            } else {
+                                AsyncImage(model = media.uri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(80.dp))
+                            }
                             if (media.type == "video") Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center))
                             Box(
                                 Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable { vm.removeMedia(media) },
@@ -342,12 +360,16 @@ private fun Composer(vm: ThreadViewModel, language: String) {
                         }
                     }
                 }
-                if (vm.staged.size == 1) {
+                if (vm.staged.size == 1 && vm.staged[0].type != "document") {
                     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = vm.viewOnce, onCheckedChange = { vm.viewOnce = it })
                         Text(stringResource(R.string.view_once_toggle), style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+            if (vm.recording) {
+                RecordingBar(vm)
+                return@Column
             }
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
@@ -383,6 +405,24 @@ private fun Composer(vm: ThreadViewModel, language: String) {
                                 runCatching { takeVideo.launch(uri) }.onFailure { vm.error = noCamera }
                             },
                         )
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Description, null) },
+                            text = { Text(stringResource(R.string.document)) },
+                            onClick = {
+                                attachMenu = false
+                                pickDocuments.launch(DOCUMENT_PICKER_TYPES)
+                            },
+                        )
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.LocationOn, null) },
+                            text = { Text(stringResource(R.string.location)) },
+                            onClick = { attachMenu = false; locationDialog = true },
+                        )
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.ContactPage, null) },
+                            text = { Text(stringResource(R.string.contact)) },
+                            onClick = { attachMenu = false; contactDialog = true },
+                        )
                     }
                 }
                 TextField(
@@ -390,6 +430,11 @@ private fun Composer(vm: ThreadViewModel, language: String) {
                     onValueChange = vm::onDraftChange,
                     placeholder = { Text(stringResource(if (vm.staged.isEmpty()) R.string.write_message else R.string.add_caption)) },
                     maxLines = 6,
+                    trailingIcon = if (vm.editing == null && vm.staged.isEmpty()) {
+                        { IconButton(onClick = { stickerSheet = true }) { Icon(Icons.Default.EmojiEmotions, stringResource(R.string.stickers)) } }
+                    } else {
+                        null
+                    },
                     shape = RoundedCornerShape(24.dp),
                     colors = TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent,
@@ -398,16 +443,25 @@ private fun Composer(vm: ThreadViewModel, language: String) {
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(6.dp))
+                // With nothing written, the button records a voice note, as on the web and WhatsApp.
+                val voice = vm.draft.isBlank() && vm.staged.isEmpty() && vm.editing == null
                 FilledIconButton(
-                    onClick = vm::send,
-                    enabled = vm.draft.isNotBlank() || vm.staged.isNotEmpty(),
+                    onClick = if (voice) startRecording else vm::send,
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Mango, contentColor = Tinta),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+                    if (voice) {
+                        Icon(Icons.Default.Mic, stringResource(R.string.record_voice))
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send))
+                    }
                 }
             }
         }
     }
+
+    if (stickerSheet) StickerSheet(vm, onDismiss = { stickerSheet = false })
+    if (locationDialog) LocationDialog(onSend = vm::sendLocation, onDismiss = { locationDialog = false })
+    if (contactDialog) ContactDialog(onSend = vm::sendContact, onDismiss = { contactDialog = false })
 }
 
 @Composable
