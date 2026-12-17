@@ -98,8 +98,8 @@ export const en = {
   "Leer y enviar mensajes": "Read and send messages",
   "Sin permisos": "No permissions",
   "Cliente {0}": "Customer {0}",
-  "{0} es el nombre que le puso tu equipo al cliente y {1}, el que el cliente tiene en su perfil; cada uno solo viene si existe.":
-    "{0} is the name your team gave the customer and {1} the one in the customer's own profile; each comes only when there is one.",
+  "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.":
+    "{0} is the name your team gave the customer, {1} the one in the customer's own profile and {2} the phone your team wrote to in that conversation; each comes only when there is one.",
   Hoy: "Today",
   Ayer: "Yesterday",
   // lib/plans.ts

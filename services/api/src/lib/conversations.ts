@@ -85,6 +85,7 @@ export async function presentConversations(
     accountAvatarUrl: avatarById.get(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
     customerProfileName: staff ? customerById.get(String(c.customerId))?.displayName : undefined,
+    customerPhone: staff ? c.customerPhone : undefined,
     labelIds: staff && c.labelIds?.length ? c.labelIds.map(String) : undefined,
   }));
 }

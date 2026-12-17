@@ -135,6 +135,8 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     StickerFavorite.deleteMany(owner),
     StarredMessage.deleteMany(owner),
     AccountReport.updateMany({ customerId }, { $unset: { customerId: 1, conversationId: 1 } }),
+    // Their number stops showing at once; the conversations themselves go later.
+    Conversation.updateMany({ customerId }, { $unset: { customerPhone: 1 } }),
   ]);
   await Customer.deleteOne({ _id: customerId });
   await enqueue(

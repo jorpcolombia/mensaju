@@ -18,11 +18,15 @@ export function permissionsText(t: T, permissions: AccountPermission[]): string 
   return t(permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos");
 }
 
-/** What the team called the customer, else the name in their profile, else a short stable label. */
-export function customerLabel(t: T, { customerName, customerProfileName, customerId }: Conversation) {
+/**
+ * What the team called the customer, else the name in their profile, else the phone the team wrote to,
+ * else a short stable label.
+ */
+export function customerLabel(t: T, { customerName, customerProfileName, customerPhone, customerId }: Conversation) {
   const name = customerName ?? customerProfileName;
   const code = customerId.slice(-4).toUpperCase();
-  return name ? { title: name, avatarName: name } : { title: t("Cliente {0}", code), avatarName: code };
+  if (name) return { title: name, avatarName: name };
+  return { title: customerPhone ?? t("Cliente {0}", code), avatarName: code };
 }
 
 export const formatDate = (t: T, iso: string) =>

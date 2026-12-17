@@ -652,6 +652,25 @@ describeDb("finding conversations", () => {
     expect((await request(app).get("/conversations/nope").set(auth(a.token))).status).toBe(404);
   });
 
+  it("shows staff only the phone they wrote to, until the customer deletes their data", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const byPhone = await writeTo(a.token, "+57 300 111 2233", "Hola");
+    const byEmail = (await outreach(a.token, "x@example.com")).body.message.conversationId as string;
+    const staffSees = async (id: string) =>
+      (await request(app).get(`/conversations/${id}`).set(auth(a.token))).body.conversation as { customerPhone?: string };
+    expect((await staffSees(byPhone)).customerPhone).toBe("+573001112233");
+    expect(await staffSees(byEmail)).not.toHaveProperty("customerPhone");
+
+    // A customer who wrote first: the team never learns their number.
+    const known = await db.CustomerIdentifier.findOne({ type: "phone", value: "+573001112233" });
+    const customer = issueCustomerToken(String(known!.customerId));
+    const own = await request(app).get(`/conversations/${byPhone}`).set(auth(customer));
+    expect(own.body.conversation).not.toHaveProperty("customerPhone");
+
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(204);
+    expect((await db.Conversation.findById(byPhone))?.customerPhone).toBeUndefined();
+  });
+
   it("shows staff the name in the customer's profile, below the one they gave", async () => {
     const a = await makeOrg("approved", "Alpha");
     const id = await writeTo(a.token, "+573001112233", "Hola");

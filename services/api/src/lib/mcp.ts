@@ -280,6 +280,7 @@ function registerReadTools(server: McpServer, req: Request) {
             id: c.id,
             customerName: c.customerName,
             customerProfileName: c.customerProfileName,
+            customerPhone: c.customerPhone,
             lastMessage: c.lastMessage && { from: from(c.lastMessage.senderType), status: c.lastMessage.status },
             lastMessagePreview: c.lastMessagePreview,
             lastMessageAt: c.lastMessageAt,

@@ -33,13 +33,14 @@ import java.time.format.FormatStyle
 
 /**
  * What a conversation is called: the account for a customer; for the team, the name it gave the
- * customer, else the name in the customer's profile, else "Cliente" and the last 4 of the id.
+ * customer, else the name in the customer's profile, else the phone the team wrote to, else "Cliente"
+ * and the last 4 of the id.
  */
 fun conversationTitle(context: Context, conversation: Conversation, staff: Boolean): String =
     if (!staff) {
         conversation.accountName ?: context.getString(R.string.app_name)
     } else {
-        conversation.customerName ?: conversation.customerProfileName
+        conversation.customerName ?: conversation.customerProfileName ?: conversation.customerPhone
             ?: context.getString(R.string.customer_code, conversation.customerId.takeLast(4).uppercase())
     }
 

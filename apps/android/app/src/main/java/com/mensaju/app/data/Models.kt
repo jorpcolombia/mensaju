@@ -129,6 +129,8 @@ data class Conversation(
     val customerName: String? = null,
     /** The name the customer gave in their profile (staff only). */
     val customerProfileName: String? = null,
+    /** The phone the team wrote to in this thread, if it did (staff only). */
+    val customerPhone: String? = null,
     val lastMessageAt: String? = null,
     val lastMessagePreview: String? = null,
     val lastMessage: LastMessage? = null,

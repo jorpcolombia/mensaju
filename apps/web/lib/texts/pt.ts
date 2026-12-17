@@ -98,8 +98,8 @@ export const pt: Record<Text, string> = {
   "Leer y enviar mensajes": "Ler e enviar mensagens",
   "Sin permisos": "Sem permissões",
   "Cliente {0}": "Cliente {0}",
-  "{0} es el nombre que le puso tu equipo al cliente y {1}, el que el cliente tiene en su perfil; cada uno solo viene si existe.":
-    "{0} é o nome que sua equipe deu ao cliente e {1}, o que o cliente tem no próprio perfil; cada um só vem quando existe.",
+  "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.":
+    "{0} é o nome que sua equipe deu ao cliente, {1} o que o cliente tem no próprio perfil e {2} o telefone para o qual sua equipe escreveu nessa conversa; cada um só vem quando existe.",
   Hoy: "Hoje",
   Ayer: "Ontem",
   // lib/plans.ts

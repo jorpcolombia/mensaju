@@ -18,7 +18,7 @@ import { loadAuthorizedConversation, requireConversation, staffHasPermission } f
 import { searchPattern, snippet } from "./conversationSearch.js";
 import { toMessageDto } from "./dto.js";
 import { HttpError } from "./httpError.js";
-import { findCustomerByIdentifier, resolveOrCreateCustomer } from "./identity.js";
+import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
 import { announceRead, announceStatus, saveChangedMessage, storeMessage } from "./messageDelivery.js";
 import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccepted } from "./messageRequests.js";
@@ -263,6 +263,8 @@ export async function sendMessage(
     }
 
     if (outreach?.name) conversation.customerName = outreach.name;
+    // The team wrote to this number, so it may see it when the customer has no name.
+    if (outreach?.type === "phone") conversation.customerPhone = normalizeIdentifier("phone", outreach.value);
     // Writing back is how a person accepts what a team wrote first.
     const accepted = !staff && markAccepted(conversation);
     const message = await storeMessage(

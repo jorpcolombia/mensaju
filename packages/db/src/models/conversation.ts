@@ -5,6 +5,11 @@ export interface ConversationDoc {
   customerId: Types.ObjectId;
   /** What the account's team calls this customer. Never shown to the customer. */
   customerName?: string;
+  /**
+   * The phone the team wrote to to start or continue this thread, so it already knows it. Never set
+   * any other way: the API does not tell staff a customer's number otherwise.
+   */
+  customerPhone?: string;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
   lastMessageId?: Types.ObjectId;
@@ -32,6 +37,7 @@ const conversationSchema = new Schema<ConversationDoc>(
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
     customerName: { type: String, maxlength: 120 },
+    customerPhone: { type: String },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
     lastMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
