@@ -195,6 +195,8 @@ export const updateApiTokenSchema = z
 
 export const messageText = z.string().trim().min(1).max(4096);
 export const customerName = z.string().trim().min(1).max(120);
+/** The account's own identifier for a contact: a customer code, an affiliate number… Kept as typed. */
+export const externalId = z.string().trim().min(1).max(64);
 
 export const messageLocation = z.object({
   latitude: z.number().min(-90).max(90),
@@ -260,6 +262,7 @@ export const sendMessageSchema = z
         type: z.enum(["phone", "email", "govId"]),
         value: z.string().trim().min(1).max(320),
         name: customerName.optional(),
+        externalId: externalId.optional(),
       })
       .optional(),
     text: messageText.optional(),
@@ -614,6 +617,8 @@ export const listConversationsQuerySchema = z.object({
   q: z.string().trim().min(2).max(100).optional(),
   /** Staff only: the conversations with this label. */
   labelId: objectId.optional(),
+  /** Staff only: the contact with this identifier of the account's own (exact). */
+  externalId: externalId.optional(),
   archived: z.enum(["true"]).optional(),
   /** Customers only: the message requests waiting for them, or the accounts they blocked. */
   requests: z.enum(["true"]).optional(),
@@ -660,9 +665,12 @@ export const updateWebhookSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
-export const updateConversationSchema = z.object({
-  customerName: customerName.nullable(),
-});
+export const updateConversationSchema = z
+  .object({
+    customerName: customerName.nullable().optional(),
+    externalId: externalId.nullable().optional(),
+  })
+  .refine((v) => v.customerName !== undefined || v.externalId !== undefined, { message: "nothing_to_update" });
 
 export const attachmentUrlQuerySchema = z.object({
   conversationId: objectId,

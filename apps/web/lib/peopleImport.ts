@@ -3,7 +3,8 @@ import { internationalNumber } from "./phoneCountries";
 
 // People for a broadcast list from a spreadsheet: an Excel or CSV file, or rows copied from one and
 // pasted. Whoever uses it shouldn't have to prepare anything: the columns can be in any order, with
-// or without titles, and each row is one person, named by phone, email or ID document.
+// or without titles, and each row is one person, named by phone, email or ID document. A column
+// titled as the account's own identifier (a customer code…) is kept apart: it isn't a document.
 
 /** One row that names someone. */
 export interface ImportedPerson {
@@ -11,6 +12,10 @@ export interface ImportedPerson {
   label: string;
   /** Every way the row names them; any one that matches is enough. */
   ids: ResolveCustomerRequest[];
+  /** Their name, if the row has one. */
+  name?: string;
+  /** The account's own identifier for them, from a column titled so. */
+  externalId?: string;
 }
 
 export interface ImportedPeople {
@@ -22,7 +27,7 @@ export interface ImportedPeople {
 }
 
 /** What a column holds, from its title. */
-type Column = IdentifierType | "name";
+type Column = IdentifierType | "name" | "externalId";
 
 const plain = (text: string) =>
   text
@@ -31,8 +36,15 @@ const plain = (text: string) =>
     .toLowerCase()
     .trim();
 
-/** Words of a column's title, in Spanish, English and Portuguese. Documents first: "número de cédula". */
+/**
+ * Words of a column's title, in Spanish, English and Portuguese. The account's own identifier first
+ * ("código de cliente", "ID cliente"), then documents: "número de cédula".
+ */
 const TITLES: [Column, RegExp][] = [
+  [
+    "externalId",
+    /\b(identificador|codigo|code|referencia|ref|externo|external|interno|afiliado|matricula)\b|\bid (de )?(cliente|contacto|interno)\b|\b(customer|client|contact) id\b|\bnumero de (cliente|afiliado|socio|contrato)\b/,
+  ],
   [
     "govId",
     /\b(cedula|documento|doc|identificacion|identidad|dni|cpf|rut|nit|curp|ine|pasaporte|passport|id|cc|ci|rg|ruc|nif|nie)\b/,
@@ -116,7 +128,12 @@ function splitLine(line: string, delimiter: string): string[] {
  */
 export function findPeople(
   rows: string[][],
-  options: { numbersAre: "phone" | "govId"; country: string },
+  options: {
+    numbersAre: "phone" | "govId";
+    country: string;
+    /** Keep rows named only by the account's identifier, to find contacts it already has. */
+    byExternalId?: boolean;
+  },
 ): ImportedPeople {
   const filled = rows.filter((r) => r.some((c) => c.trim()));
   let columns: (Column | null)[] = [];
@@ -138,6 +155,7 @@ export function findPeople(
   body.forEach((row, rowIndex) => {
     const ids: ResolveCustomerRequest[] = [];
     let name = "";
+    let externalId = "";
     const add = (type: IdentifierType, value: string) => {
       if (!ids.some((i) => i.type === type && i.value === value)) ids.push({ type, value });
     };
@@ -152,6 +170,10 @@ export function findPeople(
       const column = columns[index] ?? null;
       if (column === "name") {
         name ||= text;
+        return;
+      }
+      if (column === "externalId") {
+        externalId ||= text.slice(0, 64);
         return;
       }
       if (EMAIL.test(text)) return add("email", text.toLowerCase());
@@ -184,15 +206,20 @@ export function findPeople(
       rest = rest.replace(/[\s,;:|/-]+/g, " ").trim();
       if (!name && /\p{L}/u.test(rest)) name = rest;
     });
-    if (!ids.length) {
+    if (!ids.length && !(options.byExternalId && externalId)) {
       // A first row of titles we don't know names nobody, and isn't a mistake.
       if (rowIndex > 0 || columns.length) skipped++;
       return;
     }
-    const key = ids.map((i) => `${i.type}:${i.value}`).join("|");
+    const key = [...ids.map((i) => `${i.type}:${i.value}`), `ref:${externalId}`].join("|");
     if (seen.has(key)) return;
     seen.add(key);
-    people.push({ label: name || ids[0]!.value, ids });
+    people.push({
+      label: name || ids[0]?.value || externalId,
+      name: name.slice(0, 120) || undefined,
+      ids,
+      externalId: externalId || undefined,
+    });
   });
   return { people, skipped, bareNumbers };
 }

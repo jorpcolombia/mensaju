@@ -572,6 +572,37 @@ export const en = {
   "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
     "Only your team sees it. It helps you find the conversation.",
   "Enviar mensaje": "Send message",
+  "Identificador del contacto": "Contact identifier",
+  "El que tu organización le dio: código de cliente, número de afiliado…":
+    "The one your organization gave them: customer code, member number…",
+  "Ningún contacto de esta cuenta tiene ese identificador. Escríbele por su teléfono o correo y guárdaselo ahí.":
+    "No contact of this account has that identifier. Write to them by phone or email and save it there.",
+  "A quién le escribes": "Who you're writing to",
+  "Un contacto": "One contact",
+  "Varios, desde Excel o CSV": "Several, from Excel or CSV",
+  "Solo encuentra a contactos a los que ya les guardaste ese identificador en esta cuenta.":
+    "It only finds contacts you've already saved that identifier for in this account.",
+  "Identificador del contacto (opcional)": "Contact identifier (optional)",
+  "El número con el que tu organización lo reconoce: código de cliente, número de afiliado… Solo lo ve tu equipo, y luego puedes buscarlo con él.":
+    "The number your organization knows them by: customer code, member number… Only your team sees it, and you can search for them with it later.",
+  // components/BulkMessage.tsx
+  "Ningún contacto de esta cuenta tiene ese identificador.": "No contact of this account has that identifier.",
+  "No pudimos enviarle el mensaje.": "We couldn't send them the message.",
+  "Enviando {0} de {1}…": "Sending {0} of {1}…",
+  "Listo: le enviamos el mensaje a 1 persona.": "Done: we sent the message to 1 person.",
+  "Listo: les enviamos el mensaje a {0} personas.": "Done: we sent the message to {0} people.",
+  "Nos detuvimos y {0} personas se quedaron sin el mensaje:": "We stopped and {0} people didn't get the message:",
+  "A 1 persona no le llegó": "1 person didn't get it",
+  "A {0} personas no les llegó": "{0} people didn't get it",
+  "Enviar otro": "Send another",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Si tienes una columna «Identificador» o «Código de cliente», se lo guardamos a cada contacto, y con ella sola encontramos a los que ya lo tienen.":
+    "Each row is one person, with their mobile, email or ID number. If you have an \"Identifier\" or \"Customer code\" column, we save it to each contact, and with it alone we find the ones that already have it.",
+  "{0} traen identificador del contacto.": "{0} come with a contact identifier.",
+  "Solo se usarán las primeras {0}: es lo máximo de una vez.": "Only the first {0} will be used: that's the most at once.",
+  "A quien le escribas por primera vez le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "Anyone you write to for the first time gets it as a request: until they reply or accept it you can send them {0} messages.",
+  "Enviar a 1 persona": "Send to 1 person",
+  "Enviar a {0} personas": "Send to {0} people",
   // components/StaffInbox.tsx
   Escribir: "Write",
   "Buscar conversaciones": "Search conversations",
@@ -590,7 +621,11 @@ export const en = {
   "Sus mensajes, fotos y audios aparecerán aquí.":
     "Its messages, photos and audio will show up here.",
   // components/CustomerName.tsx
-  "Cambiar nombre": "Change name",
+  "Identificador del contacto, solo lo ve tu equipo": "Contact identifier, only your team sees it",
+  "Identificador (código de cliente…)": "Identifier (customer code…)",
+  "ID {0}": "ID {0}",
+  "Editar contacto": "Edit contact",
+  "Ese identificador ya lo tiene otro contacto de esta cuenta.": "Another contact of this account already has that identifier.",
   "Poner nombre": "Add a name",
   "No pudimos guardar el nombre. Inténtalo de nuevo.": "We couldn't save the name. Try again.",
   "Nombre del cliente, solo lo ve tu equipo": "Customer's name, only your team sees it",
@@ -774,15 +809,15 @@ export const en = {
   Herramienta: "Tool",
   "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
     "See which account is connected, whether it's verified, its country and time zone, its public link and what permissions the key has.",
-  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
-    "See the conversations, or search them by name, phone or text.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
+    "See the conversations, or search them by name, phone, text or the contact's identifier.",
   "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
     "Read a conversation. For files, it only sees details like the type and name.",
   "Buscar un texto dentro de una conversación.": "Search for text within a conversation.",
   "Marcar como leído lo que escribió el cliente.": "Mark what the customer wrote as read.",
   "Responder en una conversación.": "Reply in a conversation.",
-  "Escribirle a un cliente por su teléfono, correo o documento.":
-    "Write to a customer by phone, email or ID document.",
+  "Escribirle a un cliente por su teléfono, correo o documento, y guardarle tu identificador.":
+    "Write to a customer by phone, email or ID document, and save your identifier for them.",
   "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
     "Correct a message from the account, up to 15 minutes after sending it.",
   "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
@@ -935,8 +970,15 @@ export const en = {
   "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
     "{0} only comes when the search matches a message, and {1} only when there are more results. {2} says who wrote last and whether it's been read.",
   "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
-  "Cambia el nombre del cliente. Envía {0} para quitarlo.":
-    "Changes the customer's name. Send {0} to remove it.",
+  "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.":
+    "Changes the customer's name ({0}) or the identifier your organization gives them ({1}); send one or both, and {2} to remove it. If another contact of the account already has that identifier, it answers {3}.",
+  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.":
+    "Optional. The identifier your organization gives this contact (customer code, member number…), up to 64 characters; the customer doesn't see it. It's unique in the account: if another contact already has it, it answers {0} and nothing is sent.",
+  "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.":
+    "Returns only the contact with that identifier of your organization, exactly. That's how you find the conversation to reply with its conversationId.",
+  "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.":
+    "{0} is the identifier your organization gave the contact; searching with {1} finds it too, whole.",
+  "Otro contacto de la cuenta ya tiene ese identificador.": "Another contact of the account already has that identifier.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":

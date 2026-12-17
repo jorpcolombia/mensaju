@@ -10,6 +10,11 @@ export interface ConversationDoc {
    * any other way: the API does not tell staff a customer's number otherwise.
    */
   customerPhone?: string;
+  /**
+   * The account's own identifier for this contact (a customer code, an affiliate number…), unique in
+   * the account. Never shown to the customer.
+   */
+  externalId?: string;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
   lastMessageId?: Types.ObjectId;
@@ -38,6 +43,7 @@ const conversationSchema = new Schema<ConversationDoc>(
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
     customerName: { type: String, maxlength: 120 },
     customerPhone: { type: String },
+    externalId: { type: String, maxlength: 64 },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
     lastMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
@@ -54,6 +60,12 @@ const conversationSchema = new Schema<ConversationDoc>(
 
 // One thread per account-customer pair.
 conversationSchema.index({ accountId: 1, customerId: 1 }, { unique: true });
+
+// Each contact's identifier names one conversation of the account.
+conversationSchema.index(
+  { accountId: 1, externalId: 1 },
+  { unique: true, partialFilterExpression: { externalId: { $type: "string" } } },
+);
 
 // Each ends in _id because the lists sort by it too (CONVERSATION_ORDER), to break ties.
 // Serves the agent-side "list an account's conversations" query, sorted by

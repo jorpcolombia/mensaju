@@ -661,6 +661,50 @@ describeDb("finding conversations", () => {
     expect((await request(app).get("/conversations/nope").set(auth(a.token))).status).toBe(404);
   });
 
+  it("keeps the account's own identifier for each contact, unique in the account, and finds them by it", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const send = (token: string, phone: string, externalId: string) =>
+      request(app)
+        .post("/messages")
+        .set(auth(token))
+        .send({ accountId: accountByToken.get(token), customer: { type: "phone", value: phone, externalId }, text: "Hola" });
+
+    const first = await send(a.token, "+573001112233", " C-100 ");
+    expect(first.status).toBe(201);
+    const laura = first.body.message.conversationId as string;
+    // Another account may use the same identifier; this one can't give it to someone else.
+    expect((await send(b.token, "+573004445566", "C-100")).status).toBe(201);
+    expect((await send(a.token, "+573004445566", "C-100")).status).toBe(409);
+    // Writing again to the same person with it is fine.
+    expect((await send(a.token, "+573001112233", "C-100")).status).toBe(201);
+
+    expect(ids(await find(a.token, { externalId: "C-100" }))).toEqual([laura]);
+    expect(await find(a.token, { externalId: "C-10" })).toEqual([]);
+    // The inbox search finds it whole, whatever the case, never a part of it.
+    expect(ids(await find(a.token, { q: "c-100" }))).toEqual([laura]);
+    expect(await find(a.token, { q: "100" })).toEqual([]);
+
+    const other = (await outreach(a.token, "otro@example.com")).body.message.conversationId as string;
+    const patch = (id: string, body: object) => request(app).patch(`/conversations/${id}`).set(auth(a.token)).send(body);
+    expect((await patch(other, { externalId: "C-100" })).status).toBe(409);
+    const renamed = await patch(other, { externalId: "C-200" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.conversation.externalId).toBe("C-200");
+    // Changing the name alone keeps the identifier.
+    expect((await patch(other, { customerName: "Otro" })).body.conversation).toMatchObject({
+      customerName: "Otro",
+      externalId: "C-200",
+    });
+    expect((await patch(other, {})).status).toBe(400);
+    expect((await patch(other, { externalId: null })).body.conversation.externalId).toBeUndefined();
+
+    // The customer never sees it.
+    const customer = await customerTokenFor("otro@example.com");
+    const own = await request(app).get("/conversations").set(auth(customer));
+    expect(own.body.conversations[0].externalId).toBeUndefined();
+  });
+
   it("shows staff only the phone they wrote to, until the customer deletes their data", async () => {
     const a = await makeOrg("approved", "Alpha");
     const byPhone = await writeTo(a.token, "+57 300 111 2233", "Hola");

@@ -229,6 +229,19 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:** el nombre del perfil es solo nombre y apellido de Clerk, nunca el usuario ni el correo; se toma cada vez que el cliente entra con Clerk y con el webhook `user.updated`. Quien entra solo con código por teléfono no tiene nombre de perfil. El teléfono solo se muestra si el equipo escribió a ese número (`POST /messages` con `customer.type: "phone"`, guardado desde el 17 de diciembre de 2026); el de un cliente que escribió primero nunca se le muestra, y se borra en cuanto el cliente borra sus datos.
 - **API:** `PATCH /conversations/:id` (`customerName`), o `customer.name` en `POST /messages`. `customerProfileName` y `customerPhone` vienen en las conversaciones del equipo (REST y la herramienta MCP de conversaciones), nunca en las del cliente.
 
+### Identificador del contacto
+- **Qué hace:** la organización le guarda a cada contacto de una cuenta (canal) su propio identificador: código de cliente, número de afiliado… (no es la cédula). Se pone al escribirle por primera vez, desde "Editar contacto" en la conversación o desde una columna «Identificador» / «Código de cliente» del Excel o CSV de envío a varios, y luego se busca con él: en la bandeja (completo, sin distinguir mayúsculas), en "Escribir" eligiendo "Identificador del contacto" y por la API. El cliente nunca lo ve.
+- **Reglas:** único dentro de la cuenta (otra cuenta puede usar el mismo); hasta 64 caracteres, guardado tal como se escribe. Darle a un contacto uno que ya tiene otro responde `409 external_id_taken` y no envía nada.
+- **API:** `externalId` en `PATCH /conversations/:id`, en `customer.externalId` de `POST /messages` y en las conversaciones del equipo; `GET /conversations?externalId=` trae el contacto que lo tiene, y `q` también lo encuentra.
+- **MCP:** `list_conversations` (`externalId`) y `start_conversation` (`externalId`).
+- **Código:** modelo `conversation` (índice único `accountId` + `externalId`), `assertExternalIdFree` en `lib/conversations.ts`.
+
+### Escribir a uno o a varios contactos
+- **Qué hace:** en la bandeja, "Escribir" envía un mensaje desde la cuenta elegida en el menú (solo pregunta la cuenta si ese filtro deja varias), a un contacto por teléfono, correo, documento o su identificador, o a varios a la vez desde un Excel (.xlsx) o CSV, o filas pegadas de Excel, como en las listas de difusión: columnas en cualquier orden, con o sin títulos, país para los celulares sin indicativo. Si el archivo trae nombre o identificador, se guardan en cada contacto; una fila con solo el identificador le escribe al contacto que ya lo tiene. Se envían uno por uno (hasta 500 de una vez), se muestra el avance, a quiénes no les llegó y por qué, y se detiene si se acaba el cupo del plan.
+- **Reglas:** a quien se le escribe por primera vez le llega como solicitud, con los mismos límites que un mensaje suelto.
+- **Web:** `components/NewMessage.tsx`, `components/BulkMessage.tsx`, `lib/peopleImport.ts`.
+- **API:** no hay ruta de envío masivo: el servidor de la cuenta llama `POST /messages` por cada persona, o usa las listas de difusión.
+
 ### Mensajes en tiempo real
 - **Qué hace:** los mensajes aparecen al instante en los dos lados.
 - **Reglas:**
@@ -347,7 +360,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** modelo `conversationPreference`.
 
 ### Buscar
-- **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
+- **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, identificador del contacto (completo), texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
 - **API:** `GET /conversations?q=`, `GET /conversations/:id/messages/search`.
 - **MCP:** `search_messages`.
 - **Código:** `lib/conversationSearch.ts`.

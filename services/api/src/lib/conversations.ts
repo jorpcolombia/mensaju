@@ -9,7 +9,25 @@ import { staffAccountIds } from "./conversationAccess.js";
 import { listPreferences, type Preference } from "./conversationPreferences.js";
 import { accountIdsOfOrganization, searchConversations } from "./conversationSearch.js";
 import { toConversationDto } from "./dto.js";
+import { HttpError } from "./httpError.js";
 import type { listConversationsQuerySchema } from "./schemas.js";
+
+/** The account's identifier for a contact names only one: `409 external_id_taken` when another has it. */
+export async function assertExternalIdFree(
+  accountId: Types.ObjectId,
+  externalId: string,
+  conversationId?: Types.ObjectId,
+): Promise<void> {
+  const other = await Conversation.exists({ accountId, externalId, _id: { $ne: conversationId } });
+  if (other) throw new HttpError(409, "external_id_taken");
+}
+
+/** For a save that lost a race to give the same identifier to two contacts. */
+export function externalIdTaken(err: unknown): never {
+  const duplicate = err as { code?: number; keyPattern?: Record<string, unknown> };
+  if (duplicate.code === 11000 && duplicate.keyPattern?.externalId) throw new HttpError(409, "external_id_taken");
+  throw err;
+}
 
 /**
  * Adds what each side needs to recognise a thread: unread count, account, how far the last message
@@ -86,6 +104,7 @@ export async function presentConversations(
     customerName: staff ? c.customerName : undefined,
     customerProfileName: staff ? customerById.get(String(c.customerId))?.displayName : undefined,
     customerPhone: staff ? c.customerPhone : undefined,
+    externalId: staff ? c.externalId : undefined,
     labelIds: staff && c.labelIds?.length ? c.labelIds.map(String) : undefined,
   }));
 }
@@ -144,6 +163,7 @@ export async function listConversations(
     organizationId,
     q,
     labelId,
+    externalId,
     archived,
     requests,
     blocked,
@@ -165,6 +185,7 @@ export async function listConversations(
     if (organizationId) readable = await accountIdsOfOrganization(readable, organizationId);
     filter.accountId = { $in: readable };
     if (labelId) filter.labelIds = new Types.ObjectId(labelId);
+    if (externalId) filter.externalId = externalId;
     if (q) {
       const search = await searchConversations(readable, q);
       filter = { ...filter, ...search.filter };
@@ -181,11 +202,12 @@ export async function listConversations(
   // A search looks everywhere and goes by date. The list keeps the archived ones apart, and the
   // pinned ones on top of the first page whatever their date.
   const archivedIds = preferences.filter((p) => p.archived).map((p) => p.conversationId);
-  const pinnedIds = q || archived ? [] : preferences.filter((p) => p.pinnedAt).map((p) => p.conversationId);
-  const firstPage = !before && !q && !archived;
+  const pinnedIds = q || archived || externalId ? [] : preferences.filter((p) => p.pinnedAt).map((p) => p.conversationId);
+  const firstPage = !before && !q && !archived && !externalId;
 
   let pageFilter: Record<string, unknown> = { ...filter };
-  if (!q) pageFilter._id = archived ? { $in: archivedIds } : { $nin: [...archivedIds, ...pinnedIds] };
+  // Looking for one contact by its identifier finds it wherever it is, archived too.
+  if (!q && !externalId) pageFilter._id = archived ? { $in: archivedIds } : { $nin: [...archivedIds, ...pinnedIds] };
   pageFilter = withCursor(pageFilter, before);
 
   // The page and what goes with the first one (pinned on top, how many archived and requests) at once.

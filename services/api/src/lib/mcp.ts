@@ -34,7 +34,7 @@ import { listConversations } from "./conversations.js";
 import { incrWithTtl } from "./counter.js";
 import { HttpError } from "./httpError.js";
 import { editMessage, listMessages, markConversationRead, searchMessages, sendMessage } from "./messages.js";
-import { conversationCursor, customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
+import { conversationCursor, customerName, externalId, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
 import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
 import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
 import { createNote, listNotes, listTeam } from "./notes.js";
@@ -261,28 +261,32 @@ function registerReadTools(server: McpServer, req: Request) {
     {
       title: "Ver y buscar conversaciones",
       description:
-        "Lista las conversaciones de la cuenta, de la más reciente a la más antigua, con el último mensaje y cuántos hay sin leer. `requestPending` indica que la cuenta escribió primero y la persona aún no acepta; `blockedByCustomer`, que la persona bloqueó la cuenta. Con `query` busca por nombre del cliente, teléfono o texto de los mensajes en toda la bandeja: es una consulta pesada, con un cupo de 10 por minuto, así que haz una sola búsqueda precisa y no una por cliente o por palabra.",
+        "Lista las conversaciones de la cuenta, de la más reciente a la más antigua, con el último mensaje y cuántos hay sin leer. `requestPending` indica que la cuenta escribió primero y la persona aún no acepta; `blockedByCustomer`, que la persona bloqueó la cuenta. Con `query` busca por nombre del cliente, teléfono o texto de los mensajes en toda la bandeja: es una consulta pesada, con un cupo de 10 por minuto, así que haz una sola búsqueda precisa y no una por cliente o por palabra. Con `externalId` trae solo la conversación del contacto que tiene ese identificador de la cuenta (su código de cliente u otro número propio), sin gastar ese cupo.",
       inputSchema: z.object({
         query: query
           .optional()
           .describe(
             "Qué buscar. No distingue mayúsculas ni tildes. Para un teléfono, al menos sus últimos 7 números.",
           ),
+        externalId: externalId
+          .optional()
+          .describe("El identificador que la cuenta le dio al contacto, exacto. No es su documento de identidad."),
         limit: z.number().int().min(1).max(MAX_PAGE).default(20),
         cursor: conversationCursor.optional().describe("El nextCursor de la respuesta anterior, para ver más."),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ query: q, limit, cursor }) =>
+    ({ query: q, externalId: ref, limit, cursor }) =>
       answer(async () => {
         if (q) await takeInboxSearch(req);
-        const { conversations, nextCursor } = await listConversations(req, { q, limit, before: cursor });
+        const { conversations, nextCursor } = await listConversations(req, { q, externalId: ref, limit, before: cursor });
         return fromCustomers({
           conversations: conversations.map((c) => ({
             id: c.id,
             customerName: c.customerName,
             customerProfileName: c.customerProfileName,
             customerPhone: c.customerPhone,
+            externalId: c.externalId,
             lastMessage: c.lastMessage && { from: from(c.lastMessage.senderType), status: c.lastMessage.status },
             lastMessagePreview: c.lastMessagePreview,
             lastMessageAt: c.lastMessageAt,
@@ -592,16 +596,21 @@ function registerSendTools(server: McpServer, req: Request) {
         customerName: customerName
           .optional()
           .describe("Cómo lo llama el equipo. El cliente no lo ve. Reemplaza el nombre que tuviera."),
+        externalId: externalId
+          .optional()
+          .describe(
+            "El identificador propio de la cuenta para este contacto (código de cliente, número de afiliado…). El cliente no lo ve. Si otro contacto ya lo tiene, no se envía nada.",
+          ),
         text,
         retryKey,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ customer, customerName: name, text: body, retryKey: key }) =>
+    ({ customer, customerName: name, externalId: ref, text: body, retryKey: key }) =>
       answer(async () =>
         sent(
           await sendMessage(req, {
-            customer: { ...customer, name },
+            customer: { ...customer, name, externalId: ref },
             text: body,
             clientId: retryId(key, `${customer.type}:${customer.value}`, body),
           }),

@@ -194,7 +194,9 @@ export interface GetConversationResponse {
 }
 export interface UpdateConversationRequest {
   /** null removes the name. */
-  customerName: string | null;
+  customerName?: string | null;
+  /** The account's own identifier for the contact; null removes it. Taken by another contact: `409 external_id_taken`. */
+  externalId?: string | null;
 }
 export interface UpdateConversationPreferencesRequest {
   pinned?: boolean;
@@ -363,6 +365,8 @@ export interface SendMessageRequest {
   customer?: ResolveCustomerRequest & {
     /** Saved as the conversation's `customerName`. */
     name?: string;
+    /** Saved as the conversation's `externalId`, the account's own identifier for the contact. */
+    externalId?: string;
   };
   text?: string;
   attachments?: Attachment[];

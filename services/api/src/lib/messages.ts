@@ -16,6 +16,7 @@ import { getApprovalStatus, isBlockedStatus } from "./accessControl.js";
 import { findAttachmentProblem } from "./attachmentLimits.js";
 import { loadAuthorizedConversation, requireConversation, staffHasPermission } from "./conversationAccess.js";
 import { searchPattern, snippet } from "./conversationSearch.js";
+import { assertExternalIdFree } from "./conversations.js";
 import { toMessageDto } from "./dto.js";
 import { HttpError } from "./httpError.js";
 import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
@@ -154,6 +155,12 @@ export async function sendMessage(
       throw new HttpError(403, "forbidden");
     }
     outreach = customer;
+    if (customer.externalId) {
+      // Taken by someone else's conversation: nothing is sent.
+      const known = await findCustomerByIdentifier(customer.type, customer.value);
+      const own = known ? await Conversation.findOne({ accountId: account._id, customerId: known._id }).select("_id") : null;
+      await assertExternalIdFree(account._id, customer.externalId, own?._id);
+    }
   } else if (accountId && req.customerId) {
     account = await Account.findById(accountId);
     if (!account) throw new HttpError(404, "account_not_found");
@@ -271,6 +278,7 @@ export async function sendMessage(
     }
 
     if (outreach?.name) conversation.customerName = outreach.name;
+    if (outreach?.externalId) conversation.externalId = outreach.externalId;
     // The team wrote to this number, so it may see it when the customer has no name.
     if (outreach?.type === "phone") conversation.customerPhone = normalizeIdentifier("phone", outreach.value);
     // Writing back is how a person accepts what a team wrote first.

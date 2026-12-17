@@ -22,6 +22,7 @@ const MESSAGES: [code: string, text: Text][] = [
     "customer_requests_exceeded",
     "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.",
   ],
+  ["external_id_taken", "Ese identificador ya lo tiene otro contacto de esta cuenta."],
   ["https_required", "La dirección debe empezar por https://."],
   ["private_address", "Esa dirección no es pública. Usa la de un servidor accesible desde internet."],
   ["invalid_url", "Revisa la dirección: debe verse como https://miempresa.com/webhooks."],

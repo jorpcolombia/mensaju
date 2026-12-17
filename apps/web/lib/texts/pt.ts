@@ -575,6 +575,37 @@ export const pt: Record<Text, string> = {
   "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
     "Só sua equipe vê. Serve para encontrar a conversa.",
   "Enviar mensaje": "Enviar mensagem",
+  "Identificador del contacto": "Identificador do contato",
+  "El que tu organización le dio: código de cliente, número de afiliado…":
+    "O que sua organização deu a ele: código de cliente, número de associado…",
+  "Ningún contacto de esta cuenta tiene ese identificador. Escríbele por su teléfono o correo y guárdaselo ahí.":
+    "Nenhum contato desta conta tem esse identificador. Escreva pelo telefone ou e-mail e salve-o ali.",
+  "A quién le escribes": "Para quem você escreve",
+  "Un contacto": "Um contato",
+  "Varios, desde Excel o CSV": "Vários, a partir de Excel ou CSV",
+  "Solo encuentra a contactos a los que ya les guardaste ese identificador en esta cuenta.":
+    "Só encontra contatos aos quais você já salvou esse identificador nesta conta.",
+  "Identificador del contacto (opcional)": "Identificador do contato (opcional)",
+  "El número con el que tu organización lo reconoce: código de cliente, número de afiliado… Solo lo ve tu equipo, y luego puedes buscarlo con él.":
+    "O número com que sua organização o reconhece: código de cliente, número de associado… Só sua equipe vê, e depois você pode buscá-lo por ele.",
+  // components/BulkMessage.tsx
+  "Ningún contacto de esta cuenta tiene ese identificador.": "Nenhum contato desta conta tem esse identificador.",
+  "No pudimos enviarle el mensaje.": "Não conseguimos enviar a mensagem.",
+  "Enviando {0} de {1}…": "Enviando {0} de {1}…",
+  "Listo: le enviamos el mensaje a 1 persona.": "Pronto: enviamos a mensagem para 1 pessoa.",
+  "Listo: les enviamos el mensaje a {0} personas.": "Pronto: enviamos a mensagem para {0} pessoas.",
+  "Nos detuvimos y {0} personas se quedaron sin el mensaje:": "Paramos e {0} pessoas ficaram sem a mensagem:",
+  "A 1 persona no le llegó": "1 pessoa não recebeu",
+  "A {0} personas no les llegó": "{0} pessoas não receberam",
+  "Enviar otro": "Enviar outro",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Si tienes una columna «Identificador» o «Código de cliente», se lo guardamos a cada contacto, y con ella sola encontramos a los que ya lo tienen.":
+    "Cada linha é uma pessoa, com seu celular, e-mail ou número de documento. Se você tem uma coluna «Identificador» ou «Código de cliente», salvamos em cada contato, e só com ela encontramos os que já o têm.",
+  "{0} traen identificador del contacto.": "{0} trazem identificador do contato.",
+  "Solo se usarán las primeras {0}: es lo máximo de una vez.": "Só as primeiras {0} serão usadas: é o máximo de uma vez.",
+  "A quien le escribas por primera vez le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "Quem receber sua mensagem pela primeira vez a recebe como solicitação: até responder ou aceitar, você pode enviar {0} mensagens.",
+  "Enviar a 1 persona": "Enviar para 1 pessoa",
+  "Enviar a {0} personas": "Enviar para {0} pessoas",
   // components/StaffInbox.tsx
   Escribir: "Escrever",
   "Buscar conversaciones": "Buscar conversas",
@@ -593,7 +624,11 @@ export const pt: Record<Text, string> = {
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
   // components/CustomerName.tsx
-  "Cambiar nombre": "Alterar nome",
+  "Identificador del contacto, solo lo ve tu equipo": "Identificador do contato, só sua equipe vê",
+  "Identificador (código de cliente…)": "Identificador (código de cliente…)",
+  "ID {0}": "ID {0}",
+  "Editar contacto": "Editar contato",
+  "Ese identificador ya lo tiene otro contacto de esta cuenta.": "Outro contato desta conta já tem esse identificador.",
   "Poner nombre": "Colocar nome",
   "No pudimos guardar el nombre. Inténtalo de nuevo.":
     "Não conseguimos salvar o nome. Tente de novo.",
@@ -777,15 +812,15 @@ export const pt: Record<Text, string> = {
   Herramienta: "Ferramenta",
   "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
     "Ver qual conta está conectada, se está verificada, seu país e fuso horário, seu link público e quais permissões a chave tem.",
-  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
-    "Ver as conversas, ou buscá-las por nome, telefone ou texto.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
+    "Ver as conversas, ou buscá-las por nome, telefone, texto ou o identificador do contato.",
   "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
     "Ler uma conversa. Dos arquivos, só vê dados como o tipo e o nome.",
   "Buscar un texto dentro de una conversación.": "Buscar um texto dentro de uma conversa.",
   "Marcar como leído lo que escribió el cliente.": "Marcar como lido o que o cliente escreveu.",
   "Responder en una conversación.": "Responder em uma conversa.",
-  "Escribirle a un cliente por su teléfono, correo o documento.":
-    "Escrever para um cliente pelo telefone, e-mail ou documento.",
+  "Escribirle a un cliente por su teléfono, correo o documento, y guardarle tu identificador.":
+    "Escrever para um cliente pelo telefone, e-mail ou documento, e salvar seu identificador.",
   "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
     "Corrigir uma mensagem da conta, até 15 minutos depois de enviá-la.",
   "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
@@ -939,8 +974,15 @@ export const pt: Record<Text, string> = {
   "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
     "{0} só vem quando a busca corresponde a uma mensagem, e {1} só quando há mais resultados. {2} diz quem escreveu por último e se já foi lida.",
   "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
-  "Cambia el nombre del cliente. Envía {0} para quitarlo.":
-    "Altera o nome do cliente. Envie {0} para removê-lo.",
+  "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.":
+    "Altera o nome do cliente ({0}) ou o identificador que sua organização lhe dá ({1}); envie um ou os dois, e {2} para removê-lo. Se outro contato da conta já tiver esse identificador, responde {3}.",
+  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.":
+    "Opcional. O identificador que sua organização dá a este contato (código de cliente, número de associado…), de até 64 caracteres; o cliente não o vê. É único na conta: se outro contato já o tiver, responde {0} e nada é enviado.",
+  "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.":
+    "Traz só o contato que tem esse identificador da sua organização, exato. Assim você encontra a conversa para responder com seu conversationId.",
+  "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.":
+    "{0} é o identificador que sua organização deu ao contato; a busca com {1} também o encontra, completo.",
+  "Otro contacto de la cuenta ya tiene ese identificador.": "Outro contato da conta já tem esse identificador.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":

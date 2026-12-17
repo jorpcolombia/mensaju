@@ -14,7 +14,7 @@ import type {
 import { isStaff, resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus, isBlockedStatus } from "../lib/accessControl.js";
 import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
-import { listConversations, presentConversations } from "../lib/conversations.js";
+import { assertExternalIdFree, externalIdTaken, listConversations, presentConversations } from "../lib/conversations.js";
 import { rememberCustomerLanguage } from "../lib/language.js";
 import { listPreferences, type Preference } from "../lib/conversationPreferences.js";
 import { favoriteOwner } from "../lib/stickers.js";
@@ -62,7 +62,7 @@ conversationsRouter.get(
   }),
 );
 
-/** Staff name the customer so the whole team recognises (and can search) them. */
+/** Staff name the customer, or give them the account's own identifier, so the whole team recognises (and can search) them. */
 conversationsRouter.patch(
   "/:id",
   validateBody(updateConversationSchema),
@@ -72,9 +72,13 @@ conversationsRouter.patch(
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const { customerName } = req.body as UpdateConversationRequest;
-    conversation.customerName = customerName ?? undefined;
-    await conversation.save();
+    const { customerName, externalId } = req.body as UpdateConversationRequest;
+    if (customerName !== undefined) conversation.customerName = customerName ?? undefined;
+    if (externalId !== undefined) {
+      if (externalId) await assertExternalIdFree(conversation.accountId, externalId, conversation._id);
+      conversation.externalId = externalId ?? undefined;
+    }
+    await conversation.save().catch(externalIdTaken);
     const preferences = await listPreferences(req, [conversation._id]);
     const [dto] = await presentConversations([conversation], true, preferences);
     const body: GetConversationResponse = { conversation: dto! };
