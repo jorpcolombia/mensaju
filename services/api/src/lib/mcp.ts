@@ -101,6 +101,8 @@ const ERRORS: Record<string, string> = {
   already_sent: "Ese mensaje ya salió o se canceló.",
   option_not_found: "Esa opción no existe en ese mensaje.",
   label_not_found: "Esa etiqueta no existe en esta cuenta. Búscalas con list_labels.",
+  customer_requests_exceeded:
+    "No se envió: esa persona ya recibió hoy solicitudes de 2 cuentas distintas, el máximo. Se puede volver a intentar mañana; a quienes ya tienen conversación con la cuenta sí se les puede escribir.",
   request_pending:
     "La persona no ha aceptado la solicitud de la cuenta y ya recibió los mensajes que se permiten hasta entonces.",
 };

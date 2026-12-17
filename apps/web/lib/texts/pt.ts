@@ -1580,6 +1580,12 @@ export const pt: Record<Text, string> = {
     "Você bloqueou esta conta. Desbloqueie-a para escrever.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "Esta pessoa bloqueou a conta. Você não pode escrever para ela.",
+  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
+    "Esta pessoa já recebeu hoje solicitações de 2 empresas. Você poderá escrever para ela amanhã.",
+  "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
+    "Cada pessoa (telefone ou e-mail) recebe solicitações novas de até {0} contas diferentes por dia, no horário da Colômbia. Depois disso, iniciar outra responde {1}; as mensagens em conversas que já existem não contam.",
+  "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
+    "Essa pessoa já recebeu hoje solicitações de 2 contas diferentes. Tente amanhã.",
   "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
     "Esta pessoa ainda não aceitou suas mensagens. Você poderá escrever de novo quando ela responder ou aceitar a solicitação.",
   "La dirección debe empezar por https://.":

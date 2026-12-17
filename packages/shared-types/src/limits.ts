@@ -52,6 +52,11 @@ export const MAX_BROADCAST_LISTS = 50;
 
 /** Messages a team may send to someone who has not accepted its request yet. */
 export const MAX_REQUEST_MESSAGES = 3;
+/**
+ * Different accounts that may start a message request with one person (phone or email) a day, in
+ * Colombian time. Messages in conversations that already exist don't count.
+ */
+export const MAX_DAILY_REQUESTS_PER_CUSTOMER = 2;
 
 /** Webhooks one account may have. */
 export const MAX_WEBHOOKS_PER_ACCOUNT = 5;

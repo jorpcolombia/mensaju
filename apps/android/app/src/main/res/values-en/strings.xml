@@ -57,6 +57,7 @@
     <string name="error_rate_limit">You reached the limit of 20 messages an hour. Verify the organization to remove it.</string>
     <string name="error_reply_not_found">The message you are replying to no longer exists.</string>
     <string name="error_request_pending">This person hasn\'t accepted your messages yet. You can write again when they reply or accept the request.</string>
+    <string name="error_customer_requests">This person has already received requests from 2 companies today. You can write to them tomorrow.</string>
     <string name="error_too_large">The file is too large.</string>
     <string name="error_too_late">It\'s too late to change this message.</string>
     <string name="error_too_many">Too many tries in a row. Wait a moment and try again.</string>

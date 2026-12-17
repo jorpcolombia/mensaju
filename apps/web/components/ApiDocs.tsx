@@ -270,6 +270,13 @@ curl -X POST {API}/messages \\
             <code>403 blocked_by_customer</code>,
           )}
         </p>
+        <p>
+          {t.rich(
+            "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.",
+            2,
+            <code>429 customer_requests_exceeded</code>,
+          )}
+        </p>
       </section>
 
       <section id="conversaciones">
@@ -1222,6 +1229,10 @@ function fromMensaju(rawBody, header, secret) {
               t(
                 "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
               ),
+            ],
+            [
+              "429 customer_requests_exceeded",
+              t("Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana."),
             ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [

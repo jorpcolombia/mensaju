@@ -49,6 +49,15 @@ vi.mock("../lib/redis.js", () => ({
     scard: async (k: string) => contacts.get(k)?.size ?? 0,
     expire: async () => 1,
     eval: async (_s: string, keys: number, k: string, ...args: string[]) => {
+      // COUNT_REQUEST of lib/messageRequests.ts.
+      if (_s.includes("requests to one customer")) {
+        const [max, account] = args as [string, string];
+        const known = contacts.get(k) ?? new Set();
+        if (known.has(account)) return "ok";
+        if (known.size >= Number(max)) return "full";
+        contacts.set(k, known.add(account));
+        return "new";
+      }
       // COUNT_SEND of lib/plans.ts.
       if (keys === 2) {
         const [contactsKey, maxMessages, maxContacts, customer] = args as [string, string, string, string];
@@ -3455,7 +3464,9 @@ describeDb("MCP server", () => {
     }
     expect(await db.Message.countDocuments({ text: "hola" })).toBe(0);
 
-    // The same customer gets a separate thread with this account.
+    // The same customer gets a separate thread with this account (on another day: two accounts
+    // already started a request with them today).
+    for (const key of contacts.keys()) if (key.startsWith("requests:")) contacts.delete(key);
     const started = await data(client, "start_conversation", {
       customer: { type: "email", value: "cust@example.com" },
       text: "hola",
@@ -3881,6 +3892,24 @@ describeDb("broadcast lists", () => {
 });
 
 describeDb("message requests", () => {
+  it("lets only 2 accounts a day start a request with the same person, however much they write", async () => {
+    const tokens = [];
+    for (const name of ["Uno", "Dos", "Tres"]) tokens.push((await makeOrg("approved", name)).token);
+    const [first, second, third] = tokens as [string, string, string];
+    expect((await writeFirst(first)).status).toBe(201);
+    expect((await writeFirst(first, "cust@example.com", "again")).status).toBe(201);
+    expect((await writeFirst(second)).status).toBe(201);
+
+    const refused = await writeFirst(third);
+    expect(refused.status).toBe(429);
+    expect(refused.body.error).toBe("customer_requests_exceeded");
+    expect(await db.Conversation.countDocuments()).toBe(2);
+    // Someone else is still free to be written to, and so are the threads already there.
+    expect((await writeFirst(third, "other@example.com")).status).toBe(201);
+    await acceptAll();
+    expect((await writeFirst(second, "cust@example.com", "more")).status).toBe(201);
+  });
+
   it("keeps what a team writes first apart until the person accepts it by writing back", async () => {
     const { token } = await makeOrg("approved");
     const first = await writeFirst(token);

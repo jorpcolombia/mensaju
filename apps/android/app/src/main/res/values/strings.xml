@@ -58,6 +58,7 @@
     <string name="error_rate_limit">Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.</string>
     <string name="error_reply_not_found">El mensaje al que respondes ya no existe.</string>
     <string name="error_request_pending">Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.</string>
+    <string name="error_customer_requests">Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.</string>
     <string name="error_too_large">El archivo es demasiado grande.</string>
     <string name="error_too_late">Ya pasó el tiempo para cambiar este mensaje.</string>
     <string name="error_too_many">Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.</string>

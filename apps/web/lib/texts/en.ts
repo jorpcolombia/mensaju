@@ -1575,6 +1575,12 @@ export const en = {
     "You blocked this account. Unblock it to write to it.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "This person blocked the account. You can't write to them.",
+  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
+    "This person has already received requests from 2 companies today. You can write to them tomorrow.",
+  "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
+    "Each person (phone or email) gets new requests from up to {0} different accounts a day, Colombian time. After that, starting another answers {1}; messages in conversations that already exist don't count.",
+  "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
+    "That person has already received requests from 2 different accounts today. Try again tomorrow.",
   "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
     "This person hasn't accepted your messages yet. You'll be able to write again when they reply or accept the request.",
   "La dirección debe empezar por https://.":

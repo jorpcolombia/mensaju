@@ -18,6 +18,10 @@ const MESSAGES: [code: string, text: Text][] = [
     "request_pending",
     "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.",
   ],
+  [
+    "customer_requests_exceeded",
+    "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.",
+  ],
   ["https_required", "La dirección debe empezar por https://."],
   ["private_address", "Esa dirección no es pública. Usa la de un servidor accesible desde internet."],
   ["invalid_url", "Revisa la dirección: debe verse como https://miempresa.com/webhooks."],

@@ -21,7 +21,13 @@ import { HttpError } from "./httpError.js";
 import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
 import { announceRead, announceStatus, saveChangedMessage, storeMessage } from "./messageDelivery.js";
-import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccepted } from "./messageRequests.js";
+import {
+  announceAccepted,
+  assertCustomerMayWrite,
+  assertTeamMayWrite,
+  markAccepted,
+  reserveRequest,
+} from "./messageRequests.js";
 import { reserveSend, type Reservation } from "./plans.js";
 import { accountLanguage } from "./language.js";
 import { getObjectSize } from "./s3.js";
@@ -233,6 +239,7 @@ export async function sendMessage(
     reservation = await reserveSend(account, approvalStatus === "pending", customerId ? String(customerId) : undefined);
   }
 
+  let releaseRequest: (() => Promise<void>) | undefined;
   try {
     let customerRegistered = true;
     if (!conversation) {
@@ -249,6 +256,7 @@ export async function sendMessage(
       if (existing && staff) await assertTeamMayWrite(existing);
       // A team that writes first leaves a request, which the person accepts by writing back.
       const requestedAt = staff ? new Date() : undefined;
+      if (!existing && staff) releaseRequest = await reserveRequest(customerId, accountIdStr);
       conversation =
         existing ??
         (await Conversation.create({ accountId: account._id, customerId, requestedAt }).catch(async (err) => {
@@ -323,6 +331,7 @@ export async function sendMessage(
     return { message: toMessageDto(message), created: true };
   } catch (err) {
     await reservation?.release();
+    await releaseRequest?.();
     // Two tries of the same message at once: the other one stored it.
     const stored = (err as { code?: number }).code === 11000 ? await findEarlierTry() : null;
     if (stored) return { message: toMessageDto(stored), created: false };

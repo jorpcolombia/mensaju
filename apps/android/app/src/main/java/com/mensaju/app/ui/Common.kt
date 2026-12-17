@@ -95,6 +95,7 @@ fun errorText(context: Context, error: Throwable): String {
         "account_blocked_by_you" -> R.string.error_blocked_by_you
         "blocked_by_customer" -> R.string.error_blocked_by_customer
         "request_pending" -> R.string.error_request_pending
+        "customer_requests_exceeded" -> R.string.error_customer_requests
         "account_blocked" -> R.string.error_account_blocked
         "attachment_too_large" -> R.string.error_too_large
         "attachment_type_mismatch" -> R.string.error_file_type

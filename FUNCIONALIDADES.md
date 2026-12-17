@@ -180,7 +180,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Solicitudes de mensaje
 - **Qué hace:** una conversación que empieza una cuenta llega aparte, en la pestaña *Solicitudes*. La persona la acepta respondiendo o con *Aceptar*.
-- **Reglas:** la cuenta puede enviar 3 mensajes hasta que se acepte (`MAX_REQUEST_MESSAGES`, contando los borrados), y mientras tanto no ve si se leyeron.
+- **Reglas:** la cuenta puede enviar 3 mensajes hasta que se acepte (`MAX_REQUEST_MESSAGES`, contando los borrados), y mientras tanto no ve si se leyeron. Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta 2 cuentas distintas al día, hora de Colombia (`MAX_DAILY_REQUESTS_PER_CUSTOMER`, contado en Redis); la tercera responde `429 customer_requests_exceeded`. Los mensajes en conversaciones que ya existen no cuentan.
 - **API:** `POST /conversations/:id/accept`; `GET /conversations?requests=true`.
 - **Webhook:** `conversation.accepted`.
 - **Código:** `lib/messageRequests.ts`, `InboxTabs`, `RequestBanner`.
