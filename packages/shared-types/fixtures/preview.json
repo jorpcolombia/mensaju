@@ -1,0 +1,22 @@
+[
+  {"message":{"text":"Hola","attachments":[{"type":"image","s3Key":"fixtures/image","mimeType":"image/jpeg","sizeBytes":1000}]},"expected":{"es":"Hola","en":"Hola","pt":"Hola"}},
+  {"message":{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","attachments":[]},"expected":{"es":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","en":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","pt":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}},
+  {"message":{"attachments":[{"type":"image","s3Key":"fixtures/image","mimeType":"image/jpeg","sizeBytes":1000}]},"expected":{"es":"📷 Foto","en":"📷 Photo","pt":"📷 Foto"}},
+  {"message":{"attachments":[{"type":"image","s3Key":"fixtures/image","mimeType":"image/jpeg","sizeBytes":1000},{"type":"image","s3Key":"fixtures/image","mimeType":"image/jpeg","sizeBytes":1000}]},"expected":{"es":"📷 2 fotos","en":"📷 2 photos","pt":"📷 2 fotos"}},
+  {"message":{"attachments":[{"type":"video","s3Key":"fixtures/video","mimeType":"video/mp4","sizeBytes":1000}]},"expected":{"es":"🎥 Video","en":"🎥 Video","pt":"🎥 Vídeo"}},
+  {"message":{"attachments":[{"type":"audio","s3Key":"fixtures/audio","mimeType":"audio/mp4","sizeBytes":1000},{"type":"audio","s3Key":"fixtures/audio","mimeType":"audio/mp4","sizeBytes":1000},{"type":"audio","s3Key":"fixtures/audio","mimeType":"audio/mp4","sizeBytes":1000}]},"expected":{"es":"🎵 3 audios","en":"🎵 3 audio files","pt":"🎵 3 áudios"}},
+  {"message":{"attachments":[{"type":"image","s3Key":"fixtures/image","mimeType":"image/jpeg","sizeBytes":1000},{"type":"audio","s3Key":"fixtures/audio","mimeType":"audio/mp4","sizeBytes":1000}]},"expected":{"es":"📎 2 archivos","en":"📎 2 files","pt":"📎 2 arquivos"}},
+  {"message":{"attachments":[{"type":"audio","s3Key":"fixtures/audio","mimeType":"audio/mp4","sizeBytes":1000,"waveform":[1,4,2]}]},"expected":{"es":"🎤 Mensaje de voz","en":"🎤 Voice message","pt":"🎤 Mensagem de voz"}},
+  {"message":{"attachments":[{"type":"document","s3Key":"fixtures/document","mimeType":"application/pdf","sizeBytes":1000}]},"expected":{"es":"📄 Documento","en":"📄 Document","pt":"📄 Documento"}},
+  {"message":{"attachments":[{"type":"document","s3Key":"fixtures/document","mimeType":"application/pdf","sizeBytes":1000},{"type":"document","s3Key":"fixtures/document","mimeType":"application/pdf","sizeBytes":1000}]},"expected":{"es":"📄 2 documentos","en":"📄 2 documents","pt":"📄 2 documentos"}},
+  {"message":{"attachments":[{"type":"document","s3Key":"fixtures/document","mimeType":"application/pdf","sizeBytes":1000,"fileName":"Foto.pdf"}]},"expected":{"es":"📄 Foto.pdf","en":"📄 Foto.pdf","pt":"📄 Foto.pdf"}},
+  {"message":{"attachments":[],"deletedAt":"2026-01-01T00:00:00.000Z"},"expected":{"es":"🚫 Mensaje eliminado","en":"🚫 Message deleted","pt":"🚫 Mensagem apagada"}},
+  {"message":{"text":"Hola","attachments":[],"deletedAt":"2026-01-01T00:00:00.000Z"},"expected":{"es":"🚫 Mensaje eliminado","en":"🚫 Message deleted","pt":"🚫 Mensagem apagada"}},
+  {"message":{"attachments":[],"sticker":{"id":"s1","url":"https://example.com/s1.webp","label":"¡Hola!"}},"expected":{"es":"Sticker: ¡Hola!","en":"Sticker: ¡Hola!","pt":"Figurinha: ¡Hola!"}},
+  {"message":{"attachments":[],"location":{"latitude":4.6,"longitude":-74.08}},"expected":{"es":"📍 Ubicación","en":"📍 Location","pt":"📍 Localização"}},
+  {"message":{"attachments":[],"location":{"latitude":4.6,"longitude":-74.08,"name":"Sede norte"}},"expected":{"es":"📍 Sede norte","en":"📍 Sede norte","pt":"📍 Sede norte"}},
+  {"message":{"attachments":[],"contact":{"name":"Ana","phones":["+573001234567"]}},"expected":{"es":"👤 Ana","en":"👤 Ana","pt":"👤 Ana"}},
+  {"message":{"attachments":[],"poll":{"question":"¿Vienes?","options":[{"id":"a","text":"Sí"},{"id":"b","text":"No"}]}},"expected":{"es":"📊 ¿Vienes?","en":"📊 ¿Vienes?","pt":"📊 ¿Vienes?"}},
+  {"message":{"attachments":[]},"expected":{"es":"Mensaje","en":"Message","pt":"Mensagem"}},
+  {"message":{"text":"Foto","attachments":[]},"expected":{"es":"Foto","en":"Foto","pt":"Foto"}}
+]

@@ -1,0 +1,29 @@
+name: Android
+
+# Builds the app and runs its unit tests when it, or the contract it shares with the API, changes.
+on:
+  push:
+    branches: [main, develop]
+    paths: ["apps/android/**", "packages/shared-types/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["apps/android/**", "packages/shared-types/**", ".github/workflows/android.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Without google-services.json the build leaves Firebase out, as on a fresh checkout.
+      - name: Unit tests and debug build
+        run: ./gradlew testDebugUnitTest assembleDebug --console=plain

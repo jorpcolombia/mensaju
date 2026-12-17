@@ -86,6 +86,8 @@ class Api(
             .method(method, body?.toRequestBody(JSON))
             .header("Accept", "application/json")
             .header("Cookie", "lang=$language")
+            // Which build is calling: installed apps lag behind the server, and this is how it can tell.
+            .header("User-Agent", USER_AGENT)
             .apply { authorization()?.let { header("Authorization", "Bearer $it") } }
             .build()
         return withContext(Dispatchers.IO) {
@@ -112,6 +114,7 @@ class Api(
 
     companion object {
         val JSON = "application/json; charset=utf-8".toMediaType()
+        val USER_AGENT = "Mensaju-Android/${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
     }
 }
 

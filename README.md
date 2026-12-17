@@ -194,12 +194,13 @@ apps/
   web/       # Next.js — staff console, /panel settings, customer inbox at /conversations,
              # admin panel at /admin, public pages
   ios/       # Swift source (native, no React Native) — no Xcode project yet
-  android/   # Native Android app (Kotlin, Jetpack Compose, Gradle)
+  android/   # Native Android app (Kotlin, Jetpack Compose, Gradle; outside pnpm/turbo)
 services/
   api/       # The deployable monolith: REST API under /api, MCP server, job
              # queue, and the Next.js app above, in one process
 packages/
-  shared-types/  # API contract, domain types, plans and limits shared by web and api
+  shared-types/  # API contract, domain types, plans and limits shared by web and api;
+                 # fixtures/ holds cases the API and the Android app are both tested against
   db/            # Mongoose models
   e2e/           # Playwright end-to-end tests (pnpm test:e2e, not in CI)
 brand/       # Logo, icons and social-media pictures
@@ -269,6 +270,8 @@ command changes are needed. To run outside Railway instead, give the host a Dopp
 service token (`DOPPLER_TOKEN`) and start with `pnpm start:doppler`.
 
 CI does not need Doppler: it builds with a placeholder Clerk key and tests use fakes.
+The Android app has its own workflow (`.github/workflows/android.yml`): unit tests and a
+debug build, only when `apps/android` or `packages/shared-types` change.
 
 ## Status
 

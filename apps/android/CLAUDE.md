@@ -18,7 +18,15 @@ $env:TEMP="C:\Android\tmp"; $env:TMP="C:\Android\tmp"; $env:JAVA_HOME="C:\Progra
 .\gradlew.bat assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-There are no unit tests yet; a change is checked by building it and trying it on the emulator (below).
+```powershell
+.\gradlew.bat testDebugUnitTest # JUnit tests in app/src/test (no device needed)
+```
+
+Unit tests (`app/src/test`) cover the pure Kotlin that mirrors the server: `PreviewTest` runs `Preview.kt` against `packages/shared-types/fixtures/preview.json`, the same cases the API's `messagePreview.test.ts` reads. Screens are checked by building and trying them on the emulator (below). CI (`.github/workflows/android.yml`, on Linux) runs `testDebugUnitTest assembleDebug` when `apps/android` or `packages/shared-types` change; the API's `pnpm test` also checks `DocumentTypes.kt` and that every string exists in the three languages (`services/api/src/androidParity.test.ts`).
+
+### Releasing a new version
+
+Every build that reaches a phone needs a higher `versionCode` (Android refuses to install over a higher one, and the Play Store rejects a repeated one) and a `versionName` people read; both are in `app/build.gradle.kts`. The app sends them in its `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`), so the server can tell old builds apart. Phones update late: the API must keep answering the shape older builds expect (root CLAUDE.md, "Installed apps lag behind the server").
 
 ### Build types
 
@@ -65,7 +73,7 @@ Messages are sent with `POST /messages` (`conversationId`, `text`, `clientId`); 
 
 ## Rules
 
-- **The API is the contract.** `Models.kt` mirrors `packages/shared-types/src/api.ts` and `models.ts`; unknown fields are ignored, so the server can add fields freely, but when a field changes meaning or a route changes, change the app in the same commit. `Preview.kt` mirrors `messagePreview`/`translatePreview` of shared-types; `errorText` in `ui/Common.kt` maps the same error codes as `apps/web/lib/errors.ts` (a new code needs a string in the three languages, or it shows "Algo salió mal (code)").
+- **The API is the contract.** `Models.kt` mirrors `packages/shared-types/src/api.ts` and `models.ts`; unknown fields are ignored, so the server can add fields freely, but when a field changes meaning or a route changes, change the app in the same commit. The copies with a check: `DocumentTypes.kt` and the strings of the three languages (`androidParity.test.ts`), `Preview.kt` (the shared fixture). `Preview.kt` mirrors `messagePreview`/`translatePreview` of shared-types; `errorText` in `ui/Common.kt` maps the same error codes as `apps/web/lib/errors.ts` (a new code needs a string in the three languages, or it shows "Algo salió mal (code)").
 - **Permissions are the server's.** The app hides what the requester can't do (`MyAccount.canRead` / `canSend`) but never decides access; a 403 is shown, not prevented.
 - **Every send carries a `clientId`** (UUID) and keeps it across retries, so a retry never duplicates (`ThreadViewModel.Pending`). Files are uploaded before the send and kept uploaded for its retries.
 - **Texts:** every string in `values/strings.xml` (Spanish), `values-en` and `values-pt`, never hard-coded. The API gets the phone's language in the `lang` cookie (`appLanguage()`), so notifications and errors come back in it.
