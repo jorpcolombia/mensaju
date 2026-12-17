@@ -799,6 +799,7 @@ export function Thread({
       )}
       {infoOpen && (
         <ConversationInfo
+          staff={viewer === "agent"}
           conversationId={conversationId}
           getToken={getToken}
           authorOf={authorOf}

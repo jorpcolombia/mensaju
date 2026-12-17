@@ -100,7 +100,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - El enlace viejo o por id redirige al actual conservando el mensaje y las UTM.
   - Cada UTM se recorta a 200 caracteres; el mensaje, a 4096. Abrir el mismo enlace otra vez en media hora cuenta como una sola llegada.
   - Solo las ve el equipo de la cuenta (con `messages:read`) y sus tokens; el cliente las recibe en la descarga de sus datos y se borran con la conversación.
-- **Web:** en `/panel/accounts/:id/link` se arma el enlace con el mensaje y las UTM de origen, medio y campaña.
+- **Web:** en `/panel/accounts/:id/link` se arma el enlace con el mensaje y las UTM de origen, medio y campaña. El equipo ve las llegadas de cada cliente en la pestaña Origen de «Info del chat».
 - **API:** `visit` en `POST /conversations`; `GET /link-visits` (filtros `accountId`, `conversationId`, `utm_*`, `since`, `until`, `before`); evento de webhook `link.visited`; herramienta MCP `list_link_visits`.
 - **Código:** `lib/linkVisits.ts`, `routes/linkVisits.ts`, modelo `linkVisit`, `packages/shared-types/src/linkVisits.ts`.
 

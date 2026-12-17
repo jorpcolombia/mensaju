@@ -4,7 +4,9 @@ import {
   messagePreview,
   translatePreview,
   type ConversationMediaKind,
+  type LinkVisit,
   type ListConversationMediaResponse,
+  type ListLinkVisitsResponse,
   type ListStarredMessagesResponse,
   type Message,
 } from "@messages/shared-types";
@@ -17,12 +19,22 @@ import { FileCard } from "./AttachmentView";
 import { CloseIcon, PlayIcon, StarIcon } from "./Icons";
 import { useT } from "./I18n";
 
-type Tab = ConversationMediaKind | "starred";
+type Tab = ConversationMediaKind | "starred" | "origin";
 const TABS: [Tab, Text][] = [
   ["media", "Multimedia"],
   ["documents", "Documentos"],
   ["links", "Enlaces"],
   ["starred", "Destacados"],
+];
+/** Only the account's team sees where the customer came from. */
+const STAFF_TABS: [Tab, Text][] = [...TABS, ["origin", "Origen"]];
+
+const UTM_LABELS: [keyof NonNullable<LinkVisit["utm"]>, string][] = [
+  ["source", "utm_source"],
+  ["medium", "utm_medium"],
+  ["campaign", "utm_campaign"],
+  ["term", "utm_term"],
+  ["content", "utm_content"],
 ];
 
 /** The first web address of a text, as the thread shows it. */
@@ -42,7 +54,10 @@ export function ConversationInfo({
   authorOf,
   onGo,
   onClose,
+  staff = false,
 }: {
+  /** The account's team, who also see where the customer came from. */
+  staff?: boolean;
   conversationId: string;
   getToken: () => Promise<string | null>;
   authorOf: (senderType: Message["senderType"]) => string;
@@ -53,6 +68,7 @@ export function ConversationInfo({
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Tab>("media");
   const [messages, setMessages] = useState<Message[] | null>(null);
+  const [visits, setVisits] = useState<LinkVisit[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +79,11 @@ export function ConversationInfo({
   const load = useCallback(
     async (which: Tab, before?: string) => {
       const token = await getToken();
+      if (which === "origin") {
+        const query = new URLSearchParams({ conversationId, ...(before ? { before } : {}) });
+        const page = await apiFetch<ListLinkVisitsResponse>(`/link-visits?${query}`, token);
+        return { messages: [] as Message[], visits: page.visits, nextCursor: page.nextCursor };
+      }
       if (which === "starred") {
         const { messages } = await apiFetch<ListStarredMessagesResponse>(
           `/conversations/${conversationId}/starred`,
@@ -84,6 +105,7 @@ export function ConversationInfo({
       .then((page) => {
         if (!current) return;
         setMessages(page.messages);
+        setVisits("visits" in page ? page.visits : []);
         setCursor(page.nextCursor);
       })
       .catch((err) => current && setError(friendlyError(t, err)));
@@ -96,6 +118,7 @@ export function ConversationInfo({
     try {
       const page = await load(tab, cursor);
       setMessages((list) => [...(list ?? []), ...page.messages]);
+      if ("visits" in page) setVisits((list) => [...list, ...page.visits]);
       setCursor(page.nextCursor);
     } catch (err) {
       setError(friendlyError(t, err));
@@ -112,7 +135,9 @@ export function ConversationInfo({
     documents: "No hay documentos en esta conversación.",
     links: "No hay enlaces en esta conversación.",
     starred: "Destaca un mensaje desde su menú para encontrarlo aquí.",
+    origin: "No llegó por el enlace de la cuenta, o llegó antes de que se guardara.",
   };
+  const isEmpty = tab === "origin" ? visits.length === 0 : messages?.length === 0;
 
   return (
     <dialog ref={ref} className="dialogo info-chat" aria-labelledby="info-titulo" onClose={onClose}>
@@ -123,7 +148,7 @@ export function ConversationInfo({
         </button>
       </header>
       <div className="filtros" role="tablist" aria-label={t("Qué mostrar")}>
-        {TABS.map(([value, label]) => (
+        {(staff ? STAFF_TABS : TABS).map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
             {t(label)}
           </button>
@@ -136,7 +161,36 @@ export function ConversationInfo({
           </p>
         )}
         {!messages && !error && <p className="muted">{t("Cargando…")}</p>}
-        {messages?.length === 0 && <p className="muted">{t(empty[tab])}</p>}
+        {messages && isEmpty && <p className="muted">{t(empty[tab])}</p>}
+        {tab === "origin" && messages && visits.length > 0 && (
+          <ul className="lista-info">
+            {visits.map((v) => (
+              <li key={v.id} className="llegada">
+                <small className="muted">{formatDateTime(t, v.createdAt)}</small>
+                {v.link && (
+                  <span className="recorta">
+                    {t("Enlace")}: <code>/m/{v.link}</code>
+                  </span>
+                )}
+                {v.utm && (
+                  <dl className="utm">
+                    {UTM_LABELS.filter(([field]) => v.utm![field]).map(([field, param]) => (
+                      <div key={field}>
+                        <dt>{param}</dt>
+                        <dd>{v.utm![field]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {v.text && (
+                  <span>
+                    {t("Mensaje prellenado")}: <q>{v.text}</q>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         {tab === "media" && messages && (
           <ul className="galeria">
             {messages.flatMap((m) =>

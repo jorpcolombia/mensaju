@@ -782,6 +782,12 @@ button.cita { cursor: pointer; }
 .lista-info .documento, .lista-info .destacado { display: flex; gap: 10px; align-items: center; padding: 8px; border: 0; border-radius: 10px; background: var(--niebla); color: inherit; text-align: left; cursor: pointer; }
 .lista-info .destacado > span { display: flex; flex-direction: column; min-width: 0; }
 .lista-info .destacado svg { width: 18px; height: 18px; flex: none; color: var(--mango); }
+.lista-info .llegada { gap: 4px; padding: 8px; border-radius: 10px; background: var(--niebla); }
+.lista-info .llegada q { white-space: pre-wrap; }
+.utm { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.utm div { display: flex; gap: 4px; min-width: 0; }
+.utm dt { color: var(--gris); font-size: .85em; }
+.utm dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---- Labels and quick replies ---- */
 .chip-etiqueta, .color { --c: #8a9399; }

@@ -1837,6 +1837,10 @@ export const en = {
   "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
     "See who arrived through the account's link, with the message and UTMs it carried.",
   "Alguien abrió la conversación desde el enlace": "Someone opened the conversation from the link",
+  Origen: "Source",
+  "Mensaje prellenado": "Prefilled message",
+  "No llegó por el enlace de la cuenta, o llegó antes de que se guardara.":
+    "They didn't come through the account's link, or came before it was recorded.",
   "Ver las etiquetas de la cuenta.":
     "See the account's labels.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":

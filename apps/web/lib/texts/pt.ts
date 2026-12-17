@@ -1842,6 +1842,10 @@ export const pt: Record<Text, string> = {
   "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
     "Ver quem chegou pelo link da conta, com a mensagem e as UTMs que trazia.",
   "Alguien abrió la conversación desde el enlace": "Alguém abriu a conversa pelo link",
+  Origen: "Origem",
+  "Mensaje prellenado": "Mensagem pré-preenchida",
+  "No llegó por el enlace de la cuenta, o llegó antes de que se guardara.":
+    "Não chegou pelo link da conta, ou chegou antes de isso ser registrado.",
   "Ver las etiquetas de la cuenta.":
     "Ver as etiquetas da conta.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":
