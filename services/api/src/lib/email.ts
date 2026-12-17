@@ -6,8 +6,15 @@ import {
   type SocialImpactKind,
 } from "@messages/shared-types";
 import { env } from "../env.js";
+import { type EmailBlock, renderEmail } from "./emailLayout.js";
 
-async function sendEmail(params: { to: string; subject: string; text: string; replyTo?: string }): Promise<void> {
+async function sendEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+}): Promise<void> {
   if (!env.resendApiKey || !env.emailFrom) {
     // No provider configured (local dev): surface the message in the logs instead.
     console.log(`[email] to=${params.to} subject="${params.subject}"\n${params.text}`);
@@ -24,6 +31,7 @@ async function sendEmail(params: { to: string; subject: string; text: string; re
       to: [params.to],
       subject: params.subject,
       text: params.text,
+      html: params.html,
       reply_to: params.replyTo,
     }),
   });
@@ -39,10 +47,13 @@ interface Email {
 }
 /** Every email, in each language. Links and what people wrote are added after these texts. */
 interface Texts {
-  invite(organization: string, link: string): Email;
+  invite(organization: string): Email & { expires: string };
+  /** The labels of the email's main button. */
+  buttons: Record<"accept" | "review" | "panel" | "read", string>;
+  /** The line under every email. */
+  footer: string;
   verificationRequest(kind: "organization" | "account", name: string): Email;
   requestNote: string;
-  reviewHere: string;
   decision: Record<Decision, (name: string) => Email>;
   decisionNote: string;
   outreach(sender: string): Email;
@@ -59,16 +70,23 @@ interface Texts {
 
 const TEXTS: Record<Language, Texts> = {
   es: {
-    invite: (organization, link) => ({
+    invite: (organization) => ({
       subject: `Te invitaron a ${organization}`,
-      text: `Te invitaron a unirte a ${organization}. Entra o crea un usuario con este correo y acepta la invitación:\n\n${link}\n\nLa invitación vence en 7 días.`,
+      text: `Te invitaron a unirte a ${organization}. Entra o crea un usuario con este correo y acepta la invitación.`,
+      expires: "La invitación vence en 7 días.",
     }),
+    buttons: {
+      accept: "Aceptar la invitación",
+      review: "Revisar en el panel",
+      panel: "Abrir el panel",
+      read: "Leer el mensaje",
+    },
+    footer: "Correo automático de Mensaju.",
     verificationRequest: (kind, name) => ({
       subject: `Piden verificación: ${name}`,
       text: `${kind === "organization" ? "La organización" : "La cuenta personal"} «${name}» pidió que la verifiques.`,
     }),
     requestNote: "Su nota:",
-    reviewHere: "Revísala aquí:",
     decision: {
       approve: (name) => ({
         subject: `${name} quedó verificada`,
@@ -90,7 +108,7 @@ const TEXTS: Record<Language, Texts> = {
     decisionNote: "Nota de quien la revisó:",
     outreach: (sender) => ({
       subject: `${sender} te envió un mensaje`,
-      text: `${sender} te envió un mensaje. Entra con este correo para leerlo y responder:`,
+      text: `${sender} te envió un mensaje. Entra con este correo para leerlo y responder.`,
     }),
     outreachSms: (sender) => `${sender} te envió un mensaje. Entra con este número para leerlo y responder:`,
     report: (account, reason) => ({
@@ -121,16 +139,23 @@ const TEXTS: Record<Language, Texts> = {
     },
   },
   en: {
-    invite: (organization, link) => ({
+    invite: (organization) => ({
       subject: `You've been invited to ${organization}`,
-      text: `You've been invited to join ${organization}. Sign in or sign up with this email address, then accept the invitation:\n\n${link}\n\nThe invitation expires in 7 days.`,
+      text: `You've been invited to join ${organization}. Sign in or sign up with this email address, then accept the invitation.`,
+      expires: "The invitation expires in 7 days.",
     }),
+    buttons: {
+      accept: "Accept the invitation",
+      review: "Review it in the panel",
+      panel: "Open the panel",
+      read: "Read the message",
+    },
+    footer: "Automatic email from Mensaju.",
     verificationRequest: (kind, name) => ({
       subject: `Verification requested: ${name}`,
       text: `The ${kind === "organization" ? "organization" : "personal account"} "${name}" asked to be verified.`,
     }),
     requestNote: "Their note:",
-    reviewHere: "Review it here:",
     decision: {
       approve: (name) => ({
         subject: `${name} is now verified`,
@@ -152,7 +177,7 @@ const TEXTS: Record<Language, Texts> = {
     decisionNote: "Note from the reviewer:",
     outreach: (sender) => ({
       subject: `${sender} sent you a message`,
-      text: `${sender} sent you a message. Sign in with this email address to read it and reply:`,
+      text: `${sender} sent you a message. Sign in with this email address to read it and reply.`,
     }),
     outreachSms: (sender) => `${sender} sent you a message. Sign in with this number to read it and reply:`,
     report: (account, reason) => ({
@@ -183,16 +208,23 @@ const TEXTS: Record<Language, Texts> = {
     },
   },
   pt: {
-    invite: (organization, link) => ({
+    invite: (organization) => ({
       subject: `Você recebeu um convite para ${organization}`,
-      text: `Você recebeu um convite para participar de ${organization}. Entre ou crie um usuário com este e-mail e aceite o convite:\n\n${link}\n\nO convite vence em 7 dias.`,
+      text: `Você recebeu um convite para participar de ${organization}. Entre ou crie um usuário com este e-mail e aceite o convite.`,
+      expires: "O convite vence em 7 dias.",
     }),
+    buttons: {
+      accept: "Aceitar o convite",
+      review: "Analisar no painel",
+      panel: "Abrir o painel",
+      read: "Ler a mensagem",
+    },
+    footer: "E-mail automático do Mensaju.",
     verificationRequest: (kind, name) => ({
       subject: `Pedido de verificação: ${name}`,
       text: `${kind === "organization" ? "A organização" : "A conta pessoal"} "${name}" pediu para ser verificada.`,
     }),
     requestNote: "Nota enviada:",
-    reviewHere: "Analise aqui:",
     decision: {
       approve: (name) => ({
         subject: `${name} foi verificada`,
@@ -214,7 +246,7 @@ const TEXTS: Record<Language, Texts> = {
     decisionNote: "Nota de quem analisou:",
     outreach: (sender) => ({
       subject: `${sender} enviou uma mensagem para você`,
-      text: `${sender} enviou uma mensagem para você. Entre com este e-mail para ler e responder:`,
+      text: `${sender} enviou uma mensagem para você. Entre com este e-mail para ler e responder.`,
     }),
     outreachSms: (sender) => `${sender} enviou uma mensagem para você. Entre com este número para ler e responder:`,
     report: (account, reason) => ({
@@ -254,12 +286,33 @@ export interface Recipient {
 const textsFor = ({ language = DEFAULT_LANGUAGE }: Pick<Recipient, "language">) => TEXTS[language];
 const customerLink = () => `${env.webBaseUrl}/c`;
 
+/** Sends one email in the recipient's language: the plain text and the same content laid out in HTML. */
+async function send(
+  recipient: Recipient,
+  subject: string,
+  blocks: (EmailBlock | false | undefined | null | "")[],
+  replyTo?: string,
+): Promise<void> {
+  const { language = DEFAULT_LANGUAGE } = recipient;
+  const { text, html } = renderEmail(
+    { title: subject, blocks, footer: TEXTS[language].footer, language },
+    env.webBaseUrl,
+  );
+  await sendEmail({ to: recipient.to, subject, text, html, replyTo });
+}
+
 /** Organization invites are sent by our own backend, not Clerk. */
 export async function sendOrgInviteEmail(
   params: Recipient & { organizationName: string; inviteId: string },
 ): Promise<void> {
+  const texts = textsFor(params);
   const link = `${env.webBaseUrl}/invites/accept?invite=${encodeURIComponent(params.inviteId)}`;
-  await sendEmail({ to: params.to, ...textsFor(params).invite(params.organizationName, link) });
+  const { subject, text, expires } = texts.invite(params.organizationName);
+  await send(params, subject, [
+    { type: "paragraph", text },
+    { type: "button", label: texts.buttons.accept, url: link },
+    { type: "small", text: expires },
+  ]);
 }
 
 /** Tells the platform admins that an organization / individual account wants to be verified. */
@@ -268,8 +321,11 @@ export async function sendVerificationRequestEmail(
 ): Promise<void> {
   const texts = textsFor(params);
   const { subject, text } = texts.verificationRequest(params.kind, params.name);
-  const parts = [text, params.note && `${texts.requestNote}\n${params.note}`, `${texts.reviewHere}\n${params.link}`];
-  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
+  await send(params, subject, [
+    { type: "paragraph", text },
+    params.note && { type: "quote", label: texts.requestNote, text: params.note },
+    { type: "button", label: texts.buttons.review, url: params.link },
+  ]);
 }
 
 /** Tells an organization admin / account owner what the platform admins decided. */
@@ -278,8 +334,11 @@ export async function sendVerificationDecisionEmail(
 ): Promise<void> {
   const texts = textsFor(params);
   const { subject, text } = texts.decision[params.action](params.name);
-  const parts = [text, params.note && `${texts.decisionNote}\n${params.note}`, params.link];
-  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
+  await send(params, subject, [
+    { type: "paragraph", text },
+    params.note && { type: "quote", label: texts.decisionNote, text: params.note },
+    { type: "button", label: texts.buttons.panel, url: params.link },
+  ]);
 }
 
 /** A company that asked for a paid plan. Answering the email writes to them. */
@@ -290,36 +349,47 @@ export async function sendSalesContactEmail({
 }: SalesContactRequest & Recipient): Promise<void> {
   const { sales } = textsFor({ language });
   const plan = contact.plan === "enterprise" ? "Enterprise" : "Premium";
-  const lines = [
-    `Plan: ${plan}`,
-    `${sales.company}: ${contact.company}`,
-    contact.website && `${sales.website}: ${contact.website}`,
-    `${sales.contact}: ${contact.contactName}`,
-    `${sales.email}: ${contact.email}`,
-    contact.phone && `${sales.phone}: ${contact.phone}`,
-    contact.message && `\n${sales.needs}\n${contact.message}`,
-  ];
+  const rows = (pairs: [string, string | undefined][]) =>
+    pairs.filter((pair): pair is [string, string] => Boolean(pair[1]));
   const social = contact.socialImpact;
-  if (social) {
-    lines.push(
-      `\n${sales.social}`,
-      `${sales.kind}: ${sales.kinds[social.kind]}`,
-      social.registration && `${sales.registration}: ${social.registration}`,
-      `${sales.impact}\n${social.description}`,
-    );
-  }
-  await sendEmail({
-    to,
-    subject: [contact.company, sales.subject, plan, social && sales.socialSubject].filter(Boolean).join(" "),
-    text: lines.filter(Boolean).join("\n"),
-    replyTo: contact.email,
-  });
+  await send(
+    { to, language },
+    [contact.company, sales.subject, plan, social && sales.socialSubject].filter(Boolean).join(" "),
+    [
+      {
+        type: "fields",
+        rows: rows([
+          ["Plan", plan],
+          [sales.company, contact.company],
+          [sales.website, contact.website],
+          [sales.contact, contact.contactName],
+          [sales.email, contact.email],
+          [sales.phone, contact.phone],
+        ]),
+      },
+      contact.message && { type: "quote", label: sales.needs, text: contact.message },
+      social && { type: "paragraph", text: sales.social },
+      social && {
+        type: "fields",
+        rows: rows([
+          [sales.kind, sales.kinds[social.kind]],
+          [sales.registration, social.registration],
+        ]),
+      },
+      social && { type: "quote", label: sales.impact, text: social.description },
+    ],
+    contact.email,
+  );
 }
 
 /** Tells a customer who has never signed in that an account has messaged them. */
 export async function sendCustomerOutreachEmail(params: Recipient & { senderName: string }): Promise<void> {
-  const { subject, text } = textsFor(params).outreach(params.senderName);
-  await sendEmail({ to: params.to, subject, text: `${text}\n\n${customerLink()}` });
+  const texts = textsFor(params);
+  const { subject, text } = texts.outreach(params.senderName);
+  await send(params, subject, [
+    { type: "paragraph", text },
+    { type: "button", label: texts.buttons.read, url: customerLink() },
+  ]);
 }
 
 /** The same, as a text message. */
@@ -332,6 +402,10 @@ export async function sendReportEmail(
 ): Promise<void> {
   const texts = textsFor(params);
   const { subject, text } = texts.report(params.accountName, params.reason);
-  const parts = [text, params.note && `${texts.requestNote}\n${params.note}`, `${texts.reviewHere}\n${params.link}`];
-  await sendEmail({ to: params.to, subject, text: parts.filter(Boolean).join("\n\n") });
+  await send(params, subject, [
+    { type: "paragraph", text },
+    params.note && { type: "quote", label: texts.requestNote, text: params.note },
+    { type: "button", label: texts.buttons.review, url: params.link },
+  ]);
 }
+

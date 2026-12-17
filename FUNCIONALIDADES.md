@@ -42,6 +42,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - La web se escribe en español con `t("…")` y se traduce en `lib/texts/en.ts` y `pt.ts`.
   - El idioma se guarda en la cookie `lang`. El equipo ve la app en el idioma de la organización o cuenta en uso. Quien abre el enlace de una cuenta sin haber elegido idioma recibe el de la cuenta.
   - Correos y notificaciones van en el último idioma que usó el destinatario.
+  - Los correos salen en HTML con la marca de Mensaju (título, botón con la acción principal, notas destacadas y datos en tabla) y en texto plano para los programas que no muestran HTML. Lo que escriben las personas se escapa, y solo se enlazan direcciones http(s) (`lib/emailLayout.ts`).
   - Las vistas previas de mensajes se guardan en español y se traducen al mostrarlas.
 - **Código:** `lib/language.ts`, `lib/email.ts` (`TEXTS`), `apps/web/lib/texts/*`.
 
