@@ -36,7 +36,12 @@ const COLORS = {
   line: "#d0dcd8",
   gray: "#4d6467",
 };
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/**
+ * The official logo for light backgrounds (`brand/logo/mensaju-fondo-claro.png`), as a 320 px PNG
+ * shown at 160 px: email clients don't show SVG, so it is served from the site.
+ */
+const LOGO_PATH = "/email/mensaju-logo.png";
+const FONT ="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 export function escapeHtml(text: string): string {
   return text
@@ -116,7 +121,7 @@ export function renderEmail(content: EmailContent, baseUrl: string): { text: str
 <tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 <tr><td style="padding:0 4px 16px;">
-<a href="${home}" target="_blank" style="text-decoration:none;font-family:${FONT};font-size:22px;font-weight:800;color:${COLORS.petrol};letter-spacing:-.01em;">Mensaju<span style="color:${COLORS.mango};">.</span></a>
+<a href="${home}" target="_blank" style="text-decoration:none;"><img src="${safeUrl(`${baseUrl.replace(/\/$/, "")}${LOGO_PATH}`)}" width="160" height="39" alt="Mensaju" style="display:block;width:160px;height:39px;border:0;outline:none;font-family:${FONT};font-size:22px;font-weight:800;color:${COLORS.petrol};"></a>
 </td></tr>
 <tr><td style="background:#ffffff;border-radius:16px;border-top:6px solid ${COLORS.mango};padding:32px 32px 16px;font-family:${FONT};">
 <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;font-weight:800;color:${COLORS.petrol};">${escapeHtml(content.title)}</h1>
