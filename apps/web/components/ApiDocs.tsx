@@ -980,6 +980,12 @@ function fromMensaju(rawBody, header, secret) {
             ["411 length_required", <>{t.rich("Falta el encabezado {0}.", <code>Content-Length</code>)}</>],
             ["413 attachment_too_large", t("El archivo pasa del tamaño permitido.")],
             ["413 photo_too_large", t("La foto pasa de 5 MB.")],
+            [
+              "426 app_outdated",
+              t(
+                "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
+              ),
+            ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [
               "429 daily_messages_exceeded",

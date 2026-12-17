@@ -24,6 +24,7 @@ import androidx.navigation.navArgument
 import com.mensaju.app.AppContainer
 import com.mensaju.app.MainActivity
 import com.mensaju.app.auth.LoginScreen
+import com.mensaju.app.data.AppUpdate
 import com.mensaju.app.data.Session
 import com.mensaju.app.inbox.InboxScreen
 import com.mensaju.app.inbox.InboxViewModel
@@ -44,6 +45,13 @@ fun MensajuRoot(container: AppContainer, openConversation: StateFlow<String?>) {
     // A team session whose Clerk sign-in is gone (revoked, signed out on the web) goes back to the login.
     LaunchedEffect(session, clerkReady) {
         if (session == Session.Staff && clerkReady && !container.staffAuth.signedIn) container.signOut()
+    }
+
+    // A build the server no longer serves: only the way to update, signed in or not.
+    val update by container.update.collectAsStateWithLifecycle()
+    (update as? AppUpdate.Required)?.let {
+        UpdateRequiredScreen(it.url)
+        return
     }
 
     when {
@@ -92,6 +100,7 @@ private fun SignedIn(container: AppContainer, session: Session, openConversation
                 onOpen = { nav.navigate("thread/${it.id}") },
                 onNew = { nav.navigate(if (inbox.staff) "new" else "directory") },
                 onSettings = { nav.navigate("settings") },
+                banner = { NewVersionBanner(container) },
             )
         }
         composable("thread/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) {
@@ -128,4 +137,13 @@ private fun SignedIn(container: AppContainer, session: Session, openConversation
         }
         composable("settings") { SettingsScreen(container, onBack = { nav.popBackStack() }) }
     }
+}
+
+/** Shown on the inbox while a newer build is recommended, until closed. */
+@Composable
+private fun NewVersionBanner(container: AppContainer) {
+    val update by container.update.collectAsStateWithLifecycle()
+    val dismissed by container.updateBannerDismissed.collectAsStateWithLifecycle()
+    val recommended = update as? AppUpdate.Recommended ?: return
+    if (!dismissed) UpdateBanner(recommended.url, onDismiss = { container.updateBannerDismissed.value = true })
 }

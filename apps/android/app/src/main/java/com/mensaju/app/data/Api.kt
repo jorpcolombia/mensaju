@@ -29,6 +29,8 @@ class Api(
     private val sessions: SessionStore,
     private val staffToken: suspend () -> String?,
     private val onUnauthorized: () -> Unit,
+    /** The server no longer serves this build (`426 app_outdated`); the argument is where to update. */
+    private val onOutdated: (String?) -> Unit = {},
 ) {
     val baseUrl: String = BuildConfig.BASE_URL.trimEnd('/')
 
@@ -97,6 +99,9 @@ class Api(
                     val code = runCatching { json.decodeFromString<ApiErrorBody>(text).error }.getOrNull()
                         ?: "http_${response.code}"
                     if (response.code == 401 && sessions.session.value is Session.Customer) onUnauthorized()
+                    if (response.code == 426 && code == "app_outdated") {
+                        onOutdated(runCatching { json.decodeFromString<AppOutdatedBody>(text).updateUrl }.getOrNull())
+                    }
                     throw ApiException(response.code, code)
                 }
                 text.ifEmpty { "{}" }

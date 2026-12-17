@@ -1031,6 +1031,8 @@ export const pt: Record<Text, string> = {
     "Outra conta já usa esse nome de link.",
   "Falta el encabezado {0}.":
     "Falta o cabeçalho {0}.",
+  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Só para o app de Android: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
   "La foto pasa de 5 MB.":
     "A foto passa de 5 MB.",
   "Editar el perfil":

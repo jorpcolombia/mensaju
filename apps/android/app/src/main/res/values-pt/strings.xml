@@ -157,6 +157,10 @@
     <string name="typing">digitando…</string>
     <string name="unarchive">Desarquivar</string>
     <string name="unblock">Desbloquear</string>
+    <string name="update_app">Atualizar</string>
+    <string name="update_available">Há uma versão nova do Mensaju.</string>
+    <string name="update_required_text">Esta versão do app não funciona mais. Instale a mais recente para continuar com suas conversas: você não perde nenhuma mensagem.</string>
+    <string name="update_required_title">Atualize o Mensaju</string>
     <string name="unmute">Reativar som</string>
     <string name="unpin">Desafixar</string>
     <string name="view_once_photo">Foto de visualização única</string>

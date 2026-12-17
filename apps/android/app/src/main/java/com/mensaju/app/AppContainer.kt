@@ -3,6 +3,10 @@ package com.mensaju.app
 import android.content.Context
 import com.mensaju.app.auth.StaffAuth
 import com.mensaju.app.data.Api
+import com.mensaju.app.data.AppUpdate
+import com.mensaju.app.data.DEFAULT_UPDATE_URL
+import com.mensaju.app.data.appConfig
+import com.mensaju.app.data.appUpdate
 import com.mensaju.app.data.Conversation
 import com.mensaju.app.data.ConversationChangedEvent
 import com.mensaju.app.data.Session
@@ -19,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /** What the whole app shares, built once in MensajuApp (no DI framework: this is all of it). */
@@ -27,7 +32,18 @@ class AppContainer(private val context: Context) {
 
     val sessions = SessionStore(context)
     val staffAuth = StaffAuth(context)
-    val api = Api(sessions, staffToken = { staffAuth.token() }, onUnauthorized = { scope.launch { signOut() } })
+    /** Whether this build must or should be updated; `checkVersion` and every `426 app_outdated` set it. */
+    val update = MutableStateFlow<AppUpdate>(AppUpdate.None)
+
+    /** The "new version" banner was closed: not shown again until the app restarts. */
+    val updateBannerDismissed = MutableStateFlow(false)
+
+    val api = Api(
+        sessions,
+        staffToken = { staffAuth.token() },
+        onUnauthorized = { scope.launch { signOut() } },
+        onOutdated = { url -> update.value = AppUpdate.Required(url?.takeIf { it.isNotBlank() } ?: DEFAULT_UPDATE_URL) },
+    )
     val realtime = Realtime(api)
     val notifier = Notifier(context)
     val push = PushRegistrar(api, sessions) { firebaseConfigured(context) }
@@ -72,6 +88,14 @@ class AppContainer(private val context: Context) {
             if (conversation.muted || conversation.archived) return@launch
             val body = translatePreview(event.lastMessagePreview.orEmpty(), api.language)
             notifier.showMessage(event.conversationId, conversationTitle(context, conversation, staff), body)
+        }
+    }
+
+    /** Asks the server which builds it still serves (`MainActivity.onResume`: at start and whenever the app comes back to the front). */
+    fun checkVersion() {
+        scope.launch {
+            val config = runCatching { api.appConfig().android }.getOrNull() ?: return@launch
+            update.value = appUpdate(config, BuildConfig.VERSION_CODE)
         }
     }
 

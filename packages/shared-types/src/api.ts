@@ -421,6 +421,26 @@ export interface AttachmentUrlResponse {
   url: string;
 }
 
+/** The versions of the Android app the server still serves (`versionCode`s, from its `User-Agent`). */
+export interface AndroidAppConfig {
+  /** Builds below this get `426 app_outdated` on every call and must update. 0 = none. */
+  minVersionCode: number;
+  /** Builds below this still work but are asked to update. Never below `minVersionCode`. */
+  latestVersionCode: number;
+  /** Where to update the app (its store page). */
+  updateUrl: string;
+}
+/** GET /app-config: public, answered to any build, also those below the minimum. */
+export interface AppConfigResponse {
+  android: AndroidAppConfig;
+}
+/** The body of `426 app_outdated`, for a call from an Android build below the minimum. */
+export interface AppOutdatedResponse {
+  error: "app_outdated";
+  minVersionCode: number;
+  updateUrl: string;
+}
+
 export type DevicePlatform = "ios" | "android" | "web";
 export interface RegisterDeviceRequest {
   platform: DevicePlatform;

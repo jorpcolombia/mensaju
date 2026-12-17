@@ -103,6 +103,7 @@ fun errorText(context: Context, error: Throwable): String {
         "already_viewed" -> R.string.error_already_viewed
         "not_for_you" -> R.string.error_not_for_you
         "only_one_option" -> R.string.error_only_one_option
+        "app_outdated" -> R.string.update_required_title
         "forbidden", "http_403" -> R.string.error_forbidden
         "not_found", "http_404" -> R.string.error_not_found
         else -> null

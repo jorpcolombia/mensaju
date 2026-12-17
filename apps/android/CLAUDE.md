@@ -28,6 +28,14 @@ Unit tests (`app/src/test`) cover the pure Kotlin that mirrors the server: `Prev
 
 Every build that reaches a phone needs a higher `versionCode` (Android refuses to install over a higher one, and the Play Store rejects a repeated one) and a `versionName` people read; both are in `app/build.gradle.kts`. The app sends them in its `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`), so the server can tell old builds apart. Phones update late: the API must keep answering the shape older builds expect (root CLAUDE.md, "Installed apps lag behind the server").
 
+When a build can no longer be served (an API change it can't survive, a security fix), retire it from the server instead of breaking it:
+
+1. Publish the new build and wait until it is in the store (`ANDROID_UPDATE_URL`, the Play Store page unless set, is where the app sends people).
+2. Set `ANDROID_LATEST_VERSION_CODE` to its `versionCode` (Doppler `prd`, synced to Railway): older builds show a banner on the inbox asking to update, and keep working.
+3. When the old builds must stop, set `ANDROID_MIN_VERSION_CODE`: every API call from a build below it answers `426 app_outdated` and the app shows a screen that only lets the user update (`ui/Update.kt`). Only `GET /app-config` and `/health` still answer them.
+
+The app reads `GET /app-config` at start and each time it comes back to the front (`AppContainer.checkVersion`), and reacts to `426 app_outdated` from any call (`Api.onOutdated`). Builds older than this mechanism (`versionCode` 1, `0.1.0`) only show "Algo salió mal (app_outdated)" when retired: they can't learn the screen after the fact.
+
 ### Build types
 
 | | applicationId | Server | Clerk |
@@ -63,7 +71,7 @@ Messages are sent with `POST /messages` (`conversationId`, `text`, `clientId`); 
 
 - `MensajuApp` / `AppContainer`: the one place that builds the shared objects (session, API, realtime, notifications, push) and reacts to sign-in/out. No dependency-injection framework.
 - `MainActivity`: intents in (a notification's `conversationId`, photos and videos shared from other apps, the Clerk OAuth redirect, the debug session extras), asks for the notification permission, hosts `ui/Root.kt` (navigation).
-- `data/`: `Api.kt` (OkHttp + kotlinx.serialization, errors as `ApiException(status, code)`, the `lang` cookie the server reads), `Endpoints.kt` (one function per route), `Models.kt` (the DTOs), `Preview.kt` (one-line summaries for notifications and the inbox), `Session.kt` (who is signed in, kept in SharedPreferences).
+- `data/`: `AppVersion.kt` (whether this build must or should update, from `/app-config`), `Api.kt` (OkHttp + kotlinx.serialization, errors as `ApiException(status, code)`, the `lang` cookie the server reads), `Endpoints.kt` (one function per route), `Models.kt` (the DTOs), `Preview.kt` (one-line summaries for notifications and the inbox), `Session.kt` (who is signed in, kept in SharedPreferences).
 - `auth/`: `LoginScreen` + `LoginViewModel` (customers: WhatsApp sign-in or a code by WhatsApp/SMS, with Cloudflare Turnstile in `Turnstile.kt` when the server asks for it; team: email code or Google through Clerk), `StaffAuth.kt` (the only file that touches Clerk's SDK).
 - `inbox/`: the conversation list (tabs Chats / Requests / Archived, account filter and search for the team, pin, mute, archive, mark unread, accept or block requests).
 - `thread/`: the conversation (`ThreadViewModel` keeps messages, the outbox of pending sends and the composer; `MessageBubble` draws every kind of message; `ThreadScreen` the screen, the composer and the message menu; `ComposerExtras` the sticker sheet, the voice-note bar and the location and contact dialogs).

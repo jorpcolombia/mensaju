@@ -1028,6 +1028,8 @@ export const en = {
     "Another account already uses that link name.",
   "Falta el encabezado {0}.":
     "The {0} header is missing.",
+  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Only for the Android app: that version no longer works and must be updated. Your server never gets it.",
   "La foto pasa de 5 MB.":
     "The photo is over 5 MB.",
   "Editar el perfil":

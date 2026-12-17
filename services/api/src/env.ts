@@ -77,6 +77,18 @@ export const env = {
   atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
   /** What Atria sends to prove that a message the line received comes from it. */
   atriaWebhookSecret: process.env.ATRIA_WEBHOOK_SECRET,
+
+  // Android builds (their versionCode) that must update, or should: lib/appVersion.ts.
+  androidMinVersionCode: versionCode(process.env.ANDROID_MIN_VERSION_CODE),
+  androidLatestVersionCode: versionCode(process.env.ANDROID_LATEST_VERSION_CODE),
+  androidUpdateUrl:
+    process.env.ANDROID_UPDATE_URL?.trim() || "https://play.google.com/store/apps/details?id=com.mensaju.app",
 };
+
+/** A versionCode from the environment; unset or not a whole number = 0, which asks no build to update. */
+function versionCode(value: string | undefined): number {
+  const n = Number(value?.trim() || 0);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
 
 export { required };

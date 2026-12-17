@@ -27,6 +27,12 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
 
+### Versiones de la app Android que el servidor atiende
+- **Qué hace:** el servidor puede retirar versiones viejas de la app. Por debajo de la mínima, la app muestra una pantalla que solo deja actualizar (con o sin sesión); por debajo de la más reciente, un aviso que se puede cerrar en la bandeja con un botón para actualizar.
+- **Reglas:** la app manda su `versionCode` en el `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`). `ANDROID_MIN_VERSION_CODE` y `ANDROID_LATEST_VERSION_CODE` (sin definir = 0, nadie debe actualizar) y `ANDROID_UPDATE_URL` (sin definir = la página de Play Store). Las llamadas de una versión por debajo de la mínima responden `426 app_outdated` con `minVersionCode` y `updateUrl`; la web, los servidores con clave de API y las demás apps no se ven afectados. La app pregunta al abrirse y cada vez que vuelve al frente.
+- **API:** `GET /app-config` (pública, responde también a versiones retiradas) → `{ android: { minVersionCode, latestVersionCode, updateUrl } }`; error `426 app_outdated`.
+- **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`.
+
 ### iOS
 - **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
 

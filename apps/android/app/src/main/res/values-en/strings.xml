@@ -157,6 +157,10 @@
     <string name="typing">typing…</string>
     <string name="unarchive">Unarchive</string>
     <string name="unblock">Unblock</string>
+    <string name="update_app">Update</string>
+    <string name="update_available">A new version of Mensaju is out.</string>
+    <string name="update_required_text">This version of the app no longer works. Install the latest one to keep using your conversations: you won\'t lose any messages.</string>
+    <string name="update_required_title">Update Mensaju</string>
     <string name="unmute">Unmute</string>
     <string name="unpin">Unpin</string>
     <string name="view_once_photo">View-once photo</string>

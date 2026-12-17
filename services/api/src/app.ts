@@ -25,6 +25,8 @@ import { broadcastListsRouter } from "./routes/broadcastLists.js";
 import { labelsRouter, quickRepliesRouter } from "./routes/teamTools.js";
 import { scheduledRouter } from "./routes/scheduled.js";
 import { notesRouter } from "./routes/notes.js";
+import { appConfigRouter } from "./routes/appConfig.js";
+import { rejectOutdatedApps } from "./lib/appVersion.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
@@ -50,6 +52,10 @@ export function createApp(): Express {
   app.get("/health", (_req, res) => {
     res.json({ ok: true, service: `${APP_NAME} API` });
   });
+
+  // Before the version check: builds too old to be served still read it, to tell their user to update.
+  app.use("/app-config", appConfigRouter);
+  app.use(rejectOutdatedApps());
 
   app.use("/auth", authRateLimit, authRouter);
   app.use("/contact", contactRouter);

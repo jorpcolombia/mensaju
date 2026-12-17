@@ -83,6 +83,8 @@ fun InboxScreen(
     onOpen: (Conversation) -> Unit,
     onNew: () -> Unit,
     onSettings: () -> Unit,
+    /** Above the tabs: the "new version" notice, when there is one. */
+    banner: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -138,6 +140,7 @@ fun InboxScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            banner()
             InboxTabs(vm)
             vm.error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))

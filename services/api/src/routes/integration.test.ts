@@ -504,6 +504,31 @@ describeDb("access control", () => {
   });
 });
 
+describeDb("android versions", () => {
+  it("asks builds below the minimum to update, and still tells them where", async () => {
+    const { env } = await import("../env.js");
+    const saved = { ...env };
+    Object.assign(env, { androidMinVersionCode: 5, androidLatestVersionCode: 7, androidUpdateUrl: "https://example.test/app" });
+    try {
+      const { token } = await makeOrg("approved");
+      const old = "Mensaju-Android/0.1.0 (4)";
+      const config = await request(app).get("/app-config").set("User-Agent", old);
+      expect(config.status).toBe(200);
+      expect(config.body).toEqual({
+        android: { minVersionCode: 5, latestVersionCode: 7, updateUrl: "https://example.test/app" },
+      });
+      const refused = await request(app).get("/conversations").set(auth(token)).set("User-Agent", old);
+      expect(refused.status).toBe(426);
+      expect(refused.body).toEqual({ error: "app_outdated", minVersionCode: 5, updateUrl: "https://example.test/app" });
+      const current = await request(app).get("/conversations").set(auth(token)).set("User-Agent", "Mensaju-Android/0.2.0 (5)");
+      expect(current.status).toBe(200);
+      expect((await request(app).get("/conversations").set(auth(token))).status).toBe(200);
+    } finally {
+      Object.assign(env, saved);
+    }
+  });
+});
+
 describeDb("inbox pages", () => {
   it("answers 400 to a body that isn't JSON", async () => {
     const { token } = await makeOrg("approved");
