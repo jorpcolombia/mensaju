@@ -1,3 +1,4 @@
+import type { LinkVisitInput, Utm } from "./linkVisits.js";
 import type {
   Account,
   AccountAccessEntry,
@@ -609,6 +610,8 @@ export interface AccountLinkResponse {
 
 export interface StartConversationRequest {
   accountId: string;
+  /** Sent by the page of the account's link: kept as a link visit the account's API lists. */
+  visit?: LinkVisitInput;
 }
 export interface StartConversationResponse {
   conversation: Conversation;
@@ -773,7 +776,8 @@ export type WebhookEvent =
   | "conversation.labeled"
   | "poll.voted"
   | "conversation.disappearing"
-  | "note.created";
+  | "note.created"
+  | "link.visited";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -785,6 +789,7 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "poll.voted",
   "conversation.disappearing",
   "note.created",
+  "link.visited",
 ];
 
 export interface Webhook {
@@ -862,6 +867,8 @@ export interface CustomerDataExport {
     startedAt: string;
     requestPending: boolean;
     blocked: boolean;
+    /** Each time they opened it from the account's link, with what the link carried. */
+    linkVisits?: { link?: string; text?: string; utm?: Utm; createdAt: string }[];
     messages: {
       from: "you" | "account";
       text?: string;

@@ -94,6 +94,16 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `GET /accounts/link/:name`, `GET /accounts/link/:organization/:channel`; `linkName` en `PATCH /accounts/:id` y `PATCH /account` (`409 link_name_requires_verification` antes de verificar).
 - **Código:** `lib/accountLinks.ts`, `accountLinkPath`. Para dar enlace a las cuentas de antes: `src/scripts/relinkAccounts.ts`.
 
+### Mensaje prellenado y UTM en el enlace
+- **Qué hace:** el enlace de la cuenta lleva `?text=` (mensaje ya escrito) y las UTM de una campaña (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`), por ejemplo `/m/dolarhoy-co?text=Hola&utm_source=instagram&utm_campaign=navidad`. Cuando el cliente abre la conversación desde él, se guarda una llegada con el enlace, el mensaje y las UTM.
+- **Reglas:**
+  - El enlace viejo o por id redirige al actual conservando el mensaje y las UTM.
+  - Cada UTM se recorta a 200 caracteres; el mensaje, a 4096. Abrir el mismo enlace otra vez en media hora cuenta como una sola llegada.
+  - Solo las ve el equipo de la cuenta (con `messages:read`) y sus tokens; el cliente las recibe en la descarga de sus datos y se borran con la conversación.
+- **Web:** en `/panel/accounts/:id/link` se arma el enlace con el mensaje y las UTM de origen, medio y campaña.
+- **API:** `visit` en `POST /conversations`; `GET /link-visits` (filtros `accountId`, `conversationId`, `utm_*`, `since`, `until`, `before`); evento de webhook `link.visited`; herramienta MCP `list_link_visits`.
+- **Código:** `lib/linkVisits.ts`, `routes/linkVisits.ts`, modelo `linkVisit`, `packages/shared-types/src/linkVisits.ts`.
+
 ### Stickers de la organización
 - **Qué hace:** los administradores suben packs de stickers propios. Se convierten a WebP de 512×512 y los pueden enviar los dos lados de las conversaciones de sus cuentas.
 - **Reglas:**
@@ -428,6 +438,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Etiquetas y respuestas rápidas: `list_labels`, `set_conversation_labels`, `list_quick_replies`.
   - Programados: `schedule_message`, `list_scheduled_messages`, `cancel_scheduled_message`.
   - Notas: `list_notes`, `add_note`.
+  - Enlace: `list_link_visits`.
   - Listas de difusión: `list_broadcast_lists`, `get_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
 - **Límites:** 300 llamadas por minuto por token y 10 búsquedas en toda la bandeja por minuto.
 - **Reglas:** lo que escriben los clientes se devuelve marcado como dato (`fromCustomers()`).
@@ -439,7 +450,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Eventos:**
   - Mensajes: `message.created`, `message.updated`.
   - Conversación: `conversation.read`, `conversation.accepted`, `conversation.blocked`, `conversation.unblocked`, `conversation.labeled`, `conversation.disappearing`.
-  - Otros: `poll.voted`, `note.created`.
+  - Otros: `poll.voted`, `note.created`, `link.visited`.
 - **Límites:** 5 por cuenta.
 - **Reglas:**
   - Los envíos fallidos se reintentan.

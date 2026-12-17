@@ -25,6 +25,7 @@ import { broadcastListsRouter } from "./routes/broadcastLists.js";
 import { labelsRouter, quickRepliesRouter } from "./routes/teamTools.js";
 import { scheduledRouter } from "./routes/scheduled.js";
 import { notesRouter } from "./routes/notes.js";
+import { linkVisitsRouter } from "./routes/linkVisits.js";
 import { appConfigRouter } from "./routes/appConfig.js";
 import { rejectOutdatedApps } from "./lib/appVersion.js";
 import { errorHandler } from "./lib/errorHandler.js";
@@ -65,6 +66,7 @@ export function createApp(): Express {
   app.use("/accounts", accountsRouter);
   app.use("/account", accountRouter);
   app.use("/conversations", conversationsRouter);
+  app.use("/link-visits", linkVisitsRouter);
   app.use("/broadcast-lists", broadcastListsRouter);
   app.use("/labels", labelsRouter);
   app.use("/quick-replies", quickRepliesRouter);

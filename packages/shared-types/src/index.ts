@@ -8,3 +8,4 @@ export * from "./languages.js";
 export * from "./websites.js";
 export * from "./accountLink.js";
 export * from "./api.js";
+export * from "./linkVisits.js";

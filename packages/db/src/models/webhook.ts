@@ -11,6 +11,7 @@ export const WEBHOOK_EVENTS = [
   "poll.voted",
   "conversation.disappearing",
   "note.created",
+  "link.visited",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 

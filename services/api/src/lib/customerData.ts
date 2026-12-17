@@ -11,11 +11,13 @@ import {
   StarredMessage,
   ScheduledMessage,
   ConversationNote,
+  LinkVisit,
   StickerFavorite,
 } from "@messages/db";
 import type { CustomerDataExport } from "@messages/shared-types";
 import { Types } from "mongoose";
 import { enqueue } from "./jobs.js";
+import { toLinkVisitDto } from "./linkVisits.js";
 import { redis } from "./redis.js";
 import { deleteObject, presignDownload } from "./s3.js";
 
@@ -50,12 +52,18 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
 
   const threads: CustomerDataExport["conversations"] = [];
   for (const conversation of conversations) {
-    const messages = await Message.find({ conversationId: conversation._id }).sort({ _id: 1 });
+    const [messages, visits] = await Promise.all([
+      Message.find({ conversationId: conversation._id }).sort({ _id: 1 }),
+      LinkVisit.find({ conversationId: conversation._id }).sort({ _id: 1 }),
+    ]);
     threads.push({
       account: accountName(conversation.accountId),
       startedAt: conversation.createdAt.toISOString(),
       requestPending: Boolean(conversation.requestedAt),
       blocked: Boolean(conversation.blockedAt),
+      linkVisits: visits.length
+        ? visits.map(toLinkVisitDto).map(({ link, text, utm, createdAt }) => ({ link, text, utm, createdAt }))
+        : undefined,
       messages: await Promise.all(
         messages.map(async (m) => ({
           from: m.senderType === "customer" ? ("you" as const) : ("account" as const),
@@ -148,6 +156,7 @@ export async function deleteConversationData(conversationId: string): Promise<vo
   await StarredMessage.deleteMany({ conversationId });
   await ConversationNote.deleteMany({ conversationId });
   await ScheduledMessage.deleteMany({ conversationId });
+  await LinkVisit.deleteMany({ conversationId });
   await BroadcastList.updateMany({ conversationIds: conversationId }, { $pull: { conversationIds: conversationId } });
   await Conversation.deleteOne({ _id: conversationId });
 }

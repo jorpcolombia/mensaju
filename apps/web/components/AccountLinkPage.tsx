@@ -1,5 +1,12 @@
 import type { AccountLinkResponse } from "@messages/shared-types";
-import { accountLinkPath, APP_NAME, websiteLabel } from "@messages/shared-types";
+import {
+  accountLinkPath,
+  APP_NAME,
+  linkQuery,
+  MAX_LINK_TEXT_LENGTH,
+  utmFromQuery,
+  websiteLabel,
+} from "@messages/shared-types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -21,9 +28,7 @@ import { dictionaryOf, getChosenLanguage, getLanguage } from "../lib/i18nServer"
  * The page of an account's public link, /m/<name> or /m/<organization>/<channel>
  * (`app/m/[name]`, `app/m/[name]/[channel]`). `name` is what came after /m/, decoded.
  */
-type Props = { name: string; text?: string | string[] };
-
-const MAX_TEXT = 4096;
+type Props = { name: string; query: Record<string, string | string[] | undefined> };
 
 /** Read here and not in the browser so that a chat or social network can show whose link it is. */
 const loadAccount = cache(async (name: string): Promise<AccountLinkResponse["account"] | null> => {
@@ -56,12 +61,15 @@ export async function accountLinkMetadata(name: string): Promise<Metadata> {
   };
 }
 
-export async function AccountLinkPage({ name, text }: Props) {
+export async function AccountLinkPage({ name, query }: Props) {
   const account = await loadAccount(name);
+  const written = Array.isArray(query.text) ? query.text[0] : query.text;
+  const text = written?.trim().slice(0, MAX_LINK_TEXT_LENGTH) || undefined;
+  // What the campaign put in the link: kept with the visit when the conversation opens.
+  const utm = utmFromQuery(query);
   // A name it had before, or its id while it has a name: the address shown is always the current one.
   if (account?.linkName && name.toLowerCase() !== account.linkName) {
-    const written = Array.isArray(text) ? text[0] : text;
-    redirect(`${accountLinkPath(account)}${written ? `?text=${encodeURIComponent(written)}` : ""}`);
+    redirect(`${accountLinkPath(account)}${linkQuery({ text, utm })}`);
   }
   const { t, language } = await accountLanguage(account);
   return (
@@ -111,9 +119,8 @@ export async function AccountLinkPage({ name, text }: Props) {
                 accountId={account.id}
                 name={account.name}
                 timeZone={account.timeZone}
-                text={
-                  (Array.isArray(text) ? text[0] : text)?.trim().slice(0, MAX_TEXT) || undefined
-                }
+                text={text}
+                visit={{ link: name, text, utm }}
               />
             </>
           ) : (

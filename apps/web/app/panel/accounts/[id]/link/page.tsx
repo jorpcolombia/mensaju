@@ -5,6 +5,8 @@ import {
   isLinkName,
   LINK_NAME_MAX,
   LINK_NAME_MIN,
+  linkQuery,
+  MAX_UTM_LENGTH,
   splitLinkName,
   toLinkName,
 } from "@messages/shared-types";
@@ -27,11 +29,12 @@ export default function AccountLinkSettingsPage() {
     : account.linkName;
   const [linkName, setLinkName] = useState(chosen ?? toLinkName(account.name));
   const [text, setText] = useState("");
+  const [utm, setUtm] = useState({ source: "", medium: "", campaign: "" });
   const [copied, setCopied] = useState(false);
   const wanted = linkName.trim();
   const prefix = ofOrganization ? `/m/${current?.organization ?? t("organizacion")}/` : "/m/";
   const { origin, host } = window.location;
-  const link = `${origin}${accountLinkPath(account)}${text.trim() ? `?text=${encodeURIComponent(text.trim())}` : ""}`;
+  const link = `${origin}${accountLinkPath(account)}${linkQuery({ text, utm })}`;
 
   function copy() {
     void navigator.clipboard?.writeText(link).then(() => {
@@ -71,6 +74,35 @@ export default function AccountLinkSettingsPage() {
               )}
             </small>
           </label>
+          <fieldset className="stack">
+            <legend>{t("Campaña (opcional)")}</legend>
+            <small>
+              {t(
+                "Marca de dónde llega cada cliente. Quedan guardadas con la conversación y las consultas por la API.",
+              )}
+            </small>
+            {(
+              [
+                ["source", "utm_source", t("Origen, por ejemplo instagram")],
+                ["medium", "utm_medium", t("Medio, por ejemplo anuncio")],
+                ["campaign", "utm_campaign", t("Campaña, por ejemplo navidad")],
+              ] as const
+            ).map(([field, param, label]) => (
+              <label className="field" key={field}>
+                <span>
+                  {label} <code>{param}</code>
+                </span>
+                <input
+                  value={utm[field]}
+                  maxLength={MAX_UTM_LENGTH}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => setUtm({ ...utm, [field]: e.target.value })}
+                />
+              </label>
+            ))}
+          </fieldset>
         </div>
       </section>
       {ofOrganization && !verified ? (

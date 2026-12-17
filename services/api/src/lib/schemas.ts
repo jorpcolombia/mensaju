@@ -4,6 +4,9 @@ import {
   isTimeZone,
   LABEL_COLORS,
   LANGUAGES,
+  LINK_VISITS_PAGE_SIZE,
+  MAX_LINK_TEXT_LENGTH,
+  MAX_UTM_LENGTH,
   MAX_BROADCAST_MEMBERS,
   MAX_BUSINESS_HOURS,
   MAX_BUTTONS,
@@ -390,8 +393,46 @@ export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),
 });
 
+/** Longer values are cut, not refused: a link written by hand must still open the conversation. */
+const cut = (max: number) =>
+  z
+    .string()
+    .transform((value) => value.trim().slice(0, max))
+    .optional()
+    .transform((value) => value || undefined);
+
+export const utmSchema = z.object({
+  source: cut(MAX_UTM_LENGTH),
+  medium: cut(MAX_UTM_LENGTH),
+  campaign: cut(MAX_UTM_LENGTH),
+  term: cut(MAX_UTM_LENGTH),
+  content: cut(MAX_UTM_LENGTH),
+});
+
 export const startConversationSchema = z.object({
   accountId: objectId,
+  visit: z
+    .object({
+      link: cut(100),
+      text: cut(MAX_LINK_TEXT_LENGTH),
+      utm: utmSchema.optional(),
+    })
+    .optional(),
+});
+
+/** `GET /link-visits`. The UTMs go by the names they have in links. */
+export const listLinkVisitsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(LINK_VISITS_PAGE_SIZE).default(LINK_VISITS_PAGE_SIZE),
+  before: objectId.optional(),
+  accountId: objectId.optional(),
+  conversationId: objectId.optional(),
+  utm_source: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_medium: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_campaign: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_term: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_content: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  since: z.coerce.date().optional(),
+  until: z.coerce.date().optional(),
 });
 
 export const requestVerificationSchema = z.object({
@@ -573,6 +614,7 @@ const webhookEvents = z
       "poll.voted",
       "conversation.disappearing",
       "note.created",
+      "link.visited",
     ]),
   )
   .min(1)

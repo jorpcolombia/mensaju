@@ -8,6 +8,7 @@ import {
   MAX_BUTTONS,
   MAX_OPTION_TITLE,
   MAX_POLL_OPTIONS,
+  MAX_UTM_LENGTH,
   MIN_POLL_OPTIONS,
   type BroadcastList,
   type Message,
@@ -32,6 +33,7 @@ import { conversationCursor, customerName, messageText, objectId, searchMessages
 import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
 import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
 import { createNote, listNotes, listTeam } from "./notes.js";
+import { listLinkVisits } from "./linkVisits.js";
 
 const INSTRUCTIONS = `${APP_NAME} es la mensajería de una organización con sus clientes. Estás conectado a una sola cuenta: lees sus conversaciones y lo que escribes le llega al cliente de inmediato, en nombre de la cuenta.
 
@@ -319,6 +321,50 @@ function registerReadTools(server: McpServer, req: Request) {
       answer(async () =>
         plain({ labels: (await listLabels(req)).map(({ id, name, color }) => ({ id, name, color })) }),
       ),
+  );
+
+  server.registerTool(
+    "list_link_visits",
+    {
+      title: "Ver quién llegó por el enlace",
+      description:
+        "Cada vez que alguien abrió la conversación desde el enlace público de la cuenta, de la más reciente a la más antigua: el enlace, el mensaje que dejaba escrito (`text`; la persona pudo cambiarlo o no enviarlo) y las UTM de la campaña (`utm`: source, medium, campaign, term, content). Filtra por conversación, por UTM o por fechas.",
+      inputSchema: z.object({
+        conversationId: objectId.optional().describe("Solo las de esta conversación."),
+        utmSource: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional().describe("Solo las de este utm_source."),
+        utmMedium: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional().describe("Solo las de este utm_medium."),
+        utmCampaign: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional().describe("Solo las de este utm_campaign."),
+        since: z.string().datetime({ offset: true }).optional().describe("Desde esta fecha, ISO 8601."),
+        until: z.string().datetime({ offset: true }).optional().describe("Hasta esta fecha (sin incluirla), ISO 8601."),
+        limit: z.number().int().min(1).max(MAX_PAGE).default(20),
+        cursor: objectId.optional().describe("El nextCursor de la respuesta anterior, para ver más."),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ conversationId: id, utmSource, utmMedium, utmCampaign, since, until, limit, cursor }) =>
+      answer(async () => {
+        const { visits, nextCursor } = await listLinkVisits(req, {
+          conversationId: id,
+          utm_source: utmSource,
+          utm_medium: utmMedium,
+          utm_campaign: utmCampaign,
+          since: since ? new Date(since) : undefined,
+          until: until ? new Date(until) : undefined,
+          limit,
+          before: cursor,
+        });
+        // Anyone can write a link with any text or UTM: they are data, like what customers write.
+        return fromCustomers({
+          visits: visits.map(({ conversationId: c, link, text: t, utm, createdAt }) => ({
+            conversationId: c,
+            link,
+            text: t,
+            utm,
+            createdAt,
+          })),
+          nextCursor,
+        });
+      }),
   );
 
   server.registerTool(

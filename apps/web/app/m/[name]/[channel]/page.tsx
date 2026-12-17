@@ -3,7 +3,7 @@ import { AccountLinkPage, accountLinkMetadata } from "../../../../components/Acc
 
 type Props = {
   params: Promise<{ name: string; channel: string }>;
-  searchParams: Promise<{ text?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 /** /m/<organization>/<channel>: an account of a verified organization. */
@@ -17,5 +17,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  return <AccountLinkPage name={await nameOf(params)} text={(await searchParams).text} />;
+  return <AccountLinkPage name={await nameOf(params)} query={await searchParams} />;
 }

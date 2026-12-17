@@ -302,6 +302,7 @@ beforeEach(async () => {
       db.QuickReply,
       db.ScheduledMessage,
       db.ConversationNote,
+      db.LinkVisit,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -1802,6 +1803,66 @@ describeDb("account directory", () => {
       .send({ accountId: String(gone.account._id) });
     expect(blocked.status).toBe(403);
   });
+
+  it("keeps the text and UTMs of the link a customer came through, for the account alone", async () => {
+    const open = await makeOrg("approved", "Open");
+    const other = await makeOrg("approved", "Other");
+    const accountId = String(open.account._id);
+    await outreach(open.token);
+    const customerToken = await customerTokenFor("cust@example.com");
+    const start = (visit: object) =>
+      request(app).post("/conversations").set(auth(customerToken)).send({ accountId, visit });
+
+    const visit = {
+      link: "open-support",
+      text: "  Quiero el plan anual ",
+      utm: { source: "instagram", medium: "anuncio", campaign: "navidad", term: "" },
+    };
+    const first = await start(visit);
+    expect(first.status).toBe(201);
+    // Opening the same link again at once is the same visit; another campaign is a new one.
+    await start(visit);
+    await start({ link: "open-support", utm: { source: "x".repeat(300) } });
+
+    const all = await request(app).get(`/link-visits?accountId=${accountId}`).set(auth(open.token));
+    expect(all.status).toBe(200);
+    expect(all.body.visits).toHaveLength(2);
+    expect(all.body.visits[1]).toMatchObject({
+      conversationId: first.body.conversation.id,
+      link: "open-support",
+      text: "Quiero el plan anual",
+      utm: { source: "instagram", medium: "anuncio", campaign: "navidad" },
+    });
+    expect(all.body.visits[0].utm.source).toHaveLength(200);
+
+    const christmas = await request(app).get("/link-visits?utm_campaign=navidad").set(auth(open.token));
+    expect(christmas.body.visits).toHaveLength(1);
+    const page = await request(app).get("/link-visits?limit=1").set(auth(open.token));
+    expect(page.body.visits).toHaveLength(1);
+    const rest = await request(app).get(`/link-visits?before=${page.body.nextCursor}`).set(auth(open.token));
+    expect(rest.body.visits).toHaveLength(1);
+
+    // Another organization's team, the customer and a bad query see nothing of it.
+    expect((await request(app).get("/link-visits").set(auth(other.token))).body.visits).toEqual([]);
+    const theirs = await request(app)
+      .get(`/link-visits?conversationId=${first.body.conversation.id}`)
+      .set(auth(other.token));
+    expect(theirs.status).toBe(403);
+    expect((await request(app).get("/link-visits").set(auth(customerToken))).status).toBe(403);
+    expect((await request(app).get("/link-visits?since=nunca").set(auth(open.token))).status).toBe(400);
+
+    // An API token of the account reads them too.
+    const created = await request(app)
+      .post(`/accounts/${accountId}/tokens`)
+      .set(auth(open.token))
+      .send({ name: "ci", scopes: ["messages:read"] });
+    const byToken = await request(app).get("/link-visits").set(auth(created.body.secret));
+    expect(byToken.body.visits).toHaveLength(2);
+
+    // They go with the customer's data.
+    const exported = await request(app).get("/customers/me/export").set(auth(customerToken));
+    expect(exported.body.conversations[0].linkVisits).toHaveLength(2);
+  });
 });
 
 describeDb("Clerk users: lazy creation and webhooks", () => {
@@ -2866,7 +2927,14 @@ describeDb("stickers under review", () => {
 
 // A real MCP client over HTTP, against the same app.
 describeDb("MCP server", () => {
-  const READ_TOOLS = ["list_conversations", "get_messages", "search_messages", "list_labels", "mark_as_read"];
+  const READ_TOOLS = [
+    "list_conversations",
+    "get_messages",
+    "search_messages",
+    "list_labels",
+    "list_link_visits",
+    "mark_as_read",
+  ];
   const SEND_TOOLS = [
     "reply",
     "schedule_message",
@@ -3136,6 +3204,7 @@ describeDb("MCP server", () => {
       "get_messages",
       "search_messages",
       "list_labels",
+      "list_link_visits",
       "list_scheduled_messages",
       "list_notes",
       "list_quick_replies",

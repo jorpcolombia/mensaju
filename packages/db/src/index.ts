@@ -22,3 +22,4 @@ export * from "./models/quickReply.js";
 export * from "./models/label.js";
 export * from "./models/scheduledMessage.js";
 export * from "./models/conversationNote.js";
+export * from "./models/linkVisit.js";

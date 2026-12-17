@@ -702,6 +702,12 @@ export const en = {
   Copiado: "Copied",
   "Copiar enlace": "Copy link",
   Abrir: "Open",
+  "Campaña (opcional)": "Campaign (optional)",
+  "Marca de dónde llega cada cliente. Quedan guardadas con la conversación y las consultas por la API.":
+    "Tag where each customer comes from. It is saved with the conversation and you can read it through the API.",
+  "Origen, por ejemplo instagram": "Source, for example instagram",
+  "Medio, por ejemplo anuncio": "Medium, for example ad",
+  "Campaña, por ejemplo navidad": "Campaign, for example christmas",
   "Mensaje ya escrito (opcional)": "Prewritten message (optional)",
   "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
     "Your customer finds it ready to send and can change it. You can make one link per product.",
@@ -1821,6 +1827,16 @@ export const en = {
     "Your team changed a conversation's labels. Brings all the ones it has now in {0}.",
   "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
     "Your team sorts conversations with labels. The customer never sees them. Each conversation brings its own in {0}, and {1} filters the list by one.",
+  "Llegadas por el enlace": "Arrivals through the link",
+  "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.":
+    "The account's public link can leave a message written with {0} and carry a campaign's UTMs ({1}, {2}, {3}, {4}, {5}). Each time someone opens the conversation from it, Mensaju saves it with what the link carried.",
+  "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.":
+    "The arrivals, newest first, in {0}: each with {1}, {2}, the link opened in {3}, the message it left written in {4} (the customer may have changed it or not sent it) and {5}. Filter with {6}, {7}, {8} and {9}/{10} (ISO 8601). They come 50 at a time; {11} brings the earlier ones. If the same person opens the same link again within half an hour, it counts as one.",
+  "Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.":
+    "Someone opened the conversation from the account's link. Carries the arrival, as in {0}.",
+  "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
+    "See who arrived through the account's link, with the message and UTMs it carried.",
+  "Alguien abrió la conversación desde el enlace": "Someone opened the conversation from the link",
   "Ver las etiquetas de la cuenta.":
     "See the account's labels.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":

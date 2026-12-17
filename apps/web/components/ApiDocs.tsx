@@ -377,6 +377,57 @@ curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/notes \\
         <Endpoint method="DELETE" path="/notes/:id" needs="messages:read" />
         <p>{t("Borra una nota; solo quien la escribió.")}</p>
 
+        <h3 id="link-visits">{t("Llegadas por el enlace")}</h3>
+        <p>
+          {t.rich(
+            "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.",
+            <code>?text=</code>,
+            <code>utm_source</code>,
+            <code>utm_medium</code>,
+            <code>utm_campaign</code>,
+            <code>utm_term</code>,
+            <code>utm_content</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Enlace")}>{`
+https://mensaju.com/m/tu-cuenta?text=Hola%2C%20quiero%20el%20plan%20anual&utm_source=instagram&utm_medium=anuncio&utm_campaign=navidad`}</CodeBlock>
+        <Endpoint method="GET" path="/link-visits" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.",
+            <code>visits</code>,
+            <code>conversationId</code>,
+            <code>customerId</code>,
+            <code>link</code>,
+            <code>text</code>,
+            <code>utm</code>,
+            <code>conversationId</code>,
+            <code>utm_source</code>,
+            <code>utm_campaign</code>,
+            <code>since</code>,
+            <code>until</code>,
+            <code>?before=nextCursor</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl "{API}/link-visits?utm_campaign=navidad" \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{
+  "visits": [
+    {
+      "id": "6760a1b2c3d4e5f6a7b8c9d0",
+      "accountId": "66f1c0a2e4b0a1b2c3d4e5f6",
+      "conversationId": "66f1c0a2e4b0a1b2c3d4e5f0",
+      "customerId": "66f1c0a2e4b0a1b2c3d4e5f7",
+      "link": "tu-cuenta",
+      "text": "Hola, quiero el plan anual",
+      "utm": { "source": "instagram", "medium": "anuncio", "campaign": "navidad" },
+      "createdAt": "2026-12-17T15:04:05.000Z"
+    }
+  ]
+}`}</CodeBlock>
+
         <h3 id="etiquetas">{t("Etiquetas")}</h3>
         <p>
           {t.rich(
@@ -807,6 +858,10 @@ curl -X PUT {API}/account/auto-replies \\
             ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
+            [
+              "link.visited",
+              <>{t.rich("Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.", <code>GET /link-visits</code>)}</>,
+            ],
             [
               "note.created",
               <>{t.rich("Alguien del equipo dejó una nota interna. Trae la nota, con {0}.", <code>mentions</code>)}</>,

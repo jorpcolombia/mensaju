@@ -1,6 +1,6 @@
 "use client";
 
-import type { StartConversationResponse } from "@messages/shared-types";
+import type { LinkVisitInput, StartConversationResponse } from "@messages/shared-types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
@@ -18,12 +18,15 @@ export function LinkStart({
   name,
   timeZone,
   text,
+  visit,
 }: {
   accountId: string;
   name: string;
   timeZone?: string;
   /** Left written in the conversation, for the customer to send or change. */
   text?: string;
+  /** Where they came from: the link, its text and its UTMs, kept for the account. */
+  visit?: LinkVisitInput;
 }) {
   const t = useT();
   const router = useRouter();
@@ -41,7 +44,7 @@ export function LinkStart({
     try {
       const { conversation } = await apiFetch<StartConversationResponse>("/conversations", await getToken(), {
         method: "POST",
-        body: JSON.stringify({ accountId }),
+        body: JSON.stringify({ accountId, visit }),
       });
       if (text) startDraft(conversation.id, text);
       router.push(receivedHref(conversation.id));

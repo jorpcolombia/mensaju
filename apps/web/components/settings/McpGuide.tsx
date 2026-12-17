@@ -103,6 +103,7 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["get_messages", t("Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.")],
           ["search_messages", t("Buscar un texto dentro de una conversación.")],
           ["list_labels", t("Ver las etiquetas de la cuenta.")],
+          ["list_link_visits", t("Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.")],
           ["mark_as_read", t("Marcar como leído lo que escribió el cliente.")],
           ["reply", t("Responder en una conversación, con hasta 3 botones si hace falta.")],
           ["start_conversation", t("Escribirle a un cliente por su teléfono, correo o documento.")],

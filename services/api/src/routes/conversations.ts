@@ -24,6 +24,7 @@ import { reportConversation } from "../lib/reports.js";
 import { toConversationDto } from "../lib/dto.js";
 import { setConversationLabels } from "../lib/teamTools.js";
 import { setDisappearing } from "../lib/ephemeral.js";
+import { recordLinkVisit } from "../lib/linkVisits.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -152,7 +153,7 @@ conversationsRouter.post(
     if (!req.customerId) {
       return res.status(403).json({ error: "customers_only" });
     }
-    const { accountId } = req.body as StartConversationRequest;
+    const { accountId, visit } = req.body as StartConversationRequest;
 
     const account = await Account.findById(accountId);
     if (!account) return res.status(404).json({ error: "account_not_found" });
@@ -165,6 +166,7 @@ conversationsRouter.post(
       { $setOnInsert: { accountId, customerId: req.customerId } },
       { upsert: true, new: true },
     );
+    if (visit) await recordLinkVisit(conversation, visit);
 
     const body: StartConversationResponse = { conversation: toConversationDto(conversation) };
     res.status(201).json(body);

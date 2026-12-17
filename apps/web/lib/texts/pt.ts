@@ -705,6 +705,12 @@ export const pt: Record<Text, string> = {
   Copiado: "Copiado",
   "Copiar enlace": "Copiar link",
   Abrir: "Abrir",
+  "Campaña (opcional)": "Campanha (opcional)",
+  "Marca de dónde llega cada cliente. Quedan guardadas con la conversación y las consultas por la API.":
+    "Marque de onde vem cada cliente. Fica salvo com a conversa e você consulta pela API.",
+  "Origen, por ejemplo instagram": "Origem, por exemplo instagram",
+  "Medio, por ejemplo anuncio": "Meio, por exemplo anúncio",
+  "Campaña, por ejemplo navidad": "Campanha, por exemplo natal",
   "Mensaje ya escrito (opcional)": "Mensagem já escrita (opcional)",
   "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
     "Seu cliente a encontra pronta para enviar e pode alterá-la. Você pode fazer um link por produto.",
@@ -1826,6 +1832,16 @@ export const pt: Record<Text, string> = {
     "Sua equipe mudou as etiquetas de uma conversa. Traz todas as que ficaram em {0}.",
   "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
     "Sua equipe organiza as conversas com etiquetas. O cliente nunca as vê. Cada conversa traz as suas em {0}, e {1} filtra a lista por uma.",
+  "Llegadas por el enlace": "Chegadas pelo link",
+  "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.":
+    "O link público da conta pode deixar uma mensagem escrita com {0} e levar as UTMs de uma campanha ({1}, {2}, {3}, {4}, {5}). Cada vez que alguém abre a conversa por ele, o Mensaju salva com o que o link trazia.",
+  "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.":
+    "As chegadas, da mais recente à mais antiga, em {0}: cada uma com {1}, {2}, o link aberto em {3}, a mensagem que deixava escrita em {4} (o cliente pode tê-la mudado ou não enviado) e {5}. Filtre com {6}, {7}, {8} e {9}/{10} (ISO 8601). Vêm de 50 em 50; {11} traz as anteriores. Se a mesma pessoa abrir o mesmo link de novo em meia hora, conta como uma só.",
+  "Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.":
+    "Alguém abriu a conversa pelo link da conta. Traz a chegada, como em {0}.",
+  "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
+    "Ver quem chegou pelo link da conta, com a mensagem e as UTMs que trazia.",
+  "Alguien abrió la conversación desde el enlace": "Alguém abriu a conversa pelo link",
   "Ver las etiquetas de la cuenta.":
     "Ver as etiquetas da conta.",
   "Ver las respuestas rápidas del equipo, para responder con ellas.":

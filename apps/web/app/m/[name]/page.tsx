@@ -3,7 +3,7 @@ import { AccountLinkPage, accountLinkMetadata } from "../../../components/Accoun
 
 type Props = {
   params: Promise<{ name: string }>;
-  searchParams: Promise<{ text?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 /** /m/<name>: an individual account, an unverified organization's (random), or any by its id. */
@@ -15,7 +15,7 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <AccountLinkPage
       name={decodeURIComponent((await params).name)}
-      text={(await searchParams).text}
+      query={await searchParams}
     />
   );
 }

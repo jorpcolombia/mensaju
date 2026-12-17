@@ -103,4 +103,4 @@ The app uses `com.clerk:clerk-android-api` with the same Clerk application as th
 
 ## What the web has that the app doesn't yet
 
-Creating polls; forwarding; starred messages and the conversation's media gallery; broadcast lists, labels, quick replies, internal notes, scheduled and disappearing messages for the team; the organization panel and the admin panel (the app opens `/panel` and `/account` in the browser). Receiving all of them works: every message kind is drawn. Add them following the web (`apps/web`) and the same routes.
+Creating polls; forwarding; starred messages and the conversation's media gallery; broadcast lists, labels, quick replies, internal notes, scheduled and disappearing messages for the team; opening an account's `/m/…` link in the app, with its `?text=` and UTMs (`visit` in `POST /conversations`); the organization panel and the admin panel (the app opens `/panel` and `/account` in the browser). Receiving all of them works: every message kind is drawn. Add them following the web (`apps/web`) and the same routes.
