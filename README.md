@@ -1,11 +1,12 @@
 # Mensaju
 
-Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. Today it runs on the **Web** (installable on phones); native **Android** and **iOS** apps are planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
+Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. It runs on the **Web** (installable on phones) and as a native **Android** app; a native **iOS** app is planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
 
 ## Platforms
 
 - **Web** app — in production: the staff console, the customer inbox (one door at `/login`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
-- **Android** and **iOS** apps — source skeletons only, not buildable yet.
+- **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos and videos, notifications. See [apps/android](apps/android/README.md).
+- **iOS** app — source skeleton only, not buildable yet.
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
 
@@ -193,7 +194,7 @@ apps/
   web/       # Next.js — staff console, /panel settings, customer inbox at /conversations,
              # admin panel at /admin, public pages
   ios/       # Swift source (native, no React Native) — no Xcode project yet
-  android/   # Kotlin source (native) — Gradle files unverified
+  android/   # Native Android app (Kotlin, Jetpack Compose, Gradle)
 services/
   api/       # The deployable monolith: REST API under /api, MCP server, job
              # queue, and the Next.js app above, in one process
@@ -287,9 +288,12 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 Not done / not verifiable without more tooling:
 
-- **iOS and Android apps** are source only. There is no Xcode project, the Gradle
-  setup has never been built, and the Google/Apple sign-in SDKs are stubs.
-  Building them needs Xcode and the Android SDK.
+- **iOS app** is source only: there is no Xcode project and the sign-in SDKs are stubs.
+- **Android app** builds and was tried on an emulator against the local server (sign-in,
+  inbox, text, photos and videos, reactions, realtime, notifications). Push with the app
+  closed needs a Firebase project (`google-services.json`, `FCM_SERVICE_ACCOUNT_JSON`), and it
+  doesn't yet send stickers, voice notes, documents or the team tools; see
+  [apps/android/CLAUDE.md](apps/android/CLAUDE.md).
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
 - **Real-service paths** (Clerk, Ably, S3, SMS/WhatsApp, Resend) are only exercised

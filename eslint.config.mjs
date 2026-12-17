@@ -38,7 +38,7 @@ export default tseslint.config(
   },
   {
     files: ["services/api/scripts/*.mjs"],
-    languageOptions: { globals: { Buffer: "readonly", console: "readonly", URL: "readonly" } },
+    languageOptions: { globals: { Buffer: "readonly", console: "readonly", process: "readonly", URL: "readonly" } },
   },
   {
     files: ["apps/web/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],

@@ -15,6 +15,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - **Conversaciones por documento** (antes P0-4): el formulario, la documentación de la API y la herramienta MCP avisan que nadie verá ese mensaje.
 
 - **Paridad con WhatsApp** en el chat: vista previa de enlaces, ubicación, contactos, mensajes destacados, galería de la conversación, marcar como no leído, última vez y confirmaciones de lectura ocultables, encuestas, botones y listas, mensajes temporales y fotos para ver una vez.
+- **App Android nativa** (antes P2-12): clientes y equipo, bandeja, conversaciones con todos los tipos de mensaje, envío de fotos y videos, reacciones, respuestas, edición, tiempo real y notificaciones, en tres idiomas.
 - **Herramientas del equipo** (antes P1-6, P1-7 y P1-8): respuestas rápidas con `/`, etiquetas, notas internas con menciones, mensajes de bienvenida y de ausencia con horario de atención, y mensajes programados. Todo con su ruta para tokens y, casi todo, con herramienta MCP.
 
 ## P0: lo que queda antes de crecer
@@ -42,7 +43,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 
 | # | Funcionalidad | Notas |
 |---|---|---|
-| 12 | **App Android** (antes que iOS: es la mayoría en Colombia). | El esqueleto en `apps/android` no compila. La web instalable cubre mientras tanto; valorar si una app envoltorio (TWA) basta para estar en Play Store. |
+| 12 | **App Android: lo que falta.** Push con la app cerrada (proyecto de Firebase), clave de firma y publicación en Play Store; enviar stickers, notas de voz, documentos, ubicación y contactos; herramientas del equipo (difusión, etiquetas, respuestas rápidas, notas, programados). | La app ya funciona (ver *Hecho*); el detalle está en `apps/android/CLAUDE.md`. |
 | 13 | **App iOS**. | Necesita Xcode, firma y APNs reales. |
 | 14 | **Asistente de IA dentro de Mensaju**: sugerir respuestas o contestar solo las preguntas frecuentes, con traspaso a una persona. | El MCP ya da las piezas; esto lo pone al alcance de quien no tiene un cliente MCP. |
 | 15 | **OAuth en el servidor MCP**, para clientes que no aceptan un encabezado fijo (ChatGPT). | |

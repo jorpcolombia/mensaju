@@ -1,0 +1,16 @@
+# Built by Gradle
+.gradle/
+.kotlin/
+build/
+app/build/
+# This machine's SDK path
+local.properties
+# Firebase config of the project (see CLAUDE.md): kept out of git
+app/google-services.json
+# Signing keys
+*.jks
+*.keystore
+.idea/
+*.iml
+# APKs listos para instalar (se construyen, no se versionan)
+dist/

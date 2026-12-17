@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. Each workspace keeps its own details in a CLAUDE.md of its own, loaded when you work there: [services/api/CLAUDE.md](services/api/CLAUDE.md) (auth, permissions, routes, messaging, data model) and [apps/web/CLAUDE.md](apps/web/CLAUDE.md) (pages, inboxes, languages, client-side messaging). Read the other one too when a change crosses both.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. Each workspace keeps its own details in a CLAUDE.md of its own, loaded when you work there: [services/api/CLAUDE.md](services/api/CLAUDE.md) (auth, permissions, routes, messaging, data model), [apps/web/CLAUDE.md](apps/web/CLAUDE.md) (pages, inboxes, languages, client-side messaging) and [apps/android/CLAUDE.md](apps/android/CLAUDE.md) (the Android app). Read the other one too when a change crosses both.
 
 ## What this is
 
@@ -75,7 +75,8 @@ If nothing in the API needs to change, say so and why.
 
 - `services/api` — the deployable **monolith**: one Node process (`src/server.ts`) that serves the Express REST API under `/api` (`src/app.ts` builds it; routes in these docs are relative to `/api`) and hands every other request to the Next.js app in `apps/web` (`next({ dir: apps/web })`). `/health` is at the root.
 - `apps/web` — Next.js app: staff console (`/conversations`), the organization/account panel (`/panel`), one sign-in door for everyone at `/login`, the admin panel under `/admin`, public pages (`/pricing`, `/docs`, `/m/<link>`). It calls the API same-origin at `/api`.
-- `apps/ios` / `apps/android` — native Swift/Kotlin app skeletons (no React Native).
+- `apps/android` — the native Android app (Kotlin, Jetpack Compose), for customers and staff, on the same REST API; its own [CLAUDE.md](apps/android/CLAUDE.md) covers building, the emulator and its rules.
+- `apps/ios` — native Swift app skeleton (no React Native).
 - `packages/shared-types` — API contract + domain types shared by web/admin/api (`api.ts`, `app.ts`, `models.ts`), plus the limits and plans both sides apply (`limits.ts`, `plans.ts`).
 - `packages/db` — Mongoose models and connection, shared by services/apps that talk to MongoDB directly (e.g. `services/api`).
 

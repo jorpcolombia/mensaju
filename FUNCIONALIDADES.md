@@ -21,8 +21,14 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Qué hace:** una sola aplicación Next.js sirve la consola del equipo, la bandeja del cliente, el panel de la organización, el panel de administración y el sitio público. Se instala en el teléfono como app, con un manifiesto para clientes y otro para el equipo.
 - **Código:** `services/api/src/server.ts` (monolito Express + Next.js), `apps/web`.
 
-### Android e iOS
-- **Estado:** solo esqueletos de código en `apps/android` y `apps/ios`; no compilan. La API ya acepta sus tokens de push (FCM/APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
+### App Android
+- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. El cliente entra con WhatsApp o con un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide); el equipo, con Clerk (código por correo o Google). Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
+- **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Aún no envía stickers, notas de voz, documentos, ubicación ni contactos, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
+- **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/ably/token`, `/devices/register` con plataforma `android`).
+- **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
+
+### iOS
+- **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
 
 ### Idiomas
 - **Qué hace:** la web, los correos, los SMS y las notificaciones salen en español, inglés o portugués.

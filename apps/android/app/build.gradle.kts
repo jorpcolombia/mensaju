@@ -1,36 +1,105 @@
 plugins {
-    id("com.android.application")
-    kotlin("android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
+// Push through Firebase only works once the Firebase project's google-services.json is here
+// (it is not committed). Without it the app still builds and notifies while it is running.
+val hasFirebase = file("google-services.json").exists()
+if (hasFirebase) apply(plugin = libs.plugins.google.services.get().pluginId)
+
+fun setting(name: String): String = (findProperty(name) as String?)?.trim().orEmpty()
+
 android {
-    namespace = "ai.tryatria.messages"
-    compileSdk = 34
+    namespace = "com.mensaju.app"
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
-        applicationId = "ai.tryatria.messages"
+        applicationId = "com.mensaju.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 37
         versionCode = 1
-        versionName = "0.0.1"
+        versionName = "0.1.0"
+        buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
+    }
+
+    // A real key comes from ~/.gradle/gradle.properties (mensaju.signing.*). Without one, release
+    // builds are signed with the debug key: fine to install and try, not to publish.
+    val releaseSigning = setting("mensaju.signing.storeFile").takeIf { it.isNotEmpty() }?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = setting("mensaju.signing.storePassword")
+            keyAlias = setting("mensaju.signing.keyAlias")
+            keyPassword = setting("mensaju.signing.keyPassword")
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+            buildConfigField("String", "BASE_URL", "\"${setting("mensaju.debug.baseUrl")}\"")
+            buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"${setting("mensaju.debug.clerkPublishableKey")}\"")
+            resValue("string", "app_name", "Mensaju Dev")
+        }
+        release {
+            isMinifyEnabled = false
+            buildConfigField("String", "BASE_URL", "\"${setting("mensaju.release.baseUrl")}\"")
+            buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"${setting("mensaju.release.clerkPublishableKey")}\"")
+            resValue("string", "app_name", "Mensaju")
+            signingConfig = releaseSigning ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+        resValues = true
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/INDEX.LIST")
     }
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.activity:activity-compose:1.9.2")
-    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
-    implementation("androidx.compose.material3:material3")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.exifinterface)
 
-    // Ably Android SDK — realtime subscribe/publish scoped by backend-issued
-    // tokens (plan §4): https://github.com/ably/ably-java
-    implementation("io.ably:ably-android:1.2.+")
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons)
+    debugImplementation(libs.compose.ui.tooling)
 
-    // Firebase Cloud Messaging — push notifications (plan §11 milestone 7)
-    implementation(platform("com.google.firebase:firebase-bom:33.3.0"))
-    implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.video)
+    implementation(libs.coil.svg)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui.compose)
+
+    implementation(libs.ably.device)
+    implementation(libs.clerk.api)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }
