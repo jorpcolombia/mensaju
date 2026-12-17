@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import type { Conversation, GetConversationResponse } from "@messages/shared-types";
-import { useParams } from "next/navigation";
+import type { Conversation, GetConversationResponse, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CustomerName } from "../../../components/CustomerName";
 import { useInbox } from "../../../components/StaffInbox";
@@ -20,6 +20,7 @@ export default function ConversationThreadPage() {
   const t = useT();
   const { id: conversationId } = useParams<{ id: string }>();
   const { getToken } = useAuth();
+  const router = useRouter();
   const { me } = useMe();
   const { refresh, conversations } = useInbox();
   // Not taken from the inbox: a search or another account's filter may leave this thread out of it.
@@ -104,6 +105,16 @@ export default function ConversationThreadPage() {
         canWrite={!current?.blocked}
         quickReplies={quickReplies}
         banner={current && <TeamRequestNotice conversation={current} />}
+        markedFrom={listed?.unreadFromMessageId ?? loaded?.unreadFromMessageId}
+        onMarkUnread={async (unreadFromMessageId) => {
+          const change: UpdateConversationPreferencesRequest = { unreadFromMessageId };
+          await apiFetch(`/conversations/${conversationId}/preferences`, await getToken(), {
+            method: "PUT",
+            body: JSON.stringify(change),
+          });
+          await refresh().catch(() => {});
+          router.push("/conversations");
+        }}
       />
     </>
   );

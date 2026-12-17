@@ -73,12 +73,13 @@ export function ConversationRow({
   // The open thread marks its messages as read, so its count is stale by definition.
   const unread = active ? 0 : (c.unreadCount ?? 0);
   const marked = !active && !unread && c.markedUnread;
-  // Opening it is what the mark waited for.
-  const opened = active && c.markedUnread;
+  // Opening it is what the mark waited for; a mark made from inside the open thread waits for the next time.
+  const wasActive = useRef(false);
   useEffect(() => {
-    if (opened) onPreference({ unread: false });
+    if (active && !wasActive.current && c.markedUnread) onPreference({ unread: false });
+    wasActive.current = active;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened]);
+  }, [active]);
   const mine = !c.matchedText && c.lastMessage?.senderType === viewer ? c.lastMessage.status : null;
 
   const option = (change: UpdateConversationPreferencesRequest, icon: ReactNode, label: string) => (

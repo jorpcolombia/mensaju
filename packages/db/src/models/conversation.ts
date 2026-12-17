@@ -74,6 +74,9 @@ export interface ConversationPreferenceDoc {
   muted: boolean;
   /** Marked to come back to: it shows as unread until they open it. */
   markedUnread?: boolean;
+  /** Marked unread from one message on: when it was written, so what the other party wrote since counts as unread. */
+  unreadFrom?: Date;
+  unreadFromMessageId?: Types.ObjectId;
 }
 
 const conversationPreferenceSchema = new Schema<ConversationPreferenceDoc>({
@@ -84,6 +87,8 @@ const conversationPreferenceSchema = new Schema<ConversationPreferenceDoc>({
   archived: { type: Boolean, default: false },
   muted: { type: Boolean, default: false },
   markedUnread: { type: Boolean },
+  unreadFrom: { type: Date },
+  unreadFromMessageId: { type: Schema.Types.ObjectId },
 });
 conversationPreferenceSchema.index({ ownerId: 1, ownerType: 1, conversationId: 1 }, { unique: true });
 // Serves "who muted this conversation" when a message arrives.

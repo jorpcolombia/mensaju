@@ -1690,6 +1690,8 @@ export const pt: Record<Text, string> = {
     "Marcar como lida",
   "Marcar como no leída":
     "Marcar como não lida",
+  "Marcar como no leído desde aquí":
+    "Marcar como não lida a partir daqui",
   "Quitar destacado":
     "Desfavoritar",
   "Ver en el chat":

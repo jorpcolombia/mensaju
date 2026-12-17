@@ -84,6 +84,8 @@ export function Thread({
   banner,
   canWrite = true,
   quickReplies,
+  markedFrom,
+  onMarkUnread,
 }: {
   conversationId: string;
   getToken: () => Promise<string | null>;
@@ -102,6 +104,10 @@ export function Thread({
   canWrite?: boolean;
   /** For staff, the account's saved texts, written with "/". */
   quickReplies?: ComposerQuickReply[];
+  /** The reader marked it unread from this message on: the divider goes there. */
+  markedFrom?: string;
+  /** Leaves the conversation unread from one message on (one the other party wrote), and the thread with it. */
+  onMarkUnread?: (messageId: string) => Promise<void>;
 }) {
   const t = useT();
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
@@ -218,6 +224,31 @@ export function Thread({
     const waiting = page.messages.filter((m) => m.senderType !== viewer && m.status !== "read" && !m.deletedAt);
     if (waiting[0]) setUnread({ id: waiting[0].id, count: waiting.length });
   }, [conversationId, fetchPage, viewer]);
+
+  // Opening it clears the mark, so the first message it named is kept for the divider.
+  const markedRef = useRef<{ id: string; shown: boolean } | null>(null);
+  if (markedFrom && !markedRef.current) markedRef.current = { id: markedFrom, shown: false };
+  useEffect(() => {
+    const mark = markedRef.current;
+    if (!loaded || !mark || mark.shown) return;
+    mark.shown = true;
+    const from = messages.findIndex((m) => m.id === mark.id);
+    if (from < 0) return;
+    const since = messages.slice(from).filter((m) => m.senderType !== viewer && !m.deletedAt);
+    // Messages that were never read may start earlier; the divider goes on the first.
+    setUnread((unread) => {
+      const before = unread ? messages.findIndex((m) => m.id === unread.id) : -1;
+      return unread && before >= 0 && before < from ? unread : { id: mark.id, count: since.length };
+    });
+  }, [loaded, messages, viewer, markedFrom]);
+
+  async function markUnread(message: Message) {
+    try {
+      await onMarkUnread!(message.id);
+    } catch (err) {
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
+    }
+  }
 
   /** Whose copy of this thread the tab keeps; known once the session's token is. */
   const [owner, setOwner] = useState<string | null>(null);
@@ -691,6 +722,7 @@ export function Thread({
           onForward={() => setForwarding(menuMessage)}
           starred={starred.has(menuMessage.id)}
           onStar={(on) => void star(menuMessage, on)}
+          onMarkUnread={onMarkUnread && !menuIsMine ? () => void markUnread(menuMessage) : undefined}
           onEdit={
             menuIsMine && menuMessage.text && menuAge < EDIT_WINDOW_MS
               ? () => {

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response, type Router as ExpressRouter } from "express";
-import { Account, Conversation, ConversationPreference } from "@messages/db";
+import { Account, Conversation, ConversationPreference, Message } from "@messages/db";
 import { MAX_PINNED_CONVERSATIONS } from "@messages/shared-types";
 import type {
   GetConversationResponse,
@@ -118,7 +118,17 @@ conversationsRouter.put(
     if (forbidden) return res.status(403).json({ error: "forbidden" });
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
-    const { pinned, archived, muted, unread } = req.body as UpdateConversationPreferencesRequest;
+    const { pinned, archived, muted, unread, unreadFromMessageId } = req.body as UpdateConversationPreferencesRequest;
+    // Unread from a message on: only from one the other party wrote in this conversation.
+    const from = unreadFromMessageId
+      ? await Message.findOne({
+          _id: unreadFromMessageId,
+          conversationId: conversation._id,
+          senderType: isStaff(req) ? "customer" : "agent",
+          deletedAt: { $exists: false },
+        }).select("createdAt")
+      : null;
+    if (unreadFromMessageId && !from) return res.status(404).json({ error: "message_not_found" });
     if (pinned) {
       const others = { ...owner, conversationId: { $ne: conversation._id }, pinnedAt: { $exists: true } };
       if ((await ConversationPreference.countDocuments(others)) >= MAX_PINNED_CONVERSATIONS) {
@@ -129,12 +139,16 @@ conversationsRouter.put(
     if (muted !== undefined) set.muted = muted;
     if (archived !== undefined) set.archived = archived;
     if (unread !== undefined) set.markedUnread = unread;
+    if (from) Object.assign(set, { markedUnread: true, unreadFrom: from.createdAt, unreadFromMessageId: from._id });
     // Pinned and archived exclude each other.
     if (pinned) Object.assign(set, { pinnedAt: new Date(), archived: false });
-    const unpin = pinned === false || (archived && !pinned);
+    const unset: Record<string, 1> = {};
+    if (pinned === false || (archived && !pinned)) unset.pinnedAt = 1;
+    // A plain mark (or none) leaves no message to count from.
+    if (unread !== undefined && !from) Object.assign(unset, { unreadFrom: 1, unreadFromMessageId: 1 });
     await ConversationPreference.updateOne(
       { ...owner, conversationId: conversation._id },
-      { $set: set, ...(unpin ? { $unset: { pinnedAt: 1 } } : {}) },
+      { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       { upsert: true },
     );
 

@@ -490,7 +490,9 @@ export const conversationPreferencesSchema = z
     archived: z.boolean().optional(),
     muted: z.boolean().optional(),
     unread: z.boolean().optional(),
+    unreadFromMessageId: objectId.optional(),
   })
+  .refine((v) => !(v.unreadFromMessageId && v.unread === false), { message: "unread_conflict" })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
 
 const labelName = z.string().trim().min(1).max(40);

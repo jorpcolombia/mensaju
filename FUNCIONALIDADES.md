@@ -333,8 +333,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `GET /conversations/:id/media`.
 
 ### Organizar la bandeja
-- **Qué hace:** cada persona fija (hasta 5), silencia, archiva y marca como no leídas sus conversaciones. Es de cada persona, no de la cuenta.
-- **API:** `PUT /conversations/:id/preferences`.
+- **Qué hace:** cada persona fija (hasta 5), silencia, archiva y marca como no leídas sus conversaciones, enteras o desde un mensaje de la otra parte (en el menú del mensaje: sale de la conversación, la lista cuenta como no leído lo que llegó desde ese mensaje y, al volver a abrirla, el aviso de mensajes sin leer aparece allí). Es de cada persona, no de la cuenta.
+- **API:** `PUT /conversations/:id/preferences` (`unread`, `unreadFromMessageId`); la conversación devuelve `markedUnread` y `unreadFromMessageId`.
 - **Código:** modelo `conversationPreference`.
 
 ### Buscar

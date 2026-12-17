@@ -4110,6 +4110,51 @@ describeDb("starred messages, media and marking as unread", () => {
     const opened = await request(app).get(`/conversations/${conversationId}`).set(auth(customerToken));
     expect(opened.body.conversation.markedUnread).toBeUndefined();
   });
+
+  it("marks a conversation unread from one message on", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token);
+    const conversationId = sent.body.message.conversationId;
+    const customerToken = await customerTokenFor("cust@example.com");
+    await request(app).post(`/conversations/${conversationId}/accept`).set(auth(customerToken));
+    const second = await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "dos" });
+    await request(app).post("/messages").set(auth(token)).send({ conversationId, text: "tres" });
+    const own = await request(app).post("/messages").set(auth(customerToken)).send({ conversationId, text: "mío" });
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+
+    const prefs = `/conversations/${conversationId}/preferences`;
+    // Only from what the other party wrote.
+    const mine = await request(app).put(prefs).set(auth(customerToken)).send({ unreadFromMessageId: own.body.message.id });
+    expect(mine.status).toBe(404);
+
+    const marked = await request(app)
+      .put(prefs)
+      .set(auth(customerToken))
+      .send({ unreadFromMessageId: second.body.message.id });
+    expect(marked.status).toBe(200);
+    expect(marked.body.conversation).toMatchObject({
+      markedUnread: true,
+      unreadFromMessageId: second.body.message.id,
+      unreadCount: 2,
+    });
+    const listed = await request(app).get("/conversations").set(auth(customerToken));
+    expect(listed.body.conversations[0].unreadCount).toBe(2);
+    // The team's own count does not move.
+    const team = await request(app).get(`/conversations/${conversationId}`).set(auth(token));
+    expect(team.body.conversation.unreadFromMessageId).toBeUndefined();
+
+    // A plain mark forgets the message.
+    const plain = await request(app).put(prefs).set(auth(customerToken)).send({ unread: true });
+    expect(plain.body.conversation).toMatchObject({ markedUnread: true, unreadCount: 0 });
+    expect(plain.body.conversation.unreadFromMessageId).toBeUndefined();
+
+    await request(app).put(prefs).set(auth(customerToken)).send({ unreadFromMessageId: second.body.message.id });
+    await request(app).post(`/conversations/${conversationId}/read`).set(auth(customerToken));
+    const opened = await request(app).get(`/conversations/${conversationId}`).set(auth(customerToken));
+    expect(opened.body.conversation.markedUnread).toBeUndefined();
+    expect(opened.body.conversation.unreadFromMessageId).toBeUndefined();
+    expect(opened.body.conversation.unreadCount).toBe(0);
+  });
 });
 
 describeDb("last seen and read receipts", () => {

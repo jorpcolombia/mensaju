@@ -1685,6 +1685,8 @@ export const en = {
     "Mark as read",
   "Marcar como no leída":
     "Mark as unread",
+  "Marcar como no leído desde aquí":
+    "Mark as unread from here",
   "Quitar destacado":
     "Unstar",
   "Ver en el chat":

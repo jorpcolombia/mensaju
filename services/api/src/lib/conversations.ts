@@ -22,7 +22,9 @@ export async function presentConversations(
 ): Promise<ConversationDto[]> {
   // Independent queries go out together: each round trip to the database costs more than the query.
   const accountIds = [...new Set(conversations.map((c) => String(c.accountId)))];
-  const [counts, [accounts, avatars], last] = await Promise.all([
+  const shown = new Set(conversations.map((c) => String(c._id)));
+  const markedFrom = preferences.filter((p) => p.unreadFrom && shown.has(String(p.conversationId)));
+  const [counts, [accounts, avatars], last, fromCounts] = await Promise.all([
     // Unread = messages from the other party that the requester has not read.
     Message.aggregate<{ _id: unknown; count: number }>([
       {
@@ -40,8 +42,24 @@ export async function presentConversations(
       _id: { $in: conversations.flatMap((c) => c.lastMessageId ?? []) },
       deletedAt: { $exists: false },
     }).select("conversationId senderType status receiptHidden"),
+    // Marked unread from a message on: what the other party wrote since then counts too.
+    markedFrom.length
+      ? Message.aggregate<{ _id: unknown; count: number }>([
+          {
+            $match: {
+              $or: markedFrom.map((p) => ({ conversationId: p.conversationId, createdAt: { $gte: p.unreadFrom } })),
+              senderType: staff ? "customer" : "agent",
+              deletedAt: { $exists: false },
+            },
+          },
+          { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+        ])
+      : [],
   ]);
   const unreadById = new Map(counts.map((c) => [String(c._id), c.count]));
+  for (const c of fromCounts) {
+    unreadById.set(String(c._id), Math.max(c.count, unreadById.get(String(c._id)) ?? 0));
+  }
   const accountById = new Map(accounts.map((a) => [String(a._id), a]));
   const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
   const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
@@ -72,6 +90,7 @@ function presentPreference(p: Preference | undefined) {
     archived: Boolean(p?.archived),
     muted: Boolean(p?.muted),
     markedUnread: p?.markedUnread || undefined,
+    unreadFromMessageId: p?.markedUnread && p.unreadFromMessageId ? String(p.unreadFromMessageId) : undefined,
   };
 }
 

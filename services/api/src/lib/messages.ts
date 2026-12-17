@@ -404,7 +404,7 @@ export async function markConversationRead(req: Request, conversationId: string)
   if (owner) {
     await ConversationPreference.updateOne(
       { ...owner, conversationId: conversation._id, markedUnread: true },
-      { $unset: { markedUnread: 1 } },
+      { $unset: { markedUnread: 1, unreadFrom: 1, unreadFromMessageId: 1 } },
     );
   }
   // Reading a request tells the team nothing until it is accepted.

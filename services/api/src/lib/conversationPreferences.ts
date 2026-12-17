@@ -5,7 +5,7 @@ import { favoriteOwner } from "./stickers.js";
 
 export type Preference = Pick<
   ConversationPreferenceDoc,
-  "conversationId" | "pinnedAt" | "archived" | "muted" | "markedUnread"
+  "conversationId" | "pinnedAt" | "archived" | "muted" | "markedUnread" | "unreadFrom" | "unreadFromMessageId"
 >;
 
 /** The requester's own preferences, most recently pinned first. API tokens have none. */

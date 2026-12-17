@@ -201,6 +201,11 @@ export interface UpdateConversationPreferencesRequest {
   muted?: boolean;
   /** Shows it as unread to the requester until they open it. */
   unread?: boolean;
+  /**
+   * Marks it unread from this message on (one the other party wrote): what came since counts as
+   * unread to the requester until they open it. Implies `unread: true`.
+   */
+  unreadFromMessageId?: string;
 }
 
 export type AutoRepliesResponse = AutoReplies;

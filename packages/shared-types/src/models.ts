@@ -173,6 +173,8 @@ export interface Conversation {
   muted?: boolean;
   /** The requester marked it to come back to: it shows as unread until they open it. */
   markedUnread?: boolean;
+  /** Marked unread from this message on: the thread shows the unread divider there. */
+  unreadFromMessageId?: ObjectIdString;
   /** Staff only: the account's labels on it. */
   labelIds?: ObjectIdString[];
   /** Staff only: when the customer last used the app, unless they hide it. */
