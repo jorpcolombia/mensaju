@@ -50,12 +50,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -127,10 +131,24 @@ fun RecordingBar(vm: ThreadViewModel) {
 
 private data class StickerSection(val key: String, val name: String, val stickers: List<Sticker>)
 
-/** The stickers of the account's organization, the person's favorites and those sent last (`StickerPicker.tsx`). */
+/** Stickers of our own, and GIFs and stickers from KLIPY in a tab apart, as KLIPY's terms ask. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StickerSheet(vm: ThreadViewModel, onDismiss: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        PrimaryTabRow(selectedTabIndex = tab, modifier = Modifier.padding(bottom = 8.dp)) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.stickers)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.gifs)) })
+        }
+        if (tab == 0) StickerPacks(vm, onDismiss) else KlipyPicker(vm, onPicked = onDismiss)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** The stickers of the account's organization, the person's favorites and those sent last (`StickerPicker.tsx`). */
+@Composable
+private fun StickerPacks(vm: ThreadViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val api = (context.applicationContext as MensajuApp).container.api
     LaunchedEffect(Unit) { vm.loadStickers() }
@@ -139,7 +157,7 @@ fun StickerSheet(vm: ThreadViewModel, onDismiss: () -> Unit) {
     val recentName = stringResource(R.string.stickers_recent)
     val favoritesName = stringResource(R.string.stickers_favorites)
     val data = vm.stickers
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    Column {
         if (data == null) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 val problem = vm.stickersError
@@ -152,8 +170,8 @@ fun StickerSheet(vm: ThreadViewModel, onDismiss: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
-            return@ModalBottomSheet
+            Spacer(Modifier.height(8.dp))
+            return@Column
         }
         // What was sent in another conversation may not be on offer in this one.
         val usable = (data.packs.flatMap { it.stickers } + data.favorites).associateBy { it.id }
@@ -164,7 +182,7 @@ fun StickerSheet(vm: ThreadViewModel, onDismiss: () -> Unit) {
         }.filter { it.stickers.isNotEmpty() }
         if (sections.isEmpty()) {
             Text(stringResource(R.string.stickers_none), Modifier.padding(24.dp))
-            return@ModalBottomSheet
+            return@Column
         }
         // Where each section starts in the grid: its title, then its stickers.
         val starts = sections.runningFold(0) { at, section -> at + 1 + section.stickers.size }
@@ -207,7 +225,6 @@ fun StickerSheet(vm: ThreadViewModel, onDismiss: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
 

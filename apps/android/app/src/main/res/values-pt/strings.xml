@@ -67,6 +67,11 @@
     <string name="forwarded">Encaminhada</string>
     <string name="from_account">Da conta</string>
     <string name="gallery">Fotos e vídeos</string>
+    <string name="gifs">GIFs</string>
+    <string name="klipy_empty">Não encontramos nada com essa busca.</string>
+    <string name="klipy_failed">Não conseguimos carregar os GIFs.</string>
+    <string name="klipy_search">Buscar no KLIPY</string>
+    <string name="klipy_unavailable">Os GIFs não estão disponíveis no momento.</string>
     <string name="location">Localização</string>
     <string name="location_address">Endereço (opcional)</string>
     <string name="location_current">Sua localização atual: %1$s</string>
@@ -131,6 +136,7 @@
     <string name="send_code">Enviar código</string>
     <string name="send_code_by">Por:</string>
     <string name="send_contact">Enviar contato</string>
+    <string name="send_gif">Enviar GIF %1$s</string>
     <string name="send_location">Enviar localização</string>
     <string name="send_sticker">Enviar figurinha %1$s</string>
     <string name="send_voice">Enviar mensagem de voz</string>

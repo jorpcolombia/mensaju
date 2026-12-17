@@ -37,6 +37,23 @@ data class Sticker(
 @Serializable
 data class StickerPack(val id: String, val name: String, val stickers: List<Sticker> = emptyList())
 
+/** `GET /stickers/klipy`: the key the app searches KLIPY with (null: no GIFs) and the person's `customer_id` there. */
+@Serializable
+data class KlipyConfigResponse(val appKey: String? = null, val customerId: String = "")
+
+/** A GIF or sticker picked from KLIPY, sent as `klipy` in `POST /messages` (shared-types `KlipyPick`). */
+@Serializable
+data class KlipyPick(
+    /** "gif" or "sticker". */
+    val type: String,
+    val slug: String,
+    val title: String? = null,
+    /** One of the item's addresses on static.klipy.com, as KLIPY gave it. */
+    val url: String,
+    val width: Int? = null,
+    val height: Int? = null,
+)
+
 /** `GET /stickers?conversationId=…`: what can be sent in that conversation. */
 @Serializable
 data class StickersResponse(val packs: List<StickerPack> = emptyList(), val favorites: List<Sticker> = emptyList())
@@ -220,6 +237,7 @@ data class SendMessageRequest(
     val interactiveReply: InteractiveReply? = null,
     /** Sent alone, without text or attachments, like `location` and `contact`. */
     val stickerId: String? = null,
+    val klipy: KlipyPick? = null,
     val location: MessageLocation? = null,
     val contact: MessageContact? = null,
     val clientId: String,

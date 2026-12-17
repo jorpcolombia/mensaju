@@ -132,6 +132,9 @@ suspend fun Api.attachmentUrl(conversationId: String, s3Key: String): String =
 suspend fun Api.stickers(conversationId: String): StickersResponse =
     get("/stickers", mapOf("conversationId" to conversationId))
 
+/** The KLIPY key and `customer_id`: the app then searches KLIPY itself (`thread/Klipy.kt`). */
+suspend fun Api.klipyConfig(): KlipyConfigResponse = get("/stickers/klipy")
+
 // ---- Devices and realtime ----
 
 suspend fun Api.registerDevice(token: String) {

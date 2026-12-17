@@ -19,6 +19,8 @@ import com.mensaju.app.data.InteractiveReply
 import com.mensaju.app.data.Message
 import com.mensaju.app.data.MessageContact
 import com.mensaju.app.data.MessageLocation
+import com.mensaju.app.data.KlipyConfigResponse
+import com.mensaju.app.data.KlipyPick
 import com.mensaju.app.data.Sticker
 import com.mensaju.app.data.StickersResponse
 import com.mensaju.app.data.SendMessageRequest
@@ -35,6 +37,7 @@ import com.mensaju.app.data.openViewOnce
 import com.mensaju.app.data.react
 import com.mensaju.app.data.renameCustomer
 import com.mensaju.app.data.send
+import com.mensaju.app.data.klipyConfig
 import com.mensaju.app.data.stickers
 import com.mensaju.app.data.setPreferences
 import com.mensaju.app.data.typing
@@ -69,6 +72,8 @@ data class Pending(
     val viewOnce: Boolean,
     /** What travels alone instead of text and files (`stickerId`, `location`, `contact`). */
     val sticker: Sticker? = null,
+    /** A pick from KLIPY: sent as `klipy`, shown meanwhile as `sticker` (`Klipy.asSticker`). */
+    val klipy: KlipyPick? = null,
     val location: MessageLocation? = null,
     val contact: MessageContact? = null,
     /** When the only file is a voice note: its length and waveform. */
@@ -338,6 +343,10 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
         enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, sticker = sticker))
     }
 
+    /** A GIF or sticker from KLIPY: alone, like a sticker, and not among the recent ones. */
+    fun sendKlipy(pick: KlipyPick) =
+        enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, sticker = Klipy.asSticker(pick), klipy = pick))
+
     fun sendLocation(location: MessageLocation) =
         enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, location = location))
 
@@ -351,6 +360,13 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     }
 
     // ---- Stickers ----
+
+    /** The client KLIPY is searched with: the app's own, but nothing of ours goes with it. */
+    val http: okhttp3.OkHttpClient get() = api.http
+    private var klipy: KlipyConfigResponse? = null
+
+    /** Asked once per conversation screen; a failure is asked again next time. */
+    suspend fun klipyConfig(): KlipyConfigResponse = klipy ?: api.klipyConfig().also { klipy = it }
 
     var stickers by mutableStateOf<StickersResponse?>(null); private set
     var stickersError by mutableStateOf<String?>(null); private set
@@ -477,7 +493,8 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
                     attachments = attachments.ifEmpty { null },
                     viewOnce = if (item.viewOnce) true else null,
                     replyToId = item.replyTo?.id,
-                    stickerId = item.sticker?.id,
+                    stickerId = if (item.klipy == null) item.sticker?.id else null,
+                    klipy = item.klipy,
                     location = item.location,
                     contact = item.contact,
                     clientId = clientId,
