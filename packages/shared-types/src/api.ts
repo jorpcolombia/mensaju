@@ -125,7 +125,12 @@ export interface UpdateAccountRequest {
    * only: a personal account shows its owner's Clerk photo.
    */
   avatarKey?: string | null;
-  /** null goes back to the link with the id. */
+  /**
+   * An individual account chooses its whole name; null goes back to the link with the id. An
+   * organization account chooses only the channel, "<channel>" or "<organization>/<channel>",
+   * once its organization is verified (before, 409 link_name_requires_verification); null goes
+   * back to the channel from its name. The link it had keeps working.
+   */
   linkName?: string | null;
   country?: string | null;
   timeZone?: string | null;

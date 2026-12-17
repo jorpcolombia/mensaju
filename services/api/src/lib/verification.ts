@@ -6,6 +6,7 @@ import { env } from "../env.js";
 import { listAdminUserIds } from "../config/admins.js";
 import { getVerifiedEmails } from "./clerkUsers.js";
 import type { Recipient } from "./email.js";
+import { relinkOrganizationAccounts } from "./accountLinks.js";
 import { HttpError } from "./httpError.js";
 import { enqueue } from "./jobs.js";
 
@@ -97,6 +98,8 @@ export async function applyDecision(
     target.doc.approvedBy = adminId;
   }
   await doc.save();
+  // Once verified, its accounts' links carry its name instead of a random one.
+  if (action === "approve" && target.kind === "organization") await relinkOrganizationAccounts(target.doc);
 
   await ApprovalAuditLog.create({
     ...auditTarget(target),

@@ -54,6 +54,7 @@ import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
+import { applyLinkName, findAccountByLink } from "../lib/accountLinks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -105,15 +106,16 @@ accountsRouter.get(
 );
 
 /**
- * Who is behind a public link, by its name or the account's id. Public, like the directory, but
- * unverified accounts open too: whoever has the link got it from them, and is told they are not verified.
+ * Who is behind a public link: by its name ("<organization>/<channel>" for a verified
+ * organization's accounts), a name it had before, or the account's id. Public, like the directory,
+ * but unverified accounts open too: whoever has the link got it from them, and is told they are not verified.
  */
 accountsRouter.get(
-  "/link/:name",
+  ["/link/:name", "/link/:organization/:channel"],
   asyncHandler(async (req, res) => {
-    const name = req.params.name!.toLowerCase();
-    const account =
-      (await Account.findOne({ linkName: name })) ?? (Types.ObjectId.isValid(name) ? await Account.findById(name) : null);
+    const { name: one, organization: prefix, channel } = req.params as Record<string, string | undefined>;
+    const name = (prefix ? `${prefix}/${channel}` : one!).toLowerCase();
+    const account = await findAccountByLink(name);
     const [dto] = account ? await toAccountDtos([account]) : [];
     if (!dto || isBlockedStatus(dto.approvalStatus)) return res.status(404).json({ error: "not_found" });
     const { id, name: accountName, description, avatarUrl, linkName, country, timeZone, language, approvalStatus } = dto;
@@ -194,7 +196,7 @@ accountsRouter.patch(
     await applyAvatarKey(account, avatarKey);
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) account.linkName = linkName ?? undefined;
+    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;

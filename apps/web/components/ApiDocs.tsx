@@ -688,8 +688,8 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
     "name": "Soporte",
     "description": "${t("Te ayudamos con tus pedidos.")}",
     "photoUrl": "/api/account/photo",
-    "link": "/m/acme-soporte",
-    "linkName": "acme-soporte",
+    "link": "/m/acme/soporte",
+    "linkName": "acme/soporte",
     "country": "CO",
     "timeZone": "America/Bogota",
     "language": "es",
@@ -723,8 +723,10 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
               "linkName",
               <>
                 {t.rich(
-                  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.",
+                  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.",
                   <code>/m/…</code>,
+                  <code>soporte</code>,
+                  <code>acme/soporte</code>,
                 )}
               </>,
             ],
@@ -748,7 +750,7 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
 curl -X PATCH {API}/account \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "name": "Soporte Acme", "linkName": "acme-soporte" }'`}</CodeBlock>
+  -d '{ "name": "Soporte Acme", "linkName": "soporte" }'`}</CodeBlock>
 
         <Endpoint method="PUT" path="/account/photo" needs="profile:write" />
         <p>
@@ -967,6 +969,7 @@ function fromMensaju(rawBody, header, secret) {
             ["404 not_found", t("No existe.")],
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
+            ["409 link_name_requires_verification", t("La organización aún no está verificada: su enlace es al azar.")],
             ["409 label_name_taken", t("Ya hay una etiqueta con ese nombre.")],
             ["409 shortcut_taken", t("Ya hay una respuesta rápida con ese atajo.")],
             [

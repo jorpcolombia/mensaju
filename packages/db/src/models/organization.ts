@@ -23,6 +23,8 @@ export interface OrganizationDoc {
   websiteUrl?: string;
   /** S3 key of the photo; its accounts show it when they have none of their own. */
   avatarKey?: string;
+  /** The first part of its accounts' links, /m/<linkName>/<channel>. Set once it is verified. */
+  linkName?: string;
   approvalStatus: ApprovalStatus;
   approvedAt?: Date;
   approvedBy?: Types.ObjectId;
@@ -59,6 +61,7 @@ const organizationSchema = new Schema<OrganizationDoc>(
     websites: { type: [{ type: String, maxlength: 2048 }], default: undefined },
     websiteUrl: { type: String, maxlength: 2048 },
     avatarKey: { type: String, maxlength: 1024 },
+    linkName: { type: String, maxlength: 30 },
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],
@@ -79,5 +82,6 @@ const organizationSchema = new Schema<OrganizationDoc>(
 );
 
 organizationSchema.index({ approvalStatus: 1, verificationRequestedAt: -1 });
+organizationSchema.index({ linkName: 1 }, { unique: true, sparse: true });
 
 export const Organization = model<OrganizationDoc>("Organization", organizationSchema);

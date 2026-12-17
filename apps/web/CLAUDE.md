@@ -10,7 +10,7 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - The signed-in user's organizations and accounts come from `useMe()` (`lib/me.ts`, shared; call `reload()` after changing one), and the account menu (`AccountSwitcher`) stores the chosen organization/account in `lib/scope.ts`, which filters the staff inbox.
 - Organization and account settings are one route per section inside a layout with a left menu (`components/settings/*`).
 - The API documentation (`components/ApiDocs.tsx`) is public at `/docs`, linked from the site footer, and also a section of each organization's settings (`/panel/organizations/:id/api`, admins only), written by hand: update it whenever a route usable with an API token changes. The MCP guide is `components/settings/McpGuide.tsx`.
-- Every account has a public link, `/m/<linkName or id>` (`app/m/[name]`); build it with `accountLinkPath`. Message requests and blocked accounts show in a Solicitudes tab in both inboxes (`InboxTabs`, `RequestBanner`). Broadcast lists are at `/conversations/broadcasts`; a customer's own data at `/account`.
+- Every account has a public link, `/m/<linkName or id>` (`app/m/[name]`, and `app/m/[name]/[channel]` for a verified organization's `<organization>/<channel>`; both render `components/AccountLinkPage.tsx`, which redirects an old name to the current one); build it with `accountLinkPath`. Message requests and blocked accounts show in a Solicitudes tab in both inboxes (`InboxTabs`, `RequestBanner`). Broadcast lists are at `/conversations/broadcasts`; a customer's own data at `/account`.
 
 ## Languages
 

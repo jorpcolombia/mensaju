@@ -74,6 +74,8 @@ export const en = {
     "Check the web addresses: they should look like mycompany.com.",
   "Otra cuenta ya usa ese nombre. Prueba con otro.":
     "Another account already uses that name. Try a different one.",
+  "Para elegir el enlace, primero verifica la organización.":
+    "To choose the link, verify the organization first.",
   "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
     "Use only unaccented letters, numbers and hyphens, between 3 and 30.",
   "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
@@ -707,8 +709,12 @@ export const en = {
   "Enlace guardado.": "Link saved.",
   "De {0} a {1} letras sin tilde, números o guiones.":
     "{0} to {1} unaccented letters, numbers or hyphens.",
-  "Si lo cambias, el enlace anterior deja de funcionar.":
-    "If you change it, the old link stops working.",
+  "Si lo cambias, el enlace anterior sigue funcionando.":
+    "If you change it, the old link keeps working.",
+  organizacion: "organization",
+  "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
+    "While the organization isn't verified, the link is a random sequence. Once verified it becomes {0}/m/<organization>/<channel>, and this one keeps working.",
+  "Verificar la organización": "Verify the organization",
   // components/CodeBlock.tsx
   TU_CLAVE: "YOUR_KEY",
   // components/settings/Fields.tsx
@@ -1004,8 +1010,8 @@ export const en = {
     "The name, up to 200 characters.",
   "Opcional. Hasta 1000 caracteres.":
     "Optional. Up to 1000 characters.",
-  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
-    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.":
+    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens. An organization account chooses only the channel, {1} or {2}, and only once the organization is verified; until then the link is random. The old link keeps working.",
   "Opcional. El código ISO del país, como {0}.":
     "Optional. The country's ISO code, like {0}.",
   "Opcional. La zona horaria, como {0}.":
@@ -1026,6 +1032,8 @@ export const en = {
     "A personal account shows its owner's photo.",
   "Otra cuenta ya usa ese nombre de enlace.":
     "Another account already uses that link name.",
+  "La organización aún no está verificada: su enlace es al azar.":
+    "The organization isn't verified yet: its link is random.",
   "Falta el encabezado {0}.":
     "The {0} header is missing.",
   "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":

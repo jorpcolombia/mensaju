@@ -67,6 +67,7 @@ const MESSAGES: [code: string, text: Text][] = [
   ["account_limit_reached", "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra."],
   ["invalid_website", "Revisa las direcciones web: deben verse como miempresa.com."],
   ["link_name_taken", "Otra cuenta ya usa ese nombre. Prueba con otro."],
+  ["link_name_requires_verification", "Para elegir el enlace, primero verifica la organización."],
   ["invalid_link_name", "Usa solo letras sin tilde, números y guiones, entre 3 y 30."],
   ["contact_not_sent", "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos."],
   ["invalid_email", "Revisa el correo: parece que está incompleto."],

@@ -1,5 +1,7 @@
 export const LINK_NAME_MIN = 3;
 export const LINK_NAME_MAX = 30;
+/** What an unverified organization's accounts get: they can't choose, so nobody passes for another. */
+export const RANDOM_LINK_NAME_LENGTH = 12;
 
 /** Small letters, numbers and hyphens inside. Never what could be an account's id, which also opens its link. */
 export function isLinkName(name: string): boolean {
@@ -20,6 +22,17 @@ export function toLinkName(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, LINK_NAME_MAX)
     .replace(/^-|-$/g, "");
+}
+
+/**
+ * An account of a verified organization is linked as "<organization>/<channel>"; any other
+ * account by one name. Splits the first kind: "acme/soporte" gives { organization: "acme", channel: "soporte" }.
+ */
+export function splitLinkName(linkName: string): { organization?: string; channel: string } {
+  const slash = linkName.indexOf("/");
+  return slash < 0
+    ? { channel: linkName }
+    : { organization: linkName.slice(0, slash), channel: linkName.slice(slash + 1) };
 }
 
 /** Where anyone can start a conversation with the account. Its id works too, and never changes. */

@@ -23,6 +23,7 @@ import type {
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadOrganization } from "../middleware/organizationContext.js";
+import { newOrganizationAccountLinkName, relinkOrganizationAccounts } from "../lib/accountLinks.js";
 import { consumeOrgInvite, createOrgInvite, peekOrgInvite } from "../lib/inviteStore.js";
 import { sendOrgInviteEmail } from "../lib/email.js";
 import { getVerifiedEmails } from "../lib/clerkUsers.js";
@@ -72,7 +73,12 @@ organizationsRouter.post(
       userId: req.user!._id,
       role: "admin",
     });
-    await Account.create({ ownerType: "organization", organizationId: organization._id, name });
+    await Account.create({
+      ownerType: "organization",
+      organizationId: organization._id,
+      name,
+      linkName: await newOrganizationAccountLinkName(organization, name),
+    });
 
     const body: CreateOrganizationResponse = { organization: await presentOrganization(organization) };
     res.status(201).json(body);
@@ -142,6 +148,7 @@ organizationsRouter.patch(
     const organization = req.organization!;
 
     await applyAvatarKey(organization, avatarKey);
+    const renamed = name !== undefined && name !== organization.name;
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
@@ -150,6 +157,8 @@ organizationsRouter.patch(
       organization.websiteUrl = undefined;
     }
     await organization.save();
+    // Its accounts' links start with its name; the old ones keep working.
+    if (renamed) await relinkOrganizationAccounts(organization);
 
     const body: UpdateOrganizationProfileResponse = {
       organization: await presentOrganization(organization),
@@ -326,6 +335,7 @@ organizationsRouter.post(
       organizationId: req.organization!._id,
       name,
       description,
+      linkName: await newOrganizationAccountLinkName(req.organization!, name),
     });
     const [dto] = await toAccountDtos([account]);
     const body: CreateAccountResponse = {

@@ -74,6 +74,8 @@ export const pt: Record<Text, string> = {
   "Revisa las direcciones web: deben verse como miempresa.com.":
     "Confira os endereços dos sites: devem ser como minhaempresa.com.",
   "Otra cuenta ya usa ese nombre. Prueba con otro.": "Outra conta já usa esse nome. Tente outro.",
+  "Para elegir el enlace, primero verifica la organización.":
+    "Para escolher o link, verifique a organização primeiro.",
   "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
     "Use apenas letras sem acento, números e hifens, entre 3 e 30.",
   "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
@@ -710,8 +712,12 @@ export const pt: Record<Text, string> = {
   "Enlace guardado.": "Link salvo.",
   "De {0} a {1} letras sin tilde, números o guiones.":
     "De {0} a {1} letras sem acento, números ou hifens.",
-  "Si lo cambias, el enlace anterior deja de funcionar.":
-    "Se você alterar, o link anterior deixa de funcionar.",
+  "Si lo cambias, el enlace anterior sigue funcionando.":
+    "Se você alterar, o link anterior continua funcionando.",
+  organizacion: "organizacao",
+  "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
+    "Enquanto a organização não estiver verificada, o link é uma sequência aleatória. Ao ser verificada, passa a ser {0}/m/<organização>/<canal>, e este continua funcionando.",
+  "Verificar la organización": "Verificar a organização",
   // components/CodeBlock.tsx
   TU_CLAVE: "SUA_CHAVE",
   // components/settings/Fields.tsx
@@ -1007,8 +1013,8 @@ export const pt: Record<Text, string> = {
     "O nome, com até 200 caracteres.",
   "Opcional. Hasta 1000 caracteres.":
     "Opcional. Até 1000 caracteres.",
-  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
-    "Opcional. O nome do link público ({0}): de 3 a 30 letras minúsculas, números e hífens.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.":
+    "Opcional. O nome do link público ({0}): de 3 a 30 letras minúsculas, números e hifens. Numa conta de organização só se escolhe o canal, {1} ou {2}, e só com a organização verificada; antes, o link é aleatório. O link anterior continua funcionando.",
   "Opcional. El código ISO del país, como {0}.":
     "Opcional. O código ISO do país, como {0}.",
   "Opcional. La zona horaria, como {0}.":
@@ -1029,6 +1035,8 @@ export const pt: Record<Text, string> = {
     "Uma conta pessoal mostra a foto do seu dono.",
   "Otra cuenta ya usa ese nombre de enlace.":
     "Outra conta já usa esse nome de link.",
+  "La organización aún no está verificada: su enlace es al azar.":
+    "A organização ainda não está verificada: seu link é aleatório.",
   "Falta el encabezado {0}.":
     "Falta o cabeçalho {0}.",
   "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":

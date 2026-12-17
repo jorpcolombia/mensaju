@@ -109,7 +109,7 @@ To prevent spam and abuse before an organization is verified:
 
 ## Account links
 
-Each account has a link, like WhatsApp's `wa.me`, for its website or social networks: `/m/<name>`. The name is chosen in the account's **Enlace** section; the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+Each account has a link, like WhatsApp's `wa.me`, for its website or social networks. A verified organization's accounts have `/m/<organization>/<channel>`, where the channel is chosen in the account's **Enlace** section; until the organization is verified the link is a random sequence. A personal account chooses its whole `/m/<name>`. A link that changes keeps working, and the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
 
 ## How customers sign in
 

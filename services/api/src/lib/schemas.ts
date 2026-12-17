@@ -123,6 +123,15 @@ export const updateOrganizationMemberSchema = z.object({
   role: z.enum(["admin", "member"]),
 });
 
+/** A name, or "<organization>/<channel>" for an organization account (`applyLinkName` checks the rest). */
+const linkNameField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v.split("/").length <= 2 && v.split("/").every(isLinkName), "invalid_link_name")
+  .nullable()
+  .optional();
+
 export const createAccountSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(1000).optional(),
@@ -133,7 +142,7 @@ export const updateAccountSchema = z
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).optional(),
     avatarKey: z.string().min(1).max(1024).nullable().optional(),
-    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    linkName: linkNameField,
     country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
     language: z.enum(LANGUAGES).nullable().optional(),
@@ -146,7 +155,7 @@ export const updateAccountProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).optional(),
-    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    linkName: linkNameField,
     country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
     language: z.enum(LANGUAGES).nullable().optional(),

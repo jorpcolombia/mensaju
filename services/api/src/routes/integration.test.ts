@@ -1338,44 +1338,89 @@ describeDb("account link, country and time zone", () => {
     request(app).patch(`/accounts/${id}`).set(auth(token)).send(body);
   const open = (name: unknown) => request(app).get(`/accounts/link/${name}`);
 
-  it("opens by its id, and by the name chosen for it, to anyone", async () => {
-    const { account, token } = await makeOrg("pending");
+  /** Another account of the organization; free allows only one, enterprise has no limit. */
+  const create = async (token: string, orgId: unknown, name: string) => {
+    await db.Organization.updateOne({ _id: orgId }, { plan: "enterprise" });
+    return request(app).post(`/organizations/${orgId}/accounts`).set(auth(token)).send({ name });
+  };
+  const verify = async (orgId: unknown) => {
+    const { applyDecision } = await import("../lib/verification.js");
+    const { Types } = await import("mongoose");
+    const organization = await db.Organization.findById(orgId);
+    await applyDecision({ kind: "organization", doc: organization! }, "approve", new Types.ObjectId());
+  };
+
+  it("gives an unverified organization's accounts a random link they can't choose", async () => {
+    const { org, account, token } = await makeOrg("pending");
     expect((await open(account._id)).body.account).toEqual({
       id: String(account._id),
       websites: [],
       name: "Acme support",
       verified: false,
     });
+    const created = await create(token, org._id, "Ventas");
+    const linkName = created.body.account.linkName as string;
+    expect(linkName).toMatch(/^[a-z2-9]{12}$/);
+    expect((await open(linkName)).body.account).toMatchObject({ id: created.body.account.id, verified: false });
+    const refused = await save(token, created.body.account.id, { linkName: "acme-ventas" });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe("link_name_requires_verification");
+
+    // Once verified the link is /m/<organization>/<channel>, and the random one still opens it.
+    await verify(org._id);
+    const ventas = await db.Account.findById(created.body.account.id);
+    expect(ventas!.linkName).toBe("acme/ventas");
+    expect((await open("acme/ventas")).body.account).toMatchObject({ linkName: "acme/ventas", verified: true });
+    expect((await open(linkName)).body.account.id).toBe(created.body.account.id);
+    expect((await db.Account.findById(account._id))!.linkName).toBe("acme/acme-support");
+  });
+
+  it("lets a verified organization choose the channel, never the organization part", async () => {
+    const { org, account, token } = await makeOrg("approved");
     const saved = await save(token, account._id, {
-      linkName: "Acme-Soporte",
+      linkName: "Soporte",
       country: "CO",
       timeZone: "America/Bogota",
     });
-    expect(saved.body.account).toMatchObject({ linkName: "acme-soporte", country: "CO", timeZone: "America/Bogota" });
-    for (const name of ["acme-soporte", "ACME-soporte", account._id]) {
+    expect(saved.body.account).toMatchObject({ linkName: "acme/soporte", country: "CO", timeZone: "America/Bogota" });
+    for (const name of ["acme/soporte", "ACME/Soporte", account._id]) {
       expect((await open(name)).body.account).toMatchObject({ id: String(account._id), country: "CO" });
     }
-    // Renaming the account keeps the rest, and null takes each one away.
-    await save(token, account._id, { name: "Otra" });
-    expect((await open("acme-soporte")).body.account.name).toBe("Otra");
-    await save(token, account._id, { linkName: null, timeZone: null });
-    expect((await open("acme-soporte")).status).toBe(404);
+    expect((await save(token, account._id, { linkName: "acme/ayuda" })).body.account.linkName).toBe("acme/ayuda");
+    expect((await save(token, account._id, { linkName: "otra/ayuda" })).status).toBe(400);
+    // The old ones keep opening it.
+    expect((await open("acme/soporte")).body.account.id).toBe(String(account._id));
+    // New accounts start under the organization, from their name.
+    expect((await create(token, org._id, "Ayuda")).body.account.linkName).toBe("acme/ayuda-2");
+    // Renaming the organization moves them all, and the old links still open.
+    await request(app).patch(`/organizations/${org._id}`).set(auth(token)).send({ name: "Acme Global" });
+    expect((await db.Account.findById(account._id))!.linkName).toBe("acme-global/ayuda");
+    expect((await open("acme/ayuda")).body.account.id).toBe(String(account._id));
+    // Renaming the account keeps its channel; null takes the timeZone away.
+    await save(token, account._id, { name: "Otra", timeZone: null });
     const stored = await db.Account.findById(account._id);
-    expect(stored).toMatchObject({ country: "CO" });
+    expect(stored).toMatchObject({ country: "CO", linkName: "acme-global/ayuda" });
     expect(stored!.timeZone).toBeUndefined();
   });
 
   it("gives each name to one account, and refuses what is not valid", async () => {
     const first = await makeOrg("approved", "Uno");
     const second = await makeOrg("approved", "Dos");
-    expect((await save(first.token, first.account._id, { linkName: "tienda" })).status).toBe(200);
-    const taken = await save(second.token, second.account._id, { linkName: "tienda" });
+    expect((await save(first.token, first.account._id, { linkName: "tienda" })).body.account.linkName).toBe(
+      "uno/tienda",
+    );
+    expect((await save(second.token, second.account._id, { linkName: "tienda" })).body.account.linkName).toBe(
+      "dos/tienda",
+    );
+    const other = await create(first.token, first.org._id, "Otra");
+    const taken = await save(first.token, other.body.account.id, { linkName: "tienda" });
     expect(taken.status).toBe(409);
     expect(taken.body.error).toBe("link_name_taken");
     for (const wrong of [
       { linkName: "ab" },
       { linkName: "con espacio" },
       { linkName: "-tienda" },
+      { linkName: "a/b/c" },
       { linkName: String(first.account._id) },
       { country: "XX" },
       { timeZone: "Bogota" },
@@ -1383,7 +1428,26 @@ describeDb("account link, country and time zone", () => {
     ]) {
       expect((await save(second.token, second.account._id, wrong)).status).toBe(400);
     }
-    expect((await open("tienda")).body.account).toMatchObject({ id: String(first.account._id), verified: true });
+    expect((await open("uno/tienda")).body.account).toMatchObject({ id: String(first.account._id), verified: true });
+  });
+
+  it("gives two verified organizations of the same name different links", async () => {
+    const first = await makeOrg("pending", "Clinica");
+    const second = await makeOrg("pending", "Clínica");
+    await verify(first.org._id);
+    await verify(second.org._id);
+    expect((await db.Account.findById(first.account._id))!.linkName).toBe("clinica/clinica-support");
+    expect((await db.Account.findById(second.account._id))!.linkName).toBe("clinica-2/clinica-support");
+  });
+
+  it("lets an individual account choose its whole name", async () => {
+    const user = await db.User.create({ clerkUserId: "user_solo", displayName: "Solo" });
+    const account = await db.Account.create({ ownerType: "individual", ownerUserId: user._id, name: "Solo" });
+    const saved = await save("clerk:user_solo", account._id, { linkName: "Ana-Tienda" });
+    expect(saved.body.account.linkName).toBe("ana-tienda");
+    expect((await open("ana-tienda")).body.account.id).toBe(String(account._id));
+    await save("clerk:user_solo", account._id, { linkName: null });
+    expect((await open("ana-tienda")).status).toBe(404);
   });
 
   it("does not open for a suspended organization or a name nobody has", async () => {
@@ -3832,9 +3896,9 @@ describeDb("files and profile through an API token", () => {
     const edited = await request(app)
       .patch("/account")
       .set(auth(editor))
-      .send({ name: "Soporte Acme", linkName: "acme-soporte", country: "CO", websites: ["https://acme.com"] });
+      .send({ name: "Soporte Acme", linkName: "soporte", country: "CO", websites: ["https://acme.com"] });
     expect(edited.status).toBe(200);
-    expect(edited.body.account).toMatchObject({ name: "Soporte Acme", link: "/m/acme-soporte", country: "CO" });
+    expect(edited.body.account).toMatchObject({ name: "Soporte Acme", link: "/m/acme/soporte", country: "CO" });
     expect((await db.Account.findById(account._id))!.name).toBe("Soporte Acme");
 
     const png = Buffer.from("png bytes");

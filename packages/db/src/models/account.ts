@@ -55,8 +55,13 @@ export interface AccountDoc {
   description?: string;
   /** S3 key of the profile photo. */
   avatarKey?: string;
-  /** The name in its public link, /m/<linkName>. */
+  /**
+   * The name in its public link, /m/<linkName>: "<organization>/<channel>" for the accounts of
+   * a verified organization, random for those of one that isn't yet, chosen for individual accounts.
+   */
   linkName?: string;
+  /** The ones it had before: they still open its link. */
+  formerLinkNames?: string[];
   /** ISO code, e.g. "CO". */
   country?: string;
   /** IANA name, e.g. "America/Bogota". */
@@ -93,7 +98,8 @@ const accountSchema = new Schema<AccountDoc>(
     name: { type: String, required: true, maxlength: 200 },
     description: { type: String, maxlength: 1000 },
     avatarKey: { type: String, maxlength: 1024 },
-    linkName: { type: String, maxlength: 30 },
+    linkName: { type: String, maxlength: 64 },
+    formerLinkNames: { type: [{ type: String, maxlength: 64 }], default: undefined },
     country: { type: String, maxlength: 2 },
     timeZone: { type: String, maxlength: 64 },
     language: { type: String, enum: LANGUAGE_NAMES },
@@ -117,6 +123,7 @@ const accountSchema = new Schema<AccountDoc>(
 
 accountSchema.index({ organizationId: 1 });
 accountSchema.index({ linkName: 1 }, { unique: true, sparse: true });
+accountSchema.index({ formerLinkNames: 1 }, { sparse: true });
 // A user can own at most one individual account.
 accountSchema.index(
   { ownerUserId: 1 },

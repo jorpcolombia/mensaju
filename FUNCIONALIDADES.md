@@ -84,10 +84,15 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Enlace público de la cuenta
 - **Qué hace:** `/m/<nombre o id>`, como `wa.me`. Muestra la cuenta y si está verificada, pide entrar si hace falta y abre la conversación. `?text=` deja un mensaje escrito, sin enviarlo.
-- **Reglas:** abre también para cuentas sin verificar (con aviso), nunca para cuentas bloqueadas. Al abrirlo con un idioma de cuenta, la página usa ese idioma.
-- **Web:** `app/m/[name]`; el nombre se elige en `/panel/accounts/:id/link`.
-- **API:** `GET /accounts/link/:name`.
-- **Código:** `accountLinkPath`.
+- **Reglas:**
+  - En una cuenta de organización verificada el enlace es `/m/<organización>/<canal>`: la primera parte sale del nombre de la organización (con `-2`, `-3`… si otra verificada ya la tiene) y el canal lo eligen sus administradores (al principio, el nombre de la cuenta).
+  - Mientras la organización no está verificada, sus cuentas tienen un enlace aleatorio de 12 caracteres que no se puede elegir, para que nadie reparta un enlace que parezca de otro. Al verificarla, o al cambiarle el nombre, los enlaces pasan al formato nuevo.
+  - Un enlace que cambia sigue abriendo la cuenta y lleva al actual. El del id funciona siempre.
+  - Las cuentas personales eligen su nombre completo, `/m/<nombre>`.
+  - Abre también para cuentas sin verificar (con aviso), nunca para cuentas bloqueadas. Al abrirlo con un idioma de cuenta, la página usa ese idioma.
+- **Web:** `app/m/[name]` y `app/m/[name]/[channel]`; el nombre o el canal se elige en `/panel/accounts/:id/link`.
+- **API:** `GET /accounts/link/:name`, `GET /accounts/link/:organization/:channel`; `linkName` en `PATCH /accounts/:id` y `PATCH /account` (`409 link_name_requires_verification` antes de verificar).
+- **Código:** `lib/accountLinks.ts`, `accountLinkPath`. Para dar enlace a las cuentas de antes: `src/scripts/relinkAccounts.ts`.
 
 ### Stickers de la organización
 - **Qué hace:** los administradores suben packs de stickers propios. Se convierten a WebP de 512×512 y los pueden enviar los dos lados de las conversaciones de sus cuentas.

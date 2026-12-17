@@ -15,6 +15,7 @@ import { resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus } from "../lib/accessControl.js";
 import { applyAvatarKey, MAX_AVATAR_BYTES } from "../lib/avatars.js";
 import { buildAvatarKey, getObjectStream, putObjectStream } from "../lib/s3.js";
+import { applyLinkName } from "../lib/accountLinks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import { updateAccountProfileSchema, updateAutoRepliesSchema } from "../lib/schemas.js";
@@ -97,7 +98,7 @@ accountRouter.patch(
     const account = req.apiAccount!;
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) account.linkName = linkName ?? undefined;
+    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
