@@ -49,16 +49,17 @@ const conversationSchema = new Schema<ConversationDoc>(
 // One thread per account-customer pair.
 conversationSchema.index({ accountId: 1, customerId: 1 }, { unique: true });
 
+// Each ends in _id because the lists sort by it too (CONVERSATION_ORDER), to break ties.
 // Serves the agent-side "list an account's conversations" query, sorted by
 // recency (GET /conversations as staff).
-conversationSchema.index({ accountId: 1, lastMessageAt: -1 });
+conversationSchema.index({ accountId: 1, lastMessageAt: -1, _id: -1 });
 
 // Serves the customer-side "list my conversations across all accounts" query,
 // sorted by recency (GET /conversations with req.customerId).
-conversationSchema.index({ customerId: 1, lastMessageAt: -1 });
+conversationSchema.index({ customerId: 1, lastMessageAt: -1, _id: -1 });
 
 // Serves the inbox filtered by a label.
-conversationSchema.index({ labelIds: 1, lastMessageAt: -1 });
+conversationSchema.index({ labelIds: 1, lastMessageAt: -1, _id: -1 });
 
 export const Conversation = model<ConversationDoc>("Conversation", conversationSchema);
 

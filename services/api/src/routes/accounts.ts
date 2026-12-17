@@ -495,6 +495,7 @@ accountsRouter.patch(
       hook.disabledAt = undefined;
       hook.disabledReason = undefined;
       hook.consecutiveFailures = 0;
+      hook.failingSince = undefined;
     } else if (enabled === false && !hook.disabledAt) {
       hook.disabledAt = new Date();
       hook.disabledReason = "manual";

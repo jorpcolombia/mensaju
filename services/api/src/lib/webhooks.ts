@@ -8,8 +8,13 @@ import { postWebhook } from "./webhookTransport.js";
 // Each account can have its own server told what happens in its conversations. One job per
 // webhook and event, retried by the queue; every try is logged for a week.
 
-/** Failed tries in a row (an event is tried up to five times) before a webhook is turned off. */
+/** Failed tries in a row (an event is tried up to ten times) before a webhook is turned off… */
 export const MAX_CONSECUTIVE_FAILURES = 50;
+/**
+ * …and only once it has been failing this long, so that a server down for an afternoon gets its
+ * events when it comes back instead of a webhook turned off (which drops the tries still waiting).
+ */
+export const FAILING_FOR_MS = 24 * 60 * 60 * 1000;
 
 export function generateWebhookSecret(): string {
   return `whsec_${randomBytes(32).toString("base64url")}`;
@@ -112,14 +117,24 @@ export async function sendToWebhook(
   }).catch(() => {});
 
   if (ok) {
-    await Webhook.updateOne({ _id: hook._id }, { $set: { consecutiveFailures: 0, lastSuccessAt: new Date() } });
+    await Webhook.updateOne(
+      { _id: hook._id },
+      { $set: { consecutiveFailures: 0, lastSuccessAt: new Date() }, $unset: { failingSince: 1 } },
+    );
   } else if (payload.type !== "webhook.test") {
+    const now = new Date();
     const updated = await Webhook.findOneAndUpdate(
       { _id: hook._id },
-      { $inc: { consecutiveFailures: 1 }, $set: { lastFailureAt: new Date() } },
+      // $min sets it when it is missing and keeps it when the run already began.
+      { $inc: { consecutiveFailures: 1 }, $set: { lastFailureAt: now }, $min: { failingSince: now } },
       { new: true },
     );
-    if (updated && !updated.disabledAt && updated.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+    if (
+      updated &&
+      !updated.disabledAt &&
+      updated.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES &&
+      now.getTime() - (updated.failingSince ?? now).getTime() >= FAILING_FOR_MS
+    ) {
       await Webhook.updateOne(
         { _id: hook._id, disabledAt: { $exists: false } },
         { $set: { disabledAt: new Date(), disabledReason: "failures" } },

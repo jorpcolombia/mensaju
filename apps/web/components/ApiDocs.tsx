@@ -875,7 +875,7 @@ function fromMensaju(rawBody, header, secret) {
 }`}</CodeBlock>
         <p>
           {t.rich(
-            "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.",
+            "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.",
             <code>Mensaju-Delivery</code>,
           )}
         </p>
@@ -924,6 +924,7 @@ function fromMensaju(rawBody, header, secret) {
           title={t("Error")}
           rows={[
             ["400 invalid_request", <>{t.rich("Falta un dato o no es válido. {0} dice cuál.", <code>issues</code>)}</>],
+            ["400 invalid_json", t("El cuerpo de la petición no es JSON válido.")],
             ["400 file_not_found", <>{t.rich("Ese {0} no se subió a esa conversación.", <code>fileId</code>)}</>],
             [
               "400 attachment_type_mismatch",

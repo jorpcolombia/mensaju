@@ -26,6 +26,8 @@ export const pt: Record<Text, string> = {
   "Ya tienes 20 paquetes. Elimina alguno para crear otro.":
     "Você já tem 20 pacotes. Exclua algum para criar outro.",
   "La imagen debe pesar 5 MB o menos.": "A imagem deve ter no máximo 5 MB.",
+  "No pudimos leer lo que enviaste. Recarga la página e inténtalo de nuevo.":
+    "Não conseguimos ler o que você enviou. Recarregue a página e tente de novo.",
   "El mensaje al que respondes ya no existe.":
     "A mensagem que você está respondendo não existe mais.",
   "Ya pasó el tiempo para cambiar este mensaje.": "O prazo para alterar esta mensagem já passou.",
@@ -947,6 +949,7 @@ export const pt: Record<Text, string> = {
   Error: "Erro",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Falta um dado ou ele não é válido. {0} diz qual.",
+  "El cuerpo de la petición no es JSON válido.": "O corpo da requisição não é um JSON válido.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "O {0} não corresponde ao {1}, ou esse documento não é permitido.",
   "El mensaje no tiene texto que cambiar.": "A mensagem não tem texto para alterar.",
@@ -1582,8 +1585,8 @@ export const pt: Record<Text, string> = {
     "Pode me enviar a fatura?",
   "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
     "Para saber que vem do Mensaju, calcule o HMAC-SHA256 de {0} com o segredo que mostramos ao criá-lo e compare com {1}. Rejeite os que tiverem um {2} de mais de 5 minutos atrás.",
-  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
-    "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 5 vezes no minuto seguinte; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas o webhook é desligado e precisa ser ligado de novo.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.":
+    "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 10 vezes durante cerca de 8 horas, esperando o dobro a cada vez; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas e mais de um dia sem uma resposta boa, o webhook é desligado e precisa ser ligado de novo.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "Você já enviou 3 mensagens para alguém que ainda não aceitou a solicitação. Espere a pessoa responder.",
   "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":

@@ -34,6 +34,7 @@ const MESSAGES: [code: string, text: Text][] = [
   ["sticker_pack_full", "El paquete ya tiene 30 stickers. Crea otro para agregar más."],
   ["too_many_sticker_packs", "Ya tienes 20 paquetes. Elimina alguno para crear otro."],
   ["payload_too_large", "La imagen debe pesar 5 MB o menos."],
+  ["invalid_json", "No pudimos leer lo que enviaste. Recarga la página e inténtalo de nuevo."],
   ["reply_not_found", "El mensaje al que respondes ya no existe."],
   ["too_late", "Ya pasó el tiempo para cambiar este mensaje."],
   ["too_many_pinned", "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra."],

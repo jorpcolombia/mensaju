@@ -28,7 +28,7 @@ import { listConversations } from "./conversations.js";
 import { incrWithTtl } from "./counter.js";
 import { HttpError } from "./httpError.js";
 import { editMessage, listMessages, markConversationRead, searchMessages, sendMessage } from "./messages.js";
-import { customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
+import { conversationCursor, customerName, messageText, objectId, searchMessagesQuerySchema } from "./schemas.js";
 import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools.js";
 import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
 import { createNote, listNotes, listTeam } from "./notes.js";
@@ -239,7 +239,7 @@ function registerReadTools(server: McpServer, req: Request) {
             "Qué buscar. No distingue mayúsculas ni tildes. Para un teléfono, al menos sus últimos 7 números.",
           ),
         limit: z.number().int().min(1).max(MAX_PAGE).default(20),
-        cursor: z.string().datetime().optional().describe("El nextCursor de la respuesta anterior, para ver más."),
+        cursor: conversationCursor.optional().describe("El nextCursor de la respuesta anterior, para ver más."),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

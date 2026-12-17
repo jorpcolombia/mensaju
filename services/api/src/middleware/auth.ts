@@ -1,7 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { verifyToken } from "@clerk/backend";
 import { env } from "../env.js";
-import { verifyCustomerToken } from "../lib/customerSession.js";
 import { limitIdentity } from "../lib/httpRateLimit.js";
 import { isAdminUserId } from "../config/admins.js";
 
@@ -58,20 +57,4 @@ export function requireAdminSession() {
       }
       next();
     });
-}
-
-/** Verifies a backend-issued customer JWT. */
-export function requireCustomerSession() {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const token = bearerToken(req);
-    if (!token) {
-      return res.status(401).json({ error: "unauthenticated" });
-    }
-    try {
-      req.customerId = verifyCustomerToken(token);
-    } catch {
-      return res.status(401).json({ error: "invalid_session" });
-    }
-    limitIdentity(`customer:${req.customerId}`, req, res, next);
-  };
 }

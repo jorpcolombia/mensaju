@@ -518,9 +518,18 @@ export const listMessagesQuerySchema = z.object({
   until: objectId.optional(),
 });
 
+/** The `nextCursor` of an inbox page: `<ISO date>_<conversation id>`, or a date alone as it used to be. */
+export const conversationCursor = z
+  .string()
+  .max(60)
+  .refine((value) => {
+    const [at, id, ...rest] = value.split("_");
+    return !rest.length && z.string().datetime().safeParse(at).success && (id === undefined || objectId.safeParse(id).success);
+  }, "invalid_cursor");
+
 export const listConversationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
-  before: z.string().datetime().optional(),
+  before: conversationCursor.optional(),
   accountId: objectId.optional(),
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),

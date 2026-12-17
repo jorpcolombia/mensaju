@@ -46,6 +46,14 @@ export type NewJob = {
   };
 }[JobName];
 
+/**
+ * Webhooks go to servers of the accounts, which may be down for a while: they are tried for longer
+ * than our own work, waiting 1, 2, 4… up to 256 minutes, about 8 and a half hours in all.
+ */
+const RETRIES: Partial<Record<JobName, Pick<JobsOptions, "attempts" | "backoff">>> = {
+  webhookDelivery: { attempts: 10, backoff: { type: "exponential", delay: 60_000 } },
+};
+
 const QUEUE = "jobs";
 // Environments may share a Redis server, and must not take each other's work.
 const PREFIX = `mensaju:${env.mongoDbName ?? "default"}`;
@@ -70,7 +78,9 @@ export async function enqueue(...jobs: NewJob[]): Promise<void> {
   if (!jobs.length) return;
   try {
     queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
-    await queue.addBulk(jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { jobId: id, delay } })));
+    await queue.addBulk(
+      jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { ...RETRIES[name], jobId: id, delay } })),
+    );
   } catch (err) {
     console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
   }

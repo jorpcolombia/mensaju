@@ -22,8 +22,10 @@ export interface WebhookDoc {
   secret: string;
   events: WebhookEvent[];
   createdBy: Types.ObjectId;
-  /** Failed tries in a row; too many turn it off. */
+  /** Failed tries in a row; too many, for long enough, turn it off. */
   consecutiveFailures: number;
+  /** When the current run of failures began; unset while it works. */
+  failingSince?: Date;
   disabledAt?: Date;
   /** "failures" when it was turned off for failing, "manual" when someone did. */
   disabledReason?: "failures" | "manual";
@@ -41,6 +43,7 @@ const webhookSchema = new Schema<WebhookDoc>(
     events: { type: [{ type: String, enum: WEBHOOK_EVENTS }], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     consecutiveFailures: { type: Number, default: 0 },
+    failingSince: { type: Date },
     disabledAt: { type: Date },
     disabledReason: { type: String, enum: ["failures", "manual"] },
     lastSuccessAt: { type: Date },

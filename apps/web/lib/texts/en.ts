@@ -26,6 +26,8 @@ export const en = {
   "Ya tienes 20 paquetes. Elimina alguno para crear otro.":
     "You already have 20 packs. Delete one to create another.",
   "La imagen debe pesar 5 MB o menos.": "The image must be 5 MB or smaller.",
+  "No pudimos leer lo que enviaste. Recarga la página e inténtalo de nuevo.":
+    "We couldn't read what you sent. Reload the page and try again.",
   "El mensaje al que respondes ya no existe.": "The message you're replying to no longer exists.",
   "Ya pasó el tiempo para cambiar este mensaje.": "It's too late to change this message.",
   "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
@@ -943,6 +945,7 @@ export const en = {
   Error: "Error",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Something is missing or not valid. {0} says what.",
+  "El cuerpo de la petición no es JSON válido.": "The request body isn't valid JSON.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "The {0} doesn't match the {1}, or that document isn't allowed.",
   "El mensaje no tiene texto que cambiar.": "The message has no text to change.",
@@ -1577,8 +1580,8 @@ export const en = {
     "Can you send me the invoice?",
   "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
     "To know it comes from Mensaju, compute the HMAC-SHA256 of {0} with the secret we showed you when creating it and compare it with {1}. Reject those with a {2} older than 5 minutes.",
-  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
-    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 5 times over the next minute; use {0} so you don't process the same event twice. After 50 failures in a row the webhook turns off and has to be turned on again.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.":
+    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 10 times over about 8 hours, waiting twice as long each time; use {0} so you don't process the same event twice. After 50 failures in a row and more than a day without a good answer, the webhook turns off and has to be turned on again.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "You already sent 3 messages to someone who hasn't accepted the request yet. Wait for them to reply.",
   "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":

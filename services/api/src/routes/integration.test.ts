@@ -504,6 +504,47 @@ describeDb("access control", () => {
   });
 });
 
+describeDb("inbox pages", () => {
+  it("answers 400 to a body that isn't JSON", async () => {
+    const { token } = await makeOrg("approved");
+    const res = await request(app)
+      .post("/messages")
+      .set(auth(token))
+      .set("Content-Type", "application/json")
+      .send('{"text": ');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "invalid_json" });
+  });
+
+  it("skips no conversation when several share the same moment", async () => {
+    const { token } = await makeOrg("approved");
+    for (let i = 0; i < 5; i++) await writeFirst(token, `tie${i}@example.com`);
+    await acceptAll();
+    // As a broadcast leaves them: all at the same millisecond.
+    await db.Conversation.updateMany({}, { lastMessageAt: new Date("2026-01-01T00:00:00.000Z") });
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const res = await request(app)
+        .get("/conversations")
+        .query({ limit: 2, ...(cursor ? { before: cursor } : {}) })
+        .set(auth(token));
+      expect(res.status).toBe(200);
+      seen.push(...res.body.conversations.map((c: { id: string }) => c.id));
+      cursor = res.body.nextCursor;
+    } while (cursor);
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(5);
+
+    // A cursor of before, a date alone, is still understood.
+    const old = await request(app).get("/conversations").query({ before: "2026-01-02T00:00:00.000Z" }).set(auth(token));
+    expect(old.body.conversations).toHaveLength(5);
+    const bad = await request(app).get("/conversations").query({ before: "2026-01-02_nope" }).set(auth(token));
+    expect(bad.status).toBe(400);
+  });
+});
+
 describeDb("finding conversations", () => {
   async function writeTo(token: string, phone: string, text: string, name?: string) {
     const res = await request(app)
@@ -3539,7 +3580,11 @@ describeDb("webhooks", () => {
     const { token, account } = await makeOrg("approved");
     const accountId = String(account._id);
     const made = await create(token, accountId, { url: "https://example.com/hook", events: ["message.created"] });
-    await db.Webhook.updateOne({ _id: made.body.webhook.id }, { consecutiveFailures: 49 });
+    // Failing for two days: the next failure turns it off.
+    await db.Webhook.updateOne(
+      { _id: made.body.webhook.id },
+      { consecutiveFailures: 49, failingSince: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
+    );
     webhookAnswer.statusCode = 500;
     await writeFirst(token);
     await vi.waitFor(async () => {
