@@ -65,6 +65,10 @@ Whenever a task adds or changes a feature (in the web, the inbox, settings, mess
 
 If nothing in the API needs to change, say so and why.
 
+## Feature list: keep it current
+
+[FUNCIONALIDADES.md](FUNCIONALIDADES.md) is the internal list of everything the application does, in Spanish, by area. In the same commit that adds, changes or removes a feature (web, API, MCP tool, webhook event, admin panel, plan limit…), update its line or add one, and the "Última actualización" date. Move what it finishes out of the pending tables of [ROADMAP.md](ROADMAP.md).
+
 ## Architecture
 
 ### Workspaces

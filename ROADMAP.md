@@ -1,6 +1,6 @@
 # Hoja de ruta de Mensaju
 
-Revisión del alcance a diciembre de 2026 y funcionalidades propuestas, por prioridad. Lo que ya existe está en el [README](README.md#status).
+Revisión del alcance a diciembre de 2026 y funcionalidades propuestas, por prioridad. Lo que ya existe está en [FUNCIONALIDADES.md](FUNCIONALIDADES.md).
 
 ## Dónde estamos
 
