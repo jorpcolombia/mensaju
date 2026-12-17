@@ -23,6 +23,11 @@ const EVENT_LABELS: Record<WebhookEvent, Text> = {
   "conversation.accepted": "El cliente aceptó la solicitud",
   "conversation.blocked": "El cliente bloqueó la cuenta",
   "conversation.unblocked": "El cliente desbloqueó la cuenta",
+  "conversation.labeled": "El equipo cambió las etiquetas de una conversación",
+  "poll.voted": "Alguien votó en una encuesta",
+  "conversation.disappearing": "Se activaron o apagaron los mensajes temporales",
+  "note.created": "Alguien del equipo dejó una nota interna",
+  "link.visited": "Alguien abrió la conversación desde el enlace",
 };
 
 function EventBoxes({ value, onChange }: { value: WebhookEvent[]; onChange: (events: WebhookEvent[]) => void }) {
@@ -47,7 +52,7 @@ function EventBoxes({ value, onChange }: { value: WebhookEvent[]; onChange: (eve
 
 export default function AccountWebhooksPage() {
   const t = useT();
-  const { account, path, call, run, fail, setMessage } = useAccountSettings();
+  const { path, call, run, fail, setMessage } = useAccountSettings();
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>(["message.created"]);
@@ -75,9 +80,7 @@ export default function AccountWebhooksPage() {
         {t(
           "Mensaju avisa a tu servidor, con un POST firmado, de lo que pasa en las conversaciones de esta cuenta: así no tienes que preguntar cada rato si hay mensajes nuevos.",
         )}{" "}
-        {account.organizationId && (
-          <Link href={`/panel/organizations/${account.organizationId}/api#webhooks`}>{t("Ver la documentación")}</Link>
-        )}
+        <Link href="/docs#webhooks">{t("Ver la documentación")}</Link>
       </p>
       {newSecret && (
         <div className="secreto" role="status">

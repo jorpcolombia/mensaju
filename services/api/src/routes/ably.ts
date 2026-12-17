@@ -5,6 +5,7 @@ import { isStaff, resolveRequester } from "../middleware/requester.js";
 import {
   accountNotificationsChannelName,
   conversationChannelName,
+  teamChannelName,
   createAblyTokenRequest,
   customerNotificationsChannelName,
 } from "../lib/ably.js";
@@ -44,6 +45,7 @@ ablyRouter.post(
       if (forbidden) return res.status(403).json({ error: "forbidden" });
       if (!conversation) return res.status(404).json({ error: "not_found" });
       allow(conversationId);
+      if (isStaff(req)) capability[teamChannelName(conversationId)] = ["subscribe"];
     } else {
       let filter: Record<string, unknown>;
       if (isStaff(req)) {

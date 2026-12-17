@@ -6,11 +6,16 @@ import {
   messagePreview,
   type EditMessageRequest,
   type ListMessagesResponse,
+  type ListStarredMessagesResponse,
+  type ConversationNote,
   type Message,
+  type MessagePoll,
   type MessageReactions,
   type MessageResponse,
   type ReactToMessageRequest,
   type ReactToMessageResponse,
+  type VotePollRequest,
+  type VotePollResponse,
 } from "@messages/shared-types";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
@@ -31,9 +36,17 @@ import {
 } from "../lib/messageList";
 import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
-import { Composer, type ComposerHandle, type Panel } from "./Composer";
+import { Composer, type ComposerExtra, type ComposerHandle, type ComposerQuickReply, type Panel } from "./Composer";
+import { ContactDialog } from "./ContactDialog";
+import { ConversationInfo } from "./ConversationInfo";
+import { LocationDialog } from "./LocationDialog";
 import { ForwardDialog } from "./ForwardDialog";
-import { ChevronIcon } from "./Icons";
+import { ChevronIcon, ClockIcon, EditIcon, ListIcon, TimerIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
+import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
+import { DisappearingBar, DisappearingDialog, disappearLabel, useDisappearing } from "./Ephemeral";
+import { NoteDialog, NoteItem, useNotes } from "./Notes";
+import { InteractiveDialog } from "./InteractiveDialog";
+import { PollDialog } from "./PollDialog";
 import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
@@ -66,8 +79,13 @@ export function Thread({
   sendableAccounts,
   searching,
   onSearchEnd,
+  infoOpen = false,
+  onInfoClose,
   banner,
   canWrite = true,
+  quickReplies,
+  markedFrom,
+  onMarkUnread,
 }: {
   conversationId: string;
   getToken: () => Promise<string | null>;
@@ -77,10 +95,19 @@ export function Thread({
   sendableAccounts?: string[];
   searching: boolean;
   onSearchEnd: () => void;
+  /** Shows what the conversation keeps: media, documents, links and the reader's stars. */
+  infoOpen?: boolean;
+  onInfoClose?: () => void;
   /** Shown above the composer: a message request, or a block. */
   banner?: ReactNode;
   /** False hides the composer, e.g. when the customer blocked the account. */
   canWrite?: boolean;
+  /** For staff, the account's saved texts, written with "/". */
+  quickReplies?: ComposerQuickReply[];
+  /** The reader marked it unread from this message on: the divider goes there. */
+  markedFrom?: string;
+  /** Leaves the conversation unread from one message on (one the other party wrote), and the thread with it. */
+  onMarkUnread?: (messageId: string) => Promise<void>;
 }) {
   const t = useT();
   const [list, setList] = useState<MessageList>(EMPTY_LIST);
@@ -92,7 +119,13 @@ export function Thread({
   /** The s3Key of the photo or video on the whole screen. */
   const [viewing, setViewing] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  /** A dialog that writes something besides text and files. */
+  const [composing, setComposing] = useState<
+    "location" | "contact" | "poll" | "interactive" | "schedule" | "disappearing" | "note" | null
+  >(null);
   const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
+  /** The ids of the messages the reader starred. */
+  const [starred, setStarred] = useState<Set<string>>(() => new Set());
   const [target, setTarget] = useState<string | null>(null);
   /** The first message that had not been read on arriving here, and how many there were. */
   const [unread, setUnread] = useState<{ id: string; count: number } | null>(null);
@@ -116,6 +149,13 @@ export function Thread({
 
   const menuMessage = menu && messages.find((m) => m.id === menu.id);
   const stickers = useStickers(conversationId, getToken, panel === "stickers" || Boolean(menuMessage?.sticker));
+  const scheduled = useScheduled(conversationId, getToken, viewer === "agent" && canWrite);
+  const [disappearAfter, setDisappearAfter] = useDisappearing(conversationId, getToken);
+  const notes = useNotes(conversationId, getToken, viewer === "agent");
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
+  const reloadScheduledRef = useRef(scheduled.reload);
+  reloadScheduledRef.current = scheduled.reload;
 
   // ---- Scroll: stay on the newest message, unless the reader went up ----
 
@@ -184,6 +224,31 @@ export function Thread({
     const waiting = page.messages.filter((m) => m.senderType !== viewer && m.status !== "read" && !m.deletedAt);
     if (waiting[0]) setUnread({ id: waiting[0].id, count: waiting.length });
   }, [conversationId, fetchPage, viewer]);
+
+  // Opening it clears the mark, so the first message it named is kept for the divider.
+  const markedRef = useRef<{ id: string; shown: boolean } | null>(null);
+  if (markedFrom && !markedRef.current) markedRef.current = { id: markedFrom, shown: false };
+  useEffect(() => {
+    const mark = markedRef.current;
+    if (!loaded || !mark || mark.shown) return;
+    mark.shown = true;
+    const from = messages.findIndex((m) => m.id === mark.id);
+    if (from < 0) return;
+    const since = messages.slice(from).filter((m) => m.senderType !== viewer && !m.deletedAt);
+    // Messages that were never read may start earlier; the divider goes on the first.
+    setUnread((unread) => {
+      const before = unread ? messages.findIndex((m) => m.id === unread.id) : -1;
+      return unread && before >= 0 && before < from ? unread : { id: mark.id, count: since.length };
+    });
+  }, [loaded, messages, viewer, markedFrom]);
+
+  async function markUnread(message: Message) {
+    try {
+      await onMarkUnread!(message.id);
+    } catch (err) {
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
+    }
+  }
 
   /** Whose copy of this thread the tab keeps; known once the session's token is. */
   const [owner, setOwner] = useState<string | null>(null);
@@ -261,6 +326,41 @@ export function Thread({
     return () => clearTimeout(timer);
   }, [target]);
 
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const { messages } = await apiFetch<ListStarredMessagesResponse>(
+          `/conversations/${conversationId}/starred`,
+          await getToken(),
+        );
+        if (current) setStarred(new Set(messages.map((m) => m.id)));
+      } catch {
+        // Without them the thread still works; the stars show on the next visit.
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [conversationId, getToken]);
+
+  async function star(message: Message, on: boolean) {
+    const change = (add: boolean) =>
+      setStarred((set) => {
+        const next = new Set(set);
+        if (add) next.add(message.id);
+        else next.delete(message.id);
+        return next;
+      });
+    change(on);
+    try {
+      await apiFetch(`/messages/${message.id}/star`, await getToken(), { method: on ? "PUT" : "DELETE" });
+    } catch (err) {
+      change(!on);
+      setError(friendlyError(t, err, t("No pudimos guardar el cambio. Inténtalo de nuevo.")));
+    }
+  }
+
   // ---- Realtime ----
 
   useEffect(() => {
@@ -274,7 +374,24 @@ export function Thread({
       const channel = ably.channels.get(`conversation:${conversationId}`);
       channelRef.current = channel;
 
-      channel.subscribe("message.new", (msg) => setList((current) => withMessage(current, msg.data as Message)));
+      channel.subscribe("message.new", (msg) => {
+        const message = msg.data as Message;
+        setList((current) => withMessage(current, message));
+        // A scheduled one went out: it leaves the list of those waiting.
+        if (message.clientId?.startsWith("scheduled-")) void reloadScheduledRef.current().catch(() => {});
+      });
+      if (viewer === "agent") {
+        const team = client.channels.get(`conversation:${conversationId}:team`);
+        team.subscribe("note.created", (msg) => notesRef.current.added(msg.data as ConversationNote));
+        team.subscribe("note.deleted", (msg) => notesRef.current.removed((msg.data as { noteId: string }).noteId));
+      }
+      channel.subscribe("message.expired", (msg) => {
+        const { messageId } = msg.data as { messageId: string };
+        setList((current) => ({ ...current, messages: current.messages.filter((m) => m.id !== messageId) }));
+      });
+      channel.subscribe("conversation.disappearing", (msg) =>
+        setDisappearAfter((msg.data as { disappearAfterMs: number | null }).disappearAfterMs ?? undefined),
+      );
       channel.subscribe("message.updated", (msg) => setList((current) => withUpdated(current, msg.data as Message)));
       channel.subscribe("message.status", (msg) => {
         const { id, status, deliveredAt, readAt } = msg.data as Message;
@@ -315,7 +432,7 @@ export function Thread({
       ably?.close();
       showOnline(conversationId, false);
     };
-  }, [conversationId, getToken, loadLatest, viewer]);
+  }, [conversationId, getToken, loadLatest, setDisappearAfter, viewer]);
 
   // "En línea" means looking at the conversation.
   useEffect(() => {
@@ -423,14 +540,82 @@ export function Thread({
     }
   }
 
+  /** The customer answers a team's buttons or list with the option they tap. */
+  function tap(message: Message, optionId: string) {
+    const option = message.interactive?.options.find((o) => o.id === optionId);
+    if (!option) return;
+    setError(null);
+    fromBottomRef.current = 0;
+    sendMessage(
+      conversationId,
+      {
+        text: option.title,
+        interactiveReply: { messageId: message.id, optionId },
+        replyTo: { messageId: message.id, senderType: message.senderType, preview: messagePreview(message) },
+      },
+      currentGetToken,
+    );
+  }
+
+  async function vote(message: Message, optionIds: string[]) {
+    const before = message.poll!;
+    const show = (poll: MessagePoll) => setList((current) => withChange(current, message.id, { poll }));
+    const votes = { ...before.votes };
+    if (optionIds.length) votes[viewer] = optionIds;
+    else delete votes[viewer];
+    show({ ...before, votes });
+    try {
+      const body: VotePollRequest = { optionIds };
+      const { poll } = await apiFetch<VotePollResponse>(`/messages/${message.id}/vote`, await getToken(), {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      show(poll);
+    } catch (err) {
+      show(before);
+      setError(friendlyError(t, err, t("No pudimos guardar tu voto. Inténtalo de nuevo.")));
+    }
+  }
+
   const closeViewer = useCallback(() => setViewing(null), []);
+  const extras: ComposerExtra[] = [
+    { key: "location", label: t("Ubicación"), icon: <MapPinIcon />, onPick: () => setComposing("location") },
+    { key: "contact", label: t("Contacto"), icon: <UserIcon />, onPick: () => setComposing("contact") },
+    { key: "poll", label: t("Encuesta"), icon: <PollIcon />, onPick: () => setComposing("poll") },
+    {
+      key: "disappearing",
+      label: disappearAfter ? t("Mensajes temporales: {0}", disappearLabel(t, disappearAfter)) : t("Mensajes temporales"),
+      icon: <TimerIcon />,
+      onPick: () => setComposing("disappearing"),
+    },
+    ...(viewer === "agent"
+      ? [
+          { key: "interactive", label: t("Botones o lista"), icon: <ListIcon />, onPick: () => setComposing("interactive") },
+          { key: "schedule", label: t("Programar mensaje"), icon: <ClockIcon />, onPick: () => setComposing("schedule") },
+          { key: "note", label: t("Nota interna"), icon: <EditIcon />, onPick: () => setComposing("note") },
+        ]
+      : []),
+  ];
   const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
   const menuIsMine = menuMessage?.senderType === viewer;
   const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
-  const rows = [
-    ...messages.map((message) => ({ key: message.id, message, pending: null })),
+  // The team's notes go among the messages by time, from the oldest message loaded on.
+  const since = olderCursor ? messages[0]?.createdAt : undefined;
+  const rows: {
+    key: string;
+    message: Message | null;
+    pending: (typeof pending)[number] | null;
+    note?: ConversationNote;
+  }[] = [
+    ...[
+      ...messages.map((message) => ({ key: message.id, message, pending: null })),
+      ...notes.notes
+        .filter((note) => !since || note.createdAt >= since)
+        .map((note) => ({ key: `note-${note.id}`, message: null, pending: null, note })),
+    ].sort((a, b) => ((a.message ?? a.note)!.createdAt < (b.message ?? b.note)!.createdAt ? -1 : 1)),
     ...pending.map((item) => ({ key: item.clientId, message: null, pending: item })),
   ];
+  const rowAt = (row: (typeof rows)[number]) => (row.message ?? row.note ?? row.pending)!.createdAt;
 
   return (
     <div
@@ -469,10 +654,10 @@ export function Thread({
           <p className="hilo-vacio">{loaded ? t("Escribe el primer mensaje de esta conversación.") : t("Cargando…")}</p>
         )}
         <ol aria-live="polite" ref={listRef}>
-          {rows.map(({ key, message, pending: item }, i) => {
-            const { createdAt } = message ?? item;
+          {rows.map(({ key, message, pending: item, note }, i) => {
+            const createdAt = rowAt(rows[i]!);
             const prev = rows[i - 1];
-            const prevAt = prev && (prev.message ?? prev.pending).createdAt;
+            const prevAt = prev && rowAt(prev);
             const newDay = !prevAt || formatDay(t, prevAt) !== formatDay(t, createdAt);
             const sender = message?.senderType ?? viewer;
             const changes = Boolean(prev) && !newDay && (prev!.message?.senderType ?? viewer) !== sender;
@@ -484,10 +669,13 @@ export function Thread({
                     {unread.count === 1 ? t("1 mensaje sin leer") : t("{0} mensajes sin leer", unread.count)}
                   </li>
                 )}
-                {message ? (
+                {note ? (
+                  <NoteItem note={note} getToken={getToken} onRemoved={() => notes.removed(note.id)} />
+                ) : message ? (
                   <MessageBubble
                     message={message}
                     mine={sender === viewer}
+                    starred={starred.has(message.id)}
                     changes={changes}
                     highlighted={message.id === target}
                     authorOf={authorOf}
@@ -495,9 +683,13 @@ export function Thread({
                     onMenu={(anchor) => setMenu({ id: message.id, anchor })}
                     onQuote={(id) => void goTo(id)}
                     onOpenMedia={setViewing}
+                    viewer={viewer}
+                    peerName={peerName}
+                    onTap={(optionId) => tap(message, optionId)}
+                    onVote={(optionIds) => void vote(message, optionIds)}
                   />
                 ) : (
-                  <OutgoingBubble message={item} changes={changes} authorOf={authorOf} />
+                  <OutgoingBubble message={item!} changes={changes} authorOf={authorOf} />
                 )}
               </Fragment>
             );
@@ -528,6 +720,9 @@ export function Thread({
             composerRef.current?.focus();
           }}
           onForward={() => setForwarding(menuMessage)}
+          starred={starred.has(menuMessage.id)}
+          onStar={(on) => void star(menuMessage, on)}
+          onMarkUnread={onMarkUnread && !menuIsMine ? () => void markUnread(menuMessage) : undefined}
           onEdit={
             menuIsMine && menuMessage.text && menuAge < EDIT_WINDOW_MS
               ? () => {
@@ -557,8 +752,17 @@ export function Thread({
         {notice}
       </p>
       {banner}
+      {canWrite && <DisappearingBar afterMs={disappearAfter} onOpen={() => setComposing("disappearing")} />}
+      {canWrite && viewer === "agent" && (
+        <ScheduledBar
+          scheduled={scheduled.scheduled}
+          getToken={getToken}
+          onChange={() => void scheduled.reload().catch(() => {})}
+        />
+      )}
       {canWrite && <Composer
         ref={composerRef}
+        quickReplies={quickReplies}
         conversationId={conversationId}
         getToken={getToken}
         stickers={stickers}
@@ -579,7 +783,43 @@ export function Thread({
         onSend={send}
         onEdit={saveEdit}
         onProblem={setError}
+        extras={extras}
       />}
+      {composing === "location" && (
+        <LocationDialog onSend={(location) => send({ location })} onClose={() => setComposing(null)} />
+      )}
+      {composing === "note" && (
+        <NoteDialog
+          conversationId={conversationId}
+          getToken={getToken}
+          onAdded={notes.added}
+          onClose={() => setComposing(null)}
+        />
+      )}
+      {composing === "disappearing" && (
+        <DisappearingDialog
+          conversationId={conversationId}
+          afterMs={disappearAfter}
+          getToken={getToken}
+          onSaved={setDisappearAfter}
+          onClose={() => setComposing(null)}
+        />
+      )}
+      {composing === "schedule" && (
+        <ScheduleDialog
+          conversationId={conversationId}
+          getToken={getToken}
+          onDone={() => void scheduled.reload().catch(() => {})}
+          onClose={() => setComposing(null)}
+        />
+      )}
+      {composing === "poll" && <PollDialog onSend={(poll) => send({ poll })} onClose={() => setComposing(null)} />}
+      {composing === "interactive" && (
+        <InteractiveDialog onSend={(content) => send(content)} onClose={() => setComposing(null)} />
+      )}
+      {composing === "contact" && (
+        <ContactDialog onSend={(contact) => send({ contact })} onClose={() => setComposing(null)} />
+      )}
       {viewing && (
         <MediaViewer
           messages={messages}
@@ -587,6 +827,16 @@ export function Thread({
           authorOf={authorOf}
           getToken={getToken}
           onClose={closeViewer}
+        />
+      )}
+      {infoOpen && (
+        <ConversationInfo
+          staff={viewer === "agent"}
+          conversationId={conversationId}
+          getToken={getToken}
+          authorOf={authorOf}
+          onGo={(id) => void goTo(id)}
+          onClose={() => onInfoClose?.()}
         />
       )}
       {forwarding && (

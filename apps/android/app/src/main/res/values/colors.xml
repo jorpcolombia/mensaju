@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web's tokens (apps/web/app/globals.css). -->
+    <color name="brand">#0F3D3E</color>
+    <color name="mango">#FFB627</color>
+    <color name="paper">#FFFFFF</color>
+</resources>

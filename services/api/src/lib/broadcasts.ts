@@ -1,13 +1,23 @@
-import { Account, BroadcastList, Conversation, Message, type AccountDoc, type BroadcastListDoc } from "@messages/db";
+import {
+  Account,
+  BroadcastList,
+  Conversation,
+  CustomerIdentifier,
+  Message,
+  type AccountDoc,
+  type BroadcastListDoc,
+} from "@messages/db";
 import { MAX_BROADCAST_LISTS } from "@messages/shared-types";
 import type {
   Attachment,
   BroadcastList as BroadcastListDto,
+  BroadcastListResponse,
   CreateBroadcastListRequest,
   GetBroadcastListResponse,
   ListBroadcastListsResponse,
   PresignAttachmentResponse,
   PresignBroadcastAttachmentRequest,
+  ResolveCustomerRequest,
   SendBroadcastRequest,
   SendBroadcastResponse,
   UpdateBroadcastListRequest,
@@ -24,14 +34,15 @@ import {
   matchesType,
 } from "./attachmentLimits.js";
 import { HttpError } from "./httpError.js";
+import { normalizeIdentifier } from "./identity.js";
 import { sendMessage } from "./messages.js";
 import { broadcastMemberLimit } from "./plans.js";
 import { buildBroadcastAttachmentKey, copyObject, deleteObject, getObjectSize, presignUpload } from "./s3.js";
 
 // Broadcast lists: one account writes the same message to many of its customers (as many as its
 // plan allows), each in their own conversation, so nobody in the list sees the others. Only staff
-// or API tokens with `messages:send` on the account may see, change or use its lists; the REST
-// routes are for signed-in staff, and tokens reach them through the MCP server.
+// or API tokens with `messages:send` on the account may see, change or use its lists, through the
+// REST routes or the MCP tools.
 
 type List = HydratedDocument<BroadcastListDoc>;
 
@@ -91,6 +102,36 @@ async function accountOf(list: List): Promise<HydratedDocument<AccountDoc>> {
   return account;
 }
 
+/**
+ * The conversations of an account with the customers named by phone, email or ID document. Nobody
+ * is created: who has no conversation with the account yet comes back in `notFound`, as sent.
+ */
+async function conversationsWith(
+  accountId: Types.ObjectId,
+  customers: ResolveCustomerRequest[],
+): Promise<{ conversationIds: string[]; notFound: ResolveCustomerRequest[] }> {
+  if (!customers.length) return { conversationIds: [], notFound: [] };
+  const keyed = customers.map((c) => ({ ...c, key: normalizeIdentifier(c.type, c.value) }));
+  const identifiers = await CustomerIdentifier.find({
+    $or: keyed.map(({ type, key }) => ({ type, value: key })),
+  }).select("type value customerId");
+  const customerOf = new Map(identifiers.map((i) => [`${i.type}:${i.value}`, String(i.customerId)]));
+  const conversations = await Conversation.find({
+    accountId,
+    customerId: { $in: [...new Set(customerOf.values())] },
+  }).select("customerId");
+  const conversationOf = new Map(conversations.map((c) => [String(c.customerId), String(c._id)]));
+  const conversationIds: string[] = [];
+  const notFound: ResolveCustomerRequest[] = [];
+  for (const { type, value, key } of keyed) {
+    const customerId = customerOf.get(`${type}:${key}`);
+    const conversationId = customerId && conversationOf.get(customerId);
+    if (conversationId) conversationIds.push(conversationId);
+    else notFound.push({ type, value });
+  }
+  return { conversationIds, notFound };
+}
+
 /** Replaces the members, checking them. */
 async function saveMembers(list: List, conversationIds: string[]): Promise<void> {
   await assertMembers(await accountOf(list), conversationIds, list.conversationIds.length);
@@ -139,10 +180,11 @@ export async function getBroadcastList(
 export async function createBroadcastList(
   req: Request,
   input: CreateBroadcastListRequest,
-): Promise<BroadcastListDto> {
-  const account = Types.ObjectId.isValid(input.accountId)
-    ? await Account.findById(input.accountId)
-    : null;
+): Promise<BroadcastListResponse> {
+  // A token's lists are always of its own account.
+  const accountId = req.apiToken ? String(req.apiToken.accountId) : input.accountId;
+  if (!accountId) throw new HttpError(400, "accountId_required");
+  const account = Types.ObjectId.isValid(accountId) ? await Account.findById(accountId) : null;
   // Same answer for "no such account" and "not yours".
   if (!account || !(await staffHasPermission(req, account, "messages:send"))) {
     throw new HttpError(403, "forbidden");
@@ -150,14 +192,17 @@ export async function createBroadcastList(
   if ((await BroadcastList.countDocuments({ accountId: account._id })) >= MAX_BROADCAST_LISTS) {
     throw new HttpError(409, "broadcast_list_limit_reached");
   }
-  await assertMembers(account, input.conversationIds);
+  const found = await conversationsWith(account._id, input.customers ?? []);
+  const conversationIds = [...new Set([...(input.conversationIds ?? []), ...found.conversationIds])];
+  await assertMembers(account, conversationIds);
   const list = await BroadcastList.create({
     accountId: account._id,
     name: input.name,
-    conversationIds: input.conversationIds,
-    createdBy: req.user!._id,
+    conversationIds,
+    // A token's list is put down to whoever made the token.
+    createdBy: req.user?._id ?? req.apiToken!.createdBy,
   });
-  return toDto(list, account.name);
+  return { list: toDto(list, account.name), ...(input.customers ? { notFound: found.notFound } : {}) };
 }
 
 export async function updateBroadcastList(
@@ -172,30 +217,44 @@ export async function updateBroadcastList(
   return toDto(list, await accountName(list.accountId));
 }
 
-/** Adds people to a list; those already in it stay where they were. */
+/** Who to add or take out: by conversation, by customer, or both. */
+export interface MemberChange {
+  conversationIds?: string[];
+  customers?: ResolveCustomerRequest[];
+}
+
+/**
+ * Adds people to a list; those already in it stay where they were. Customers named by phone, email
+ * or ID document who have no conversation with the account come back in `notFound`.
+ */
 export async function addBroadcastMembers(
   req: Request,
   id: string,
-  conversationIds: string[],
-): Promise<BroadcastListDto> {
+  { conversationIds = [], customers }: MemberChange,
+): Promise<BroadcastListResponse> {
   const list = await loadBroadcastList(req, id);
+  const found = await conversationsWith(list.accountId, customers ?? []);
   const current = list.conversationIds.map(String);
-  await saveMembers(list, [...new Set([...current, ...conversationIds])]);
+  await saveMembers(list, [...new Set([...current, ...conversationIds, ...found.conversationIds])]);
   await list.save();
-  return toDto(list, await accountName(list.accountId));
+  return {
+    list: toDto(list, await accountName(list.accountId)),
+    ...(customers?.length ? { notFound: found.notFound } : {}),
+  };
 }
 
 /** Takes people out of a list. Who was not in it is ignored. */
 export async function removeBroadcastMembers(
   req: Request,
   id: string,
-  conversationIds: string[],
-): Promise<BroadcastListDto> {
+  { conversationIds = [], customers }: MemberChange,
+): Promise<BroadcastListResponse> {
   const list = await loadBroadcastList(req, id);
-  const gone = new Set(conversationIds);
+  const found = await conversationsWith(list.accountId, customers ?? []);
+  const gone = new Set([...conversationIds, ...found.conversationIds]);
   list.conversationIds = list.conversationIds.filter((c) => !gone.has(String(c)));
   await list.save();
-  return toDto(list, await accountName(list.accountId));
+  return { list: toDto(list, await accountName(list.accountId)) };
 }
 
 export async function deleteBroadcastList(req: Request, id: string): Promise<void> {
@@ -285,6 +344,7 @@ export async function sendBroadcast(
         text: input.text,
         attachments: copies.length ? copies : undefined,
         stickerId: input.stickerId,
+        klipy: input.klipy,
         clientId: `${input.clientId}:${conversationId}`,
       });
     } catch (err) {

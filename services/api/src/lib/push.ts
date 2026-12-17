@@ -106,6 +106,11 @@ export async function pushToCustomer(
   await queueForDevices("customer", [customerId], messageId, notice);
 }
 
+/** Notifies some users of the team, whatever they muted: they were called by name. */
+export async function pushToUsers(userIds: string[], noticeId: string, notice: MessageNotice) {
+  await queueForDevices("user", userIds, noticeId, notice);
+}
+
 /** Notifies every user who may read the account's messages. */
 export async function pushToAccountStaff(
   account: HydratedDocument<AccountDoc>,

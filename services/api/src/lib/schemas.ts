@@ -2,15 +2,28 @@ import {
   isCountry,
   isLinkName,
   isTimeZone,
+  LABEL_COLORS,
   LANGUAGES,
+  LINK_VISITS_PAGE_SIZE,
+  MAX_LINK_TEXT_LENGTH,
+  MAX_UTM_LENGTH,
   MAX_BROADCAST_MEMBERS,
+  MAX_BUSINESS_HOURS,
+  MAX_BUTTONS,
+  MAX_LIST_OPTIONS,
+  MAX_OPTION_TITLE,
+  MAX_POLL_OPTIONS,
+  MIN_POLL_OPTIONS,
   MAX_FORWARD_TARGETS,
+  MAX_LABELS,
   MAX_WEBSITES,
   PLANS,
+  QUICK_REPLY_SHORTCUT,
   SOCIAL_IMPACT_KINDS,
   websiteUrl,
 } from "@messages/shared-types";
 import { z } from "zod";
+import { klipyPickSchema } from "./klipy.js";
 import { isPushServiceUrl } from "./webPush.js";
 
 export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "invalid_id");
@@ -114,6 +127,15 @@ export const updateOrganizationMemberSchema = z.object({
   role: z.enum(["admin", "member"]),
 });
 
+/** A name, or "<organization>/<channel>" for an organization account (`applyLinkName` checks the rest). */
+const linkNameField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v.split("/").length <= 2 && v.split("/").every(isLinkName), "invalid_link_name")
+  .nullable()
+  .optional();
+
 export const createAccountSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(1000).optional(),
@@ -124,7 +146,7 @@ export const updateAccountSchema = z
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).optional(),
     avatarKey: z.string().min(1).max(1024).nullable().optional(),
-    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    linkName: linkNameField,
     country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
     language: z.enum(LANGUAGES).nullable().optional(),
@@ -137,7 +159,7 @@ export const updateAccountProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(200).optional(),
     description: z.string().trim().max(1000).optional(),
-    linkName: z.string().trim().toLowerCase().refine(isLinkName, "invalid_link_name").nullable().optional(),
+    linkName: linkNameField,
     country: z.string().refine(isCountry, "invalid_country").nullable().optional(),
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
     language: z.enum(LANGUAGES).nullable().optional(),
@@ -174,6 +196,61 @@ export const updateApiTokenSchema = z
 export const messageText = z.string().trim().min(1).max(4096);
 export const customerName = z.string().trim().min(1).max(120);
 
+export const messageLocation = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  name: z.string().trim().min(1).max(120).optional(),
+  address: z.string().trim().min(1).max(300).optional(),
+});
+
+export const messageContact = z.object({
+  name: z.string().trim().min(1).max(120),
+  phones: z.array(z.string().trim().min(3).max(40)).max(5).default([]),
+  emails: z.array(z.string().trim().email().max(320)).max(5).default([]),
+}).refine((c) => c.phones.length || c.emails.length, { message: "contact_needs_phone_or_email" });
+
+/** What a message carries besides text and files. Each of them travels alone. */
+const optionTitle = z.string().trim().min(1).max(MAX_OPTION_TITLE);
+export const messageInteractive = z
+  .object({
+    type: z.enum(["buttons", "list"]),
+    options: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(64).optional(),
+          title: optionTitle,
+          description: z.string().trim().min(1).max(72).optional(),
+        }),
+      )
+      .min(1)
+      .max(MAX_LIST_OPTIONS),
+    button: optionTitle.optional(),
+  })
+  .refine((v) => v.type === "list" || v.options.length <= MAX_BUTTONS, { message: "too_many_buttons" })
+  .refine((v) => v.type === "list" || v.options.every((o) => !o.description), { message: "buttons_have_no_description" })
+  .refine((v) => v.type === "buttons" || v.button, { message: "list_button_required" })
+  .transform((v) => ({ ...v, options: v.options.map((o, i) => ({ ...o, id: o.id ?? String(i + 1) })) }))
+  .refine((v) => new Set(v.options.map((o) => o.id)).size === v.options.length, { message: "repeated_option_id" });
+
+export const messagePoll = z.object({
+  question: z.string().trim().min(1).max(255),
+  options: z
+    .array(z.string().trim().min(1).max(100))
+    .min(MIN_POLL_OPTIONS)
+    .max(MAX_POLL_OPTIONS)
+    .refine((o) => new Set(o.map((x) => x.toLocaleLowerCase())).size === o.length, { message: "repeated_option" }),
+  multiple: z.boolean().default(false),
+});
+
+export const votePollSchema = z.object({
+  optionIds: z
+    .array(z.string().min(1).max(8))
+    .max(MAX_POLL_OPTIONS)
+    .transform((ids) => [...new Set(ids)]),
+});
+
+const ALONE = ["stickerId", "klipy", "location", "contact", "poll"] as const;
+
 export const sendMessageSchema = z
   .object({
     conversationId: objectId.optional(),
@@ -188,17 +265,40 @@ export const sendMessageSchema = z
     text: messageText.optional(),
     attachments: z.array(sentAttachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
+    klipy: klipyPickSchema.optional(),
+    location: messageLocation.optional(),
+    contact: messageContact.optional(),
+    interactive: messageInteractive.optional(),
+    interactiveReply: z.object({ messageId: objectId, optionId: z.string().min(1).max(64) }).optional(),
+    poll: messagePoll.optional(),
+    viewOnce: z.boolean().optional(),
     replyToId: objectId.optional(),
     clientId: z.string().min(1).max(64).optional(),
   })
   .refine((v) => v.conversationId ?? v.accountId ?? v.customer, {
     message: "conversationId_or_accountId_or_customer_required",
   })
-  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+  .refine((v) => v.text || v.attachments?.length || ALONE.some((k) => v[k]) || v.interactiveReply, {
     message: "text_or_attachments_or_sticker_required",
   })
-  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), {
+  .refine((v) => !(v.stickerId || v.klipy) || (!v.text && !v.attachments?.length), {
     message: "sticker_goes_alone",
+  })
+  .refine(
+    (v) =>
+      ALONE.filter((k) => v[k]).length <= 1 &&
+      (!(v.location || v.contact || v.poll) || (!v.text && !v.attachments?.length)),
+    { message: "goes_alone" },
+  )
+  .refine(
+    (v) => !v.viewOnce || (!v.text && v.attachments?.length === 1),
+    { message: "view_once_needs_one_photo_or_video" },
+  )
+  .refine((v) => !v.interactive || (v.text && !v.attachments?.length && !ALONE.some((k) => v[k])), {
+    message: "interactive_needs_text_alone",
+  })
+  .refine((v) => !v.interactiveReply || (!v.text && !v.attachments?.length && !ALONE.some((k) => v[k]) && !v.replyToId), {
+    message: "goes_alone",
   });
 
 const broadcastName = z.string().trim().min(1).max(80);
@@ -207,11 +307,25 @@ const broadcastMembers = z
   .max(MAX_BROADCAST_MEMBERS, "too_many_members")
   .transform((ids) => [...new Set(ids)]);
 
+/** A member named by phone, email or ID document, as in POST /messages. */
+const broadcastCustomers = z
+  .array(z.object({ type: z.enum(["phone", "email", "govId"]), value: z.string().trim().min(1).max(320) }))
+  .max(MAX_BROADCAST_MEMBERS, "too_many_members");
+
 export const createBroadcastListSchema = z.object({
-  accountId: objectId,
+  // Implied for an API token: it belongs to one account.
+  accountId: objectId.optional(),
   name: broadcastName,
-  conversationIds: broadcastMembers,
+  conversationIds: broadcastMembers.default([]),
+  customers: broadcastCustomers.optional(),
 });
+
+/** People to add to a list or take out of it, by their conversation with the account or who they are. */
+export const broadcastMembersSchema = z
+  .object({ conversationIds: broadcastMembers.default([]), customers: broadcastCustomers.default([]) })
+  .refine((v) => v.conversationIds.length + v.customers.length > 0, {
+    message: "conversationIds_or_customers_required",
+  });
 
 export const updateBroadcastListSchema = z
   .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })
@@ -224,13 +338,15 @@ export const sendBroadcastSchema = z
     text: messageText.optional(),
     attachments: z.array(attachment).max(10).optional(),
     stickerId: z.string().min(1).max(64).optional(),
+    klipy: klipyPickSchema.optional(),
     // Each member's message gets it plus its conversation id, which must fit in a clientId (64).
     clientId: z.string().min(1).max(36),
   })
-  .refine((v) => v.text || v.attachments?.length || v.stickerId, {
+  .refine((v) => v.text || v.attachments?.length || v.stickerId || v.klipy, {
     message: "text_or_attachments_or_sticker_required",
   })
-  .refine((v) => !v.stickerId || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" });
+  .refine((v) => !(v.stickerId || v.klipy) || (!v.text && !v.attachments?.length), { message: "sticker_goes_alone" })
+  .refine((v) => !(v.stickerId && v.klipy), { message: "goes_alone" });
 
 export const markDeliveredSchema = z.object({
   conversationIds: z.array(objectId).min(1).max(100),
@@ -295,8 +411,46 @@ export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),
 });
 
+/** Longer values are cut, not refused: a link written by hand must still open the conversation. */
+const cut = (max: number) =>
+  z
+    .string()
+    .transform((value) => value.trim().slice(0, max))
+    .optional()
+    .transform((value) => value || undefined);
+
+export const utmSchema = z.object({
+  source: cut(MAX_UTM_LENGTH),
+  medium: cut(MAX_UTM_LENGTH),
+  campaign: cut(MAX_UTM_LENGTH),
+  term: cut(MAX_UTM_LENGTH),
+  content: cut(MAX_UTM_LENGTH),
+});
+
 export const startConversationSchema = z.object({
   accountId: objectId,
+  visit: z
+    .object({
+      link: cut(100),
+      text: cut(MAX_LINK_TEXT_LENGTH),
+      utm: utmSchema.optional(),
+    })
+    .optional(),
+});
+
+/** `GET /link-visits`. The UTMs go by the names they have in links. */
+export const listLinkVisitsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(LINK_VISITS_PAGE_SIZE).default(LINK_VISITS_PAGE_SIZE),
+  before: objectId.optional(),
+  accountId: objectId.optional(),
+  conversationId: objectId.optional(),
+  utm_source: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_medium: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_campaign: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_term: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  utm_content: z.string().trim().min(1).max(MAX_UTM_LENGTH).optional(),
+  since: z.coerce.date().optional(),
+  until: z.coerce.date().optional(),
 });
 
 export const requestVerificationSchema = z.object({
@@ -349,8 +503,83 @@ export const forwardMessageSchema = z.object({
 export const searchMessagesQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
 
 export const conversationPreferencesSchema = z
-  .object({ pinned: z.boolean().optional(), archived: z.boolean().optional(), muted: z.boolean().optional() })
+  .object({
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    muted: z.boolean().optional(),
+    unread: z.boolean().optional(),
+    unreadFromMessageId: objectId.optional(),
+  })
+  .refine((v) => !(v.unreadFromMessageId && v.unread === false), { message: "unread_conflict" })
   .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
+
+const labelName = z.string().trim().min(1).max(40);
+const labelColor = z.enum(LABEL_COLORS);
+
+export const createLabelSchema = z.object({ accountId: objectId, name: labelName, color: labelColor });
+export const updateLabelSchema = z
+  .object({ name: labelName.optional(), color: labelColor.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+export const setConversationLabelsSchema = z.object({
+  labelIds: z
+    .array(objectId)
+    .max(MAX_LABELS)
+    .transform((ids) => [...new Set(ids)]),
+});
+
+const shortcut = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(QUICK_REPLY_SHORTCUT, "invalid_shortcut");
+export const createQuickReplySchema = z.object({ accountId: objectId, shortcut, text: messageText });
+export const updateQuickReplySchema = z
+  .object({ shortcut: shortcut.optional(), text: messageText.optional() })
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid_time");
+const autoReplyText = z.string().trim().max(1000);
+export const updateAutoRepliesSchema = z
+  .object({
+    greeting: z.object({ enabled: z.boolean(), text: autoReplyText }).optional(),
+    away: z.object({ enabled: z.boolean(), text: autoReplyText }).optional(),
+    hours: z
+      .array(
+        z
+          .object({ day: z.number().int().min(0).max(6), from: clock, to: clock })
+          .refine((h) => h.from < h.to, { message: "invalid_hours" }),
+      )
+      .max(MAX_BUSINESS_HOURS)
+      .optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" })
+  .refine((v) => !v.greeting?.enabled || v.greeting.text, { message: "text_required", path: ["greeting"] })
+  .refine((v) => !v.away?.enabled || v.away.text, { message: "text_required", path: ["away"] });
+
+export const createNoteSchema = z.object({
+  text: z.string().trim().min(1).max(4096),
+  mentions: z.array(objectId).max(20).optional(),
+});
+
+export const setDisappearingSchema = z.object({ afterMs: z.number().int().positive().nullable() });
+
+export const scheduleMessageSchema = z.object({
+  text: messageText,
+  sendAt: z.string().datetime({ offset: true }),
+});
+
+export const accountFilterQuerySchema = z.object({ accountId: objectId.optional() });
+
+export const customerPrivacySchema = z
+  .object({ showLastSeen: z.boolean().optional(), sendReadReceipts: z.boolean().optional() })
+  .refine((v) => Object.values(v).some((value) => value !== undefined), { message: "nothing_to_update" });
+
+export const conversationMediaQuerySchema = z.object({
+  kind: z.enum(["media", "documents", "links"]),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  before: objectId.optional(),
+});
 
 export const listMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -359,12 +588,23 @@ export const listMessagesQuerySchema = z.object({
   until: objectId.optional(),
 });
 
+/** The `nextCursor` of an inbox page: `<ISO date>_<conversation id>`, or a date alone as it used to be. */
+export const conversationCursor = z
+  .string()
+  .max(60)
+  .refine((value) => {
+    const [at, id, ...rest] = value.split("_");
+    return !rest.length && z.string().datetime().safeParse(at).success && (id === undefined || objectId.safeParse(id).success);
+  }, "invalid_cursor");
+
 export const listConversationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
-  before: z.string().datetime().optional(),
+  before: conversationCursor.optional(),
   accountId: objectId.optional(),
   organizationId: objectId.optional(),
   q: z.string().trim().min(2).max(100).optional(),
+  /** Staff only: the conversations with this label. */
+  labelId: objectId.optional(),
   archived: z.enum(["true"]).optional(),
   /** Customers only: the message requests waiting for them, or the accounts they blocked. */
   requests: z.enum(["true"]).optional(),
@@ -390,6 +630,11 @@ const webhookEvents = z
       "conversation.accepted",
       "conversation.blocked",
       "conversation.unblocked",
+      "conversation.labeled",
+      "poll.voted",
+      "conversation.disappearing",
+      "note.created",
+      "link.visited",
     ]),
   )
   .min(1)

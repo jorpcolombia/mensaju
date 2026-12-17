@@ -102,18 +102,31 @@ export function McpGuide({ children }: { children: ReactNode }) {
           ["list_conversations", t("Ver las conversaciones, o buscarlas por nombre, teléfono o texto.")],
           ["get_messages", t("Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.")],
           ["search_messages", t("Buscar un texto dentro de una conversación.")],
+          ["list_labels", t("Ver las etiquetas de la cuenta.")],
+          ["list_link_visits", t("Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.")],
           ["mark_as_read", t("Marcar como leído lo que escribió el cliente.")],
-          ["reply", t("Responder en una conversación.")],
+          ["reply", t("Responder en una conversación, con hasta 3 botones si hace falta.")],
           ["start_conversation", t("Escribirle a un cliente por su teléfono, correo o documento.")],
           ["edit_message", t("Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.")],
+          ["schedule_message", t("Programar un mensaje para más tarde.")],
+          ["list_scheduled_messages", t("Ver los mensajes programados de una conversación.")],
+          ["cancel_scheduled_message", t("Cancelar un mensaje programado.")],
+          ["list_notes", t("Ver las notas internas de una conversación y a quién se puede mencionar.")],
+          ["add_note", t("Dejar una nota interna y avisar a alguien del equipo.")],
+          ["send_poll", t("Enviar una encuesta al cliente.")],
+          ["list_quick_replies", t("Ver las respuestas rápidas del equipo, para responder con ellas.")],
+          ["set_conversation_labels", t("Cambiar las etiquetas de una conversación.")],
           [
             "list_broadcast_lists",
             t("Ver las listas de difusión de la cuenta y cuántas personas puede tener cada una según el plan."),
           ],
           ["get_broadcast_list", t("Ver quiénes están en una lista de difusión.")],
+          ["create_broadcast_list", t("Crear una lista de difusión, vacía o con personas.")],
+          ["rename_broadcast_list", t("Cambiarle el nombre a una lista.")],
+          ["delete_broadcast_list", t("Eliminar una lista. Las conversaciones y lo ya enviado no cambian.")],
           [
             "add_to_broadcast_list",
-            t("Agregar a una lista personas que ya tienen una conversación con la cuenta."),
+            t("Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta."),
           ],
           ["remove_from_broadcast_list", t("Quitar personas de una lista. Su conversación no cambia.")],
           [
@@ -126,7 +139,7 @@ export function McpGuide({ children }: { children: ReactNode }) {
       />
       <p>
         {t(
-          "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».",
+          "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».",
         )}
       </p>
       <p className="nota">

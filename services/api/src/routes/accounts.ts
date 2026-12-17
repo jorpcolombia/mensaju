@@ -12,6 +12,7 @@ import {
 } from "@messages/db";
 import type {
   AccountLinkResponse,
+  AutoRepliesResponse,
   CreateAccountRequest,
   CreateAccountResponse,
   CreateApiTokenRequest,
@@ -24,6 +25,7 @@ import type {
   WebhookPayload,
   WebhookResponse,
   GetAccountResponse,
+  LinkNameCheckResponse,
   ListAccountAccessResponse,
   ListAccountDirectoryResponse,
   ListApiTokensResponse,
@@ -35,6 +37,7 @@ import type {
   UpdateAccountRequest,
   UpdateAccountResponse,
   UpdateApiTokenRequest,
+  UpdateAutoRepliesRequest,
 } from "@messages/shared-types";
 import { ACCOUNT_PERMISSIONS, MAX_WEBHOOKS_PER_ACCOUNT } from "@messages/shared-types";
 import { randomUUID } from "node:crypto";
@@ -43,6 +46,7 @@ import { webhookUrlProblem } from "../lib/webhookTransport.js";
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
+import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
@@ -51,6 +55,7 @@ import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
+import { applyLinkName, checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -61,6 +66,7 @@ import {
   requestVerificationSchema,
   setAccountAccessSchema,
   updateAccountSchema,
+  updateAutoRepliesSchema,
   updateApiTokenSchema,
   updateWebhookSchema,
 } from "../lib/schemas.js";
@@ -101,15 +107,16 @@ accountsRouter.get(
 );
 
 /**
- * Who is behind a public link, by its name or the account's id. Public, like the directory, but
- * unverified accounts open too: whoever has the link got it from them, and is told they are not verified.
+ * Who is behind a public link: by its name ("<organization>/<channel>" for a verified
+ * organization's accounts), a name it had before, or the account's id. Public, like the directory,
+ * but unverified accounts open too: whoever has the link got it from them, and is told they are not verified.
  */
 accountsRouter.get(
-  "/link/:name",
+  ["/link/:name", "/link/:organization/:channel"],
   asyncHandler(async (req, res) => {
-    const name = req.params.name!.toLowerCase();
-    const account =
-      (await Account.findOne({ linkName: name })) ?? (Types.ObjectId.isValid(name) ? await Account.findById(name) : null);
+    const { name: one, organization: prefix, channel } = req.params as Record<string, string | undefined>;
+    const name = (prefix ? `${prefix}/${channel}` : one!).toLowerCase();
+    const account = await findAccountByLink(name);
     const [dto] = account ? await toAccountDtos([account]) : [];
     if (!dto || isBlockedStatus(dto.approvalStatus)) return res.status(404).json({ error: "not_found" });
     const { id, name: accountName, description, avatarUrl, linkName, country, timeZone, language, approvalStatus } = dto;
@@ -190,7 +197,7 @@ accountsRouter.patch(
     await applyAvatarKey(account, avatarKey);
     if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) account.linkName = linkName ?? undefined;
+    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
@@ -204,6 +211,40 @@ accountsRouter.patch(
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
+    res.json(body);
+  }),
+);
+
+/**
+ * Whether a link name is free for the account, and one that is, for the form that chooses it.
+ * An organization account asks about its channel, once the organization is verified.
+ */
+accountsRouter.get(
+  "/:id/link-name",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const wanted = typeof req.query.wanted === "string" ? req.query.wanted.slice(0, 64) : undefined;
+    const body: LinkNameCheckResponse = await checkLinkName(req.account!, wanted);
+    res.json(body);
+  }),
+);
+
+/** What the account answers on its own: greeting, away message and business hours. */
+accountsRouter.get(
+  "/:id/auto-replies",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = toAutoReplies(req.account!.autoReplies);
+    res.json(body);
+  }),
+);
+
+accountsRouter.put(
+  "/:id/auto-replies",
+  loadAccount({ manage: true }),
+  validateBody(updateAutoRepliesSchema),
+  asyncHandler(async (req, res) => {
+    const body: AutoRepliesResponse = await updateAutoReplies(req.account!, req.body as UpdateAutoRepliesRequest);
     res.json(body);
   }),
 );
@@ -471,6 +512,7 @@ accountsRouter.patch(
       hook.disabledAt = undefined;
       hook.disabledReason = undefined;
       hook.consecutiveFailures = 0;
+      hook.failingSince = undefined;
     } else if (enabled === false && !hook.disabledAt) {
       hook.disabledAt = new Date();
       hook.disabledReason = "manual";

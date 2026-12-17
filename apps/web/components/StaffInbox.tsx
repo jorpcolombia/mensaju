@@ -25,6 +25,7 @@ import { useUnreadBadge } from "../lib/notifications";
 import { useOwnCustomer } from "../lib/ownCustomer";
 import { cachedPage, cachePage } from "../lib/inboxCache";
 import { inScope, useScope, useStoredScope } from "../lib/scope";
+import { useAllLabels } from "../lib/teamTools";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
 import { Directory } from "./Directory";
 import { InboxTabs, type InboxTab } from "./InboxTabs";
@@ -88,6 +89,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   /** The filters the list on screen answers to; null until the first load. */
   const [shown, setShown] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
+  /** Only the conversations with this label. */
+  const [labelId, setLabelId] = useState("");
   const [archivedCount, setArchivedCount] = useState(0);
   const [composing, setComposing] = useState(false);
   const own = useOwnCustomer();
@@ -109,6 +112,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
   if (listScope) params.set(`${listScope.type}Id`, listScope.id);
   if (query) params.set("q", query);
   else if (archived) params.set("archived", "true");
+  if (labelId && !query) params.set("labelId", labelId);
   const filters = params.toString();
   // Realtime handlers outlive a render; they must reload with the filters in use now.
   const filtersRef = useRef(filters);
@@ -266,7 +270,9 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     getToken: ownToken ?? (async () => null),
     refresh: refreshReceived,
   });
-  const shownReceived = !showReceived ? [] : query ? received.filter((c) => matches(c, query)) : received;
+  // What others write to the person has no labels of their team.
+  const byLabel = Boolean(labelId) && !query;
+  const shownReceived = !showReceived || byLabel ? [] : query ? received.filter((c) => matches(c, query)) : received;
   const shownRequests = showReceived ? requests : [];
   const showingRequests = tab === "requests" && !query && !archived;
   useUnreadBadge(
@@ -320,9 +326,17 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       ]
     : combineInboxes(
         { list: conversations, more: Boolean(nextCursor) },
-        { list: shownReceived, more: Boolean(showReceived && receivedCursor) },
+        { list: shownReceived, more: Boolean(showReceived && !byLabel && receivedCursor) },
       );
-  const hasMore = Boolean(nextCursor) || Boolean(showReceived && receivedCursor && !query);
+  const hasMore = Boolean(nextCursor) || Boolean(showReceived && !byLabel && receivedCursor && !query);
+  const labels = useAllLabels(() => getToken(), accounts.length > 0);
+  const labelById = labels;
+  const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
+  const scopedLabels = [...labels.values()].filter((l) =>
+    accounts.some((a) => a.id === l.accountId && inScope(scope, a)),
+  );
+  const scopes = new Set(scopedLabels.map((l) => l.accountId));
+  if (labelId && labels.size && !scopedLabels.some((l) => l.id === labelId)) setLabelId("");
   const anything = accounts.length > 0 || showReceived;
   // Once the end of the list is in sight, the accounts they could write to; never their own.
   const talkingTo = new Set([...received, ...requests].map((c) => c.accountId));
@@ -409,6 +423,19 @@ export function StaffInbox({ children }: { children: ReactNode }) {
               open={archived}
               count={archivedCount + (showReceived ? receivedArchived : 0)}
               onToggle={() => setArchived(!archived)} />}
+          {!query && !showingRequests && scopedLabels.length > 0 && (
+            <label className="filtro-etiqueta">
+              <span className="visually-hidden">{t("Filtrar por etiqueta")}</span>
+              <select value={labelId} onChange={(e) => setLabelId(e.target.value)}>
+                <option value="">{t("Todas las etiquetas")}</option>
+                {scopedLabels.map((label) => (
+                  <option key={label.id} value={label.id}>
+                    {scopes.size > 1 ? `${label.name} · ${accountNames.get(label.accountId) ?? ""}` : label.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {loading && rows.length === 0 && <p className="muted">{t("Cargando…")}</p>}
           {!loading && !problem && rows.length === 0 && !composing && (
             <p className="muted" role="status">
@@ -460,6 +487,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
                   viewer="agent"
                   href={`/conversations/${c.id}`}
                   {...customerLabel(t, c)}
+                  labels={c.labelIds?.flatMap((id) => labelById.get(id) ?? [])}
                   via={scope?.type === "account" ? undefined : c.accountName}
                   active={c.id === activeId}
                   onPreference={onPreference}

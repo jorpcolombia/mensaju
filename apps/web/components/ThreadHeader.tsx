@@ -3,9 +3,10 @@
 import type { TypingKind } from "@messages/shared-types";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatLastSeen } from "../lib/labels";
 import { useActivity } from "../lib/live";
 import { Avatar } from "./Avatar";
-import { BackIcon, SearchIcon, Seal } from "./Icons";
+import { BackIcon, InfoIcon, SearchIcon, Seal } from "./Icons";
 import { useT } from "./I18n";
 
 export function ActivityText({ typing }: { typing: TypingKind }) {
@@ -21,8 +22,10 @@ export function ThreadHeader({
   avatarName = title,
   avatarUrl,
   verified,
+  lastSeenAt,
   searching,
   onSearch,
+  onInfo,
   children,
 }: {
   conversationId: string;
@@ -33,8 +36,12 @@ export function ThreadHeader({
   avatarName?: string;
   avatarUrl?: string;
   verified?: boolean;
+  /** When the other side was last here, shown while they are not. */
+  lastSeenAt?: string;
   searching: boolean;
   onSearch: () => void;
+  /** Opens what the conversation keeps: media, documents, links and stars. */
+  onInfo?: () => void;
   /** Actions on the thread. */
   children?: ReactNode;
 }) {
@@ -56,6 +63,12 @@ export function ThreadHeader({
             <ActivityText typing={typing} />
           ) : online ? (
             subtitle ? t("En línea · {0}", subtitle) : t("En línea")
+          ) : lastSeenAt ? (
+            subtitle ? (
+              `${formatLastSeen(t, lastSeenAt)} · ${subtitle}`
+            ) : (
+              formatLastSeen(t, lastSeenAt)
+            )
           ) : (
             subtitle
           )}
@@ -70,6 +83,11 @@ export function ThreadHeader({
       >
         <SearchIcon />
       </button>
+      {onInfo && (
+        <button type="button" className="redondo" aria-label={t("Info del chat")} onClick={onInfo}>
+          <InfoIcon />
+        </button>
+      )}
       {children}
     </header>
   );

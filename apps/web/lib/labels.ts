@@ -18,12 +18,15 @@ export function permissionsText(t: T, permissions: AccountPermission[]): string 
   return t(permissions[0] ? PERMISSION_LABELS[permissions[0]] : "Sin permisos");
 }
 
-/** The API does not tell staff who the customer is; until they name them, a thread gets a short stable label. */
-export function customerLabel(t: T, { customerName, customerId }: Conversation) {
+/**
+ * What the team called the customer, else the name in their profile, else the phone the team wrote to,
+ * else a short stable label.
+ */
+export function customerLabel(t: T, { customerName, customerProfileName, customerPhone, customerId }: Conversation) {
+  const name = customerName ?? customerProfileName;
   const code = customerId.slice(-4).toUpperCase();
-  return customerName
-    ? { title: customerName, avatarName: customerName }
-    : { title: t("Cliente {0}", code), avatarName: code };
+  if (name) return { title: name, avatarName: name };
+  return { title: customerPhone ?? t("Cliente {0}", code), avatarName: code };
 }
 
 export const formatDate = (t: T, iso: string) =>
@@ -40,6 +43,17 @@ export function formatDay(t: T, iso: string): string {
   if (date.toDateString() === new Date().toDateString()) return t("Hoy");
   if (date.toDateString() === yesterday.toDateString()) return t("Ayer");
   return date.toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** "últ. vez hoy a las 10:20", as WhatsApp says when someone was last here. */
+export function formatLastSeen(t: T, iso: string): string {
+  const date = new Date(iso);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const time = formatTime(t, iso);
+  if (date.toDateString() === new Date().toDateString()) return t("últ. vez hoy a las {0}", time);
+  if (date.toDateString() === yesterday.toDateString()) return t("últ. vez ayer a las {0}", time);
+  return t("últ. vez el {0}", formatDate(t, iso));
 }
 
 /** Time for today's messages, otherwise a short date; used in conversation lists. */

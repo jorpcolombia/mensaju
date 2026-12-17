@@ -5,6 +5,11 @@ export interface ConversationDoc {
   customerId: Types.ObjectId;
   /** What the account's team calls this customer. Never shown to the customer. */
   customerName?: string;
+  /**
+   * The phone the team wrote to to start or continue this thread, so it already knows it. Never set
+   * any other way: the API does not tell staff a customer's number otherwise.
+   */
+  customerPhone?: string;
   lastMessageAt?: Date;
   lastMessagePreview?: string;
   lastMessageId?: Types.ObjectId;
@@ -16,6 +21,14 @@ export interface ConversationDoc {
   acceptedAt?: Date;
   /** The customer blocked the account: it can't write to them until they unblock it. */
   blockedAt?: Date;
+  /** Set by either side: new messages are removed this long after they are sent. */
+  disappearAfterMs?: number;
+  /** When the account last greeted the customer on its own. */
+  greetedAt?: Date;
+  /** When the account last answered on its own that the team is away. */
+  awayRepliedAt?: Date;
+  /** The account's labels on it. Never shown to the customer. */
+  labelIds?: Types.ObjectId[];
   createdAt: Date;
 }
 
@@ -24,12 +37,17 @@ const conversationSchema = new Schema<ConversationDoc>(
     accountId: { type: Schema.Types.ObjectId, ref: "Account", required: true },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
     customerName: { type: String, maxlength: 120 },
+    customerPhone: { type: String },
     lastMessageAt: { type: Date },
     lastMessagePreview: { type: String },
     lastMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
     requestedAt: { type: Date },
     acceptedAt: { type: Date },
     blockedAt: { type: Date },
+    labelIds: { type: [{ type: Schema.Types.ObjectId, ref: "Label" }], default: undefined },
+    greetedAt: { type: Date },
+    disappearAfterMs: { type: Number },
+    awayRepliedAt: { type: Date },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
@@ -37,13 +55,17 @@ const conversationSchema = new Schema<ConversationDoc>(
 // One thread per account-customer pair.
 conversationSchema.index({ accountId: 1, customerId: 1 }, { unique: true });
 
+// Each ends in _id because the lists sort by it too (CONVERSATION_ORDER), to break ties.
 // Serves the agent-side "list an account's conversations" query, sorted by
 // recency (GET /conversations as staff).
-conversationSchema.index({ accountId: 1, lastMessageAt: -1 });
+conversationSchema.index({ accountId: 1, lastMessageAt: -1, _id: -1 });
 
 // Serves the customer-side "list my conversations across all accounts" query,
 // sorted by recency (GET /conversations with req.customerId).
-conversationSchema.index({ customerId: 1, lastMessageAt: -1 });
+conversationSchema.index({ customerId: 1, lastMessageAt: -1, _id: -1 });
+
+// Serves the inbox filtered by a label.
+conversationSchema.index({ labelIds: 1, lastMessageAt: -1, _id: -1 });
 
 export const Conversation = model<ConversationDoc>("Conversation", conversationSchema);
 
@@ -56,6 +78,11 @@ export interface ConversationPreferenceDoc {
   archived: boolean;
   /** No notifications. */
   muted: boolean;
+  /** Marked to come back to: it shows as unread until they open it. */
+  markedUnread?: boolean;
+  /** Marked unread from one message on: when it was written, so what the other party wrote since counts as unread. */
+  unreadFrom?: Date;
+  unreadFromMessageId?: Types.ObjectId;
 }
 
 const conversationPreferenceSchema = new Schema<ConversationPreferenceDoc>({
@@ -65,6 +92,9 @@ const conversationPreferenceSchema = new Schema<ConversationPreferenceDoc>({
   pinnedAt: { type: Date },
   archived: { type: Boolean, default: false },
   muted: { type: Boolean, default: false },
+  markedUnread: { type: Boolean },
+  unreadFrom: { type: Date },
+  unreadFromMessageId: { type: Schema.Types.ObjectId },
 });
 conversationPreferenceSchema.index({ ownerId: 1, ownerType: 1, conversationId: 1 }, { unique: true });
 // Serves "who muted this conversation" when a message arrives.

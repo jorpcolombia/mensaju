@@ -26,6 +26,8 @@ export const en = {
   "Ya tienes 20 paquetes. Elimina alguno para crear otro.":
     "You already have 20 packs. Delete one to create another.",
   "La imagen debe pesar 5 MB o menos.": "The image must be 5 MB or smaller.",
+  "No pudimos leer lo que enviaste. Recarga la página e inténtalo de nuevo.":
+    "We couldn't read what you sent. Reload the page and try again.",
   "El mensaje al que respondes ya no existe.": "The message you're replying to no longer exists.",
   "Ya pasó el tiempo para cambiar este mensaje.": "It's too late to change this message.",
   "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
@@ -72,6 +74,8 @@ export const en = {
     "Check the web addresses: they should look like mycompany.com.",
   "Otra cuenta ya usa ese nombre. Prueba con otro.":
     "Another account already uses that name. Try a different one.",
+  "Para elegir el enlace, primero verifica la organización.":
+    "To choose the link, verify the organization first.",
   "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
     "Use only unaccented letters, numbers and hyphens, between 3 and 30.",
   "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
@@ -94,6 +98,8 @@ export const en = {
   "Leer y enviar mensajes": "Read and send messages",
   "Sin permisos": "No permissions",
   "Cliente {0}": "Customer {0}",
+  "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.":
+    "{0} is the name your team gave the customer, {1} the one in the customer's own profile and {2} the phone your team wrote to in that conversation; each comes only when there is one.",
   Hoy: "Today",
   Ayer: "Yesterday",
   // lib/plans.ts
@@ -422,6 +428,19 @@ export const en = {
   Favoritos: "Favorites",
   "Paquetes de stickers": "Sticker packs",
   "Enviar sticker {0}": "Send sticker {0}",
+  "Emojis, stickers y GIFs": "Emojis, stickers and GIFs",
+  "GIFs": "GIFs",
+  "Qué buscar": "What to search",
+  "Buscar en KLIPY": "Search KLIPY",
+  "Los GIFs no están disponibles por ahora.": "GIFs aren't available right now.",
+  "No pudimos cargar los GIFs.": "We couldn't load the GIFs.",
+  "No encontramos nada con esa búsqueda.": "Nothing matched that search.",
+  "Enviar GIF {0}": "Send GIF {0}",
+  "Un GIF o sticker de KLIPY, solo como un sticker. Mira {0}.": "A GIF or sticker from KLIPY, alone like a sticker. See {0}.",
+  "GIFs de KLIPY": "KLIPY GIFs",
+  "Para enviar un GIF o un sticker de KLIPY, búscalo tú en su API con tu propia llave de KLIPY y manda en {0} lo que te dio: {1} ({2} o {3}), su {4}, su {5} si quieres, y una de sus direcciones de {6} con su {7} y {8}. Solo se aceptan direcciones https de {9}, tal como KLIPY las da: no guardamos copia del archivo.": "To send a GIF or sticker from KLIPY, search their API yourself with your own KLIPY key and send in {0} what it gave you: {1} ({2} or {3}), its {4}, its {5} if you like, and one of its {6} addresses with its {7} and {8}. Only https addresses on {9} are accepted, as KLIPY gives them: we keep no copy of the file.",
+  "El mensaje lo trae en {0}, con {1} {2}, {3} con la dirección de KLIPY y, si es un GIF, {4}. También se puede enviar a una lista de difusión.": "The message carries it in {0}, with {1} {2}, {3} with KLIPY's address and, for a GIF, {4}. It can also be sent to a broadcast list.",
+  "GIF: {0}": "GIF: {0}",
   // components/VoiceRecorder.tsx
   "Permite el micrófono en tu navegador para grabar una nota de voz.":
     "Allow the microphone in your browser to record a voice message.",
@@ -443,7 +462,6 @@ export const en = {
   "Archivos por enviar": "Files to send",
   "Quitar {0}": "Remove {0}",
   "Preparando…": "Getting ready…",
-  "Emojis y stickers": "Emojis and stickers",
   "Adjuntar fotos, videos, audios o documentos": "Attach photos, videos, audio or documents",
   Mensaje: "Message",
   "Añade un comentario": "Add a comment",
@@ -649,6 +667,7 @@ export const en = {
   "Subir foto": "Upload photo",
   "Quitar foto": "Remove photo",
   // components/SearchSelect.tsx
+  "Busca país o código": "Search country or code",
   "Nada coincide con «{0}».": "Nothing matches “{0}”.",
   "{0} resultados": "{0} results",
   // components/settings/WebsitesField.tsx
@@ -666,6 +685,8 @@ export const en = {
   "Hasta 5 MB.": "Up to 5 MB.",
   "Foto actualizada.": "Photo updated.",
   "Foto quitada.": "Photo removed.",
+  "Al cambiar el nombre, la organización vuelve a revisión: pierde la verificación hasta que el equipo de Mensaju apruebe el nombre nuevo.":
+    "Changing the name puts the organization back under review: it loses its verification until the Mensaju team approves the new name.",
   "Perfil guardado.": "Profile saved.",
   Descripción: "Description",
   País: "Country",
@@ -697,6 +718,12 @@ export const en = {
   Copiado: "Copied",
   "Copiar enlace": "Copy link",
   Abrir: "Open",
+  "Campaña (opcional)": "Campaign (optional)",
+  "Marca de dónde llega cada cliente. Quedan guardadas con la conversación y las consultas por la API.":
+    "Tag where each customer comes from. It is saved with the conversation and you can read it through the API.",
+  "Origen, por ejemplo instagram": "Source, for example instagram",
+  "Medio, por ejemplo anuncio": "Medium, for example ad",
+  "Campaña, por ejemplo navidad": "Campaign, for example christmas",
   "Mensaje ya escrito (opcional)": "Prewritten message (optional)",
   "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
     "Your customer finds it ready to send and can change it. You can make one link per product.",
@@ -704,8 +731,16 @@ export const en = {
   "Enlace guardado.": "Link saved.",
   "De {0} a {1} letras sin tilde, números o guiones.":
     "{0} to {1} unaccented letters, numbers or hyphens.",
-  "Si lo cambias, el enlace anterior deja de funcionar.":
-    "If you change it, the old link stops working.",
+  "Si lo cambias, el enlace anterior sigue funcionando.":
+    "If you change it, the old link keeps working.",
+  organizacion: "organization",
+  "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
+    "While the organization isn't verified, the link is a random sequence. Once verified it becomes {0}/m/<organization>/<channel>, and this one keeps working.",
+  "Disponible.": "Available.",
+  "Ya está en uso.": "Already taken.",
+  "Ese nombre no sirve.": "That name won't work.",
+  "Usar {0}": "Use {0}",
+  "Verificar la organización": "Verify the organization",
   // components/CodeBlock.tsx
   TU_CLAVE: "YOUR_KEY",
   // components/settings/Fields.tsx
@@ -838,7 +873,7 @@ export const en = {
     "Leave {0}? You'll lose access to its accounts.",
   "Saliste de la organización.": "You left the organization.",
   "Salir de la organización": "Leave the organization",
-  // app/panel/organizations/[id]/api/page.tsx
+  // components/ApiDocs.tsx
   "Primer mensaje": "First message",
   "Claves y permisos": "Keys and permissions",
   Archivos: "Files",
@@ -894,8 +929,6 @@ export const en = {
   "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
   "Cambia el nombre del cliente. Envía {0} para quitarlo.":
     "Changes the customer's name. Send {0} to remove it.",
-  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
-    "Returns the most recent messages, ordered from oldest to newest. Accepts {0} (1 to 100) and {1}, with the {2} from the previous response. The ones the customer wrote have {3}. A message can also include {4}, {5} or {6}; a deleted one no longer includes its content.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -931,7 +964,6 @@ export const en = {
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Your plan's limits, also across all accounts: messages per day and contacts per month. A contact is each different customer you write to in the month. {0}.",
   "Ver los planes": "See the plans",
-  "Ver tu plan y lo que llevas": "See your plan and what you've used",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requests per minute with each key. Those that arrive without a valid key are counted by IP address.",
   "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":
@@ -944,6 +976,7 @@ export const en = {
   Error: "Error",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Something is missing or not valid. {0} says what.",
+  "El cuerpo de la petición no es JSON válido.": "The request body isn't valid JSON.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "The {0} doesn't match the {1}, or that document isn't allowed.",
   "El mensaje no tiene texto que cambiar.": "The message has no text to change.",
@@ -1002,8 +1035,8 @@ export const en = {
     "The name, up to 200 characters.",
   "Opcional. Hasta 1000 caracteres.":
     "Optional. Up to 1000 characters.",
-  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
-    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.":
+    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens. An organization account chooses only the channel, {1} or {2}, and only once the organization is verified; until then the link is random. The old link keeps working.",
   "Opcional. El código ISO del país, como {0}.":
     "Optional. The country's ISO code, like {0}.",
   "Opcional. La zona horaria, como {0}.":
@@ -1024,8 +1057,12 @@ export const en = {
     "A personal account shows its owner's photo.",
   "Otra cuenta ya usa ese nombre de enlace.":
     "Another account already uses that link name.",
+  "La organización aún no está verificada: su enlace es al azar.":
+    "The organization isn't verified yet: its link is random.",
   "Falta el encabezado {0}.":
     "The {0} header is missing.",
+  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Only for the Android app: that version no longer works and must be updated. Your server never gets it.",
   "La foto pasa de 5 MB.":
     "The photo is over 5 MB.",
   "Editar el perfil":
@@ -1578,8 +1615,8 @@ export const en = {
     "Can you send me the invoice?",
   "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
     "To know it comes from Mensaju, compute the HMAC-SHA256 of {0} with the secret we showed you when creating it and compare it with {1}. Reject those with a {2} older than 5 minutes.",
-  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
-    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 5 times over the next minute; use {0} so you don't process the same event twice. After 50 failures in a row the webhook turns off and has to be turned on again.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.":
+    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 10 times over about 8 hours, waiting twice as long each time; use {0} so you don't process the same event twice. After 50 failures in a row and more than a day without a good answer, the webhook turns off and has to be turned on again.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "You already sent 3 messages to someone who hasn't accepted the request yet. Wait for them to reply.",
   "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
@@ -1598,14 +1635,20 @@ export const en = {
     "See the account's broadcast lists and how many people each can have under the plan.",
   "Ver quiénes están en una lista de difusión.":
     "See who is on a broadcast list.",
-  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
-    "Add to a list people who already have a conversation with the account.",
+  "Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta.":
+    "Add to a list, by conversation, phone, email or ID document, people who already have a conversation with the account.",
   "Quitar personas de una lista. Su conversación no cambia.":
     "Remove people from a list. Their conversation doesn't change.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
     "Send the same text message to a whole list. Each person gets it in their own conversation, and it counts as one message of the plan.",
-  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
-    "Lists are created and deleted in the app, under Messages, Broadcast. To send to a list or change it, the key needs the “Send messages” permission.",
+  "Crear una lista de difusión, vacía o con personas.":
+    "Create a broadcast list, empty or with people.",
+  "Cambiarle el nombre a una lista.":
+    "Rename a list.",
+  "Eliminar una lista. Las conversaciones y lo ya enviado no cambian.":
+    "Delete a list. The conversations and what was already sent don't change.",
+  "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».":
+    "To see, create, change, delete or send to a list, the key needs the “Send messages” permission.",
   "Más opciones": "More options",
   "Bloquear a {0}": "Block {0}",
   "Desbloquear a {0}": "Unblock {0}",
@@ -1615,4 +1658,516 @@ export const en = {
   "Revisión de la plataforma": "Platform review",
   "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
   "Entra con Google o tu correo": "Sign in with Google or your email",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
+    "Returns the most recent messages, oldest first. Accepts {0} (1 to 100) and {1}, with the {2} of the previous response. Those the customer wrote have {3}. A message may also carry {4}, {5} or {6}; a deleted one no longer carries its content. If the text has a link, shortly after sending the message gains {7} (title, description, site and a small picture), and a {8} arrives.",
+  "Abrir en el mapa":
+    "Open in the map",
+  "Adjuntar":
+    "Attach",
+  "Buscando dónde estás…":
+    "Finding where you are…",
+  "Correo (opcional)":
+    "Email (optional)",
+  "Dirección (opcional)":
+    "Address (optional)",
+  "Enviar contacto":
+    "Send contact",
+  "Enviar ubicación":
+    "Send location",
+  "Este navegador no puede saber dónde estás.":
+    "This browser can't tell where you are.",
+  "Fotos, videos y documentos":
+    "Photos, videos and documents",
+  "Guardar contacto":
+    "Save contact",
+  "No pudimos saber dónde estás. Revisa que el navegador tenga permiso para ver tu ubicación.":
+    "We couldn't tell where you are. Check that the browser is allowed to see your location.",
+  "Nombre del lugar (opcional)":
+    "Name of the place (optional)",
+  "Tu ubicación actual:":
+    "Your current location:",
+  "Ubicación":
+    "Location",
+  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.":
+    "A place: {0}, with optional {1} and {2}. It goes alone, like a sticker.",
+  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
+    "A contact card: {0}, with at least one phone or email (up to 5 of each). It goes alone.",
+  "Destacado":
+    "Starred",
+  "Destacar":
+    "Star",
+  "Info del chat":
+    "Chat info",
+  "Ir al mensaje":
+    "Go to the message",
+  "Marcada como no leída":
+    "Marked as unread",
+  "Marcar como leída":
+    "Mark as read",
+  "Marcar como no leída":
+    "Mark as unread",
+  "Marcar como no leído desde aquí":
+    "Mark as unread from here",
+  "Quitar destacado":
+    "Unstar",
+  "Ver en el chat":
+    "See in the chat",
+  "Ver más":
+    "See more",
+  "Multimedia":
+    "Media",
+  "Documentos":
+    "Documents",
+  "Enlaces":
+    "Links",
+  "Destacados":
+    "Starred",
+  "No hay fotos ni videos en esta conversación.":
+    "There are no photos or videos in this conversation.",
+  "No hay documentos en esta conversación.":
+    "There are no documents in this conversation.",
+  "No hay enlaces en esta conversación.":
+    "There are no links in this conversation.",
+  "Destaca un mensaje desde su menú para encontrarlo aquí.":
+    "Star a message from its menu to find it here.",
+  "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
+    "The conversation's messages with photos or videos ({0}), documents ({1}) or links ({2}), newest first, in pages of {3} with {4} and {5}.",
+  "últ. vez hoy a las {0}":
+    "last seen today at {0}",
+  "últ. vez ayer a las {0}":
+    "last seen yesterday at {0}",
+  "últ. vez el {0}":
+    "last seen {0}",
+  "Privacidad":
+    "Privacy",
+  "Mostrar cuándo estuve en línea por última vez":
+    "Show when I was last online",
+  "Las cuentas que te escriben ven «últ. vez».":
+    "Accounts that write to you see “last seen”.",
+  "Confirmaciones de lectura":
+    "Read receipts",
+  "Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.":
+    "If you turn them off, accounts will see your messages as delivered even if you read them.",
+  "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
+    "{0} is the last time the customer used Mensaju; it is missing if they hide it. If the customer turned read receipts off, the messages they read stay {1}.",
+  "Administrar etiquetas":
+    "Manage labels",
+  "Agregar etiqueta":
+    "Add label",
+  "Agregar respuesta":
+    "Add reply",
+  "Amarillo":
+    "Yellow",
+  "Atajo":
+    "Shortcut",
+  "Azul":
+    "Blue",
+  "Color":
+    "Color",
+  "El equipo cambió las etiquetas de una conversación":
+    "The team changed a conversation's labels",
+  "Esta cuenta aún no tiene etiquetas.":
+    "This account has no labels yet.",
+  "Etiqueta agregada.":
+    "Label added.",
+  "Etiqueta eliminada.":
+    "Label deleted.",
+  "Etiqueta guardada.":
+    "Label saved.",
+  "Etiquetar":
+    "Label",
+  "Etiquetas":
+    "Labels",
+  "Filtrar por etiqueta":
+    "Filter by label",
+  "Gris":
+    "Gray",
+  "Morado":
+    "Purple",
+  "Naranja":
+    "Orange",
+  "No pudimos guardar las etiquetas. Inténtalo de nuevo.":
+    "We couldn't save the labels. Try again.",
+  "Nueva etiqueta":
+    "New label",
+  "Nueva respuesta":
+    "New reply",
+  "Nuevo nombre de la etiqueta":
+    "New name for the label",
+  "Ordena las conversaciones con etiquetas como «Pago pendiente» o «Nuevo cliente», y filtra la bandeja por ellas. El cliente nunca las ve.":
+    "Sort conversations with labels such as “Payment due” or “New customer”, and filter the inbox by them. The customer never sees them.",
+  "Renombrar":
+    "Rename",
+  "Respuesta agregada.":
+    "Reply added.",
+  "Respuesta eliminada.":
+    "Reply deleted.",
+  "Respuesta guardada.":
+    "Reply saved.",
+  "Respuestas rápidas":
+    "Quick replies",
+  "Rojo":
+    "Red",
+  "Rosado":
+    "Pink",
+  "Textos que el equipo escribe seguido. En una conversación, escribe / y el atajo para usarlos. Se pueden revisar antes de enviar.":
+    "Texts your team writes often. In a conversation, type / and the shortcut to use one. You can review it before sending.",
+  "Todas las etiquetas":
+    "All labels",
+  "Todavía no hay etiquetas.":
+    "No labels yet.",
+  "Todavía no hay respuestas rápidas.":
+    "No quick replies yet.",
+  "Verde":
+    "Green",
+  "{0} se cambia por el nombre que le diste al cliente y {1}, por el de esta cuenta.":
+    "{0} becomes the name you gave the customer, and {1} this account's name.",
+  "¿Eliminar la etiqueta {0}? Se quitará de todas las conversaciones.":
+    "Delete the label {0}? It will be removed from every conversation.",
+  "¿Eliminar la respuesta /{0}?":
+    "Delete the reply /{0}?",
+  "Ya hay una etiqueta con ese nombre.":
+    "There is already a label with that name.",
+  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
+    "An account can have up to 20 labels. Delete one to create another.",
+  "Esa etiqueta ya no existe. Recarga la página.":
+    "That label no longer exists. Reload the page.",
+  "Ya hay una respuesta rápida con ese atajo.":
+    "There is already a quick reply with that shortcut.",
+  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
+    "An account can have up to 100 quick replies. Delete one to create another.",
+  "Alguna etiqueta no existe o es de otra cuenta.":
+    "A label doesn't exist or belongs to another account.",
+  "Cambiar las etiquetas de una conversación.":
+    "Change a conversation's labels.",
+  "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.":
+    "Creates ({0}, {1}: gray, red, orange, yellow, green, blue, purple or pink), changes or deletes labels, up to 20 per account. Deleting one removes it from every conversation.",
+  "La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies.":
+    "The account reached 20 labels, or 100 quick replies with too_many_quick_replies.",
+  "Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.":
+    "The account's labels, in {0}, with {1}, {2} and {3}.",
+  "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.":
+    "Your team's saved texts, in {0}, each with {1} and {2}. In the text, {3} is the customer's name and {4} the account's: replace them before sending. With {5} they are created, changed and deleted at {6}, up to 100.",
+  "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.":
+    "Replaces a conversation's labels with those in {0}; an empty list removes them all. Answers with the conversation.",
+  "Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.":
+    "Your team changed a conversation's labels. Brings all the ones it has now in {0}.",
+  "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
+    "Your team sorts conversations with labels. The customer never sees them. Each conversation brings its own in {0}, and {1} filters the list by one.",
+  "Llegadas por el enlace": "Arrivals through the link",
+  "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.":
+    "The account's public link can leave a message written with {0} and carry a campaign's UTMs ({1}, {2}, {3}, {4}, {5}). Each time someone opens the conversation from it, Mensaju saves it with what the link carried.",
+  "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.":
+    "The arrivals, newest first, in {0}: each with {1}, {2}, the link opened in {3}, the message it left written in {4} (the customer may have changed it or not sent it) and {5}. Filter with {6}, {7}, {8} and {9}/{10} (ISO 8601). They come 50 at a time; {11} brings the earlier ones. If the same person opens the same link again within half an hour, it counts as one.",
+  "Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.":
+    "Someone opened the conversation from the account's link. Carries the arrival, as in {0}.",
+  "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
+    "See who arrived through the account's link, with the message and UTMs it carried.",
+  "Alguien abrió la conversación desde el enlace": "Someone opened the conversation from the link",
+  Origen: "Source",
+  "Mensaje prellenado": "Prefilled message",
+  "No llegó por el enlace de la cuenta, o llegó antes de que se guardara.":
+    "They didn't come through the account's link, or came before it was recorded.",
+  "Ver las etiquetas de la cuenta.":
+    "See the account's labels.",
+  "Ver las respuestas rápidas del equipo, para responder con ellas.":
+    "See the team's quick replies, to answer with them.",
+  "Cada horario debe terminar después de empezar.":
+    "Each time slot must end after it starts.",
+  "Cerrado":
+    "Closed",
+  "Desde":
+    "From",
+  "Domingo":
+    "Sunday",
+  "En la zona horaria de la cuenta: {0}.":
+    "In the account's time zone: {0}.",
+  "Fuera del horario de atención, como mucho una vez cada 12 horas en cada conversación.":
+    "Outside business hours, at most once every 12 hours in each conversation.",
+  "Hasta":
+    "To",
+  "Horario de atención":
+    "Business hours",
+  "Jueves":
+    "Thursday",
+  "La cuenta responde sola cuando un cliente escribe. Estos mensajes no cuentan en el plan y el cliente los ve como de la cuenta.":
+    "The account answers on its own when a customer writes. These messages don't count toward the plan and the customer sees them as from the account.",
+  "Lunes":
+    "Monday",
+  "Martes":
+    "Tuesday",
+  "Mensaje automático":
+    "Automatic message",
+  "Mensaje de ausencia":
+    "Away message",
+  "Mensaje de bienvenida":
+    "Greeting message",
+  "Mensajes automáticos":
+    "Automatic messages",
+  "Mensajes automáticos guardados.":
+    "Automatic messages saved.",
+  "Miércoles":
+    "Wednesday",
+  "Otro horario":
+    "Another time slot",
+  "Para quien escribe por primera vez, o después de 14 días sin hablar.":
+    "For whoever writes for the first time, or after 14 days without talking.",
+  "Sin horario, el mensaje de ausencia sale siempre.":
+    "With no hours, the away message always goes out.",
+  "Sábado":
+    "Saturday",
+  "Viernes":
+    "Friday",
+  "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.":
+    "What the account answers on its own when a customer writes: {0}, for whoever writes for the first time or after 14 days; {1}, outside {2}, at most once every 12 hours per conversation. With no hours, the away message always goes out. These messages don't count toward the plan and arrive with {3}.",
+  "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
+    "Changes what you send; the rest stays as it was. Hours are in the account's time zone and day 0 is Sunday.",
+  "Alguien votó en una encuesta":
+    "Someone voted in a poll",
+  "Botones (hasta 3)":
+    "Buttons (up to 3)",
+  "Botones o lista":
+    "Buttons or list",
+  "Crear encuesta":
+    "Create poll",
+  "Descripción (opcional)":
+    "Description (optional)",
+  "Descripción de la opción {0} (opcional)":
+    "Description of option {0} (optional)",
+  "Elige una":
+    "Choose one",
+  "Elige una o más":
+    "Choose one or more",
+  "Encuesta":
+    "Poll",
+  "Hasta {0} caracteres por opción.":
+    "Up to {0} characters per option.",
+  "Hay opciones repetidas.":
+    "Some options are repeated.",
+  "Lista (hasta 10)":
+    "List (up to 10)",
+  "Mensaje con opciones":
+    "Message with options",
+  "No pudimos guardar tu voto. Inténtalo de nuevo.":
+    "We couldn't save your vote. Try again.",
+  "Opciones":
+    "Options",
+  "Opción {0}":
+    "Option {0}",
+  "Permitir varias respuestas":
+    "Allow several answers",
+  "Pregunta":
+    "Question",
+  "Texto del botón que abre la lista":
+    "Text of the button that opens the list",
+  "Ver opciones":
+    "See options",
+  "Responder en una conversación, con hasta 3 botones si hace falta.":
+    "Reply in a conversation, with up to 3 buttons if needed.",
+  "Enviar una encuesta al cliente.":
+    "Send the customer a poll.",
+  "Esa opción no existe en ese mensaje.":
+    "That option doesn't exist in that message.",
+  "La encuesta solo admite una opción.":
+    "The poll only allows one option.",
+  "Las encuestas no se reenvían.":
+    "Polls can't be forwarded.",
+  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.":
+    "Buttons or a list under {0}, for the customer to tap an option: {1} (up to 3) or {2} (up to 10, with {3} and an optional {4}, and {5}, the text of the button that opens it). Titles up to 24 characters; without {6} they are 1, 2, 3… Their answer arrives as a message with the title and {7}.",
+  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.":
+    "A poll: {0}, with 2 to 12 options. It goes alone. Options are numbered 1, 2, 3… and votes arrive in {1}.",
+  "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.":
+    "Votes in a poll for the account: {0} with the option ids (only one unless {1}); an empty list takes the vote back. Answers {2}, with both sides' votes in {3}.",
+  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.":
+    "Someone voted or took back their vote in a poll. Brings {0}, {1} ({2} or {3}) and {4}, empty if taken back.",
+  "Esa opción ya no existe.":
+    "That option no longer exists.",
+  "En esta encuesta solo puedes elegir una opción.":
+    "In this poll you can only choose one option.",
+  "Las encuestas no se pueden reenviar.":
+    "Polls can't be forwarded.",
+  "Cuándo sale":
+    "When it goes out",
+  "De un minuto a 90 días desde ahora, en tu hora local. Cuenta en el plan cuando sale.":
+    "From one minute to 90 days from now, in your local time. It counts toward the plan when it goes out.",
+  "No pudimos cancelarlo. Inténtalo de nuevo.":
+    "We couldn't cancel it. Try again.",
+  "No pudimos programar el mensaje. Inténtalo de nuevo.":
+    "We couldn't schedule the message. Try again.",
+  "No salió ({0})":
+    "Didn't go out ({0})",
+  "Programar":
+    "Schedule",
+  "Programar mensaje":
+    "Schedule message",
+  "Sale el {0}":
+    "Goes out {0}",
+  "{0} no salieron":
+    "{0} didn't go out",
+  "{0} programados":
+    "{0} scheduled",
+  "Elige una hora entre un minuto y 90 días desde ahora.":
+    "Choose a time between one minute and 90 days from now.",
+  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
+    "This conversation already has 20 scheduled messages. Cancel one.",
+  "Ese mensaje ya salió.":
+    "That message already went out.",
+  "Programar un mensaje para más tarde.":
+    "Schedule a message for later.",
+  "Ver los mensajes programados de una conversación.":
+    "See a conversation's scheduled messages.",
+  "Cancelar un mensaje programado.":
+    "Cancel a scheduled message.",
+  "Mensajes programados":
+    "Scheduled messages",
+  "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.":
+    "Leaves a text to go out on its own later: {0} and {1}, from one minute to 90 days. When it goes out it counts toward the plan, arrives like any message and is announced with {2}; if the key can no longer send, it stays with {3} and its {4}. Up to 20 waiting per conversation.",
+  "Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.":
+    "Those waiting, soonest first, and those that failed in the last week, in {0}.",
+  "Cancela uno que aún no ha salido.":
+    "Cancels one that hasn't gone out yet.",
+  "Ids de conversaciones de la cuenta, hasta 1000.":
+    "Ids of the account's conversations, up to 1000.",
+  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.":
+    "Up to 1000 people as {0}, with {1} {2}, {3} or {4}, as in POST /messages.",
+  "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.":
+    "With {0}, the response brings {1}: those who don't have a conversation with the account yet, as you sent them. The rest were added.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.":
+    "A list gathers customers of the account to send them the same message. Each one gets it in their own conversation, without seeing the others, and it counts in the plan as one message per person. People in a list are given by the id of their conversation with the account or by their phone, email or ID document. Only those who already have a conversation with the account get in: write to anyone who doesn't yet with POST /messages first.",
+  "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
+    "The account's lists, in {0}, with {1}, {2} and {3}; and in {4}, how many people each list can have under the plan.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.":
+    "Creates a list with {0} (up to 80 characters) and, if you like, its people in {1} or {2}. The account can have up to 50. Answers 201 with the list in {3}. Creating it writes to no one.",
+  "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
+    "The list in {0} and its people in {1}, each as their conversation in {2}, in the order they were added.",
+  "Cambia {0}, o reemplaza todas sus personas con {1}.":
+    "Changes {0}, or replaces all its people with {1}.",
+  "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adds people by {0}, by {1} or both. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
+  "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
+    "Removes people by {0}, by {1} or both; whoever wasn't in it is ignored. To remove just one, {2} works too. Their conversation with the account doesn't change.",
+  "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
+    "Deletes the list. The conversations and the messages already sent don't change.",
+  "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
+    "Sends {0} or {1} to everyone in the list, with a {2} of your own: repeating it with the same one only writes to those who were missed. Answers {3}, how many got it, and {4}, who didn't and why. If the plan's allowance runs out, it stops. Files can't be sent to a list through the API.",
+  "Alguna conversación no es de la cuenta de la lista.":
+    "A conversation is not of the list's account.",
+  "La lista no tiene a nadie.":
+    "The list has no one in it.",
+  "Por la API, a una lista solo se le envía texto o un sticker.":
+    "Through the API, only text or a sticker can be sent to a list.",
+  "La lista pasaría las personas que permite el plan, que vienen en {0}.":
+    "The list would go over the people the plan allows, given in {0}.",
+  "La cuenta ya tiene 50 listas de difusión.":
+    "The account already has 50 broadcast lists.",
+  "7 días":
+    "7 days",
+  "24 horas":
+    "24 hours",
+  "90 días":
+    "90 days",
+  "Abierta":
+    "Opened",
+  "Al cerrarla no podrás volver a verla.":
+    "Once you close it you won't be able to see it again.",
+  "Desactivados":
+    "Off",
+  "Desaparece el {0}":
+    "Disappears {0}",
+  "Foto":
+    "Photo",
+  "Los mensajes nuevos de los dos lados desaparecen pasado ese tiempo, con sus archivos. Los que ya se enviaron no cambian. La otra persona puede guardarlos antes, con una captura o reenviándolos.":
+    "New messages from both sides disappear after that time, with their files. Those already sent don't change. The other person can keep them before, with a screenshot or by forwarding them.",
+  "Mensaje temporal":
+    "Disappearing message",
+  "Mensajes temporales":
+    "Disappearing messages",
+  "Mensajes temporales: desaparecen {0} después de enviarse.":
+    "Disappearing messages: they disappear {0} after being sent.",
+  "Mensajes temporales: {0}":
+    "Disappearing messages: {0}",
+  "No pudimos abrirla. Inténtalo de nuevo.":
+    "We couldn't open it. Try again.",
+  "Para ver una vez":
+    "View once",
+  "Ver una vez":
+    "View once",
+  "Ver {0} una vez":
+    "View {0} once",
+  "{0} para ver una vez":
+    "{0} to view once",
+  "Se activaron o apagaron los mensajes temporales":
+    "Disappearing messages were turned on or off",
+  "Ya la abriste: solo se puede ver una vez.":
+    "You already opened it: it can only be viewed once.",
+  "Solo la persona que la recibe puede abrirla.":
+    "Only the person who receives it can open it.",
+  "Ese tiempo no es uno de los permitidos.":
+    "That time is not one of the allowed ones.",
+  "Ver una vez va con una sola foto o video, sin texto.":
+    "View once goes with a single photo or video, without text.",
+  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.":
+    "With {0} and a single photo or video, without text: the customer can open it once and then it is deleted. That file never comes in {1}; the message brings {2}, with {3} once it was opened. What the customer sends this way only opens in the app.",
+  "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.":
+    "Turns disappearing messages on with {0} at 86400000 (24 hours), 604800000 (7 days) or 7776000000 (90 days), or off with {1}. The customer can too. Messages sent from then on bring {2} and are deleted, with their files, at that time: keep what you need on your server before.",
+  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
+    "One of the two turned disappearing messages on or off. Brings {0} ({1} if turned off) and {2}.",
+  "Alguien del equipo dejó una nota interna":
+    "Someone on the team left an internal note",
+  "Alguien del equipo dejó una nota interna. Trae la nota, con {0}.":
+    "Someone on the team left an internal note. Brings the note, with {0}.",
+  "Alguna de las personas mencionadas no lee esa conversación.":
+    "One of the people mentioned doesn't read that conversation.",
+  "Alguna de las personas mencionadas no lee esta conversación.":
+    "One of the people mentioned doesn't read this conversation.",
+  "Avisar a":
+    "Notify",
+  "Avisó a {0}":
+    "Notified {0}",
+  "Borra una nota; solo quien la escribió.":
+    "Deletes a note; only whoever wrote it.",
+  "Borrar nota":
+    "Delete note",
+  "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.":
+    "Leaves a note with {0}, signed with the key's name. {1} holds the ids of those who should be notified, from {2}; it is also announced with {3}.",
+  "Dejar una nota interna y avisar a alguien del equipo.":
+    "Leave an internal note and notify someone on the team.",
+  "Guardar nota":
+    "Save note",
+  "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.":
+    "The notes the team leaves in a conversation for itself: the customer never sees them. They come 50 at a time, oldest to newest; {0} brings the earlier ones.",
+  "No pudimos borrarla. Inténtalo de nuevo.":
+    "We couldn't delete it. Try again.",
+  "No pudimos guardar la nota. Inténtalo de nuevo.":
+    "We couldn't save the note. Try again.",
+  "Nota":
+    "Note",
+  "Nota interna":
+    "Internal note",
+  "Nota interna de {0}":
+    "Internal note by {0}",
+  "Notas internas":
+    "Internal notes",
+  "Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.":
+    "Who on the team reads the conversation, in {0}: they can be mentioned.",
+  "Solo la ve tu equipo; el cliente nunca.":
+    "Only your team sees it; the customer never does.",
+  "Solo quien escribió la nota puede borrarla.":
+    "Only whoever wrote the note can delete it.",
+  "Ver las notas internas de una conversación y a quién se puede mencionar.":
+    "See a conversation's internal notes and who can be mentioned.",
+  "1 programado":
+    "1 scheduled",
+  "1 no salió":
+    "1 didn't go out",
+  // components/admin/AdminSearch.tsx
+  "Buscar": "Search",
+  "Buscar organizaciones, cuentas y reportes": "Search organizations, accounts and reports",
+  "Nombre, enlace, sitio web, dueño, nota o id": "Name, link, website, owner, note or id",
+  "Escribe al menos 2 letras.": "Type at least 2 letters.",
+  "No pudimos buscar. Inténtalo de nuevo.": "We couldn't search. Try again.",
+  "Buscando…": "Searching…",
+  "No encontramos nada con «{0}».": "We found nothing for “{0}”.",
+  "Cuenta de organización": "Organization account",
+  "Descartado": "Dismissed",
 };

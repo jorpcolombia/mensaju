@@ -161,6 +161,10 @@ export interface Conversation {
   customerId: ObjectIdString;
   /** What the account's team calls this customer; only in staff responses. */
   customerName?: string;
+  /** The name the customer gave in their own profile, shown when the team has not named them; only in staff responses. */
+  customerProfileName?: string;
+  /** The phone the team wrote to in this thread, if it did; only in staff responses. */
+  customerPhone?: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
   /** In search results, the latest message that contains the search. */
@@ -171,6 +175,16 @@ export interface Conversation {
   pinned?: boolean;
   archived?: boolean;
   muted?: boolean;
+  /** The requester marked it to come back to: it shows as unread until they open it. */
+  markedUnread?: boolean;
+  /** Marked unread from this message on: the thread shows the unread divider there. */
+  unreadFromMessageId?: ObjectIdString;
+  /** Staff only: the account's labels on it. */
+  labelIds?: ObjectIdString[];
+  /** Staff only: when the customer last used the app, unless they hide it. */
+  customerLastSeenAt?: string;
+  /** Set by either side: new messages disappear this long after they are sent. */
+  disappearAfterMs?: number;
   /** Messages from the other party that the requester hasn't read yet. */
   unreadCount?: number;
   /**
@@ -181,6 +195,84 @@ export interface Conversation {
   /** The customer blocked the account: the team can't write to them. */
   blocked?: boolean;
   createdAt: string;
+}
+
+export interface InteractiveOption {
+  /** Chosen by the sender; comes back in the customer's answer. */
+  id: string;
+  title: string;
+  /** Lists only. */
+  description?: string;
+}
+export interface MessageInteractive {
+  /** Up to 3 buttons, or a list of up to 10 options. */
+  type: "buttons" | "list";
+  options: InteractiveOption[];
+  /** What the button that opens a list says. */
+  button?: string;
+}
+export interface InteractiveReply {
+  messageId: ObjectIdString;
+  optionId: string;
+}
+export interface MessagePoll {
+  question: string;
+  options: { id: string; text: string }[];
+  /** Whether one may choose more than one option. */
+  multiple: boolean;
+  /** What each side chose. */
+  votes: Partial<Record<MessageSenderType, string[]>>;
+}
+
+/** A text the team left to go out later. */
+export interface ScheduledMessage {
+  id: ObjectIdString;
+  conversationId: ObjectIdString;
+  text: string;
+  sendAt: string;
+  status: "pending" | "sent" | "failed" | "canceled";
+  /** Why it could not go out, as an API error code. */
+  error?: string;
+  messageId?: ObjectIdString;
+  createdAt: string;
+}
+
+/** A stretch of a weekday the team answers, in the account's time zone. */
+export interface BusinessHours {
+  /** 0 is Sunday. */
+  day: number;
+  /** "HH:MM", 24 hours; `to` after `from`. */
+  from: string;
+  to: string;
+}
+
+/** What an account answers on its own when a customer writes. */
+export interface AutoReplies {
+  /** To whoever writes for the first time, or after 14 days without a word. */
+  greeting: { enabled: boolean; text: string };
+  /** Outside business hours, at most once every 12 hours per conversation. */
+  away: { enabled: boolean; text: string };
+  /** When the team answers. Empty means the away message always goes out. */
+  hours: BusinessHours[];
+}
+
+export type LabelColor = "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink";
+
+/** A tag an account's team puts on conversations. The customer never sees it. */
+export interface Label {
+  id: ObjectIdString;
+  accountId: ObjectIdString;
+  name: string;
+  color: LabelColor;
+}
+
+/** A text an account's team sends often, written by typing "/" and its shortcut. */
+export interface QuickReply {
+  id: ObjectIdString;
+  accountId: ObjectIdString;
+  shortcut: string;
+  /** May hold {nombre} (what the team calls the customer) and {cuenta} (the account's name). */
+  text: string;
 }
 
 export type AttachmentType = "image" | "video" | "audio" | "document";
@@ -217,10 +309,30 @@ export interface ApiMessage extends Omit<Message, "attachments"> {
 
 export interface Sticker {
   id: string;
-  /** Public and permanent. Relative to the site's origin. */
+  /** Public and permanent. Relative to the site's origin, or a full address for one from KLIPY. */
   url: string;
   label: string;
   animated: boolean;
+  /**
+   * Picked from KLIPY's catalog (`id` is `klipy:<slug>`): `url` is theirs, to load as it is, and it
+   * can't be a favorite.
+   */
+  provider?: "klipy";
+  /** A GIF from KLIPY rather than a sticker: shown larger, on its own size. */
+  gif?: boolean;
+  width?: number;
+  height?: number;
+}
+
+/** A GIF or sticker picked from KLIPY, as the sender's app got it from KLIPY's API. */
+export interface KlipyPick {
+  type: "gif" | "sticker";
+  slug: string;
+  title?: string;
+  /** One of the item's `file` URLs, from static.klipy.com, as KLIPY gave it. */
+  url: string;
+  width?: number;
+  height?: number;
 }
 
 export interface StickerPack {
@@ -238,6 +350,30 @@ export interface MessageReply {
   preview: string;
 }
 
+export interface MessageLocation {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+}
+
+/** A person's card: a name with phones and emails. */
+export interface MessageContact {
+  name: string;
+  phones: string[];
+  emails: string[];
+}
+
+/** The card of the first link of a message's text, added by the server shortly after it is sent. */
+export interface LinkPreview {
+  url: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  /** A small picture, as a data: address. */
+  thumbnail?: string;
+}
+
 export type MessageReactions = Partial<Record<MessageSenderType, string>>;
 
 export interface Message {
@@ -253,6 +389,11 @@ export interface Message {
   /** A sticker travels alone: such a message has no text or attachments. */
   sticker?: Sticker;
   replyTo?: MessageReply;
+  linkPreview?: LinkPreview;
+  /** A place on the map. Travels alone, like a sticker. */
+  location?: MessageLocation;
+  /** A person's card. Travels alone, like a sticker. */
+  contact?: MessageContact;
   /** At most one emoji per side. */
   reactions?: MessageReactions;
   /** The id the sender gave the message, to match it with the copy they already show. */
@@ -260,7 +401,21 @@ export interface Message {
   status: MessageStatus;
   deliveredAt?: string;
   readAt?: string;
+  /** When it disappears, sent while the conversation had disappearing messages on. */
+  expiresAt?: string;
+  /**
+   * A photo or video the recipient opens once with `POST /messages/:id/open`. Its file never comes
+   * in `attachments`; `viewedAt` says it was opened.
+   */
+  viewOnce?: { type: "image" | "video"; viewedAt?: string };
+  /** Buttons or a list under the text, sent by the team. */
+  interactive?: MessageInteractive;
+  /** On a customer's answer: the option they tapped. */
+  interactiveReply?: InteractiveReply;
+  poll?: MessagePoll;
   forwarded?: boolean;
+  /** Sent by the account on its own: a greeting or an away message. */
+  automated?: boolean;
   editedAt?: string;
   /** Its sender took it back: there is no text, attachment or sticker left. */
   deletedAt?: string;
@@ -292,4 +447,22 @@ export interface ApprovalAuditLogEntry {
   newPlan?: Plan;
   note?: string;
   createdAt: string;
+}
+
+/** A note the team leaves in a conversation for itself; the customer never sees it. */
+export interface ConversationNote {
+  id: ObjectIdString;
+  conversationId: ObjectIdString;
+  author: { type: "user" | "token"; id: ObjectIdString; name: string };
+  text: string;
+  /** Members of the team mentioned in it, who were notified. */
+  mentions: TeamMember[];
+  createdAt: string;
+}
+
+/** Someone of the team who reads an account's conversations, to mention in a note. */
+export interface TeamMember {
+  id: ObjectIdString;
+  name: string;
+  imageUrl?: string;
 }

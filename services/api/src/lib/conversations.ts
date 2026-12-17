@@ -1,7 +1,7 @@
-import { Account, Conversation, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
+import { Account, Conversation, Customer, Message, type ConversationDoc, type MessageDoc } from "@messages/db";
 import type { Conversation as ConversationDto, ListConversationsResponse } from "@messages/shared-types";
 import type { Request } from "express";
-import type { HydratedDocument } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import type { z } from "zod";
 import { isStaff } from "../middleware/requester.js";
 import { accountAvatars } from "./avatars.js";
@@ -22,7 +22,9 @@ export async function presentConversations(
 ): Promise<ConversationDto[]> {
   // Independent queries go out together: each round trip to the database costs more than the query.
   const accountIds = [...new Set(conversations.map((c) => String(c.accountId)))];
-  const [counts, [accounts, avatars], last] = await Promise.all([
+  const shown = new Set(conversations.map((c) => String(c._id)));
+  const markedFrom = preferences.filter((p) => p.unreadFrom && shown.has(String(p.conversationId)));
+  const [counts, [accounts, avatars], last, fromCounts] = await Promise.all([
     // Unread = messages from the other party that the requester has not read.
     Message.aggregate<{ _id: unknown; count: number }>([
       {
@@ -39,36 +41,113 @@ export async function presentConversations(
     Message.find({
       _id: { $in: conversations.flatMap((c) => c.lastMessageId ?? []) },
       deletedAt: { $exists: false },
-    }).select("conversationId senderType status"),
+    }).select("conversationId senderType status receiptHidden"),
+    // Marked unread from a message on: what the other party wrote since then counts too.
+    markedFrom.length
+      ? Message.aggregate<{ _id: unknown; count: number }>([
+          {
+            $match: {
+              $or: markedFrom.map((p) => ({ conversationId: p.conversationId, createdAt: { $gte: p.unreadFrom } })),
+              senderType: staff ? "customer" : "agent",
+              deletedAt: { $exists: false },
+            },
+          },
+          { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+        ])
+      : [],
   ]);
   const unreadById = new Map(counts.map((c) => [String(c._id), c.count]));
+  for (const c of fromCounts) {
+    unreadById.set(String(c._id), Math.max(c.count, unreadById.get(String(c._id)) ?? 0));
+  }
   const accountById = new Map(accounts.map((a) => [String(a._id), a]));
   const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
   const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
   const preferenceById = new Map(preferences.map((p) => [String(p.conversationId), p]));
+  // Teams see the name each customer gave and when they were last here, unless they hide it.
+  const customers = staff
+    ? await Customer.find({ _id: { $in: conversations.map((c) => c.customerId) } }).select(
+        "displayName lastSeenAt hideLastSeen",
+      )
+    : [];
+  const customerById = new Map(customers.map((s) => [String(s._id), s]));
+  const lastSeen = (id: string) => {
+    const customer = customerById.get(id);
+    return customer?.hideLastSeen ? undefined : customer?.lastSeenAt?.toISOString();
+  };
 
   return conversations.map((c) => ({
     ...toConversationDto(c, unreadById.get(String(c._id)) ?? 0),
     ...presentPreference(preferenceById.get(String(c._id))),
-    lastMessage: presentLastMessage(lastById.get(String(c._id))),
+    lastMessage: presentLastMessage(lastById.get(String(c._id)), staff),
+    customerLastSeenAt: staff ? lastSeen(String(c.customerId)) : undefined,
     accountName: accountById.get(String(c.accountId))?.name,
     accountAvatarUrl: avatarById.get(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
+    customerProfileName: staff ? customerById.get(String(c.customerId))?.displayName : undefined,
+    customerPhone: staff ? c.customerPhone : undefined,
+    labelIds: staff && c.labelIds?.length ? c.labelIds.map(String) : undefined,
   }));
 }
 
 function presentPreference(p: Preference | undefined) {
-  return { pinned: Boolean(p?.pinnedAt), archived: Boolean(p?.archived), muted: Boolean(p?.muted) };
+  return {
+    pinned: Boolean(p?.pinnedAt),
+    archived: Boolean(p?.archived),
+    muted: Boolean(p?.muted),
+    markedUnread: p?.markedUnread || undefined,
+    unreadFromMessageId: p?.markedUnread && p.unreadFromMessageId ? String(p.unreadFromMessageId) : undefined,
+  };
 }
 
-function presentLastMessage(m?: Pick<MessageDoc, "senderType" | "status">): ConversationDto["lastMessage"] {
-  return m && { senderType: m.senderType, status: m.status };
+function presentLastMessage(
+  m: Pick<MessageDoc, "senderType" | "status" | "receiptHidden"> | undefined,
+  staff: boolean,
+): ConversationDto["lastMessage"] {
+  return m && { senderType: m.senderType, status: staff && m.receiptHidden ? "delivered" : m.status };
+}
+
+/**
+ * Where the next page of an inbox starts: the last conversation's date and id, because several
+ * conversations can share a millisecond (a broadcast writes to hundreds at once) and a date alone
+ * would skip some of them. `<ISO date>_<id>`; a date alone is still read, as cursors used to be.
+ */
+export function conversationCursor(c: Pick<ConversationDoc, "lastMessageAt"> & { _id: Types.ObjectId }): string | undefined {
+  return c.lastMessageAt ? `${c.lastMessageAt.toISOString()}_${c._id}` : undefined;
+}
+
+/** The conditions that leave out everything up to and including the cursor, for a list sorted by `CONVERSATION_ORDER`. */
+export function afterCursor(cursor: string): Record<string, unknown> {
+  const [at, id] = cursor.split("_");
+  const date = new Date(at!);
+  if (!id) return { lastMessageAt: { $lt: date } };
+  return { $or: [{ lastMessageAt: { $lt: date } }, { lastMessageAt: date, _id: { $lt: new Types.ObjectId(id) } }] };
+}
+
+/** Newest first; the id breaks ties, so the order (and the cursor) is the same every time. */
+export const CONVERSATION_ORDER = { lastMessageAt: -1, _id: -1 } as const;
+
+/** Adds the cursor to a filter that may have an `$or` of its own (a search does). */
+function withCursor(filter: Record<string, unknown>, before: string | undefined): Record<string, unknown> {
+  if (!before) return filter;
+  const and = Array.isArray(filter.$and) ? filter.$and : [];
+  return { ...filter, $and: [...and, afterCursor(before)] };
 }
 
 /** A page of the requester's inbox, newest first. Shared by the REST route and the MCP server. */
 export async function listConversations(
   req: Request,
-  { limit, before, accountId, organizationId, q, archived, requests, blocked }: z.output<typeof listConversationsQuerySchema>,
+  {
+    limit,
+    before,
+    accountId,
+    organizationId,
+    q,
+    labelId,
+    archived,
+    requests,
+    blocked,
+  }: z.output<typeof listConversationsQuerySchema>,
 ): Promise<ListConversationsResponse> {
   const staff = isStaff(req);
 
@@ -85,6 +164,7 @@ export async function listConversations(
     if (accountId) readable = readable.filter((id) => id === accountId);
     if (organizationId) readable = await accountIdsOfOrganization(readable, organizationId);
     filter.accountId = { $in: readable };
+    if (labelId) filter.labelIds = new Types.ObjectId(labelId);
     if (q) {
       const search = await searchConversations(readable, q);
       filter = { ...filter, ...search.filter };
@@ -104,9 +184,9 @@ export async function listConversations(
   const pinnedIds = q || archived ? [] : preferences.filter((p) => p.pinnedAt).map((p) => p.conversationId);
   const firstPage = !before && !q && !archived;
 
-  const pageFilter: Record<string, unknown> = { ...filter };
+  let pageFilter: Record<string, unknown> = { ...filter };
   if (!q) pageFilter._id = archived ? { $in: archivedIds } : { $nin: [...archivedIds, ...pinnedIds] };
-  if (before) pageFilter.lastMessageAt = { $lt: new Date(before) };
+  pageFilter = withCursor(pageFilter, before);
 
   // The page and what goes with the first one (pinned on top, how many archived and requests) at once.
   const [found, archivedCount, requestCount, page] = await Promise.all([
@@ -120,7 +200,7 @@ export async function listConversations(
         })
       : undefined,
     Conversation.find(pageFilter)
-      .sort({ lastMessageAt: -1 })
+      .sort(CONVERSATION_ORDER)
       .limit(limit + 1),
   ]);
   const pinned = pinnedIds.flatMap((id) => found.find((c) => c._id.equals(id)) ?? []);
@@ -135,7 +215,7 @@ export async function listConversations(
       ...c,
       matchedText: textById?.get(c.id),
     })),
-    nextCursor: hasMore && last?.lastMessageAt ? last.lastMessageAt.toISOString() : undefined,
+    nextCursor: hasMore && last ? conversationCursor(last) : undefined,
   };
 }
 
@@ -145,12 +225,14 @@ async function listCustomerApart(
   filter: Record<string, unknown>,
   { limit, before, blocked }: { limit: number; before?: string; blocked: boolean },
 ): Promise<ListConversationsResponse> {
-  const query: Record<string, unknown> = blocked
-    ? { ...filter, blockedAt: { $exists: true } }
-    : { ...filter, requestedAt: { $exists: true }, blockedAt: { $exists: false } };
-  if (before) query.lastMessageAt = { $lt: new Date(before) };
+  const query = withCursor(
+    blocked
+      ? { ...filter, blockedAt: { $exists: true } }
+      : { ...filter, requestedAt: { $exists: true }, blockedAt: { $exists: false } },
+    before,
+  );
   const page = await Conversation.find(query)
-    .sort({ lastMessageAt: -1 })
+    .sort(CONVERSATION_ORDER)
     .limit(limit + 1);
   const hasMore = page.length > limit;
   const conversations = page.slice(0, limit);
@@ -158,6 +240,6 @@ async function listCustomerApart(
   const preferences = await listPreferences(req, conversations.map((c) => c._id));
   return {
     conversations: await presentConversations(conversations, false, preferences),
-    nextCursor: hasMore && last?.lastMessageAt ? last.lastMessageAt.toISOString() : undefined,
+    nextCursor: hasMore && last ? conversationCursor(last) : undefined,
   };
 }

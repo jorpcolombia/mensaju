@@ -2,6 +2,10 @@ import { Router, type Router as ExpressRouter } from "express";
 import { resolveRequester } from "../middleware/requester.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { deleteCustomer, exportCustomerData } from "../lib/customerData.js";
+import { Customer } from "@messages/db";
+import type { CustomerPrivacy } from "@messages/shared-types";
+import { customerPrivacySchema } from "../lib/schemas.js";
+import { validateBody } from "../lib/validate.js";
 
 /** What a signed-in customer does with their own data. */
 export const customersRouter: ExpressRouter = Router();
@@ -10,6 +14,32 @@ customersRouter.use(resolveRequester, (req, res, next) => {
   if (!req.customerId) return res.status(403).json({ error: "customers_only" });
   next();
 });
+
+async function privacyOf(customerId: string): Promise<CustomerPrivacy> {
+  const customer = await Customer.findById(customerId).select("hideLastSeen hideReadReceipts");
+  return { showLastSeen: !customer?.hideLastSeen, sendReadReceipts: !customer?.hideReadReceipts };
+}
+
+/** What they let the teams that write to them know. */
+customersRouter.get(
+  "/me/privacy",
+  asyncHandler(async (req, res) => {
+    res.json(await privacyOf(req.customerId!));
+  }),
+);
+
+customersRouter.put(
+  "/me/privacy",
+  validateBody(customerPrivacySchema),
+  asyncHandler(async (req, res) => {
+    const { showLastSeen, sendReadReceipts } = req.body as Partial<CustomerPrivacy>;
+    const set: Record<string, boolean> = {};
+    if (showLastSeen !== undefined) set.hideLastSeen = !showLastSeen;
+    if (sendReadReceipts !== undefined) set.hideReadReceipts = !sendReadReceipts;
+    await Customer.updateOne({ _id: req.customerId }, { $set: set });
+    res.json(await privacyOf(req.customerId!));
+  }),
+);
 
 /** Everything Mensaju keeps about them, as a JSON file. */
 customersRouter.get(

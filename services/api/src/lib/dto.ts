@@ -18,7 +18,7 @@ import type {
   Organization,
   User,
 } from "@messages/shared-types";
-import { stickerUrl } from "./stickerUrl.js";
+import { toMessageSticker } from "./stickerUrl.js";
 
 type WithId<T> = T & { _id: Types.ObjectId };
 
@@ -102,6 +102,7 @@ export function toConversationDto(doc: WithId<ConversationDoc>, unreadCount?: nu
     unreadCount,
     requestPending: doc.requestedAt ? true : undefined,
     blocked: doc.blockedAt ? true : undefined,
+    disappearAfterMs: doc.disappearAfterMs,
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -111,7 +112,12 @@ export function toReactionsDto(reactions: MessageDoc["reactions"]): MessageReact
   return { agent: reactions.agent, customer: reactions.customer };
 }
 
-export function toMessageDto(doc: WithId<MessageDoc>): Message {
+/**
+ * A message as both sides see it. One read by a customer who hides read receipts shows as delivered,
+ * except to that customer (`revealReceipt`), whose own unread messages depend on it.
+ */
+export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } = {}): Message {
+  const hidden = doc.receiptHidden && !revealReceipt;
   return {
     id: id(doc._id),
     conversationId: id(doc.conversationId as unknown as Types.ObjectId),
@@ -121,7 +127,8 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
     viaApiToken: doc.viaApiToken || undefined,
     text: doc.text,
     // Plain objects: these are Mongoose subdocuments, whose fields are lost when spread.
-    attachments: doc.attachments.map((a) => ({
+    // A view-once file never travels with its message: it is opened through its own route.
+    attachments: (doc.viewOnce ? [] : doc.attachments).map((a) => ({
       type: a.type,
       s3Key: a.s3Key,
       mimeType: a.mimeType,
@@ -132,23 +139,58 @@ export function toMessageDto(doc: WithId<MessageDoc>): Message {
       fileName: a.fileName,
       waveform: a.waveform?.length ? [...a.waveform] : undefined,
     })),
-    sticker: doc.sticker && {
-      id: doc.sticker.stickerId,
-      url: stickerUrl(doc.sticker.stickerId),
-      label: doc.sticker.label,
-      animated: doc.sticker.animated,
-    },
+    sticker: doc.sticker && toMessageSticker(doc.sticker),
     replyTo: doc.replyTo && {
       messageId: id(doc.replyTo.messageId),
       senderType: doc.replyTo.senderType,
       preview: doc.replyTo.preview,
     },
+    location: doc.location && {
+      latitude: doc.location.latitude,
+      longitude: doc.location.longitude,
+      name: doc.location.name,
+      address: doc.location.address,
+    },
+    contact: doc.contact && { name: doc.contact.name, phones: [...doc.contact.phones], emails: [...doc.contact.emails] },
+    interactive: doc.interactive && {
+      type: doc.interactive.type,
+      options: doc.interactive.options.map(({ id, title, description }) => ({ id, title, description })),
+      button: doc.interactive.button,
+    },
+    interactiveReply: doc.interactiveReply && {
+      messageId: String(doc.interactiveReply.messageId),
+      optionId: doc.interactiveReply.optionId,
+    },
+    poll: doc.poll && {
+      question: doc.poll.question,
+      options: doc.poll.options.map(({ id, text }) => ({ id, text })),
+      multiple: doc.poll.multiple,
+      votes: {
+        ...(doc.poll.votes?.agent?.length ? { agent: [...doc.poll.votes.agent] } : {}),
+        ...(doc.poll.votes?.customer?.length ? { customer: [...doc.poll.votes.customer] } : {}),
+      },
+    },
+    linkPreview: doc.linkPreview && {
+      url: doc.linkPreview.url,
+      title: doc.linkPreview.title,
+      description: doc.linkPreview.description,
+      siteName: doc.linkPreview.siteName,
+      thumbnail: doc.linkPreview.thumbnail,
+    },
     reactions: toReactionsDto(doc.reactions),
     clientId: doc.clientId,
-    status: doc.status,
+    status: hidden ? "delivered" : doc.status,
     deliveredAt: doc.deliveredAt?.toISOString(),
-    readAt: doc.readAt?.toISOString(),
+    readAt: hidden ? undefined : doc.readAt?.toISOString(),
     forwarded: doc.forwarded || undefined,
+    automated: doc.automated || undefined,
+    expiresAt: doc.expiresAt?.toISOString(),
+    viewOnce: doc.viewOnce
+      ? {
+          type: doc.attachments[0]?.type === "video" ? "video" : "image",
+          viewedAt: doc.viewedAt?.toISOString(),
+        }
+      : undefined,
     editedAt: doc.editedAt?.toISOString(),
     deletedAt: doc.deletedAt?.toISOString(),
     createdAt: doc.createdAt.toISOString(),

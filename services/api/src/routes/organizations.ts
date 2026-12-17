@@ -23,6 +23,7 @@ import type {
 import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadOrganization } from "../middleware/organizationContext.js";
+import { newOrganizationAccountLinkName, relinkOrganizationAccounts } from "../lib/accountLinks.js";
 import { consumeOrgInvite, createOrgInvite, peekOrgInvite } from "../lib/inviteStore.js";
 import { sendOrgInviteEmail } from "../lib/email.js";
 import { getVerifiedEmails } from "../lib/clerkUsers.js";
@@ -31,7 +32,7 @@ import { toAccountDtos, toMyAccountDtos } from "../lib/accountPresenter.js";
 import { applyAvatarKey, presignAvatar } from "../lib/avatars.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { assertCanAddAccount, planStatus } from "../lib/plans.js";
-import { requestVerification } from "../lib/verification.js";
+import { reopenVerificationOnRename, requestVerification } from "../lib/verification.js";
 import { stickerPacksRouter } from "./stickerPacks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -72,7 +73,12 @@ organizationsRouter.post(
       userId: req.user!._id,
       role: "admin",
     });
-    await Account.create({ ownerType: "organization", organizationId: organization._id, name });
+    await Account.create({
+      ownerType: "organization",
+      organizationId: organization._id,
+      name,
+      linkName: await newOrganizationAccountLinkName(organization, name),
+    });
 
     const body: CreateOrganizationResponse = { organization: await presentOrganization(organization) };
     res.status(201).json(body);
@@ -142,6 +148,8 @@ organizationsRouter.patch(
     const organization = req.organization!;
 
     await applyAvatarKey(organization, avatarKey);
+    const previousName = organization.name;
+    const renamed = name !== undefined && name !== previousName;
     if (name !== undefined) organization.name = name;
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
@@ -150,6 +158,12 @@ organizationsRouter.patch(
       organization.websiteUrl = undefined;
     }
     await organization.save();
+    // A verified organization that renames itself is reviewed again; its accounts' links follow
+    // its name once it is verified (the old ones keep working).
+    if (renamed) {
+      await reopenVerificationOnRename(organization, previousName, req.user!._id);
+      await relinkOrganizationAccounts(organization);
+    }
 
     const body: UpdateOrganizationProfileResponse = {
       organization: await presentOrganization(organization),
@@ -326,6 +340,7 @@ organizationsRouter.post(
       organizationId: req.organization!._id,
       name,
       description,
+      linkName: await newOrganizationAccountLinkName(req.organization!, name),
     });
     const [dto] = await toAccountDtos([account]);
     const body: CreateAccountResponse = {

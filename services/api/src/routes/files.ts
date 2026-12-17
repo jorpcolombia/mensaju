@@ -43,9 +43,11 @@ filesRouter.get(
     if (!conversation) return res.status(404).json({ error: "not_found" });
 
     const s3Key = fileKey(String(conversation.accountId), conversationId, fileId.data);
-    const message = await Message.findOne({ conversationId: conversation._id, "attachments.s3Key": s3Key }).select(
-      "attachments",
-    );
+    const message = await Message.findOne({
+      conversationId: conversation._id,
+      "attachments.s3Key": s3Key,
+      viewOnce: { $ne: true },
+    }).select("attachments");
     const attachment = message?.attachments.find((a) => a.s3Key === s3Key);
     const stored = attachment && (await getObjectStream(s3Key));
     if (!attachment || !stored) return res.status(404).json({ error: "not_found" });

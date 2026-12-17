@@ -22,6 +22,7 @@ import { useInbox } from "../../../../components/StaffInbox";
 import { apiFetch } from "../../../../lib/api";
 import { friendlyError } from "../../../../lib/errors";
 import { customerLabel } from "../../../../lib/labels";
+import { stickerAsKlipy } from "../../../../lib/klipy";
 import { useStickers } from "../../../../lib/stickers";
 import { attachmentTypeFor, uploadAttachment, type VoiceInfo } from "../../../../lib/upload";
 
@@ -93,7 +94,8 @@ export default function BroadcastListPage() {
         clientId: message.clientId,
         text: message.text,
         attachments: message.uploaded.length ? message.uploaded : undefined,
-        stickerId: message.sticker?.id,
+        stickerId: message.sticker && !message.sticker.provider ? message.sticker.id : undefined,
+        klipy: message.sticker && stickerAsKlipy(message.sticker),
       };
       const sent = await apiFetch<SendBroadcastResponse>(`/broadcast-lists/${id}/messages`, auth, {
         method: "POST",

@@ -76,9 +76,11 @@ attachmentsRouter.get(
       return res.status(403).json({ error: "forbidden" });
     }
     // Only files of a message that is still there: deleting it ends the access to them.
+    // A view-once file is only opened through POST /messages/:id/open.
     const message = await Message.findOne({
       conversationId: conversation._id,
       "attachments.s3Key": s3Key,
+      viewOnce: { $ne: true },
     }).select("attachments");
     const attachment = message?.attachments.find((a) => a.s3Key === s3Key);
     if (!attachment) return res.status(404).json({ error: "not_found" });

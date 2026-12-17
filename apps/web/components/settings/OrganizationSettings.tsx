@@ -60,9 +60,9 @@ export function OrganizationSettings({ children }: { children: ReactNode }) {
               { href: `${base}/stickers`, label: t("Stickers") },
               { href: `${base}/verification`, label: t("Verificación") },
               { href: `${base}/plan`, label: t("Plan") },
-              { href: `${base}/api`, label: t("Documentación de la API") },
             ]
           : []),
+        { href: "/docs", label: t("Documentación de la API") },
       ]}
     >
       <OrganizationContext.Provider value={{ organization, isAdmin, path, ...actions }}>

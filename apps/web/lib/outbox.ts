@@ -3,12 +3,15 @@
 import type {
   Attachment,
   Message,
+  MessageContact,
+  MessageLocation,
   MessageReply,
   SendMessageRequest,
   SendMessageResponse,
   Sticker,
 } from "@messages/shared-types";
 import { useSyncExternalStore } from "react";
+import { stickerAsKlipy } from "./klipy";
 import { apiFetch } from "./api";
 import { uploadAttachment, type VoiceInfo } from "./upload";
 
@@ -26,6 +29,13 @@ export interface OutgoingMessage {
   /** How much of the files is up, from 0 to 1. */
   progress?: number;
   sticker?: Sticker;
+  location?: MessageLocation;
+  contact?: MessageContact;
+  interactive?: SendMessageRequest["interactive"];
+  /** The option of a team's message the customer tapped; `text` is its title. */
+  interactiveReply?: SendMessageRequest["interactiveReply"];
+  poll?: SendMessageRequest["poll"];
+  viewOnce?: boolean;
   replyTo?: MessageReply;
   /** Why it did not go out; it waits for a retry. */
   error?: string;
@@ -85,10 +95,19 @@ async function deliver(item: OutgoingMessage) {
   const body: SendMessageRequest = {
     conversationId: item.conversationId,
     clientId: item.clientId,
-    text: item.text,
     attachments: done.length ? done : undefined,
-    stickerId: item.sticker?.id,
-    replyToId: item.replyTo?.messageId,
+    // One from KLIPY goes as what was picked there; the server keeps it as a sticker.
+    stickerId: item.sticker && !item.sticker.provider ? item.sticker.id : undefined,
+    klipy: item.sticker && stickerAsKlipy(item.sticker),
+    location: item.location,
+    contact: item.contact,
+    interactive: item.interactive,
+    interactiveReply: item.interactiveReply,
+    poll: item.poll,
+    viewOnce: item.viewOnce || undefined,
+    // The tapped option already says what it answers.
+    text: item.interactiveReply ? undefined : item.text,
+    replyToId: item.interactiveReply ? undefined : item.replyTo?.messageId,
   };
   const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
     method: "POST",
@@ -116,7 +135,19 @@ function queue(item: OutgoingMessage) {
 
 export function sendMessage(
   conversationId: string,
-  content: { text?: string; files?: File[]; voice?: VoiceInfo; sticker?: Sticker; replyTo?: MessageReply },
+  content: {
+    text?: string;
+    files?: File[];
+    voice?: VoiceInfo;
+    sticker?: Sticker;
+    location?: MessageLocation;
+    contact?: MessageContact;
+    interactive?: SendMessageRequest["interactive"];
+    interactiveReply?: SendMessageRequest["interactiveReply"];
+    poll?: SendMessageRequest["poll"];
+    viewOnce?: boolean;
+    replyTo?: MessageReply;
+  },
   getToken: GetToken,
 ): void {
   const item: OutgoingMessage = {

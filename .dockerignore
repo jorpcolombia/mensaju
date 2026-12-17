@@ -10,3 +10,6 @@ node_modules
 **/.env.local
 packages/e2e/test-results
 packages/e2e/playwright-report
+# Native apps: not part of the server image
+apps/android
+apps/ios

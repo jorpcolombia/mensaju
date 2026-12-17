@@ -10,12 +10,17 @@ import type {
   Message as MessageDto,
   ForwardMessageRequest,
   ForwardMessageResponse,
+  ListConversationMediaResponse,
   ListMessagesResponse,
+  ListStarredMessagesResponse,
   MarkConversationReadResponse,
   MarkDeliveredRequest,
   MessageResponse,
   ReactToMessageRequest,
   ReactToMessageResponse,
+  OpenViewOnceResponse,
+  VotePollRequest,
+  VotePollResponse,
   SearchMessagesResponse,
   SendMessageRequest,
   SendMessageResponse,
@@ -34,24 +39,32 @@ import { validateBody } from "../lib/validate.js";
 import {
   editMessageSchema,
   forwardMessageSchema,
+  conversationMediaQuerySchema,
   listMessagesQuerySchema,
   markDeliveredSchema,
   reactToMessageSchema,
+  votePollSchema,
   searchMessagesQuerySchema,
   sendMessageSchema,
   typingSchema,
   updateMessageStatusSchema,
 } from "../lib/schemas.js";
 import { announceStatus, saveChangedMessage, storeMessage } from "../lib/messageDelivery.js";
+import { openViewOnce } from "../lib/ephemeral.js";
 import {
   editMessage,
+  listConversationMedia,
   listMessages,
+  listStarred,
   loadMessageToChange,
   loadOwnMessage,
   markConversationRead,
+  votePoll,
+  readReceiptsHidden,
   searchMessages,
   senderOf,
   sendMessage,
+  setStarred,
 } from "../lib/messages.js";
 
 export const messagesRouter: ExpressRouter = Router();
@@ -61,6 +74,18 @@ export const messagesRouter: ExpressRouter = Router();
 // different Clerk app) and reject their tokens.
 
 const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
+
+/** The apps download files with signed links, added to each attachment. */
+async function withDownloadUrls(messages: MessageDto[]): Promise<MessageDto[]> {
+  return Promise.all(
+    messages.map(async (m) => ({
+      ...m,
+      attachments: await Promise.all(
+        m.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key, { fileName: a.fileName }) })),
+      ),
+    })),
+  );
+}
 
 /** API tokens see files by their id and download them through this server; the apps get signed links. */
 function shown(req: Request, message: MessageDto) {
@@ -77,18 +102,54 @@ messagesRouter.get(
       listMessagesQuerySchema.parse(req.query),
     );
     if (req.apiToken) return res.json({ messages: messages.map(toApiMessage), nextCursor });
-    const body: ListMessagesResponse = {
-      messages: await Promise.all(
-        messages.map(async (m) => ({
-          ...m,
-          attachments: await Promise.all(
-            m.attachments.map(async (a) => ({ ...a, url: await presignDownload(a.s3Key, { fileName: a.fileName }) })),
-          ),
-        })),
-      ),
-      nextCursor,
+    const body: ListMessagesResponse = { messages: await withDownloadUrls(messages), nextCursor };
+    res.json(body);
+  }),
+);
+
+/** Photos and videos, documents, or messages with links: what a conversation's info shows. */
+messagesRouter.get(
+  "/conversations/:id/media",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const { messages, nextCursor } = await listConversationMedia(
+      req,
+      req.params.id!,
+      conversationMediaQuerySchema.parse(req.query),
+    );
+    if (req.apiToken) return res.json({ messages: messages.map(toApiMessage), nextCursor });
+    const body: ListConversationMediaResponse = { messages: await withDownloadUrls(messages), nextCursor };
+    res.json(body);
+  }),
+);
+
+/** The requester's own starred messages of a conversation. */
+messagesRouter.get(
+  "/conversations/:id/starred",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const body: ListStarredMessagesResponse = {
+      messages: await withDownloadUrls(await listStarred(req, req.params.id!)),
     };
     res.json(body);
+  }),
+);
+
+messagesRouter.put(
+  "/messages/:id/star",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    await setStarred(req, req.params.id!, true);
+    res.status(204).end();
+  }),
+);
+
+messagesRouter.delete(
+  "/messages/:id/star",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    await setStarred(req, req.params.id!, false);
+    res.status(204).end();
   }),
 );
 
@@ -148,17 +209,15 @@ messagesRouter.post(
       if (status === "read") {
         message.readAt = now;
         message.deliveredAt ??= now;
+        if (!isStaff(req) && (await readReceiptsHidden(req.customerId!))) message.receiptHidden = true;
       }
       await message.save();
-      await publish(
-        conversationChannelName(String(message.conversationId)),
-        "message.status",
-        toMessageDto(message),
-      ).catch(() => {});
-      await announceStatus(conversation, message.senderType, status).catch(() => {});
+      const told = toMessageDto(message);
+      await publish(conversationChannelName(String(message.conversationId)), "message.status", told).catch(() => {});
+      if (told.status !== "sent") await announceStatus(conversation, message.senderType, told.status).catch(() => {});
     }
 
-    res.json({ message: shown(req, toMessageDto(message)) });
+    res.json({ message: shown(req, toMessageDto(message, { revealReceipt: !isStaff(req) })) });
   }),
 );
 
@@ -185,6 +244,12 @@ messagesRouter.delete(
     message.attachments = [];
     message.sticker = undefined;
     message.replyTo = undefined;
+    message.linkPreview = undefined;
+    message.location = undefined;
+    message.contact = undefined;
+    message.interactive = undefined;
+    message.interactiveReply = undefined;
+    message.poll = undefined;
     message.reactions = undefined;
     await Message.updateMany(
       { conversationId: conversation._id, "replyTo.messageId": message._id },
@@ -226,6 +291,8 @@ messagesRouter.post(
     if (!original || original.deletedAt) return res.status(404).json({ error: "not_found" });
     const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
     if (!source.conversation) return res.status(403).json({ error: "forbidden" });
+    // A poll belongs to where it was asked.
+    if (original.poll || original.viewOnce) return res.status(400).json({ error: "cannot_forward" });
 
     const staff = isStaff(req);
     // Every check goes first, so that it reaches all the conversations or none.
@@ -249,21 +316,51 @@ messagesRouter.post(
       throw err;
     }
 
-    const { text, attachments, sticker } = original.toObject();
+    const { text, attachments, sticker, location, contact } = original.toObject();
     const messages: HydratedDocument<MessageDoc>[] = [];
     try {
       for (const { conversation } of targets) {
         const copies = await copyAttachments(attachments, conversation);
         messages.push(
-          await storeMessage(conversation, { ...senderOf(req), text, sticker, attachments: copies, forwarded: true }),
+          await storeMessage(conversation, {
+            ...senderOf(req),
+            text,
+            sticker,
+            location,
+            contact,
+            attachments: copies,
+            forwarded: true,
+          }),
         );
       }
     } catch (err) {
       await Promise.all(reservations.slice(messages.length).map((reservation) => reservation.release()));
       throw err;
     }
-    const body: ForwardMessageResponse = { messages: messages.map(toMessageDto) };
+    const body: ForwardMessageResponse = { messages: messages.map((m) => toMessageDto(m)) };
     res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
+  }),
+);
+
+/** Opens a view-once photo or video, once, for its recipient. */
+messagesRouter.post(
+  "/messages/:id/open",
+  resolveRequester,
+  asyncHandler(async (req, res) => {
+    const body: OpenViewOnceResponse = await openViewOnce(req, req.params.id!);
+    res.json(body);
+  }),
+);
+
+/** Chooses, changes or takes back the requester's side's vote in a poll. */
+messagesRouter.put(
+  "/messages/:id/vote",
+  resolveRequester,
+  validateBody(votePollSchema),
+  asyncHandler(async (req, res) => {
+    const { optionIds } = req.body as VotePollRequest;
+    const body: VotePollResponse = { poll: await votePoll(req, req.params.id!, optionIds) };
+    res.json(body);
   }),
 );
 

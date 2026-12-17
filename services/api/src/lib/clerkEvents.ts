@@ -1,5 +1,5 @@
-import { User } from "@messages/db";
-import { pickDisplayName } from "./clerkUsers.js";
+import { Customer, User } from "@messages/db";
+import { fullNameOf, pickDisplayName } from "./clerkUsers.js";
 import { removeUser } from "./users.js";
 
 /** The slice of a Clerk `user.*` webhook payload we use. */
@@ -56,6 +56,12 @@ export async function handleClerkEvent(event: {
           $setOnInsert: { clerkUserId: data.id },
         },
         { upsert: true },
+      );
+      // The customer they are, if any, shows the name they now have.
+      const fullName = fullNameOf(data.first_name, data.last_name);
+      await Customer.updateOne(
+        { authProviders: { $elemMatch: { provider: "clerk", providerUserId: data.id } } },
+        fullName ? { $set: { displayName: fullName } } : { $unset: { displayName: 1 } },
       );
       break;
     }

@@ -6,6 +6,7 @@ import { env } from "../env.js";
 import { listAdminUserIds } from "../config/admins.js";
 import { getVerifiedEmails } from "./clerkUsers.js";
 import type { Recipient } from "./email.js";
+import { relinkOrganizationAccounts } from "./accountLinks.js";
 import { HttpError } from "./httpError.js";
 import { enqueue } from "./jobs.js";
 
@@ -76,6 +77,41 @@ export async function requestVerification(
   });
 }
 
+/**
+ * A verified organization that changes its name goes back to `pending`, with a request open for
+ * the platform admins: what they verified was the old name. Its accounts' links keep the old name
+ * until they approve it again (`relinkOrganizationAccounts` only runs for verified ones).
+ */
+export async function reopenVerificationOnRename(
+  organization: HydratedDocument<OrganizationDoc>,
+  previousName: string,
+  requestedBy: Types.ObjectId,
+): Promise<void> {
+  if (organization.approvalStatus !== "approved" || organization.name === previousName) return;
+  // Written in no language: it reaches each platform admin in theirs.
+  const note = `«${previousName}» → «${organization.name}»`;
+  organization.approvalStatus = "pending";
+  organization.verificationRequestedAt = new Date();
+  organization.verificationNote = note;
+  organization.decisionNote = undefined;
+  await organization.save();
+
+  const target: VerificationTarget = { kind: "organization", doc: organization };
+  await ApprovalAuditLog.create({
+    ...auditTarget(target),
+    requestedBy,
+    action: "request",
+    previousStatus: "approved",
+    newStatus: "pending",
+    note,
+  });
+
+  await enqueue({
+    name: "verificationRequest",
+    data: { kind: "organization", name: organization.name, link: adminLink(target), note },
+  });
+}
+
 /** A platform admin decides. Any decision closes the open request. */
 export async function applyDecision(
   target: VerificationTarget,
@@ -97,6 +133,8 @@ export async function applyDecision(
     target.doc.approvedBy = adminId;
   }
   await doc.save();
+  // Once verified, its accounts' links carry its name instead of a random one.
+  if (action === "approve" && target.kind === "organization") await relinkOrganizationAccounts(target.doc);
 
   await ApprovalAuditLog.create({
     ...auditTarget(target),

@@ -3,7 +3,7 @@
 import type { Message } from "@messages/shared-types";
 import { useState } from "react";
 import { EmojiPicker } from "./EmojiPicker";
-import { CopyIcon, EditIcon, ForwardIcon, PlusIcon, ReplyIcon, StarIcon, TrashIcon } from "./Icons";
+import { ChatIcon, CopyIcon, EditIcon, ForwardIcon, PlusIcon, ReplyIcon, StarIcon, TrashIcon } from "./Icons";
 import { Popover } from "./Popover";
 import { useT } from "./I18n";
 
@@ -22,6 +22,9 @@ export function MessageMenu({
   onEdit,
   onDelete,
   onFavorite,
+  starred,
+  onStar,
+  onMarkUnread,
   onClose,
 }: {
   message: Message;
@@ -37,6 +40,11 @@ export function MessageMenu({
   onEdit?: () => void;
   onDelete?: () => void;
   onFavorite: (favorite: boolean) => void;
+  /** Whether the reader starred the message. */
+  starred: boolean;
+  onStar: (starred: boolean) => void;
+  /** Leaves the conversation unread from this message on; only for what the other party wrote. */
+  onMarkUnread?: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -89,10 +97,20 @@ export function MessageMenu({
                 <CopyIcon /> {t("Copiar")}
               </button>
             )}
-            <button type="button" onClick={() => act(onForward)}>
-              <ForwardIcon /> {t("Reenviar")}
+            {!message.poll && (
+              <button type="button" onClick={() => act(onForward)}>
+                <ForwardIcon /> {t("Reenviar")}
+              </button>
+            )}
+            <button type="button" onClick={() => act(() => onStar(!starred))}>
+              <StarIcon /> {starred ? t("Quitar destacado") : t("Destacar")}
             </button>
-            {message.sticker && (
+            {onMarkUnread && (
+              <button type="button" onClick={() => act(onMarkUnread)}>
+                <ChatIcon /> {t("Marcar como no leído desde aquí")}
+              </button>
+            )}
+            {message.sticker && !message.sticker.provider && (
               <button type="button" disabled={favorite === undefined} onClick={() => act(() => onFavorite(!favorite))}>
                 <StarIcon /> {favorite ? t("Quitar de favoritos") : t("Agregar a favoritos")}
               </button>

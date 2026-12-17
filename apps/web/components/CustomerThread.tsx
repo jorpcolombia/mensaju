@@ -1,6 +1,7 @@
 "use client";
 
-import type { Conversation, GetConversationResponse } from "@messages/shared-types";
+import type { Conversation, GetConversationResponse, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { AccountMenu, RequestBanner } from "./RequestBanner";
@@ -27,12 +28,15 @@ export function CustomerThread({
   onChange?: () => void;
 }) {
   const t = useT();
+  const router = useRouter();
   // The list may leave it out, e.g. when it is archived.
   const [loaded, setLoaded] = useState<Conversation | null>(null);
   const [searching, setSearching] = useState(false);
+  const [info, setInfo] = useState(false);
   const listed = conversations.find((c) => c.id === conversationId);
   useEffect(() => {
     setSearching(false);
+    setInfo(false);
   }, [conversationId]);
   // Again when a message arrives: writing back accepts a request.
   useEffect(() => {
@@ -65,6 +69,7 @@ export function CustomerThread({
         subtitle={verified ? t("Verificada") : undefined}
         searching={searching}
         onSearch={() => setSearching(!searching)}
+        onInfo={() => setInfo(true)}
       >
         {conversation && (
           <AccountMenu
@@ -85,7 +90,19 @@ export function CustomerThread({
         peerName={conversation?.accountName ?? t("Organización")}
         searching={searching}
         onSearchEnd={() => setSearching(false)}
+        infoOpen={info}
+        onInfoClose={() => setInfo(false)}
         canWrite={!conversation?.blocked}
+        markedFrom={conversation?.unreadFromMessageId}
+        onMarkUnread={async (unreadFromMessageId) => {
+          const change: UpdateConversationPreferencesRequest = { unreadFromMessageId };
+          await apiFetch(`/conversations/${conversationId}/preferences`, await getToken(), {
+            method: "PUT",
+            body: JSON.stringify(change),
+          });
+          onChange?.();
+          router.push(backHref);
+        }}
         banner={
           conversation && (
             <RequestBanner

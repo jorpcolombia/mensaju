@@ -22,6 +22,12 @@ import { stickerImagesRouter, stickersRouter } from "./routes/stickers.js";
 import { mcpRouter } from "./routes/mcp.js";
 import { adminRouter } from "./routes/admin.js";
 import { broadcastListsRouter } from "./routes/broadcastLists.js";
+import { labelsRouter, quickRepliesRouter } from "./routes/teamTools.js";
+import { scheduledRouter } from "./routes/scheduled.js";
+import { notesRouter } from "./routes/notes.js";
+import { linkVisitsRouter } from "./routes/linkVisits.js";
+import { appConfigRouter } from "./routes/appConfig.js";
+import { rejectOutdatedApps } from "./lib/appVersion.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
@@ -48,6 +54,10 @@ export function createApp(): Express {
     res.json({ ok: true, service: `${APP_NAME} API` });
   });
 
+  // Before the version check: builds too old to be served still read it, to tell their user to update.
+  app.use("/app-config", appConfigRouter);
+  app.use(rejectOutdatedApps());
+
   app.use("/auth", authRateLimit, authRouter);
   app.use("/contact", contactRouter);
   app.use("/organizations", organizationsRouter);
@@ -56,9 +66,14 @@ export function createApp(): Express {
   app.use("/accounts", accountsRouter);
   app.use("/account", accountRouter);
   app.use("/conversations", conversationsRouter);
+  app.use("/link-visits", linkVisitsRouter);
   app.use("/broadcast-lists", broadcastListsRouter);
+  app.use("/labels", labelsRouter);
+  app.use("/quick-replies", quickRepliesRouter);
   app.use("/", messagesRouter); // mounts /conversations/:id/messages, /messages, /messages/:id/status
   app.use("/", filesRouter); // mounts /conversations/:id/files
+  app.use("/", scheduledRouter); // mounts /conversations/:id/scheduled, /scheduled/:id
+  app.use("/", notesRouter); // mounts /conversations/:id/notes, /conversations/:id/team, /notes/:id
   app.use("/ably", ablyRouter);
   app.use("/attachments", attachmentsRouter);
   app.use("/stickers", stickersRouter);

@@ -120,3 +120,85 @@ export function postWebhook(url: string, body: string, headers: Record<string, s
     req.end(body);
   });
 }
+
+export interface PublicPage {
+  statusCode: number;
+  contentType: string;
+  body: Buffer;
+  /** Where it ended up, after the redirects. */
+  url: string;
+}
+
+const MAX_REDIRECTS = 3;
+
+/**
+ * Reads a page or picture of the public internet, for a link preview. Like the webhooks, it never
+ * reaches our own network: each redirect is checked again, and it reads at most `maxBytes`.
+ */
+export async function fetchPublic(
+  url: string,
+  { maxBytes, accept }: { maxBytes: number; accept: string },
+): Promise<PublicPage | null> {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (webhookUrlProblem(current, { allowHttp: true })) return null;
+    const result = await getOnce(current, maxBytes, accept);
+    if (!result) return null;
+    if (result.location && result.statusCode >= 300 && result.statusCode < 400) {
+      try {
+        current = new URL(result.location, current).toString();
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    return { statusCode: result.statusCode, contentType: result.contentType, body: result.body, url: current };
+  }
+  return null;
+}
+
+function getOnce(
+  url: string,
+  maxBytes: number,
+  accept: string,
+): Promise<{ statusCode: number; contentType: string; body: Buffer; location?: string } | null> {
+  return new Promise((resolve) => {
+    const target = new URL(url);
+    const client = target.protocol === "https:" ? https : http;
+    const req = client.request(
+      target,
+      {
+        method: "GET",
+        headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (compatible; MensajuBot/1.0; link preview)" },
+        lookup: publicLookup as never,
+        timeout: TIMEOUT_MS,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let read = 0;
+        const done = () =>
+          resolve({
+            statusCode: res.statusCode ?? 0,
+            contentType: String(res.headers["content-type"] ?? ""),
+            body: Buffer.concat(chunks),
+            location: res.headers.location,
+          });
+        res.on("data", (chunk: Buffer) => {
+          read += chunk.length;
+          // Enough of a page for its <head>; a picture that does not fit is left out.
+          if (read > maxBytes) {
+            chunks.push(chunk.subarray(0, Math.max(0, maxBytes - (read - chunk.length))));
+            res.destroy();
+            return done();
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", done);
+        res.on("error", () => resolve(null));
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", () => resolve(null));
+    req.end();
+  });
+}

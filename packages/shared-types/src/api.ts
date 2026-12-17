@@ -1,3 +1,4 @@
+import type { LinkVisitInput, Utm } from "./linkVisits.js";
 import type {
   Account,
   AccountAccessEntry,
@@ -11,13 +12,24 @@ import type {
   Customer,
   CustomerAuthProviderName,
   IdentifierType,
+  AutoReplies,
+  Label,
+  LabelColor,
   Message,
+  MessagePoll,
+  MessageContact,
+  MessageLocation,
   MessageReactions,
   MessageSenderType,
   MyAccount,
   Organization,
   OrganizationMember,
   OrgRole,
+  QuickReply,
+  ScheduledMessage,
+  ConversationNote,
+  TeamMember,
+  KlipyPick,
   Sticker,
   StickerPack,
   User,
@@ -115,7 +127,12 @@ export interface UpdateAccountRequest {
    * only: a personal account shows its owner's Clerk photo.
    */
   avatarKey?: string | null;
-  /** null goes back to the link with the id. */
+  /**
+   * An individual account chooses its whole name; null goes back to the link with the id. An
+   * organization account chooses only the channel, "<channel>" or "<organization>/<channel>",
+   * once its organization is verified (before, 409 link_name_requires_verification); null goes
+   * back to the channel from its name. The link it had keeps working.
+   */
   linkName?: string | null;
   country?: string | null;
   timeZone?: string | null;
@@ -183,6 +200,120 @@ export interface UpdateConversationPreferencesRequest {
   pinned?: boolean;
   archived?: boolean;
   muted?: boolean;
+  /** Shows it as unread to the requester until they open it. */
+  unread?: boolean;
+  /**
+   * Marks it unread from this message on (one the other party wrote): what came since counts as
+   * unread to the requester until they open it. Implies `unread: true`.
+   */
+  unreadFromMessageId?: string;
+}
+
+export type AutoRepliesResponse = AutoReplies;
+export type UpdateAutoRepliesRequest = Partial<AutoReplies>;
+
+export interface ListNotesResponse {
+  notes: ConversationNote[];
+  nextCursor?: string;
+}
+export interface CreateNoteRequest {
+  text: string;
+  /** Ids of team members to notify, from `GET /conversations/:id/team`. */
+  mentions?: string[];
+}
+export interface NoteResponse {
+  note: ConversationNote;
+}
+export interface ListTeamResponse {
+  members: TeamMember[];
+}
+
+/** Turns disappearing messages on for one of the allowed times, or off with null. */
+export interface SetDisappearingRequest {
+  afterMs: number | null;
+}
+export interface OpenViewOnceResponse {
+  /** Valid for a few minutes; the file is removed soon after. */
+  url: string;
+  type: "image" | "video";
+  mimeType: string;
+}
+
+export interface ScheduleMessageRequest {
+  text: string;
+  /** ISO date, from one minute to 90 days ahead. */
+  sendAt: string;
+}
+export interface ScheduledMessageResponse {
+  scheduled: ScheduledMessage;
+}
+export interface ListScheduledMessagesResponse {
+  scheduled: ScheduledMessage[];
+}
+
+/** The requester's side's choice in a poll; an empty list takes its vote back. */
+export interface VotePollRequest {
+  optionIds: string[];
+}
+export interface VotePollResponse {
+  poll: MessagePoll;
+}
+
+export interface ListLabelsResponse {
+  labels: Label[];
+}
+export interface CreateLabelRequest {
+  accountId: string;
+  name: string;
+  color: LabelColor;
+}
+export interface UpdateLabelRequest {
+  name?: string;
+  color?: LabelColor;
+}
+export interface LabelResponse {
+  label: Label;
+}
+/** Replaces the labels of a conversation: all of them must be its account's. */
+export interface SetConversationLabelsRequest {
+  labelIds: string[];
+}
+
+export interface ListQuickRepliesResponse {
+  quickReplies: QuickReply[];
+}
+export interface CreateQuickReplyRequest {
+  accountId: string;
+  shortcut: string;
+  text: string;
+}
+export interface UpdateQuickReplyRequest {
+  shortcut?: string;
+  text?: string;
+}
+export interface QuickReplyResponse {
+  quickReply: QuickReply;
+}
+
+/** What a customer lets the teams that write to them know. */
+export interface CustomerPrivacy {
+  /** Teams see when they last used the app. */
+  showLastSeen: boolean;
+  /** Teams see when they read their messages. */
+  sendReadReceipts: boolean;
+}
+
+/** The requester's starred messages of a conversation, most recently starred first. */
+export interface ListStarredMessagesResponse {
+  messages: Message[];
+}
+
+export type ConversationMediaKind = "media" | "documents" | "links";
+
+/** Photos and videos, documents, or messages with links of a conversation, newest first. */
+export interface ListConversationMediaResponse {
+  messages: Message[];
+  nextCursor?: string;
 }
 
 /** Sent every few seconds while someone writes or records, so the other side can see it. */
@@ -237,6 +368,24 @@ export interface SendMessageRequest {
   attachments?: Attachment[];
   /** Sent alone, without text or attachments. */
   stickerId?: string;
+  /** A GIF or sticker from KLIPY, sent alone like `stickerId`. It comes back in the message's `sticker`. */
+  klipy?: KlipyPick;
+  /** A place on the map, sent alone. */
+  location?: MessageLocation;
+  /** A person's card, sent alone. */
+  contact?: MessageContact;
+  /** Staff only: buttons or a list under `text`. Option ids default to "1", "2"… */
+  interactive?: {
+    type: "buttons" | "list";
+    options: { id?: string; title: string; description?: string }[];
+    button?: string;
+  };
+  /** Customers only: the option they tap of a message with buttons or a list. Its title becomes the text. */
+  interactiveReply?: { messageId: string; optionId: string };
+  /** With one photo or video only: the recipient can open it once. */
+  viewOnce?: boolean;
+  /** A poll, sent alone. */
+  poll?: { question: string; options: string[]; multiple?: boolean };
   /** Message of the same conversation this one answers. */
   replyToId?: string;
   /** Any id unique to this message. Sending it again returns the first message instead of a copy. */
@@ -268,6 +417,13 @@ export interface ReactToMessageResponse {
 }
 
 /** What can be sent in a conversation, plus the requester's own favorites. */
+/** GET /stickers/klipy: what the app needs to search KLIPY itself. */
+export interface KlipyConfigResponse {
+  /** null when this server has no KLIPY key: then GIFs are not offered. */
+  appKey: string | null;
+  /** KLIPY's `customer_id` for whoever asks: the same every time, and not their id here. */
+  customerId: string;
+}
 export interface ListStickersResponse {
   packs: StickerPack[];
   favorites: Sticker[];
@@ -284,6 +440,26 @@ export interface StickerResponse {
 
 export interface AttachmentUrlResponse {
   url: string;
+}
+
+/** The versions of the Android app the server still serves (`versionCode`s, from its `User-Agent`). */
+export interface AndroidAppConfig {
+  /** Builds below this get `426 app_outdated` on every call and must update. 0 = none. */
+  minVersionCode: number;
+  /** Builds below this still work but are asked to update. Never below `minVersionCode`. */
+  latestVersionCode: number;
+  /** Where to update the app (its store page). */
+  updateUrl: string;
+}
+/** GET /app-config: public, answered to any build, also those below the minimum. */
+export interface AppConfigResponse {
+  android: AndroidAppConfig;
+}
+/** The body of `426 app_outdated`, for a call from an Android build below the minimum. */
+export interface AppOutdatedResponse {
+  error: "app_outdated";
+  minVersionCode: number;
+  updateUrl: string;
 }
 
 export type DevicePlatform = "ios" | "android" | "web";
@@ -449,6 +625,8 @@ export interface AccountLinkResponse {
 
 export interface StartConversationRequest {
   accountId: string;
+  /** Sent by the page of the account's link: kept as a link visit the account's API lists. */
+  visit?: LinkVisitInput;
 }
 export interface StartConversationResponse {
   conversation: Conversation;
@@ -462,6 +640,16 @@ export interface ListPendingOrganizationsResponse {
 
 export interface ListAdminAccountsResponse {
   accounts: Account[];
+}
+
+/**
+ * `GET /admin/search?q=`: what matches a name, link name, website, owner's name, report note or id.
+ * `accounts` holds both kinds; an organization's account carries its `organizationId`.
+ */
+export interface AdminSearchResponse {
+  organizations: Organization[];
+  accounts: Account[];
+  reports: AccountReport[];
 }
 
 /** `limits` only for Enterprise; without a number, that limit does not apply. */
@@ -527,10 +715,23 @@ export interface GetBroadcastListResponse {
   maxMembers: number;
 }
 export interface CreateBroadcastListRequest {
-  accountId: string;
+  /** Required for staff; an API token's list is always of its own account. */
+  accountId?: string;
   name: string;
-  /** Conversations of that account, one per member. */
-  conversationIds: string[];
+  /** Conversations of that account, one per member. None if left out. */
+  conversationIds?: string[];
+  /** Members by phone, email or ID document: each one's conversation with the account. */
+  customers?: ResolveCustomerRequest[];
+}
+/**
+ * POST /broadcast-lists/:id/members and POST /broadcast-lists/:id/members/remove: by conversation,
+ * by customer, or both. Those already in (or not in) the list are ignored.
+ */
+export interface BroadcastMembersRequest {
+  /** Conversations of the list's account. */
+  conversationIds?: string[];
+  /** Customers by phone, email or ID document; they must already have a conversation with the account. */
+  customers?: ResolveCustomerRequest[];
 }
 export interface UpdateBroadcastListRequest {
   name?: string;
@@ -538,6 +739,11 @@ export interface UpdateBroadcastListRequest {
 }
 export interface BroadcastListResponse {
   list: BroadcastList;
+  /**
+   * When adding by `customers`: those who have no conversation with the account yet, as they were
+   * sent. Write to them first with POST /messages. The rest were added.
+   */
+  notFound?: ResolveCustomerRequest[];
 }
 export interface SendBroadcastRequest {
   text?: string;
@@ -545,6 +751,8 @@ export interface SendBroadcastRequest {
   attachments?: Attachment[];
   /** Sent alone, without text or files. */
   stickerId?: string;
+  /** A GIF or sticker from KLIPY, sent alone like `stickerId`. */
+  klipy?: KlipyPick;
   /** Unique to this broadcast: sending it again never writes twice to anyone. */
   clientId: string;
 }
@@ -599,7 +807,12 @@ export type WebhookEvent =
   | "conversation.read"
   | "conversation.accepted"
   | "conversation.blocked"
-  | "conversation.unblocked";
+  | "conversation.unblocked"
+  | "conversation.labeled"
+  | "poll.voted"
+  | "conversation.disappearing"
+  | "note.created"
+  | "link.visited";
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "message.created",
   "message.updated",
@@ -607,6 +820,11 @@ export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
   "conversation.accepted",
   "conversation.blocked",
   "conversation.unblocked",
+  "conversation.labeled",
+  "poll.voted",
+  "conversation.disappearing",
+  "note.created",
+  "link.visited",
 ];
 
 export interface Webhook {
@@ -684,10 +902,14 @@ export interface CustomerDataExport {
     startedAt: string;
     requestPending: boolean;
     blocked: boolean;
+    /** Each time they opened it from the account's link, with what the link carried. */
+    linkVisits?: { link?: string; text?: string; utm?: Utm; createdAt: string }[];
     messages: {
       from: "you" | "account";
       text?: string;
       sticker?: string;
+      location?: MessageLocation;
+      contact?: MessageContact;
       attachments: { type: AttachmentType; fileName?: string; mimeType: string; sizeBytes: number; url?: string }[];
       createdAt: string;
       editedAt?: string;

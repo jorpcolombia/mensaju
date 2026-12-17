@@ -4,6 +4,7 @@ import type { AttachmentType } from "./models.js";
 interface Texts {
   deleted: string;
   sticker: string;
+  location: string;
   message: string;
   voice: string;
   files: string;
@@ -15,6 +16,7 @@ const TEXTS: Record<Language, Texts> = {
   es: {
     deleted: "Mensaje eliminado",
     sticker: "Sticker",
+    location: "Ubicación",
     message: "Mensaje",
     voice: "Mensaje de voz",
     files: "archivos",
@@ -28,6 +30,7 @@ const TEXTS: Record<Language, Texts> = {
   en: {
     deleted: "Message deleted",
     sticker: "Sticker",
+    location: "Location",
     message: "Message",
     voice: "Voice message",
     files: "files",
@@ -41,6 +44,7 @@ const TEXTS: Record<Language, Texts> = {
   pt: {
     deleted: "Mensagem apagada",
     sticker: "Figurinha",
+    location: "Localização",
     message: "Mensagem",
     voice: "Mensagem de voz",
     files: "arquivos",
@@ -61,7 +65,10 @@ export function messagePreview(
   message: {
     text?: string;
     attachments: readonly { type: AttachmentType; fileName?: string; waveform?: readonly number[] }[];
-    sticker?: { label: string };
+    sticker?: { label: string; gif?: boolean };
+    location?: { name?: string };
+    contact?: { name: string };
+    poll?: { question: string };
     deletedAt?: unknown;
   },
   language: Language = DEFAULT_LANGUAGE,
@@ -69,7 +76,11 @@ export function messagePreview(
   const texts = TEXTS[language];
   if (message.deletedAt) return `🚫 ${texts.deleted}`;
   if (message.text) return message.text.slice(0, 140);
+  if (message.sticker?.gif) return message.sticker.label === "GIF" ? "GIF" : `GIF: ${message.sticker.label}`;
   if (message.sticker) return `${texts.sticker}: ${message.sticker.label}`;
+  if (message.location) return `📍 ${message.location.name ?? texts.location}`;
+  if (message.contact) return `👤 ${message.contact.name}`;
+  if (message.poll) return `📊 ${message.poll.question.slice(0, 140)}`;
   const { attachments } = message;
   const first = attachments[0];
   if (!first) return texts.message;
@@ -84,8 +95,8 @@ export function messagePreview(
 
 /** The Spanish words of a stored preview and, in the same place, those of another language. */
 function words(language: Language): string[] {
-  const { deleted, message, voice, files, names } = TEXTS[language];
-  return [deleted, message, voice, files, ...Object.values(names).flat()];
+  const { deleted, message, voice, files, location, names } = TEXTS[language];
+  return [deleted, message, voice, files, location, ...Object.values(names).flat()];
 }
 
 /** A stored preview in another language. What someone wrote stays as it is. */
@@ -94,7 +105,7 @@ export function translatePreview(preview: string, language: Language): string {
   if (preview === TEXTS.es.message) return TEXTS[language].message;
   const sticker = `${TEXTS.es.sticker}: `;
   if (preview.startsWith(sticker)) return `${TEXTS[language].sticker}: ${preview.slice(sticker.length)}`;
-  const [, start, word] = /^((?:🚫|📎|🎤|📷|🎥|🎵|📄) (?:\d+ )?)(.+)$/u.exec(preview) ?? [];
+  const [, start, word] = /^((?:🚫|📎|🎤|📷|🎥|🎵|📄|📍) (?:\d+ )?)(.+)$/u.exec(preview) ?? [];
   const at = word ? words("es").indexOf(word) : -1;
   return at < 0 ? preview : start + words(language)[at]!;
 }

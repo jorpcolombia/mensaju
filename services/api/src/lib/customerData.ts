@@ -8,11 +8,16 @@ import {
   CustomerIdentifier,
   Device,
   Message,
+  StarredMessage,
+  ScheduledMessage,
+  ConversationNote,
+  LinkVisit,
   StickerFavorite,
 } from "@messages/db";
 import type { CustomerDataExport } from "@messages/shared-types";
 import { Types } from "mongoose";
 import { enqueue } from "./jobs.js";
+import { toLinkVisitDto } from "./linkVisits.js";
 import { redis } from "./redis.js";
 import { deleteObject, presignDownload } from "./s3.js";
 
@@ -47,19 +52,32 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
 
   const threads: CustomerDataExport["conversations"] = [];
   for (const conversation of conversations) {
-    const messages = await Message.find({ conversationId: conversation._id }).sort({ _id: 1 });
+    const [messages, visits] = await Promise.all([
+      Message.find({ conversationId: conversation._id }).sort({ _id: 1 }),
+      LinkVisit.find({ conversationId: conversation._id }).sort({ _id: 1 }),
+    ]);
     threads.push({
       account: accountName(conversation.accountId),
       startedAt: conversation.createdAt.toISOString(),
       requestPending: Boolean(conversation.requestedAt),
       blocked: Boolean(conversation.blockedAt),
+      linkVisits: visits.length
+        ? visits.map(toLinkVisitDto).map(({ link, text, utm, createdAt }) => ({ link, text, utm, createdAt }))
+        : undefined,
       messages: await Promise.all(
         messages.map(async (m) => ({
           from: m.senderType === "customer" ? ("you" as const) : ("account" as const),
           // A message deleted for everyone has nothing left to give.
           text: m.deletedAt ? undefined : m.text,
           sticker: m.deletedAt ? undefined : m.sticker?.label,
-          attachments: m.deletedAt
+          location: m.deletedAt || !m.location
+            ? undefined
+            : { latitude: m.location.latitude, longitude: m.location.longitude, name: m.location.name, address: m.location.address },
+          contact: m.deletedAt || !m.contact
+            ? undefined
+            : { name: m.contact.name, phones: [...m.contact.phones], emails: [...m.contact.emails] },
+          // A view-once file is not handed out again.
+          attachments: m.deletedAt || m.viewOnce
             ? []
             : await Promise.all(
                 m.attachments.map(async (a) => ({
@@ -115,7 +133,10 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     Device.deleteMany(owner),
     ConversationPreference.deleteMany(owner),
     StickerFavorite.deleteMany(owner),
+    StarredMessage.deleteMany(owner),
     AccountReport.updateMany({ customerId }, { $unset: { customerId: 1, conversationId: 1 } }),
+    // Their number stops showing at once; the conversations themselves go later.
+    Conversation.updateMany({ customerId }, { $unset: { customerPhone: 1 } }),
   ]);
   await Customer.deleteOne({ _id: customerId });
   await enqueue(
@@ -134,6 +155,10 @@ export async function deleteConversationData(conversationId: string): Promise<vo
   for (const key of keys) await deleteObject(key);
   await Message.deleteMany({ conversationId });
   await ConversationPreference.deleteMany({ conversationId });
+  await StarredMessage.deleteMany({ conversationId });
+  await ConversationNote.deleteMany({ conversationId });
+  await ScheduledMessage.deleteMany({ conversationId });
+  await LinkVisit.deleteMany({ conversationId });
   await BroadcastList.updateMany({ conversationIds: conversationId }, { $pull: { conversationIds: conversationId } });
   await Conversation.deleteOne({ _id: conversationId });
 }

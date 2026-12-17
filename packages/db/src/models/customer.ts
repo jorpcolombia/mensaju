@@ -21,6 +21,12 @@ export interface CustomerDoc {
   authProviders: CustomerAuthProvider[];
   /** Unset until the customer has signed in at least once (i.e. shell profiles created by agent outreach). */
   lastLoginAt?: Date;
+  /** The last time they used the app, to a minute. Teams see it unless they hide it. */
+  lastSeenAt?: Date;
+  /** Teams don't see when they were last here. */
+  hideLastSeen?: boolean;
+  /** Teams don't see when they read their messages: those stay "delivered" for them. */
+  hideReadReceipts?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +50,9 @@ const customerSchema = new Schema<CustomerDoc>(
     language: { type: String, enum: LANGUAGE_NAMES },
     authProviders: { type: [authProviderSchema], default: [] },
     lastLoginAt: { type: Date },
+    lastSeenAt: { type: Date },
+    hideLastSeen: { type: Boolean },
+    hideReadReceipts: { type: Boolean },
   },
   { timestamps: true },
 );

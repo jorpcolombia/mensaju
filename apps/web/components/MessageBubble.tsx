@@ -1,16 +1,28 @@
 "use client";
 
-import { translatePreview, type Message, type MessageReply, type Sticker } from "@messages/shared-types";
+import {
+  translatePreview,
+  type LinkPreview,
+  type Message,
+  type MessageContact,
+  type MessageLocation,
+  type MessageReply,
+  type Sticker,
+} from "@messages/shared-types";
 import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
 import { friendlyError } from "../lib/errors";
 import type { Text } from "../lib/i18n";
-import { formatTime } from "../lib/labels";
+import { formatDateTime, formatTime } from "../lib/labels";
 import { useLongPress } from "../lib/longPress";
 import { dropMessage, retryMessage, type OutgoingMessage } from "../lib/outbox";
 import { attachmentTypeFor } from "../lib/upload";
 import { AttachmentView, FileCard } from "./AttachmentView";
 import { AudioPlayer } from "./AudioPlayer";
-import { ChevronIcon, ClockIcon, ForwardIcon, Ticks } from "./Icons";
+import { ContactCard } from "./ContactCard";
+import { InteractiveOptions, PollCard } from "./Interactive";
+import { ViewOnceCard } from "./Ephemeral";
+import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks, TimerIcon } from "./Icons";
+import { mapUrl } from "./LocationDialog";
 import { RichText } from "./RichText";
 import { useT } from "./I18n";
 
@@ -27,6 +39,34 @@ export function Quote({ author, reply }: { author: string; reply: Pick<MessageRe
   );
 }
 
+/** The card of a link, as the server read it from the page. */
+function LinkCard({ preview }: { preview: LinkPreview }) {
+  return (
+    <a className="vista-enlace" href={preview.url} target="_blank" rel="noopener noreferrer nofollow">
+      {preview.thumbnail && <img src={preview.thumbnail} alt="" width={64} height={64} />}
+      <span>
+        {preview.title && <strong className="recorta">{preview.title}</strong>}
+        {preview.description && <span className="descripcion">{preview.description}</span>}
+        {preview.siteName && <small>{preview.siteName}</small>}
+      </span>
+    </a>
+  );
+}
+
+function LocationCard({ location }: { location: MessageLocation }) {
+  const t = useT();
+  return (
+    <a className="tarjeta-lugar" href={mapUrl(location)} target="_blank" rel="noopener noreferrer">
+      <MapPinIcon />
+      <span>
+        <strong>{location.name ?? t("Ubicación")}</strong>
+        {location.address && <span>{location.address}</span>}
+        <small>{t("Abrir en el mapa")}</small>
+      </span>
+    </a>
+  );
+}
+
 /** What both a stored message and one on its way out look like. */
 function Bubble({
   mine,
@@ -34,8 +74,13 @@ function Bubble({
   text,
   sticker,
   forwarded,
+  automated,
   quote,
   files,
+  linkPreview,
+  location,
+  contact,
+  extra,
   footer,
   className = "",
   children,
@@ -46,16 +91,23 @@ function Bubble({
   text?: string;
   sticker?: Sticker;
   forwarded?: boolean;
+  /** The account sent it on its own; only its team is told. */
+  automated?: boolean;
   quote?: ReactNode;
   /** Photos and videos first, then the rest. */
   files: { visual: boolean; view: ReactNode }[];
+  linkPreview?: LinkPreview;
+  location?: MessageLocation;
+  contact?: MessageContact;
+  /** Goes under the text: buttons, a list or a poll. */
+  extra?: ReactNode;
   footer: ReactNode;
   className?: string;
   children?: ReactNode;
 } & Omit<LiHTMLAttributes<HTMLLIElement>, "className">) {
   const t = useT();
   const visual = files.filter((f) => f.visual).map((f) => f.view);
-  const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && "pegatina", className];
+  const classes = ["burbuja", mine && "mia", changes && "cambia", sticker && (sticker.gif ? "con-gif" : "pegatina"), className];
   return (
     <li className={classes.filter(Boolean).join(" ")} {...rest}>
       <span className="visually-hidden">{mine ? t("Tú:") : t("Respuesta:")} </span>
@@ -64,13 +116,26 @@ function Bubble({
           <ForwardIcon /> {t("Reenviado")}
         </small>
       )}
+      {automated && mine && <small className="automatico">{t("Mensaje automático")}</small>}
       {quote}
-      {sticker && (
-        <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
+      {sticker?.gif ? (
+        <img
+          className="gif"
+          src={sticker.url}
+          alt={t("GIF: {0}", sticker.label)}
+          width={sticker.width ?? 240}
+          height={sticker.height ?? 240}
+        />
+      ) : (
+        sticker && <img className="sticker" src={sticker.url} alt={t("Sticker: {0}", sticker.label)} width={168} height={168} />
       )}
       {visual.length > 1 ? <div className="album">{visual}</div> : visual}
       {files.filter((f) => !f.visual).map((f) => f.view)}
+      {location && <LocationCard location={location} />}
+      {contact && <ContactCard contact={contact} />}
+      {linkPreview && <LinkCard preview={linkPreview} />}
       {text && <RichText text={text} />}
+      {extra}
       <div className="pie">{footer}</div>
       {children}
     </li>
@@ -80,6 +145,7 @@ function Bubble({
 export function MessageBubble({
   message: m,
   mine,
+  starred = false,
   changes,
   highlighted,
   authorOf,
@@ -87,9 +153,20 @@ export function MessageBubble({
   onMenu,
   onQuote,
   onOpenMedia,
+  viewer,
+  peerName,
+  onTap,
+  onVote,
 }: {
   message: Message;
   mine: boolean;
+  viewer: Message["senderType"];
+  peerName: string;
+  /** Sends the customer's answer to a team's buttons or list. */
+  onTap: (optionId: string) => void;
+  onVote: (optionIds: string[]) => void;
+  /** The reader starred it. */
+  starred?: boolean;
   /** The one before is from the other side. */
   changes: boolean;
   highlighted: boolean;
@@ -127,6 +204,19 @@ export function MessageBubble({
       text={m.text}
       sticker={m.sticker}
       forwarded={m.forwarded}
+      automated={m.automated}
+      linkPreview={m.linkPreview}
+      location={m.location}
+      contact={m.contact}
+      extra={
+        m.viewOnce ? (
+          <ViewOnceCard message={m} mine={mine} getToken={getToken} />
+        ) : m.poll ? (
+          <PollCard poll={m.poll} viewer={viewer} peerName={peerName} onVote={onVote} />
+        ) : (
+          m.interactive && <InteractiveOptions interactive={m.interactive} onTap={mine ? undefined : onTap} />
+        )
+      }
       quote={
         m.replyTo && (
           <button type="button" className="cita" onClick={() => onQuote(m.replyTo!.messageId)}>
@@ -149,6 +239,18 @@ export function MessageBubble({
       }))}
       footer={
         <>
+          {starred && (
+            <span className="estrella" title={t("Destacado")}>
+              <StarIcon />
+              <span className="visually-hidden">{t("Destacado")}</span>
+            </span>
+          )}
+          {m.expiresAt && (
+            <span title={t("Desaparece el {0}", formatDateTime(t, m.expiresAt))}>
+              <TimerIcon />
+              <span className="visually-hidden">{t("Mensaje temporal")}</span>
+            </span>
+          )}
           {m.editedAt && <span>{t("Editado")}</span>}
           <time dateTime={m.createdAt}>{formatTime(t, m.createdAt)}</time>
           {mine && (
@@ -199,8 +301,32 @@ export function OutgoingBubble({
       className={m.error ? "fallida" : ""}
       mine
       changes={changes}
-      text={m.text}
       sticker={m.sticker}
+      location={m.location}
+      contact={m.contact}
+      text={m.poll ? undefined : m.text}
+      extra={
+        m.viewOnce ? (
+          <span className="ver-una-vez">
+            <span className="uno" aria-hidden>
+              1
+            </span>
+            {t("Para ver una vez")}
+          </span>
+        ) : m.poll ? (
+          <PollCard
+            poll={{ question: m.poll.question, multiple: m.poll.multiple ?? false, votes: {}, options: m.poll.options.map((text, i) => ({ id: String(i + 1), text })) }}
+            viewer="agent"
+            peerName=""
+          />
+        ) : (
+          m.interactive && (
+            <InteractiveOptions
+              interactive={{ ...m.interactive, options: m.interactive.options.map((o, i) => ({ ...o, id: o.id ?? String(i + 1) })) }}
+            />
+          )
+        )
+      }
       quote={
         m.replyTo && (
           <div className="cita">
@@ -208,7 +334,7 @@ export function OutgoingBubble({
           </div>
         )
       }
-      files={m.files.map(({ file, url }) => {
+      files={(m.viewOnce ? [] : m.files).map(({ file, url }) => {
         const type = attachmentTypeFor(file);
         return {
           visual: type === "image" || type === "video",

@@ -1,7 +1,13 @@
-import { Account, Conversation, Message } from "@messages/db";
+import { Account, Conversation, ConversationPreference, Customer, Message, StarredMessage } from "@messages/db";
 import type { AccountDoc, ConversationDoc, MessageDoc } from "@messages/db";
 import { EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
-import type { Message as MessageDto, MessageMatch, SendMessageRequest } from "@messages/shared-types";
+import type {
+  ConversationMediaKind,
+  Message as MessageDto,
+  MessageMatch,
+  MessagePoll,
+  SendMessageRequest,
+} from "@messages/shared-types";
 import type { Request } from "express";
 import { Types, type HydratedDocument } from "mongoose";
 import { isStaff } from "../middleware/requester.js";
@@ -12,13 +18,14 @@ import { loadAuthorizedConversation, requireConversation, staffHasPermission } f
 import { searchPattern, snippet } from "./conversationSearch.js";
 import { toMessageDto } from "./dto.js";
 import { HttpError } from "./httpError.js";
-import { findCustomerByIdentifier, resolveOrCreateCustomer } from "./identity.js";
+import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
 import { announceRead, announceStatus, saveChangedMessage, storeMessage } from "./messageDelivery.js";
 import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccepted } from "./messageRequests.js";
 import { reserveSend, type Reservation } from "./plans.js";
 import { accountLanguage } from "./language.js";
 import { getObjectSize } from "./s3.js";
+import { klipySticker } from "./klipy.js";
 import { favoriteOwner, findSendableSticker } from "./stickers.js";
 import { emitWebhookEvent } from "./webhooks.js";
 
@@ -64,7 +71,7 @@ export async function listMessages(
   const messages = page.slice(0, limit).reverse();
 
   return {
-    messages: messages.map(toMessageDto),
+    messages: messages.map((m) => toMessageDto(m, { revealReceipt: !isStaff(req) })),
     nextCursor: hasMore && messages[0] ? String(messages[0]._id) : undefined,
   };
 }
@@ -93,8 +100,26 @@ export async function sendMessage(
   req: Request,
   input: SendMessageRequest,
 ): Promise<{ message: MessageDto; created: boolean }> {
-  const { conversationId, accountId, customer, text, attachments, stickerId, replyToId, clientId } = input;
+  const {
+    conversationId,
+    accountId,
+    customer,
+    attachments,
+    stickerId,
+    klipy,
+    location,
+    contact,
+    interactive,
+    interactiveReply,
+    poll,
+    viewOnce,
+    clientId,
+  } = input;
+  let { text, replyToId } = input;
   const staff = isStaff(req);
+  // Buttons and lists are the team's; tapping one is the customer's.
+  if (interactive && !staff) throw new HttpError(403, "staff_only");
+  if (interactiveReply && staff) throw new HttpError(403, "customers_only");
   const { senderId } = senderOf(req);
   /** The message a previous try already stored, when the sender never heard back. */
   const findEarlierTry = async () => (clientId ? Message.findOne({ senderId, clientId }) : null);
@@ -151,6 +176,10 @@ export async function sendMessage(
   }
   const accountIdStr = String(account._id);
 
+  if (viewOnce && !["image", "video"].includes(attachments?.[0]?.type ?? "")) {
+    throw new HttpError(400, "view_once_needs_one_photo_or_video");
+  }
+
   // Attachment keys are scoped to a conversation, so they can only be sent
   // into an existing thread (new threads start with text).
   if (attachments?.length) {
@@ -172,8 +201,25 @@ export async function sendMessage(
     }
   }
 
-  const sticker = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
-  if (stickerId && !sticker) throw new HttpError(400, "sticker_not_available");
+  let tapped: { messageId: Types.ObjectId; optionId: string } | undefined;
+  if (interactiveReply) {
+    const offered = conversation
+      ? await Message.findOne({ _id: interactiveReply.messageId, conversationId: conversation._id, deletedAt: null })
+      : null;
+    const option = offered?.interactive?.options.find((o) => o.id === interactiveReply.optionId);
+    if (!offered || !option) throw new HttpError(400, "option_not_found");
+    text = option.title;
+    replyToId = String(offered._id);
+    tapped = { messageId: offered._id, optionId: option.id };
+  }
+
+  const found = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
+  if (stickerId && !found) throw new HttpError(400, "sticker_not_available");
+  const sticker = klipy
+    ? klipySticker(klipy)
+    : found
+      ? { stickerId: found.id, label: found.label, animated: found.animated }
+      : undefined;
 
   const answered =
     replyToId && conversation
@@ -217,6 +263,8 @@ export async function sendMessage(
     }
 
     if (outreach?.name) conversation.customerName = outreach.name;
+    // The team wrote to this number, so it may see it when the customer has no name.
+    if (outreach?.type === "phone") conversation.customerPhone = normalizeIdentifier("phone", outreach.value);
     // Writing back is how a person accepts what a team wrote first.
     const accepted = !staff && markAccepted(conversation);
     const message = await storeMessage(
@@ -225,9 +273,26 @@ export async function sendMessage(
         ...senderOf(req),
         text,
         attachments: attachments ?? [],
-        sticker: sticker
-          ? { stickerId: sticker.id, label: sticker.label, animated: sticker.animated }
-          : undefined,
+        sticker,
+        location,
+        contact,
+        interactive: interactive && {
+          type: interactive.type,
+          options: interactive.options.map((o, i) => ({
+            id: o.id ?? String(i + 1),
+            title: o.title,
+            description: o.description,
+          })),
+          button: interactive.type === "list" ? interactive.button : undefined,
+        },
+        interactiveReply: tapped,
+        viewOnce: viewOnce || undefined,
+        poll: poll && {
+          question: poll.question,
+          options: poll.options.map((option, i) => ({ id: String(i + 1), text: option })),
+          multiple: poll.multiple ?? false,
+          votes: {},
+        },
         replyTo: answered
           ? {
               messageId: answered._id,
@@ -282,6 +347,37 @@ export async function loadMessageToChange(req: Request, id: string) {
   return { message, conversation };
 }
 
+/** Sets the requester's side's choice in a poll and tells both sides and the account's server. */
+export async function votePoll(req: Request, id: string, optionIds: string[]): Promise<MessagePoll> {
+  const { message, conversation } = await loadMessageToChange(req, id);
+  optionIds = [...new Set(optionIds)];
+  const poll = message.poll;
+  if (!poll) throw new HttpError(400, "not_a_poll");
+  if (optionIds.some((o) => !poll.options.some((option) => option.id === o))) {
+    throw new HttpError(400, "option_not_found");
+  }
+  if (!poll.multiple && optionIds.length > 1) throw new HttpError(400, "only_one_option");
+  const side = senderOf(req).senderType;
+  const field = `poll.votes.${side}`;
+  // Only this side's field, so both can vote at once.
+  const updated = await Message.findByIdAndUpdate(
+    message._id,
+    optionIds.length ? { $set: { [field]: optionIds } } : { $unset: { [field]: 1 } },
+    { new: true },
+  );
+  if (!updated) throw new HttpError(404, "not_found");
+  await Promise.allSettled([
+    publish(conversationChannelName(String(conversation._id)), "message.updated", toMessageDto(updated)),
+    emitWebhookEvent(conversation.accountId, "poll.voted", {
+      conversationId: String(conversation._id),
+      messageId: String(updated._id),
+      voter: side,
+      optionIds,
+    }),
+  ]);
+  return toMessageDto(updated).poll!;
+}
+
 /** The same, sent by the requester's side (a whole team speaks as the account) within `windowMs`. */
 export async function loadOwnMessage(req: Request, id: string, windowMs: number) {
   const loaded = await loadMessageToChange(req, id);
@@ -301,13 +397,29 @@ export async function editMessage(req: Request, messageId: string, text: string)
   return toMessageDto(message);
 }
 
+/** Whether a customer keeps from teams when they read. */
+export async function readReceiptsHidden(customerId: string): Promise<boolean> {
+  const customer = await Customer.findById(customerId).select("hideReadReceipts");
+  return Boolean(customer?.hideReadReceipts);
+}
+
 /** Marks every unread message from the other party as read. Returns the ids of those that changed. */
 export async function markConversationRead(req: Request, conversationId: string): Promise<string[]> {
   const conversation = await requireConversation(req, conversationId, "messages:read");
+  // Opening it is what a mark to come back to waited for.
+  const owner = favoriteOwner(req);
+  if (owner) {
+    await ConversationPreference.updateOne(
+      { ...owner, conversationId: conversation._id, markedUnread: true },
+      { $unset: { markedUnread: 1, unreadFrom: 1, unreadFromMessageId: 1 } },
+    );
+  }
   // Reading a request tells the team nothing until it is accepted.
   if (!isStaff(req) && conversation.requestedAt) return [];
 
   const otherParty = isStaff(req) ? "customer" : "agent";
+  // A customer who hides read receipts reads all the same, but the team is told "delivered".
+  const hidden = !isStaff(req) && (await readReceiptsHidden(req.customerId!));
   const unread = await Message.find({
     conversationId: conversation._id,
     senderType: otherParty,
@@ -318,16 +430,25 @@ export async function markConversationRead(req: Request, conversationId: string)
   if (ids.length) {
     const now = new Date();
     await Message.updateMany({ _id: { $in: ids } }, [
-      { $set: { status: "read", readAt: now, deliveredAt: { $ifNull: ["$deliveredAt", now] } } },
+      {
+        $set: {
+          status: "read",
+          readAt: now,
+          deliveredAt: { $ifNull: ["$deliveredAt", now] },
+          ...(hidden ? { receiptHidden: true } : {}),
+        },
+      },
     ]);
-    await publish(conversationChannelName(String(conversation._id)), "messages.read", {
-      conversationId: String(conversation._id),
-      messageIds: ids.map(String),
-      readAt: now.toISOString(),
-    }).catch(() => {});
-    await announceStatus(conversation, otherParty, "read").catch(() => {});
+    await publish(
+      conversationChannelName(String(conversation._id)),
+      hidden ? "messages.delivered" : "messages.read",
+      hidden
+        ? { conversationId: String(conversation._id), messageIds: ids.map(String), deliveredAt: now.toISOString() }
+        : { conversationId: String(conversation._id), messageIds: ids.map(String), readAt: now.toISOString() },
+    ).catch(() => {});
+    await announceStatus(conversation, otherParty, hidden ? "delivered" : "read").catch(() => {});
     await announceRead(conversation, isStaff(req) ? "agent" : "customer").catch(() => {});
-    if (!isStaff(req)) {
+    if (!isStaff(req) && !hidden) {
       await emitWebhookEvent(conversation.accountId, "conversation.read", {
         conversationId: String(conversation._id),
         messageIds: ids.map(String),
@@ -336,4 +457,69 @@ export async function markConversationRead(req: Request, conversationId: string)
     }
   }
   return ids.map(String);
+}
+
+/** Stars or unstars a message for the requester alone. API tokens have no stars of their own. */
+export async function setStarred(req: Request, messageId: string, starred: boolean): Promise<void> {
+  const owner = favoriteOwner(req);
+  if (!owner) throw new HttpError(403, "forbidden");
+  const message = Types.ObjectId.isValid(messageId) ? await Message.findById(messageId) : null;
+  if (!message || message.deletedAt) throw new HttpError(404, "not_found");
+  await requireConversation(req, String(message.conversationId), "messages:read");
+  if (starred) {
+    await StarredMessage.updateOne(
+      { ...owner, messageId: message._id },
+      { $setOnInsert: { conversationId: message.conversationId } },
+      { upsert: true },
+    );
+  } else {
+    await StarredMessage.deleteOne({ ...owner, messageId: message._id });
+  }
+}
+
+/** The requester's starred messages of a conversation, most recently starred first. */
+export async function listStarred(req: Request, conversationId: string): Promise<MessageDto[]> {
+  const owner = favoriteOwner(req);
+  if (!owner) throw new HttpError(403, "forbidden");
+  const conversation = await requireConversation(req, conversationId, "messages:read");
+  const stars = await StarredMessage.find({ ...owner, conversationId: conversation._id })
+    .sort({ createdAt: -1 })
+    .limit(MAX_STARRED_SHOWN);
+  const messages = await Message.find({ _id: { $in: stars.map((s) => s.messageId) }, deletedAt: { $exists: false } });
+  const byId = new Map(messages.map((m) => [String(m._id), m]));
+  return stars.flatMap((s) => {
+    const message = byId.get(String(s.messageId));
+    return message ? [toMessageDto(message)] : [];
+  });
+}
+
+const MAX_STARRED_SHOWN = 500;
+
+const MEDIA_FILTERS: Record<ConversationMediaKind, Record<string, unknown>> = {
+  media: { "attachments.type": { $in: ["image", "video"] } },
+  documents: { "attachments.type": "document" },
+  links: { $or: [{ "linkPreview.url": { $exists: true } }, { text: { $regex: "(https?://|www\\.)", $options: "i" } }] },
+};
+
+/** Photos and videos, documents, or messages with links of a conversation, newest first. */
+export async function listConversationMedia(
+  req: Request,
+  conversationId: string,
+  { kind, limit, before }: { kind: ConversationMediaKind; limit: number; before?: string },
+): Promise<{ messages: MessageDto[]; nextCursor?: string }> {
+  const conversation = await requireConversation(req, conversationId, "messages:read");
+  const page = await Message.find({
+    conversationId: conversation._id,
+    deletedAt: { $exists: false },
+    ...(before ? { _id: { $lt: before } } : {}),
+    ...MEDIA_FILTERS[kind],
+    viewOnce: { $ne: true },
+  })
+    .sort({ _id: -1 })
+    .limit(limit + 1);
+  const messages = page.slice(0, limit);
+  return {
+    messages: messages.map((m) => toMessageDto(m)),
+    nextCursor: page.length > limit ? String(messages.at(-1)!._id) : undefined,
+  };
 }

@@ -1,15 +1,16 @@
 "use client";
 
 import { translatePreview } from "@messages/shared-types";
-import type { Conversation, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import type { Conversation, Label, MessageSenderType, UpdateConversationPreferencesRequest } from "@messages/shared-types";
+import { LabelChip } from "./LabelChip";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatListTime } from "../lib/labels";
 import { prefetchMessages } from "../lib/messageCache";
 import { useActivity } from "../lib/live";
 import { useLongPress } from "../lib/longPress";
 import { Avatar } from "./Avatar";
-import { ArchiveIcon, BackIcon, BellOffIcon, ChevronIcon, PinIcon, Seal, Ticks } from "./Icons";
+import { ArchiveIcon, BackIcon, BellOffIcon, ChatIcon, ChevronIcon, PinIcon, Seal, Ticks } from "./Icons";
 import { Popover } from "./Popover";
 import { ActivityText } from "./ThreadHeader";
 import { useT } from "./I18n";
@@ -42,6 +43,7 @@ export function ConversationRow({
   verified,
   active,
   onPreference,
+  labels = [],
 }: {
   conversation: Conversation;
   viewer: MessageSenderType;
@@ -54,6 +56,8 @@ export function ConversationRow({
   verified?: boolean;
   active: boolean;
   onPreference: (change: UpdateConversationPreferencesRequest) => void;
+  /** The team's labels on it. */
+  labels?: Label[];
 }) {
   const t = useT();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -68,6 +72,14 @@ export function ConversationRow({
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The open thread marks its messages as read, so its count is stale by definition.
   const unread = active ? 0 : (c.unreadCount ?? 0);
+  const marked = !active && !unread && c.markedUnread;
+  // Opening it is what the mark waited for; a mark made from inside the open thread waits for the next time.
+  const wasActive = useRef(false);
+  useEffect(() => {
+    if (active && !wasActive.current && c.markedUnread) onPreference({ unread: false });
+    wasActive.current = active;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
   const mine = !c.matchedText && c.lastMessage?.senderType === viewer ? c.lastMessage.status : null;
 
   const option = (change: UpdateConversationPreferencesRequest, icon: ReactNode, label: string) => (
@@ -85,7 +97,7 @@ export function ConversationRow({
   return (
     <li className="con-opciones">
       <Link
-        className={unread ? "fila sin-leer" : "fila"}
+        className={unread || marked ? "fila sin-leer" : "fila"}
         href={href}
         aria-current={active ? "page" : undefined}
         {...press}
@@ -124,6 +136,10 @@ export function ConversationRow({
               )}
             </span>
             <span className="marcas">
+              {labels.slice(0, 2).map((label) => (
+                <LabelChip key={label.id} label={label} />
+              ))}
+              {labels.length > 2 && <span className="muted">+{labels.length - 2}</span>}
               {viewer === "agent" && (c.blocked || c.requestPending) && (
                 <span className="etiqueta" title={c.blocked ? t("Esta persona bloqueó la cuenta") : t("Aún no acepta tus mensajes")}>
                   {c.blocked ? t("Bloqueada") : t("Sin aceptar")}
@@ -139,6 +155,11 @@ export function ConversationRow({
                 <span title={t("Fijada")}>
                   <PinIcon />
                   <span className="visually-hidden">{t("Fijada")}</span>
+                </span>
+              )}
+              {marked && (
+                <span className="cuenta marcada">
+                  <span className="visually-hidden">{t("Marcada como no leída")}</span>
                 </span>
               )}
               {unread > 0 && (
@@ -164,6 +185,9 @@ export function ConversationRow({
         <Popover anchor={menu} align="right" label={t("Opciones de {0}", title)} onClose={() => setMenu(null)}>
           <div className="acciones-mensaje">
             {!c.archived && option({ pinned: !c.pinned }, <PinIcon />, c.pinned ? t("Dejar de fijar") : t("Fijar"))}
+            {unread || c.markedUnread
+              ? option({ unread: false }, <ChatIcon />, t("Marcar como leída"))
+              : option({ unread: true }, <ChatIcon />, t("Marcar como no leída"))}
             {option({ muted: !c.muted }, <BellOffIcon />, c.muted ? t("Dejar de silenciar") : t("Silenciar"))}
             {option({ archived: !c.archived }, <ArchiveIcon />, c.archived ? t("Desarchivar") : t("Archivar"))}
           </div>

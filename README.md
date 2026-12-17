@@ -1,11 +1,12 @@
 # Mensaju
 
-Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. Today it runs on the **Web** (installable on phones); native **Android** and **iOS** apps are planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
+Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. It runs on the **Web** (installable on phones) and as a native **Android** app; a native **iOS** app is planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
 
 ## Platforms
 
 - **Web** app — in production: the staff console, the customer inbox (one door at `/login`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
-- **Android** and **iOS** apps — source skeletons only, not buildable yet.
+- **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos, videos, documents, voice notes, stickers, location and contacts, notifications. See [apps/android](apps/android/README.md).
+- **iOS** app — source skeleton only, not buildable yet.
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
 
@@ -62,7 +63,21 @@ A person who works for an organization can also be its customer, or another's: t
 - **Presence** — each side sees when the other is online, writing or recording.
 - **Notifications** — web push, sound and an unread count in the tab's title and the installed app's icon. The web app can be installed on phones, separately for customers and for staff.
 - **Organizing** — each person can pin, mute and archive their conversations, and search inside one.
-- **Delivery status** — messages show basic sent / delivered / read status.
+- **Delivery status** — messages show basic sent / delivered / read status. A customer can hide their read receipts and their last seen, which the team otherwise sees in the thread.
+- **Link previews, locations and contacts** — links show a card with their title and picture; either side can share a place on a map or a contact card.
+- **Starred messages, media gallery, mark as unread** — each person stars messages and finds them again; a conversation's photos, videos, documents and links are gathered in one place.
+- **Polls, buttons and lists** — either side can send a poll; the team can send up to 3 buttons or a list of up to 10 options, which the customer answers with a tap.
+- **Disappearing and view-once messages** — either side can make new messages disappear after 24 hours, 7 days or 90 days; a photo or video can be sent to be opened once.
+
+## Team tools
+
+- **Quick replies** — typing `/` in the composer offers the account's saved answers, with `{nombre}` filled in.
+- **Labels** — colored labels on conversations, to filter the inbox.
+- **Greeting and away messages** — sent on their own to a new customer, or outside the business hours set per day; they don't count toward the plan.
+- **Scheduled messages** — a text left to go out later, from a minute to 90 days ahead.
+- **Internal notes** — notes among the messages that only the team sees, mentioning members who then get a notification.
+
+Every one of these is also in the REST API for API tokens, and most in the MCP server.
 
 ## Message requests, blocking and reports
 
@@ -72,7 +87,7 @@ A person who works for an organization can also be its customer, or another's: t
 
 ## Webhooks
 
-Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
+Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account, when someone votes in a poll, a conversation's labels change, disappearing messages are turned on or off, or the team leaves an internal note. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
 
 ## A customer's own data
 
@@ -94,7 +109,7 @@ To prevent spam and abuse before an organization is verified:
 
 ## Account links
 
-Each account has a link, like WhatsApp's `wa.me`, for its website or social networks: `/m/<name>`. The name is chosen in the account's **Enlace** section; the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+Each account has a link, like WhatsApp's `wa.me`, for its website or social networks. A verified organization's accounts have `/m/<organization>/<channel>`, where the channel is chosen in the account's **Enlace** section; until the organization is verified the link is a random sequence. A personal account chooses its whole `/m/<name>`. A link that changes keeps working, and the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
 
 ## How customers sign in
 
@@ -179,12 +194,13 @@ apps/
   web/       # Next.js — staff console, /panel settings, customer inbox at /conversations,
              # admin panel at /admin, public pages
   ios/       # Swift source (native, no React Native) — no Xcode project yet
-  android/   # Kotlin source (native) — Gradle files unverified
+  android/   # Native Android app (Kotlin, Jetpack Compose, Gradle; outside pnpm/turbo)
 services/
   api/       # The deployable monolith: REST API under /api, MCP server, job
              # queue, and the Next.js app above, in one process
 packages/
-  shared-types/  # API contract, domain types, plans and limits shared by web and api
+  shared-types/  # API contract, domain types, plans and limits shared by web and api;
+                 # fixtures/ holds cases the API and the Android app are both tested against
   db/            # Mongoose models
   e2e/           # Playwright end-to-end tests (pnpm test:e2e, not in CI)
 brand/       # Logo, icons and social-media pictures
@@ -254,6 +270,8 @@ command changes are needed. To run outside Railway instead, give the host a Dopp
 service token (`DOPPLER_TOKEN`) and start with `pnpm start:doppler`.
 
 CI does not need Doppler: it builds with a placeholder Clerk key and tests use fakes.
+The Android app has its own workflow (`.github/workflows/android.yml`): unit tests and a
+debug build, only when `apps/android` or `packages/shared-types` change.
 
 ## Status
 
@@ -273,9 +291,13 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 Not done / not verifiable without more tooling:
 
-- **iOS and Android apps** are source only. There is no Xcode project, the Gradle
-  setup has never been built, and the Google/Apple sign-in SDKs are stubs.
-  Building them needs Xcode and the Android SDK.
+- **iOS app** is source only: there is no Xcode project and the sign-in SDKs are stubs.
+- **Android app** builds and was tried on an emulator against the local server (sign-in,
+  inbox, text, photos, videos, documents, voice notes, stickers, location, contacts, reactions,
+  realtime, notifications). Push with the app closed needs a Firebase project
+  (`google-services.json`, `FCM_SERVICE_ACCOUNT_JSON`), and it doesn't yet create polls,
+  forward, or have the team tools; see
+  [apps/android/CLAUDE.md](apps/android/CLAUDE.md).
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
 - **Real-service paths** (Clerk, Ably, S3, SMS/WhatsApp, Resend) are only exercised

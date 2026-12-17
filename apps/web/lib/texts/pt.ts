@@ -26,6 +26,8 @@ export const pt: Record<Text, string> = {
   "Ya tienes 20 paquetes. Elimina alguno para crear otro.":
     "Você já tem 20 pacotes. Exclua algum para criar outro.",
   "La imagen debe pesar 5 MB o menos.": "A imagem deve ter no máximo 5 MB.",
+  "No pudimos leer lo que enviaste. Recarga la página e inténtalo de nuevo.":
+    "Não conseguimos ler o que você enviou. Recarregue a página e tente de novo.",
   "El mensaje al que respondes ya no existe.":
     "A mensagem que você está respondendo não existe mais.",
   "Ya pasó el tiempo para cambiar este mensaje.": "O prazo para alterar esta mensagem já passou.",
@@ -72,6 +74,8 @@ export const pt: Record<Text, string> = {
   "Revisa las direcciones web: deben verse como miempresa.com.":
     "Confira os endereços dos sites: devem ser como minhaempresa.com.",
   "Otra cuenta ya usa ese nombre. Prueba con otro.": "Outra conta já usa esse nome. Tente outro.",
+  "Para elegir el enlace, primero verifica la organización.":
+    "Para escolher o link, verifique a organização primeiro.",
   "Usa solo letras sin tilde, números y guiones, entre 3 y 30.":
     "Use apenas letras sem acento, números e hifens, entre 3 e 30.",
   "No pudimos enviar tus datos. Inténtalo de nuevo en unos minutos.":
@@ -94,6 +98,8 @@ export const pt: Record<Text, string> = {
   "Leer y enviar mensajes": "Ler e enviar mensagens",
   "Sin permisos": "Sem permissões",
   "Cliente {0}": "Cliente {0}",
+  "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.":
+    "{0} é o nome que sua equipe deu ao cliente, {1} o que o cliente tem no próprio perfil e {2} o telefone para o qual sua equipe escreveu nessa conversa; cada um só vem quando existe.",
   Hoy: "Hoje",
   Ayer: "Ontem",
   // lib/plans.ts
@@ -424,6 +430,19 @@ export const pt: Record<Text, string> = {
   Favoritos: "Favoritos",
   "Paquetes de stickers": "Pacotes de figurinhas",
   "Enviar sticker {0}": "Enviar figurinha {0}",
+  "Emojis, stickers y GIFs": "Emojis, figurinhas e GIFs",
+  "GIFs": "GIFs",
+  "Qué buscar": "O que buscar",
+  "Buscar en KLIPY": "Buscar no KLIPY",
+  "Los GIFs no están disponibles por ahora.": "Os GIFs não estão disponíveis no momento.",
+  "No pudimos cargar los GIFs.": "Não conseguimos carregar os GIFs.",
+  "No encontramos nada con esa búsqueda.": "Não encontramos nada com essa busca.",
+  "Enviar GIF {0}": "Enviar GIF {0}",
+  "Un GIF o sticker de KLIPY, solo como un sticker. Mira {0}.": "Um GIF ou figurinha do KLIPY, sozinho como uma figurinha. Veja {0}.",
+  "GIFs de KLIPY": "GIFs do KLIPY",
+  "Para enviar un GIF o un sticker de KLIPY, búscalo tú en su API con tu propia llave de KLIPY y manda en {0} lo que te dio: {1} ({2} o {3}), su {4}, su {5} si quieres, y una de sus direcciones de {6} con su {7} y {8}. Solo se aceptan direcciones https de {9}, tal como KLIPY las da: no guardamos copia del archivo.": "Para enviar um GIF ou figurinha do KLIPY, busque você mesmo na API deles com sua própria chave do KLIPY e envie em {0} o que ela devolveu: {1} ({2} ou {3}), o {4}, o {5} se quiser, e um dos endereços de {6} com {7} e {8}. Só são aceitos endereços https de {9}, como o KLIPY os entrega: não guardamos cópia do arquivo.",
+  "El mensaje lo trae en {0}, con {1} {2}, {3} con la dirección de KLIPY y, si es un GIF, {4}. También se puede enviar a una lista de difusión.": "A mensagem o traz em {0}, com {1} {2}, {3} com o endereço do KLIPY e, se for um GIF, {4}. Também pode ser enviado a uma lista de transmissão.",
+  "GIF: {0}": "GIF: {0}",
   // components/VoiceRecorder.tsx
   "Permite el micrófono en tu navegador para grabar una nota de voz.":
     "Permita o microfone no seu navegador para gravar uma mensagem de voz.",
@@ -446,7 +465,6 @@ export const pt: Record<Text, string> = {
   "Archivos por enviar": "Arquivos para enviar",
   "Quitar {0}": "Remover {0}",
   "Preparando…": "Preparando…",
-  "Emojis y stickers": "Emojis e figurinhas",
   "Adjuntar fotos, videos, audios o documentos": "Anexar fotos, vídeos, áudios ou documentos",
   Mensaje: "Mensagem",
   "Añade un comentario": "Adicione um comentário",
@@ -653,6 +671,7 @@ export const pt: Record<Text, string> = {
   "Subir foto": "Enviar foto",
   "Quitar foto": "Remover foto",
   // components/SearchSelect.tsx
+  "Busca país o código": "Busque país ou código",
   "Nada coincide con «{0}».": "Nada corresponde a “{0}”.",
   "{0} resultados": "{0} resultados",
   // components/settings/WebsitesField.tsx
@@ -669,6 +688,8 @@ export const pt: Record<Text, string> = {
   "Hasta 5 MB.": "Até 5 MB.",
   "Foto actualizada.": "Foto atualizada.",
   "Foto quitada.": "Foto removida.",
+  "Al cambiar el nombre, la organización vuelve a revisión: pierde la verificación hasta que el equipo de Mensaju apruebe el nombre nuevo.":
+    "Ao mudar o nome, a organização volta para revisão: perde a verificação até que a equipe do Mensaju aprove o novo nome.",
   "Perfil guardado.": "Perfil salvo.",
   Descripción: "Descrição",
   País: "País",
@@ -700,6 +721,12 @@ export const pt: Record<Text, string> = {
   Copiado: "Copiado",
   "Copiar enlace": "Copiar link",
   Abrir: "Abrir",
+  "Campaña (opcional)": "Campanha (opcional)",
+  "Marca de dónde llega cada cliente. Quedan guardadas con la conversación y las consultas por la API.":
+    "Marque de onde vem cada cliente. Fica salvo com a conversa e você consulta pela API.",
+  "Origen, por ejemplo instagram": "Origem, por exemplo instagram",
+  "Medio, por ejemplo anuncio": "Meio, por exemplo anúncio",
+  "Campaña, por ejemplo navidad": "Campanha, por exemplo natal",
   "Mensaje ya escrito (opcional)": "Mensagem já escrita (opcional)",
   "Tu cliente lo encuentra listo para enviar y lo puede cambiar. Puedes hacer un enlace por producto.":
     "Seu cliente a encontra pronta para enviar e pode alterá-la. Você pode fazer um link por produto.",
@@ -707,8 +734,16 @@ export const pt: Record<Text, string> = {
   "Enlace guardado.": "Link salvo.",
   "De {0} a {1} letras sin tilde, números o guiones.":
     "De {0} a {1} letras sem acento, números ou hifens.",
-  "Si lo cambias, el enlace anterior deja de funcionar.":
-    "Se você alterar, o link anterior deixa de funcionar.",
+  "Si lo cambias, el enlace anterior sigue funcionando.":
+    "Se você alterar, o link anterior continua funcionando.",
+  organizacion: "organizacao",
+  "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
+    "Enquanto a organização não estiver verificada, o link é uma sequência aleatória. Ao ser verificada, passa a ser {0}/m/<organização>/<canal>, e este continua funcionando.",
+  "Disponible.": "Disponível.",
+  "Ya está en uso.": "Já está em uso.",
+  "Ese nombre no sirve.": "Esse nome não serve.",
+  "Usar {0}": "Usar {0}",
+  "Verificar la organización": "Verificar a organização",
   // components/CodeBlock.tsx
   TU_CLAVE: "SUA_CHAVE",
   // components/settings/Fields.tsx
@@ -842,7 +877,7 @@ export const pt: Record<Text, string> = {
     "Sair de {0}? Você perderá o acesso às suas contas.",
   "Saliste de la organización.": "Você saiu da organização.",
   "Salir de la organización": "Sair da organização",
-  // app/panel/organizations/[id]/api/page.tsx
+  // components/ApiDocs.tsx
   "Primer mensaje": "Primeira mensagem",
   "Claves y permisos": "Chaves e permissões",
   Archivos: "Arquivos",
@@ -898,8 +933,6 @@ export const pt: Record<Text, string> = {
   "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
   "Cambia el nombre del cliente. Envía {0} para quitarlo.":
     "Altera o nome do cliente. Envie {0} para removê-lo.",
-  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.":
-    "Traz as mensagens mais recentes, ordenadas da mais antiga para a mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -935,7 +968,6 @@ export const pt: Record<Text, string> = {
   "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
     "Os do seu plano, também entre todas as contas: mensagens por dia e contatos por mês. Um contato é cada cliente diferente para quem você escreve no mês. {0}.",
   "Ver los planes": "Ver os planos",
-  "Ver tu plan y lo que llevas": "Ver seu plano e o que você já usou",
   "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
     "600 requisições por minuto com cada chave. As que chegam sem uma chave válida são contadas por endereço IP.",
   "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":
@@ -948,6 +980,7 @@ export const pt: Record<Text, string> = {
   Error: "Erro",
   "Falta un dato o no es válido. {0} dice cuál.":
     "Falta um dado ou ele não é válido. {0} diz qual.",
+  "El cuerpo de la petición no es JSON válido.": "O corpo da requisição não é um JSON válido.",
   "El {0} no corresponde al {1}, o ese documento no se permite.":
     "O {0} não corresponde ao {1}, ou esse documento não é permitido.",
   "El mensaje no tiene texto que cambiar.": "A mensagem não tem texto para alterar.",
@@ -1005,8 +1038,8 @@ export const pt: Record<Text, string> = {
     "O nome, com até 200 caracteres.",
   "Opcional. Hasta 1000 caracteres.":
     "Opcional. Até 1000 caracteres.",
-  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.":
-    "Opcional. O nome do link público ({0}): de 3 a 30 letras minúsculas, números e hífens.",
+  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.":
+    "Opcional. O nome do link público ({0}): de 3 a 30 letras minúsculas, números e hifens. Numa conta de organização só se escolhe o canal, {1} ou {2}, e só com a organização verificada; antes, o link é aleatório. O link anterior continua funcionando.",
   "Opcional. El código ISO del país, como {0}.":
     "Opcional. O código ISO do país, como {0}.",
   "Opcional. La zona horaria, como {0}.":
@@ -1027,8 +1060,12 @@ export const pt: Record<Text, string> = {
     "Uma conta pessoal mostra a foto do seu dono.",
   "Otra cuenta ya usa ese nombre de enlace.":
     "Outra conta já usa esse nome de link.",
+  "La organización aún no está verificada: su enlace es al azar.":
+    "A organização ainda não está verificada: seu link é aleatório.",
   "Falta el encabezado {0}.":
     "Falta o cabeçalho {0}.",
+  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Só para o app de Android: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
   "La foto pasa de 5 MB.":
     "A foto passa de 5 MB.",
   "Editar el perfil":
@@ -1583,8 +1620,8 @@ export const pt: Record<Text, string> = {
     "Pode me enviar a fatura?",
   "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
     "Para saber que vem do Mensaju, calcule o HMAC-SHA256 de {0} com o segredo que mostramos ao criá-lo e compare com {1}. Rejeite os que tiverem um {2} de mais de 5 minutos atrás.",
-  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.":
-    "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 5 vezes no minuto seguinte; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas o webhook é desligado e precisa ser ligado de novo.",
+  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.":
+    "Responda com um código 2xx em menos de 10 segundos. Senão, tentamos até 10 vezes durante cerca de 8 horas, esperando o dobro a cada vez; use {0} para não processar duas vezes o mesmo evento. Após 50 falhas seguidas e mais de um dia sem uma resposta boa, o webhook é desligado e precisa ser ligado de novo.",
   "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
     "Você já enviou 3 mensagens para alguém que ainda não aceitou a solicitação. Espere a pessoa responder.",
   "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
@@ -1603,14 +1640,20 @@ export const pt: Record<Text, string> = {
     "Ver as listas de transmissão da conta e quantas pessoas cada uma pode ter segundo o plano.",
   "Ver quiénes están en una lista de difusión.":
     "Ver quem está em uma lista de transmissão.",
-  "Agregar a una lista personas que ya tienen una conversación con la cuenta.":
-    "Adicionar a uma lista pessoas que já têm uma conversa com a conta.",
+  "Agregar a una lista, por conversación, teléfono, correo o documento, personas que ya tienen una conversación con la cuenta.":
+    "Adicionar a uma lista, por conversa, telefone, e-mail ou documento, pessoas que já têm uma conversa com a conta.",
   "Quitar personas de una lista. Su conversación no cambia.":
     "Remover pessoas de uma lista. A conversa delas não muda.",
   "Enviar un mismo mensaje de texto a toda una lista. Cada persona lo recibe en su propia conversación y cuenta como un mensaje del plan.":
     "Enviar uma mesma mensagem de texto para uma lista inteira. Cada pessoa a recebe na própria conversa, e conta como uma mensagem do plano.",
-  "Las listas se crean y se eliminan en la aplicación, en Mensajes, Difusión. Para enviarle a una lista o cambiarla, la clave necesita el permiso «Enviar mensajes».":
-    "As listas são criadas e excluídas no aplicativo, em Mensagens, Transmissão. Para enviar para uma lista ou alterá-la, a chave precisa da permissão “Enviar mensagens”.",
+  "Crear una lista de difusión, vacía o con personas.":
+    "Criar uma lista de transmissão, vazia ou com pessoas.",
+  "Cambiarle el nombre a una lista.":
+    "Renomear uma lista.",
+  "Eliminar una lista. Las conversaciones y lo ya enviado no cambian.":
+    "Excluir uma lista. As conversas e o que já foi enviado não mudam.",
+  "Para ver, crear, cambiar, eliminar o enviarle a una lista, la clave necesita el permiso «Enviar mensajes».":
+    "Para ver, criar, alterar, excluir ou enviar para uma lista, a chave precisa da permissão “Enviar mensagens”.",
   "Más opciones": "Mais opções",
   "Bloquear a {0}": "Bloquear {0}",
   "Desbloquear a {0}": "Desbloquear {0}",
@@ -1620,4 +1663,516 @@ export const pt: Record<Text, string> = {
   "Revisión de la plataforma": "Revisão da plataforma",
   "¿Tienes una organización? {0}.": "Você tem uma organização? {0}.",
   "Entra con Google o tu correo": "Entre com o Google ou o seu e-mail",
+  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
+    "Traz as mensagens mais recentes, da mais antiga à mais nova. Aceita {0} (de 1 a 100) e {1}, com o {2} da resposta anterior. As que o cliente escreveu têm {3}. Uma mensagem também pode trazer {4}, {5} ou {6}; uma apagada não traz mais seu conteúdo. Se o texto tiver um link, pouco depois do envio a mensagem ganha {7} (título, descrição, site e uma imagem pequena), e chega um {8}.",
+  "Abrir en el mapa":
+    "Abrir no mapa",
+  "Adjuntar":
+    "Anexar",
+  "Buscando dónde estás…":
+    "Procurando onde você está…",
+  "Correo (opcional)":
+    "E-mail (opcional)",
+  "Dirección (opcional)":
+    "Endereço (opcional)",
+  "Enviar contacto":
+    "Enviar contato",
+  "Enviar ubicación":
+    "Enviar localização",
+  "Este navegador no puede saber dónde estás.":
+    "Este navegador não consegue saber onde você está.",
+  "Fotos, videos y documentos":
+    "Fotos, vídeos e documentos",
+  "Guardar contacto":
+    "Salvar contato",
+  "No pudimos saber dónde estás. Revisa que el navegador tenga permiso para ver tu ubicación.":
+    "Não conseguimos saber onde você está. Verifique se o navegador tem permissão para ver sua localização.",
+  "Nombre del lugar (opcional)":
+    "Nome do lugar (opcional)",
+  "Tu ubicación actual:":
+    "Sua localização atual:",
+  "Ubicación":
+    "Localização",
+  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.":
+    "Um lugar: {0}, com {1} e {2} opcionais. Vai sozinho, como uma figurinha.",
+  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
+    "Um cartão de contato: {0}, com pelo menos um telefone ou e-mail (até 5 de cada). Vai sozinho.",
+  "Destacado":
+    "Favoritada",
+  "Destacar":
+    "Favoritar",
+  "Info del chat":
+    "Dados da conversa",
+  "Ir al mensaje":
+    "Ir para a mensagem",
+  "Marcada como no leída":
+    "Marcada como não lida",
+  "Marcar como leída":
+    "Marcar como lida",
+  "Marcar como no leída":
+    "Marcar como não lida",
+  "Marcar como no leído desde aquí":
+    "Marcar como não lida a partir daqui",
+  "Quitar destacado":
+    "Desfavoritar",
+  "Ver en el chat":
+    "Ver na conversa",
+  "Ver más":
+    "Ver mais",
+  "Multimedia":
+    "Mídia",
+  "Documentos":
+    "Documentos",
+  "Enlaces":
+    "Links",
+  "Destacados":
+    "Favoritas",
+  "No hay fotos ni videos en esta conversación.":
+    "Não há fotos nem vídeos nesta conversa.",
+  "No hay documentos en esta conversación.":
+    "Não há documentos nesta conversa.",
+  "No hay enlaces en esta conversación.":
+    "Não há links nesta conversa.",
+  "Destaca un mensaje desde su menú para encontrarlo aquí.":
+    "Favorite uma mensagem pelo menu dela para encontrá-la aqui.",
+  "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
+    "As mensagens da conversa com fotos ou vídeos ({0}), documentos ({1}) ou links ({2}), da mais recente à mais antiga, em páginas de {3} com {4} e {5}.",
+  "últ. vez hoy a las {0}":
+    "visto por último hoje às {0}",
+  "últ. vez ayer a las {0}":
+    "visto por último ontem às {0}",
+  "últ. vez el {0}":
+    "visto por último em {0}",
+  "Privacidad":
+    "Privacidade",
+  "Mostrar cuándo estuve en línea por última vez":
+    "Mostrar quando estive online pela última vez",
+  "Las cuentas que te escriben ven «últ. vez».":
+    "As contas que escrevem para você veem “visto por último”.",
+  "Confirmaciones de lectura":
+    "Confirmações de leitura",
+  "Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.":
+    "Se você desativá-las, as contas verão suas mensagens como entregues mesmo que você as tenha lido.",
+  "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
+    "{0} é a última vez que o cliente usou o Mensaju; não vem se ele o ocultar. Se o cliente desativou as confirmações de leitura, as mensagens que ele leu ficam em {1}.",
+  "Administrar etiquetas":
+    "Gerenciar etiquetas",
+  "Agregar etiqueta":
+    "Adicionar etiqueta",
+  "Agregar respuesta":
+    "Adicionar resposta",
+  "Amarillo":
+    "Amarelo",
+  "Atajo":
+    "Atalho",
+  "Azul":
+    "Azul",
+  "Color":
+    "Cor",
+  "El equipo cambió las etiquetas de una conversación":
+    "A equipe mudou as etiquetas de uma conversa",
+  "Esta cuenta aún no tiene etiquetas.":
+    "Esta conta ainda não tem etiquetas.",
+  "Etiqueta agregada.":
+    "Etiqueta adicionada.",
+  "Etiqueta eliminada.":
+    "Etiqueta excluída.",
+  "Etiqueta guardada.":
+    "Etiqueta salva.",
+  "Etiquetar":
+    "Etiquetar",
+  "Etiquetas":
+    "Etiquetas",
+  "Filtrar por etiqueta":
+    "Filtrar por etiqueta",
+  "Gris":
+    "Cinza",
+  "Morado":
+    "Roxo",
+  "Naranja":
+    "Laranja",
+  "No pudimos guardar las etiquetas. Inténtalo de nuevo.":
+    "Não conseguimos salvar as etiquetas. Tente de novo.",
+  "Nueva etiqueta":
+    "Nova etiqueta",
+  "Nueva respuesta":
+    "Nova resposta",
+  "Nuevo nombre de la etiqueta":
+    "Novo nome da etiqueta",
+  "Ordena las conversaciones con etiquetas como «Pago pendiente» o «Nuevo cliente», y filtra la bandeja por ellas. El cliente nunca las ve.":
+    "Organize as conversas com etiquetas como “Pagamento pendente” ou “Novo cliente” e filtre a caixa de entrada por elas. O cliente nunca as vê.",
+  "Renombrar":
+    "Renomear",
+  "Respuesta agregada.":
+    "Resposta adicionada.",
+  "Respuesta eliminada.":
+    "Resposta excluída.",
+  "Respuesta guardada.":
+    "Resposta salva.",
+  "Respuestas rápidas":
+    "Respostas rápidas",
+  "Rojo":
+    "Vermelho",
+  "Rosado":
+    "Rosa",
+  "Textos que el equipo escribe seguido. En una conversación, escribe / y el atajo para usarlos. Se pueden revisar antes de enviar.":
+    "Textos que a equipe escreve com frequência. Em uma conversa, digite / e o atalho para usá-los. Dá para revisar antes de enviar.",
+  "Todas las etiquetas":
+    "Todas as etiquetas",
+  "Todavía no hay etiquetas.":
+    "Ainda não há etiquetas.",
+  "Todavía no hay respuestas rápidas.":
+    "Ainda não há respostas rápidas.",
+  "Verde":
+    "Verde",
+  "{0} se cambia por el nombre que le diste al cliente y {1}, por el de esta cuenta.":
+    "{0} vira o nome que você deu ao cliente, e {1} o desta conta.",
+  "¿Eliminar la etiqueta {0}? Se quitará de todas las conversaciones.":
+    "Excluir a etiqueta {0}? Ela será removida de todas as conversas.",
+  "¿Eliminar la respuesta /{0}?":
+    "Excluir a resposta /{0}?",
+  "Ya hay una etiqueta con ese nombre.":
+    "Já existe uma etiqueta com esse nome.",
+  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até 20 etiquetas. Exclua alguma para criar outra.",
+  "Esa etiqueta ya no existe. Recarga la página.":
+    "Essa etiqueta não existe mais. Recarregue a página.",
+  "Ya hay una respuesta rápida con ese atajo.":
+    "Já existe uma resposta rápida com esse atalho.",
+  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até 100 respostas rápidas. Exclua alguma para criar outra.",
+  "Alguna etiqueta no existe o es de otra cuenta.":
+    "Alguma etiqueta não existe ou é de outra conta.",
+  "Cambiar las etiquetas de una conversación.":
+    "Mudar as etiquetas de uma conversa.",
+  "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.":
+    "Cria ({0}, {1}: gray, red, orange, yellow, green, blue, purple ou pink), muda ou exclui etiquetas, até 20 por conta. Excluir uma a remove de todas as conversas.",
+  "La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies.":
+    "A conta chegou a 20 etiquetas, ou a 100 respostas rápidas com too_many_quick_replies.",
+  "Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.":
+    "As etiquetas da conta, em {0}, com {1}, {2} e {3}.",
+  "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.":
+    "Os textos salvos da sua equipe, em {0}, cada um com {1} e {2}. No texto, {3} é o nome do cliente e {4} o da conta: substitua-os antes de enviar. Com {5} eles são criados, alterados e excluídos em {6}, até 100.",
+  "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.":
+    "Substitui as etiquetas de uma conversa pelas de {0}; uma lista vazia remove todas. Responde com a conversa.",
+  "Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.":
+    "Sua equipe mudou as etiquetas de uma conversa. Traz todas as que ficaram em {0}.",
+  "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
+    "Sua equipe organiza as conversas com etiquetas. O cliente nunca as vê. Cada conversa traz as suas em {0}, e {1} filtra a lista por uma.",
+  "Llegadas por el enlace": "Chegadas pelo link",
+  "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.":
+    "O link público da conta pode deixar uma mensagem escrita com {0} e levar as UTMs de uma campanha ({1}, {2}, {3}, {4}, {5}). Cada vez que alguém abre a conversa por ele, o Mensaju salva com o que o link trazia.",
+  "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.":
+    "As chegadas, da mais recente à mais antiga, em {0}: cada uma com {1}, {2}, o link aberto em {3}, a mensagem que deixava escrita em {4} (o cliente pode tê-la mudado ou não enviado) e {5}. Filtre com {6}, {7}, {8} e {9}/{10} (ISO 8601). Vêm de 50 em 50; {11} traz as anteriores. Se a mesma pessoa abrir o mesmo link de novo em meia hora, conta como uma só.",
+  "Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.":
+    "Alguém abriu a conversa pelo link da conta. Traz a chegada, como em {0}.",
+  "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
+    "Ver quem chegou pelo link da conta, com a mensagem e as UTMs que trazia.",
+  "Alguien abrió la conversación desde el enlace": "Alguém abriu a conversa pelo link",
+  Origen: "Origem",
+  "Mensaje prellenado": "Mensagem pré-preenchida",
+  "No llegó por el enlace de la cuenta, o llegó antes de que se guardara.":
+    "Não chegou pelo link da conta, ou chegou antes de isso ser registrado.",
+  "Ver las etiquetas de la cuenta.":
+    "Ver as etiquetas da conta.",
+  "Ver las respuestas rápidas del equipo, para responder con ellas.":
+    "Ver as respostas rápidas da equipe, para responder com elas.",
+  "Cada horario debe terminar después de empezar.":
+    "Cada horário deve terminar depois de começar.",
+  "Cerrado":
+    "Fechado",
+  "Desde":
+    "De",
+  "Domingo":
+    "Domingo",
+  "En la zona horaria de la cuenta: {0}.":
+    "No fuso horário da conta: {0}.",
+  "Fuera del horario de atención, como mucho una vez cada 12 horas en cada conversación.":
+    "Fora do horário de atendimento, no máximo uma vez a cada 12 horas em cada conversa.",
+  "Hasta":
+    "Até",
+  "Horario de atención":
+    "Horário de atendimento",
+  "Jueves":
+    "Quinta-feira",
+  "La cuenta responde sola cuando un cliente escribe. Estos mensajes no cuentan en el plan y el cliente los ve como de la cuenta.":
+    "A conta responde sozinha quando um cliente escreve. Essas mensagens não contam no plano e o cliente as vê como da conta.",
+  "Lunes":
+    "Segunda-feira",
+  "Martes":
+    "Terça-feira",
+  "Mensaje automático":
+    "Mensagem automática",
+  "Mensaje de ausencia":
+    "Mensagem de ausência",
+  "Mensaje de bienvenida":
+    "Mensagem de boas-vindas",
+  "Mensajes automáticos":
+    "Mensagens automáticas",
+  "Mensajes automáticos guardados.":
+    "Mensagens automáticas salvas.",
+  "Miércoles":
+    "Quarta-feira",
+  "Otro horario":
+    "Outro horário",
+  "Para quien escribe por primera vez, o después de 14 días sin hablar.":
+    "Para quem escreve pela primeira vez, ou depois de 14 dias sem conversar.",
+  "Sin horario, el mensaje de ausencia sale siempre.":
+    "Sem horário, a mensagem de ausência sai sempre.",
+  "Sábado":
+    "Sábado",
+  "Viernes":
+    "Sexta-feira",
+  "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.":
+    "O que a conta responde sozinha quando um cliente escreve: {0}, para quem escreve pela primeira vez ou depois de 14 dias; {1}, fora de {2}, no máximo uma vez a cada 12 horas por conversa. Sem horário, a ausência sai sempre. Essas mensagens não contam no plano e chegam com {3}.",
+  "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
+    "Muda o que você enviar; o resto fica como estava. Os horários ficam no fuso horário da conta e o dia 0 é domingo.",
+  "Alguien votó en una encuesta":
+    "Alguém votou em uma enquete",
+  "Botones (hasta 3)":
+    "Botões (até 3)",
+  "Botones o lista":
+    "Botões ou lista",
+  "Crear encuesta":
+    "Criar enquete",
+  "Descripción (opcional)":
+    "Descrição (opcional)",
+  "Descripción de la opción {0} (opcional)":
+    "Descrição da opção {0} (opcional)",
+  "Elige una":
+    "Escolha uma",
+  "Elige una o más":
+    "Escolha uma ou mais",
+  "Encuesta":
+    "Enquete",
+  "Hasta {0} caracteres por opción.":
+    "Até {0} caracteres por opção.",
+  "Hay opciones repetidas.":
+    "Há opções repetidas.",
+  "Lista (hasta 10)":
+    "Lista (até 10)",
+  "Mensaje con opciones":
+    "Mensagem com opções",
+  "No pudimos guardar tu voto. Inténtalo de nuevo.":
+    "Não conseguimos salvar seu voto. Tente de novo.",
+  "Opciones":
+    "Opções",
+  "Opción {0}":
+    "Opção {0}",
+  "Permitir varias respuestas":
+    "Permitir várias respostas",
+  "Pregunta":
+    "Pergunta",
+  "Texto del botón que abre la lista":
+    "Texto do botão que abre a lista",
+  "Ver opciones":
+    "Ver opções",
+  "Responder en una conversación, con hasta 3 botones si hace falta.":
+    "Responder em uma conversa, com até 3 botões se precisar.",
+  "Enviar una encuesta al cliente.":
+    "Enviar uma enquete ao cliente.",
+  "Esa opción no existe en ese mensaje.":
+    "Essa opção não existe nessa mensagem.",
+  "La encuesta solo admite una opción.":
+    "A enquete só aceita uma opção.",
+  "Las encuestas no se reenvían.":
+    "Enquetes não podem ser encaminhadas.",
+  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.":
+    "Botões ou uma lista sob {0}, para o cliente tocar uma opção: {1} (até 3) ou {2} (até 10, com {3} e {4} opcional, e {5}, o texto do botão que a abre). Títulos de até 24 caracteres; sem {6}, são 1, 2, 3… A resposta chega como uma mensagem com o título e {7}.",
+  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.":
+    "Uma enquete: {0}, de 2 a 12 opções. Vai sozinha. As opções são numeradas 1, 2, 3… e os votos chegam em {1}.",
+  "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.":
+    "Vota em uma enquete pela conta: {0} com os ids das opções (só uma se não for {1}); uma lista vazia retira o voto. Responde {2}, com os votos de ambas as partes em {3}.",
+  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.":
+    "Alguém votou ou retirou o voto em uma enquete. Traz {0}, {1} ({2} ou {3}) e {4}, vazio se retirou.",
+  "Esa opción ya no existe.":
+    "Essa opção não existe mais.",
+  "En esta encuesta solo puedes elegir una opción.":
+    "Nesta enquete você só pode escolher uma opção.",
+  "Las encuestas no se pueden reenviar.":
+    "Enquetes não podem ser encaminhadas.",
+  "Cuándo sale":
+    "Quando sai",
+  "De un minuto a 90 días desde ahora, en tu hora local. Cuenta en el plan cuando sale.":
+    "De um minuto a 90 dias a partir de agora, no seu horário local. Conta no plano quando sai.",
+  "No pudimos cancelarlo. Inténtalo de nuevo.":
+    "Não conseguimos cancelá-lo. Tente de novo.",
+  "No pudimos programar el mensaje. Inténtalo de nuevo.":
+    "Não conseguimos programar a mensagem. Tente de novo.",
+  "No salió ({0})":
+    "Não saiu ({0})",
+  "Programar":
+    "Programar",
+  "Programar mensaje":
+    "Programar mensagem",
+  "Sale el {0}":
+    "Sai em {0}",
+  "{0} no salieron":
+    "{0} não saíram",
+  "{0} programados":
+    "{0} programadas",
+  "Elige una hora entre un minuto y 90 días desde ahora.":
+    "Escolha um horário entre um minuto e 90 dias a partir de agora.",
+  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
+    "Esta conversa já tem 20 mensagens programadas. Cancele alguma.",
+  "Ese mensaje ya salió.":
+    "Essa mensagem já saiu.",
+  "Programar un mensaje para más tarde.":
+    "Programar uma mensagem para mais tarde.",
+  "Ver los mensajes programados de una conversación.":
+    "Ver as mensagens programadas de uma conversa.",
+  "Cancelar un mensaje programado.":
+    "Cancelar uma mensagem programada.",
+  "Mensajes programados":
+    "Mensagens programadas",
+  "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.":
+    "Deixa um texto para sair sozinho mais tarde: {0} e {1}, de um minuto a 90 dias. Quando sai, conta no plano, chega como qualquer mensagem e avisa com {2}; se a chave não puder mais enviar, fica com {3} e seu {4}. Até 20 esperando por conversa.",
+  "Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.":
+    "Os que esperam, o mais próximo primeiro, e os que falharam na última semana, em {0}.",
+  "Cancela uno que aún no ha salido.":
+    "Cancela uma que ainda não saiu.",
+  "Ids de conversaciones de la cuenta, hasta 1000.":
+    "Ids de conversas da conta, até 1000.",
+  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.":
+    "Até 1000 pessoas como {0}, com {1} {2}, {3} ou {4}, como em POST /messages.",
+  "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.":
+    "Com {0}, a resposta traz {1}: as que ainda não têm conversa com a conta, tal como você as enviou. As demais foram adicionadas.",
+  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.":
+    "Uma lista reúne clientes da conta para enviar a eles a mesma mensagem. Cada um a recebe na sua própria conversa, sem ver os outros, e ela conta no plano como uma mensagem por pessoa. As pessoas de uma lista são indicadas pelo id da sua conversa com a conta ou pelo seu telefone, e-mail ou documento. Só entra quem já tem uma conversa com a conta: para quem ainda não tem, escreva primeiro com POST /messages.",
+  "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
+    "As listas da conta, em {0}, com {1}, {2} e {3}; e em {4}, quantas pessoas cada lista pode ter segundo o plano.",
+  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.":
+    "Cria uma lista com {0} (até 80 caracteres) e, se quiser, suas pessoas em {1} ou {2}. A conta pode ter até 50. Responde 201 com a lista em {3}. Criá-la não escreve para ninguém.",
+  "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
+    "A lista em {0} e suas pessoas em {1}, cada uma como sua conversa em {2}, na ordem em que foram adicionadas.",
+  "Cambia {0}, o reemplaza todas sus personas con {1}.":
+    "Altera {0}, ou substitui todas as suas pessoas com {1}.",
+  "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
+    "Adiciona pessoas por {0}, por {1} ou por ambos. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
+  "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
+    "Remove pessoas por {0}, por {1} ou por ambos; quem não estava é ignorado. Para remover só uma, {2} também serve. A conversa delas com a conta não muda.",
+  "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
+    "Exclui a lista. As conversas e as mensagens já enviadas não mudam.",
+  "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
+    "Envia {0} ou {1} para todas as pessoas da lista, com um {2} seu: repetir com o mesmo só escreve para quem faltou. Responde {3}, quantos receberam, e {4}, quem não recebeu e por quê. Se a cota do plano acabar, para. Pela API não se enviam arquivos para uma lista.",
+  "Alguna conversación no es de la cuenta de la lista.":
+    "Alguma conversa não é da conta da lista.",
+  "La lista no tiene a nadie.":
+    "A lista não tem ninguém.",
+  "Por la API, a una lista solo se le envía texto o un sticker.":
+    "Pela API, só se envia texto ou um sticker para uma lista.",
+  "La lista pasaría las personas que permite el plan, que vienen en {0}.":
+    "A lista passaria das pessoas que o plano permite, indicadas em {0}.",
+  "La cuenta ya tiene 50 listas de difusión.":
+    "A conta já tem 50 listas de transmissão.",
+  "7 días":
+    "7 dias",
+  "24 horas":
+    "24 horas",
+  "90 días":
+    "90 dias",
+  "Abierta":
+    "Aberta",
+  "Al cerrarla no podrás volver a verla.":
+    "Ao fechá-la você não poderá vê-la de novo.",
+  "Desactivados":
+    "Desativadas",
+  "Desaparece el {0}":
+    "Desaparece em {0}",
+  "Foto":
+    "Foto",
+  "Los mensajes nuevos de los dos lados desaparecen pasado ese tiempo, con sus archivos. Los que ya se enviaron no cambian. La otra persona puede guardarlos antes, con una captura o reenviándolos.":
+    "As mensagens novas dos dois lados desaparecem depois desse tempo, com seus arquivos. As já enviadas não mudam. A outra pessoa pode guardá-las antes, com uma captura de tela ou encaminhando-as.",
+  "Mensaje temporal":
+    "Mensagem temporária",
+  "Mensajes temporales":
+    "Mensagens temporárias",
+  "Mensajes temporales: desaparecen {0} después de enviarse.":
+    "Mensagens temporárias: desaparecem {0} depois de enviadas.",
+  "Mensajes temporales: {0}":
+    "Mensagens temporárias: {0}",
+  "No pudimos abrirla. Inténtalo de nuevo.":
+    "Não conseguimos abri-la. Tente de novo.",
+  "Para ver una vez":
+    "Para ver uma vez",
+  "Ver una vez":
+    "Ver uma vez",
+  "Ver {0} una vez":
+    "Ver {0} uma vez",
+  "{0} para ver una vez":
+    "{0} para ver uma vez",
+  "Se activaron o apagaron los mensajes temporales":
+    "As mensagens temporárias foram ativadas ou desativadas",
+  "Ya la abriste: solo se puede ver una vez.":
+    "Você já a abriu: só pode ser vista uma vez.",
+  "Solo la persona que la recibe puede abrirla.":
+    "Só a pessoa que a recebe pode abri-la.",
+  "Ese tiempo no es uno de los permitidos.":
+    "Esse tempo não é um dos permitidos.",
+  "Ver una vez va con una sola foto o video, sin texto.":
+    "Ver uma vez vai com uma só foto ou vídeo, sem texto.",
+  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.":
+    "Com {0} e uma só foto ou vídeo, sem texto: o cliente pode abri-lo uma vez e depois ele é apagado. Esse arquivo nunca vem em {1}; a mensagem traz {2}, com {3} quando já foi aberto. O que o cliente envia assim só abre no app.",
+  "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.":
+    "Ativa as mensagens temporárias com {0} em 86400000 (24 horas), 604800000 (7 dias) ou 7776000000 (90 dias), ou as desativa com {1}. O cliente também pode. As mensagens enviadas desde então trazem {2} e são apagadas, com seus arquivos, nessa hora: guarde no seu servidor o que precisar antes.",
+  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
+    "Um dos dois ativou ou desativou as mensagens temporárias. Traz {0} ({1} se desativadas) e {2}.",
+  "Alguien del equipo dejó una nota interna":
+    "Alguém da equipe deixou uma nota interna",
+  "Alguien del equipo dejó una nota interna. Trae la nota, con {0}.":
+    "Alguém da equipe deixou uma nota interna. Traz a nota, com {0}.",
+  "Alguna de las personas mencionadas no lee esa conversación.":
+    "Alguma das pessoas mencionadas não lê essa conversa.",
+  "Alguna de las personas mencionadas no lee esta conversación.":
+    "Alguma das pessoas mencionadas não lê esta conversa.",
+  "Avisar a":
+    "Avisar",
+  "Avisó a {0}":
+    "Avisou {0}",
+  "Borra una nota; solo quien la escribió.":
+    "Apaga uma nota; só quem a escreveu.",
+  "Borrar nota":
+    "Apagar nota",
+  "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.":
+    "Deixa uma nota com {0}, assinada com o nome da chave. Em {1} vão os ids de quem deve receber um aviso, de {2}; avisa também com {3}.",
+  "Dejar una nota interna y avisar a alguien del equipo.":
+    "Deixar uma nota interna e avisar alguém da equipe.",
+  "Guardar nota":
+    "Salvar nota",
+  "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.":
+    "As notas que a equipe deixa numa conversa para si mesma: o cliente nunca as vê. Chegam de 50 em 50, da mais antiga à mais recente; {0} traz as anteriores.",
+  "No pudimos borrarla. Inténtalo de nuevo.":
+    "Não conseguimos apagá-la. Tente de novo.",
+  "No pudimos guardar la nota. Inténtalo de nuevo.":
+    "Não conseguimos salvar a nota. Tente de novo.",
+  "Nota":
+    "Nota",
+  "Nota interna":
+    "Nota interna",
+  "Nota interna de {0}":
+    "Nota interna de {0}",
+  "Notas internas":
+    "Notas internas",
+  "Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.":
+    "Quem da equipe lê a conversa, em {0}: podem ser mencionados.",
+  "Solo la ve tu equipo; el cliente nunca.":
+    "Só sua equipe a vê; o cliente nunca.",
+  "Solo quien escribió la nota puede borrarla.":
+    "Só quem escreveu a nota pode apagá-la.",
+  "Ver las notas internas de una conversación y a quién se puede mencionar.":
+    "Ver as notas internas de uma conversa e quem pode ser mencionado.",
+  "1 programado":
+    "1 programada",
+  "1 no salió":
+    "1 não saiu",
+  // components/admin/AdminSearch.tsx
+  "Buscar": "Buscar",
+  "Buscar organizaciones, cuentas y reportes": "Buscar organizações, contas e denúncias",
+  "Nombre, enlace, sitio web, dueño, nota o id": "Nome, link, site, dono, nota ou id",
+  "Escribe al menos 2 letras.": "Digite pelo menos 2 letras.",
+  "No pudimos buscar. Inténtalo de nuevo.": "Não conseguimos buscar. Tente de novo.",
+  "Buscando…": "Buscando…",
+  "No encontramos nada con «{0}».": "Não encontramos nada com “{0}”.",
+  "Cuenta de organización": "Conta de organização",
+  "Descartado": "Descartada",
 };

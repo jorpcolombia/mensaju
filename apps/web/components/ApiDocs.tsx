@@ -13,6 +13,7 @@ const SECTIONS: [id: string, label: Text][] = [
   ["enviar", "Enviar mensajes"],
   ["conversaciones", "Conversaciones"],
   ["mensajes", "Leer mensajes"],
+  ["broadcast-lists", "Listas de difusión"],
   ["stickers", "Stickers"],
   ["archivos", "Archivos"],
   ["perfil", "Perfil de la cuenta"],
@@ -33,17 +34,16 @@ function Endpoint({ method, path, needs }: { method: string; path: string; needs
 }
 
 /**
- * The API documentation, written by hand: update it whenever a route usable with an API token changes.
- * Inside an organization's settings its links go to that organization; on the public page, to the panel and the plans.
+ * The API documentation, public at /docs and nowhere else, written by hand: update it whenever a route usable
+ * with an API token changes. Its links go to the panel and the plans.
  */
-export function ApiDocs({ organizationId }: { organizationId?: string }) {
+export function ApiDocs() {
   const t = useT();
-  const panel = organizationId ? `/panel/organizations/${organizationId}` : "/panel";
-  const Title = organizationId ? "h2" : "h1";
+  const panel = "/panel";
   return (
     <div className="docs">
       <section>
-        <Title>{t("Documentación de la API")}</Title>
+        <h1>{t("Documentación de la API")}</h1>
         <p className="muted">{t("Envía y lee los mensajes de una cuenta desde tu propio servidor.")}</p>
         <nav className="indice" aria-label={t("Contenido")}>
           {SECTIONS.map(([id, label]) => (
@@ -162,6 +162,70 @@ curl -X POST {API}/messages \\
                 )}
               </>,
             ],
+            [
+              "klipy",
+              <>
+                {t.rich("Un GIF o sticker de KLIPY, solo como un sticker. Mira {0}.", <a href="#gifs">{t("GIFs de KLIPY")}</a>)}
+              </>,
+            ],
+            [
+              "location",
+              <>
+                {t.rich(
+                  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.",
+                  <code>{`{ "latitude": 4.65, "longitude": -74.05 }`}</code>,
+                  <code>name</code>,
+                  <code>address</code>,
+                )}
+              </>,
+            ],
+            [
+              "contact",
+              <>
+                {t.rich(
+                  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.",
+                  <code>{`{ "name": "Ana", "phones": ["+57 300 123 4567"], "emails": [] }`}</code>,
+                )}
+              </>,
+            ],
+            [
+              "interactive",
+              <>
+                {t.rich(
+                  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.",
+                  <code>text</code>,
+                  <code>{`{ "type": "buttons", "options": [{ "id": "si", "title": "Sí" }] }`}</code>,
+                  <code>{`"type": "list"`}</code>,
+                  <code>title</code>,
+                  <code>description</code>,
+                  <code>button</code>,
+                  <code>id</code>,
+                  <code>interactiveReply.optionId</code>,
+                )}
+              </>,
+            ],
+            [
+              "viewOnce",
+              <>
+                {t.rich(
+                  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.",
+                  <code>true</code>,
+                  <code>attachments</code>,
+                  <code>viewOnce</code>,
+                  <code>viewedAt</code>,
+                )}
+              </>,
+            ],
+            [
+              "poll",
+              <>
+                {t.rich(
+                  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.",
+                  <code>{`{ "question": "¿Qué día?", "options": ["Lunes", "Martes"], "multiple": false }`}</code>,
+                  <code>poll.votes</code>,
+                )}
+              </>,
+            ],
             ["replyToId", t("Opcional. El mensaje de esa conversación al que respondes; se muestra citado.")],
             [
               "clientId",
@@ -241,6 +305,8 @@ curl -G {API}/conversations \\
       "accountName": "Soporte",
       "customerId": "66f1bfffe4b0a1b2c3d4e5cc",
       "customerName": "Laura Gómez",
+      "customerProfileName": "Laura M. Gómez",
+      "customerPhone": "+573001234567",
       "lastMessageAt": "2026-01-15T14:05:10.000Z",
       "lastMessagePreview": "¡Gracias!",
       "matchedText": "¿Me envías la factura?",
@@ -262,6 +328,17 @@ curl -G {API}/conversations \\
             "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.",
             <code>requestPending</code>,
             <code>blocked</code>,
+          )}{" "}
+          {t.rich(
+            "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.",
+            <code>customerName</code>,
+            <code>customerProfileName</code>,
+            <code>customerPhone</code>,
+          )}{" "}
+          {t.rich(
+            "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.",
+            <code>customerLastSeenAt</code>,
+            <code>delivered</code>,
           )}
         </p>
 
@@ -275,6 +352,141 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "customerName": "Laura Gómez" }'`}</CodeBlock>
+
+        <Endpoint method="PUT" path="/conversations/:id/disappearing" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.",
+            <code>afterMs</code>,
+            <code>null</code>,
+            <code>expiresAt</code>,
+          )}
+        </p>
+
+        <h3 id="notas">{t("Notas internas")}</h3>
+        <Endpoint method="GET" path="/conversations/:id/notes" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.",
+            <code>?before=nextCursor</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/conversations/:id/notes" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.",
+            <code>text</code>,
+            <code>mentions</code>,
+            <code>GET /conversations/:id/team</code>,
+            <code>note.created</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/notes \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "text": "Ya le enviamos el reembolso.", "mentions": ["66f1c0a2e4b0a1b2c3d4e5f9"] }'`}</CodeBlock>
+        <Endpoint method="GET" path="/conversations/:id/team" needs="messages:read" />
+        <p>{t.rich("Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.", <code>members</code>)}</p>
+        <Endpoint method="DELETE" path="/notes/:id" needs="messages:read" />
+        <p>{t("Borra una nota; solo quien la escribió.")}</p>
+
+        <h3 id="link-visits">{t("Llegadas por el enlace")}</h3>
+        <p>
+          {t.rich(
+            "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.",
+            <code>?text=</code>,
+            <code>utm_source</code>,
+            <code>utm_medium</code>,
+            <code>utm_campaign</code>,
+            <code>utm_term</code>,
+            <code>utm_content</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Enlace")}>{`
+https://mensaju.com/m/tu-cuenta?text=Hola%2C%20quiero%20el%20plan%20anual&utm_source=instagram&utm_medium=anuncio&utm_campaign=navidad`}</CodeBlock>
+        <Endpoint method="GET" path="/link-visits" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.",
+            <code>visits</code>,
+            <code>conversationId</code>,
+            <code>customerId</code>,
+            <code>link</code>,
+            <code>text</code>,
+            <code>utm</code>,
+            <code>conversationId</code>,
+            <code>utm_source</code>,
+            <code>utm_campaign</code>,
+            <code>since</code>,
+            <code>until</code>,
+            <code>?before=nextCursor</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl "{API}/link-visits?utm_campaign=navidad" \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{
+  "visits": [
+    {
+      "id": "6760a1b2c3d4e5f6a7b8c9d0",
+      "accountId": "66f1c0a2e4b0a1b2c3d4e5f6",
+      "conversationId": "66f1c0a2e4b0a1b2c3d4e5f0",
+      "customerId": "66f1c0a2e4b0a1b2c3d4e5f7",
+      "link": "tu-cuenta",
+      "text": "Hola, quiero el plan anual",
+      "utm": { "source": "instagram", "medium": "anuncio", "campaign": "navidad" },
+      "createdAt": "2026-12-17T15:04:05.000Z"
+    }
+  ]
+}`}</CodeBlock>
+
+        <h3 id="etiquetas">{t("Etiquetas")}</h3>
+        <p>
+          {t.rich(
+            "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.",
+            <code>labelIds</code>,
+            <code>GET /conversations?labelId=…</code>,
+          )}
+        </p>
+        <Endpoint method="GET" path="/labels" needs="messages:read" />
+        <p>{t.rich("Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.", <code>labels</code>, <code>id</code>, <code>name</code>, <code>color</code>)}</p>
+        <Endpoint method="PUT" path="/conversations/:id/labels" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.",
+            <code>labelIds</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/labels \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "labelIds": ["66f1c9d0e4b0a1b2c3d4e600"] }'`}</CodeBlock>
+        <Endpoint method="POST, PATCH, DELETE" path="/labels" needs="profile:write" />
+        <p>
+          {t.rich(
+            "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.",
+            <code>name</code>,
+            <code>color</code>,
+          )}
+        </p>
+
+        <h3 id="respuestas-rapidas">{t("Respuestas rápidas")}</h3>
+        <Endpoint method="GET" path="/quick-replies" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.",
+            <code>quickReplies</code>,
+            <code>shortcut</code>,
+            <code>text</code>,
+            <code>{"{nombre}"}</code>,
+            <code>{"{cuenta}"}</code>,
+            <code>profile:write</code>,
+            <code>POST, PATCH, DELETE /quick-replies</code>,
+          )}
+        </p>
       </section>
 
       <section id="mensajes">
@@ -282,7 +494,7 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
         <Endpoint method="GET" path="/conversations/:id/messages" needs="messages:read" />
         <p>
           {t.rich(
-            "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido.",
+            "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.",
             <code>limit</code>,
             <code>before</code>,
             <code>nextCursor</code>,
@@ -290,6 +502,8 @@ curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
             <code>editedAt</code>,
             <code>forwarded</code>,
             <code>deletedAt</code>,
+            <code>linkPreview</code>,
+            <code>message.updated</code>,
           )}
         </p>
         <CodeBlock label={t("Petición")}>{`
@@ -357,6 +571,19 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
           )}
         </p>
 
+        <Endpoint method="GET" path="/conversations/:id/media?kind=…" needs="messages:read" />
+        <p>
+          {t.rich(
+            "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.",
+            <code>media</code>,
+            <code>documents</code>,
+            <code>links</code>,
+            <code>limit</code>,
+            <code>before</code>,
+            <code>nextCursor</code>,
+          )}
+        </p>
+
         <Endpoint method="POST" path="/conversations/:id/typing" needs="messages:send" />
         <p>
           {t.rich(
@@ -379,6 +606,165 @@ curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{ "emoji": "👍" }'`}</CodeBlock>
+
+        <Endpoint method="PUT" path="/messages/:id/vote" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.",
+            <code>optionIds</code>,
+            <code>multiple</code>,
+            <code>poll</code>,
+            <code>{`votes: { "agent": [...], "customer": [...] }`}</code>,
+          )}
+        </p>
+
+
+        <h3 id="programados">{t("Mensajes programados")}</h3>
+        <Endpoint method="POST" path="/conversations/:id/scheduled" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.",
+            <code>text</code>,
+            <code>sendAt</code>,
+            <code>message.created</code>,
+            <code>{`"status": "failed"`}</code>,
+            <code>error</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/scheduled \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "text": "Mañana es tu cita a las 9.", "sendAt": "2026-01-16T13:00:00-05:00" }'`}</CodeBlock>
+        <Endpoint method="GET" path="/conversations/:id/scheduled" needs="messages:read" />
+        <p>{t.rich("Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.", <code>scheduled</code>)}</p>
+        <Endpoint method="DELETE" path="/scheduled/:id" needs="messages:send" />
+        <p>{t("Cancela uno que aún no ha salido.")}</p>
+      </section>
+
+      <section id="broadcast-lists">
+        <h2>{t("Listas de difusión")}</h2>
+        <p>
+          {t(
+            "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.",
+          )}
+        </p>
+        <Endpoint method="GET" path="/broadcast-lists" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.",
+            <code>lists</code>,
+            <code>id</code>,
+            <code>name</code>,
+            <code>memberCount</code>,
+            <code>maxMembers</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/broadcast-lists" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.",
+            <code>name</code>,
+            <code>conversationIds</code>,
+            <code>customers</code>,
+            <code>list</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "name": "Clientes VIP", "conversationIds": ["66f1c0a2e4b0a1b2c3d4e5f0"] }'`}</CodeBlock>
+        <Endpoint method="GET" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>
+          {t.rich(
+            "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.",
+            <code>list</code>,
+            <code>members</code>,
+            <code>GET /conversations</code>,
+          )}
+        </p>
+        <Endpoint method="PATCH" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Cambia {0}, o reemplaza todas sus personas con {1}.",
+            <code>name</code>,
+            <code>conversationIds</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/broadcast-lists/:id/members" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.",
+            <code>conversationIds</code>,
+            <code>customers</code>,
+          )}
+        </p>
+        <Fields
+          title={t("Campo")}
+          rows={[
+            ["conversationIds", t("Ids de conversaciones de la cuenta, hasta 1000.")],
+            [
+              "customers",
+              <>
+                {t.rich(
+                  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.",
+                  <code>{`{ "type", "value" }`}</code>,
+                  <code>type</code>,
+                  <code>phone</code>,
+                  <code>email</code>,
+                  <code>govId</code>,
+                )}
+              </>,
+            ],
+          ]}
+        />
+        <p>
+          {t.rich(
+            "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.",
+            <code>customers</code>,
+            <code>notFound</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/members \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "customers": [{ "type": "phone", "value": "+573001234567" }, { "type": "email", "value": "ana@example.com" }] }'`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{
+  "list": { "id": "66f1c0a2e4b0a1b2c3d4e5f9", "name": "Clientes VIP", "memberCount": 42, ... },
+  "notFound": [{ "type": "email", "value": "ana@example.com" }]
+}`}</CodeBlock>
+        <Endpoint method="POST" path="/broadcast-lists/:id/members/remove" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.",
+            <code>conversationIds</code>,
+            <code>customers</code>,
+            <code>DELETE /broadcast-lists/:id/members/:conversationId</code>,
+          )}
+        </p>
+        <Endpoint method="DELETE" path="/broadcast-lists/:id" needs="messages:send" />
+        <p>{t("Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.")}</p>
+        <Endpoint method="POST" path="/broadcast-lists/:id/messages" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.",
+            <code>text</code>,
+            <code>stickerId</code>,
+            <code>clientId</code>,
+            <code>sent</code>,
+            <code>failed</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/messages \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "text": "Esta semana, 20 % de descuento.", "clientId": "promo-2026-12" }'`}</CodeBlock>
+        <CodeBlock label={t("Respuesta 200")}>{`
+{ "sent": 41, "failed": [{ "conversationId": "66f1c0a2e4b0a1b2c3d4e5f3", "error": "blocked_by_customer" }] }`}</CodeBlock>
       </section>
 
       <section id="stickers">
@@ -409,7 +795,43 @@ curl -X PUT {API}/messages/66f1c0a2e4b0a1b2c3d4e5f6/reaction \\
             "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.",
             <code>url</code>,
             <code>sticker</code>,
-            <Link href={organizationId ? `${panel}/stickers` : panel}>{t("Stickers")}</Link>,
+            <Link href={panel}>{t("Stickers")}</Link>,
+          )}
+        </p>
+      </section>
+
+      <section id="gifs">
+        <h2>{t("GIFs de KLIPY")}</h2>
+        <p>
+          {t.rich(
+            "Para enviar un GIF o un sticker de KLIPY, búscalo tú en su API con tu propia llave de KLIPY y manda en {0} lo que te dio: {1} ({2} o {3}), su {4}, su {5} si quieres, y una de sus direcciones de {6} con su {7} y {8}. Solo se aceptan direcciones https de {9}, tal como KLIPY las da: no guardamos copia del archivo.",
+            <code>klipy</code>,
+            <code>type</code>,
+            <code>"gif"</code>,
+            <code>"sticker"</code>,
+            <code>slug</code>,
+            <code>title</code>,
+            <code>file</code>,
+            <code>width</code>,
+            <code>height</code>,
+            <code>static.klipy.com</code>,
+          )}
+        </p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X POST {API}/messages \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "conversationId": "66f1c0a2e4b0a1b2c3d4e5f3", "clientId": "gif-1",
+        "klipy": { "type": "gif", "slug": "hola-saludo--knYOX", "title": "Hola",
+                   "url": "https://static.klipy.com/ii/…/lXkVtX81.webp", "width": 252, "height": 252 } }'`}</CodeBlock>
+        <p>
+          {t.rich(
+            "El mensaje lo trae en {0}, con {1} {2}, {3} con la dirección de KLIPY y, si es un GIF, {4}. También se puede enviar a una lista de difusión.",
+            <code>sticker</code>,
+            <code>provider</code>,
+            <code>"klipy"</code>,
+            <code>url</code>,
+            <code>{`"gif": true`}</code>,
           )}
         </p>
       </section>
@@ -492,8 +914,8 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
     "name": "Soporte",
     "description": "${t("Te ayudamos con tus pedidos.")}",
     "photoUrl": "/api/account/photo",
-    "link": "/m/acme-soporte",
-    "linkName": "acme-soporte",
+    "link": "/m/acme/soporte",
+    "linkName": "acme/soporte",
     "country": "CO",
     "timeZone": "America/Bogota",
     "language": "es",
@@ -527,8 +949,10 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
               "linkName",
               <>
                 {t.rich(
-                  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones.",
+                  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.",
                   <code>/m/…</code>,
+                  <code>soporte</code>,
+                  <code>acme/soporte</code>,
                 )}
               </>,
             ],
@@ -552,7 +976,7 @@ curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-
 curl -X PATCH {API}/account \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "name": "Soporte Acme", "linkName": "acme-soporte" }'`}</CodeBlock>
+  -d '{ "name": "Soporte Acme", "linkName": "soporte" }'`}</CodeBlock>
 
         <Endpoint method="PUT" path="/account/photo" needs="profile:write" />
         <p>
@@ -568,6 +992,27 @@ curl -X PUT {API}/account/photo \\
 
         <Endpoint method="DELETE" path="/account/photo" needs="profile:write" />
         <p>{t("Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.")}</p>
+
+        <Endpoint method="GET" path="/account/auto-replies" needs={t("cualquiera")} />
+        <p>
+          {t.rich(
+            "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.",
+            <code>greeting</code>,
+            <code>away</code>,
+            <code>hours</code>,
+            <code>{`"automated": true`}</code>,
+          )}
+        </p>
+        <Endpoint method="PUT" path="/account/auto-replies" needs="profile:write" />
+        <p>{t("Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.")}</p>
+        <CodeBlock label={t("Petición")}>{`
+curl -X PUT {API}/account/auto-replies \\
+  -H "Authorization: Bearer $MENSAJU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "away": { "enabled": true, "text": "Volvemos mañana a las 8." },
+    "hours": [{ "day": 1, "from": "08:00", "to": "18:00" }]
+  }'`}</CodeBlock>
       </section>
 
       <section id="webhooks">
@@ -588,6 +1033,42 @@ curl -X PUT {API}/account/photo \\
             ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
             ["conversation.unblocked", t("El cliente la desbloqueó.")],
+            [
+              "link.visited",
+              <>{t.rich("Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.", <code>GET /link-visits</code>)}</>,
+            ],
+            [
+              "note.created",
+              <>{t.rich("Alguien del equipo dejó una nota interna. Trae la nota, con {0}.", <code>mentions</code>)}</>,
+            ],
+            [
+              "conversation.disappearing",
+              <>
+                {t.rich(
+                  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.",
+                  <code>disappearAfterMs</code>,
+                  <code>null</code>,
+                  <code>by</code>,
+                )}
+              </>,
+            ],
+            [
+              "poll.voted",
+              <>
+                {t.rich(
+                  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.",
+                  <code>messageId</code>,
+                  <code>voter</code>,
+                  <code>customer</code>,
+                  <code>agent</code>,
+                  <code>optionIds</code>,
+                )}
+              </>,
+            ],
+            [
+              "conversation.labeled",
+              <>{t.rich("Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.", <code>labelIds</code>)}</>,
+            ],
           ]}
         />
         <CodeBlock label={t("Lo que recibe tu servidor")}>{`
@@ -626,7 +1107,7 @@ function fromMensaju(rawBody, header, secret) {
 }`}</CodeBlock>
         <p>
           {t.rich(
-            "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 5 veces en el siguiente minuto; usa {0} para no procesar dos veces el mismo evento. Tras 50 fallos seguidos el webhook se apaga y hay que encenderlo de nuevo.",
+            "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.",
             <code>Mensaju-Delivery</code>,
           )}
         </p>
@@ -647,11 +1128,7 @@ function fromMensaju(rawBody, header, secret) {
           <li>
             {t.rich(
               "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.",
-              organizationId ? (
-                <Link href={`${panel}/plan`}>{t("Ver tu plan y lo que llevas")}</Link>
-              ) : (
-                <Link href="/pricing">{t("Ver los planes")}</Link>
-              ),
+              <Link href="/pricing">{t("Ver los planes")}</Link>,
             )}
           </li>
           <li>
@@ -675,6 +1152,7 @@ function fromMensaju(rawBody, header, secret) {
           title={t("Error")}
           rows={[
             ["400 invalid_request", <>{t.rich("Falta un dato o no es válido. {0} dice cuál.", <code>issues</code>)}</>],
+            ["400 invalid_json", t("El cuerpo de la petición no es JSON válido.")],
             ["400 file_not_found", <>{t.rich("Ese {0} no se subió a esa conversación.", <code>fileId</code>)}</>],
             [
               "400 attachment_type_mismatch",
@@ -696,6 +1174,20 @@ function fromMensaju(rawBody, header, secret) {
               "400 reply_not_found",
               <>{t.rich("El mensaje de {0} no está en esa conversación.", <code>replyToId</code>)}</>,
             ],
+            ["400 invalid_members", t("Alguna conversación no es de la cuenta de la lista.")],
+            ["400 broadcast_list_empty", t("La lista no tiene a nadie.")],
+            ["400 broadcast_files_not_supported", t("Por la API, a una lista solo se le envía texto o un sticker.")],
+            ["400 not_in_team", t("Alguna de las personas mencionadas no lee esa conversación.")],
+            ["403 not_your_note", t("Solo quien escribió la nota puede borrarla.")],
+            ["400 invalid_disappear_after", t("Ese tiempo no es uno de los permitidos.")],
+            [
+              "400 view_once_needs_one_photo_or_video",
+              t("Ver una vez va con una sola foto o video, sin texto."),
+            ],
+            ["400 option_not_found", t("Esa opción no existe en ese mensaje.")],
+            ["400 only_one_option", t("La encuesta solo admite una opción.")],
+            ["400 cannot_forward", t("Las encuestas no se reenvían.")],
+            ["400 label_not_found", t("Alguna etiqueta no existe o es de otra cuenta.")],
             ["400 photo_type_not_allowed", t("La foto no es JPEG, PNG, WebP ni GIF.")],
             ["400 photo_of_the_owner", t("Una cuenta personal muestra la foto de su dueño.")],
             ["401 invalid_api_token", t("La clave no existe, venció o fue revocada.")],
@@ -706,6 +1198,18 @@ function fromMensaju(rawBody, header, secret) {
             ["404 not_found", t("No existe.")],
             ["409 too_late", t("Ya pasó el tiempo para editar o eliminar ese mensaje.")],
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
+            ["409 link_name_requires_verification", t("La organización aún no está verificada: su enlace es al azar.")],
+            [
+              "409 broadcast_members_limit",
+              <>{t.rich("La lista pasaría las personas que permite el plan, que vienen en {0}.", <code>limit</code>)}</>,
+            ],
+            ["409 broadcast_list_limit_reached", t("La cuenta ya tiene 50 listas de difusión.")],
+            ["409 label_name_taken", t("Ya hay una etiqueta con ese nombre.")],
+            ["409 shortcut_taken", t("Ya hay una respuesta rápida con ese atajo.")],
+            [
+              "409 too_many_labels",
+              t("La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies."),
+            ],
             [
               "409 request_pending",
               t("Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda."),
@@ -713,6 +1217,12 @@ function fromMensaju(rawBody, header, secret) {
             ["411 length_required", <>{t.rich("Falta el encabezado {0}.", <code>Content-Length</code>)}</>],
             ["413 attachment_too_large", t("El archivo pasa del tamaño permitido.")],
             ["413 photo_too_large", t("La foto pasa de 5 MB.")],
+            [
+              "426 app_outdated",
+              t(
+                "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
+              ),
+            ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [
               "429 daily_messages_exceeded",

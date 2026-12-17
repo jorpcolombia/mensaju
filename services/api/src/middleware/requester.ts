@@ -1,13 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 import type { HydratedDocument } from "mongoose";
 import { verifyToken } from "@clerk/backend";
-import { Account, ApiToken } from "@messages/db";
+import { Account, ApiToken, Customer } from "@messages/db";
 import type { AccountDoc, ApiTokenDoc } from "@messages/db";
 import { env } from "../env.js";
 import { verifyCustomerToken } from "../lib/customerSession.js";
 import { isCustomerDeleted } from "../lib/customerData.js";
 import { hashApiToken, looksLikeApiToken } from "../lib/apiTokens.js";
 import { limitIdentity } from "../lib/httpRateLimit.js";
+import { redis } from "../lib/redis.js";
 import { rememberLanguage } from "../lib/language.js";
 import { ensureUser } from "../lib/users.js";
 
@@ -104,7 +105,14 @@ export async function resolveRequester(req: Request, res: Response, next: NextFu
   } catch (err) {
     return next(err);
   }
+  await rememberSeen(req.customerId).catch(() => {});
   return limitIdentity(`customer:${req.customerId}`, req, res, next);
+}
+
+/** Keeps when a customer last used the app, writing it at most once a minute. */
+async function rememberSeen(customerId: string): Promise<void> {
+  const fresh = await redis.set(`customer:seen:${customerId}`, "1", "EX", 60, "NX");
+  if (fresh) await Customer.updateOne({ _id: customerId }, { lastSeenAt: new Date() });
 }
 
 /** True for a signed-in user or an API token (as opposed to a customer). */
