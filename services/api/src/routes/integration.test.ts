@@ -2228,6 +2228,39 @@ describeDb("verification requests", () => {
     ]);
   });
 
+  it("searches organizations, accounts and reports in one box", async () => {
+    const { org, account } = await makeOrg("approved", "Acme");
+    org.linkName = "acme-co";
+    await org.save();
+    const owner = await db.User.create({ clerkUserId: "user_lucia", displayName: "Lucía Pérez" });
+    const solo = await db.Account.create({ ownerType: "individual", ownerUserId: owner._id, name: "Tienda Sol" });
+    await db.AccountReport.create({ accountId: account._id, reason: "spam", note: "Me ofrecen créditos falsos" });
+    await db.AccountReport.create({ accountId: solo._id, reason: "other" });
+    const search = (q: string, token = adminToken) =>
+      request(app).get(`/admin/search?q=${encodeURIComponent(q)}`).set(auth(token));
+
+    // By name: the organization, its account and that account's report.
+    const acme = await search("acme");
+    expect(acme.body.organizations.map((o: { name: string }) => o.name)).toEqual(["Acme"]);
+    expect(acme.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Acme support"]);
+    expect(acme.body.accounts[0].organizationId).toBe(String(org._id));
+    expect(acme.body.reports).toHaveLength(1);
+
+    // By owner's name, by report note, by id; regex characters are taken literally.
+    const lucia = await search("lucía");
+    expect(lucia.body.accounts).toMatchObject([{ name: "Tienda Sol", ownerName: "Lucía Pérez" }]);
+    expect(lucia.body.reports).toHaveLength(1);
+    const note = await search("créditos");
+    expect(note.body.reports).toMatchObject([{ accountName: "Acme support" }]);
+    expect(note.body.organizations).toHaveLength(0);
+    expect((await search(String(solo._id))).body.accounts).toMatchObject([{ name: "Tienda Sol" }]);
+    expect((await search("acme-co")).body.organizations).toHaveLength(1);
+    expect((await search(".*")).body.organizations).toHaveLength(0);
+
+    expect((await search("a")).status).toBe(400);
+    expect((await search("acme", "clerk:user_Acme")).status).toBe(403);
+  });
+
   it("rejects malformed admin queries and unknown ids cleanly", async () => {
     expect((await request(app).get("/admin/organizations?status=bogus").set(auth(adminToken))).status).toBe(400);
     expect((await request(app).get("/admin/organizations/not-an-id").set(auth(adminToken))).status).toBe(404);

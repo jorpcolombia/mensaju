@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Account, AccountReport, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
 import type {
   AccountReportResponse,
+  AdminSearchResponse,
   ApprovalDecision,
   ListAccountReportsResponse,
   ReviewReportRequest,
@@ -251,6 +252,69 @@ for (const action of DECISIONS) {
     decisionRoute("account", action),
   );
 }
+
+// ---- Search --------------------------------------------------------------------
+
+/** Per kind: enough to find one, not a listing. */
+const SEARCH_LIMIT = 20;
+
+const searchQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * One box for everything an admin may look for: organizations, accounts (personal and of
+ * organizations) and reports, by name, link name, website, owner's name, report note or id.
+ */
+adminRouter.get(
+  "/search",
+  asyncHandler(async (req, res) => {
+    const parsed = searchQuerySchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json({ error: "invalid_query" });
+    const { q } = parsed.data;
+    const pattern = new RegExp(escapeRegex(q), "i");
+    const byId = Types.ObjectId.isValid(q) && /^[0-9a-f]{24}$/i.test(q) ? [{ _id: new Types.ObjectId(q) }] : [];
+
+    const owners = await User.find({ displayName: pattern }).select("_id").limit(SEARCH_LIMIT);
+    const [organizations, accounts] = await Promise.all([
+      Organization.find({
+        $or: [...byId, { name: pattern }, { linkName: pattern }, { websites: pattern }, { websiteUrl: pattern }],
+      })
+        .sort({ name: 1 })
+        .limit(SEARCH_LIMIT),
+      Account.find({
+        $or: [
+          ...byId,
+          { name: pattern },
+          { linkName: pattern },
+          { formerLinkNames: pattern },
+          { websites: pattern },
+          ...(owners.length ? [{ ownerUserId: { $in: owners.map((u) => u._id) } }] : []),
+        ],
+      })
+        .sort({ name: 1 })
+        .limit(SEARCH_LIMIT),
+    ]);
+
+    // Reports of what was found, plus those whose note or id matches; open ones first.
+    const reports = await AccountReport.find({
+      $or: [
+        ...byId,
+        { note: pattern },
+        ...(accounts.length ? [{ accountId: { $in: accounts.map((a) => a._id) } }] : []),
+      ],
+    })
+      .sort({ status: -1, createdAt: -1 })
+      .limit(SEARCH_LIMIT);
+
+    const body: AdminSearchResponse = {
+      organizations: await Promise.all(organizations.map(presentOrganization)),
+      accounts: await withOwnerNames(await toAccountDtos(accounts)),
+      reports: await presentReports(reports),
+    };
+    res.json(body);
+  }),
+);
 
 // ---- Reports -----------------------------------------------------------------
 

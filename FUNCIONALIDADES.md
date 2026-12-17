@@ -461,7 +461,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Retira stickers que incumplen las reglas.
   - Revisa las cuentas reportadas, y descarta el reporte o actúa.
   - Muestra el registro de auditoría de solicitudes, decisiones y cambios de plan.
-- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
+  - Busca en un solo cuadro (`/admin/search`) organizaciones, cuentas personales y de organizaciones, y reportes: por nombre, enlace, sitio web, nombre del dueño, nota del reporte o id.
+- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `GET /admin/search?q=`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
 - **Código:** `routes/admin.ts`, `lib/verification.ts`, `lib/reports.ts`.
 
 ---

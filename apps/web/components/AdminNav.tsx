@@ -9,6 +9,7 @@ const SECTIONS: { href: string; label: Text }[] = [
   { href: "/admin/organizations", label: "Organizaciones" },
   { href: "/admin/accounts", label: "Cuentas personales" },
   { href: "/admin/reports", label: "Reportes" },
+  { href: "/admin/search", label: "Buscar" },
 ];
 
 /** The sections of the review, under the bar every signed-in page shares. */

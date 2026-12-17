@@ -619,6 +619,16 @@ export interface ListAdminAccountsResponse {
   accounts: Account[];
 }
 
+/**
+ * `GET /admin/search?q=`: what matches a name, link name, website, owner's name, report note or id.
+ * `accounts` holds both kinds; an organization's account carries its `organizationId`.
+ */
+export interface AdminSearchResponse {
+  organizations: Organization[];
+  accounts: Account[];
+  reports: AccountReport[];
+}
+
 /** `limits` only for Enterprise; without a number, that limit does not apply. */
 export interface SetPlanRequest {
   plan: Plan;

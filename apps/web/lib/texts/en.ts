@@ -2071,4 +2071,14 @@ export const en = {
     "1 scheduled",
   "1 no salió":
     "1 didn't go out",
+  // components/admin/AdminSearch.tsx
+  "Buscar": "Search",
+  "Buscar organizaciones, cuentas y reportes": "Search organizations, accounts and reports",
+  "Nombre, enlace, sitio web, dueño, nota o id": "Name, link, website, owner, note or id",
+  "Escribe al menos 2 letras.": "Type at least 2 letters.",
+  "No pudimos buscar. Inténtalo de nuevo.": "We couldn't search. Try again.",
+  "Buscando…": "Searching…",
+  "No encontramos nada con «{0}».": "We found nothing for “{0}”.",
+  "Cuenta de organización": "Organization account",
+  "Descartado": "Dismissed",
 };

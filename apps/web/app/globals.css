@@ -319,6 +319,7 @@ a.documento:hover { background: rgb(18 40 42 / .12); }
 .aviso p { flex: 1 0 100%; }
 .sin-leer .recorta { color: var(--tinta); font-weight: 700; }
 .buscador { position: relative; display: block; margin: 0 16px 12px; }
+.admin-buscador { margin: 16px 0 0; max-width: 560px; }
 .buscador svg { position: absolute; left: 14px; top: 12px; width: 20px; height: 20px; color: var(--gris); pointer-events: none; }
 .buscador input { width: 100%; min-height: 44px; padding: 9px 14px 9px 42px; border: 1.5px solid #8ba09c; border-radius: 999px; background: var(--papel); }
 .nuevo { display: grid; gap: 14px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--niebla); }

@@ -2076,4 +2076,14 @@ export const pt: Record<Text, string> = {
     "1 programada",
   "1 no salió":
     "1 não saiu",
+  // components/admin/AdminSearch.tsx
+  "Buscar": "Buscar",
+  "Buscar organizaciones, cuentas y reportes": "Buscar organizações, contas e denúncias",
+  "Nombre, enlace, sitio web, dueño, nota o id": "Nome, link, site, dono, nota ou id",
+  "Escribe al menos 2 letras.": "Digite pelo menos 2 letras.",
+  "No pudimos buscar. Inténtalo de nuevo.": "Não conseguimos buscar. Tente de novo.",
+  "Buscando…": "Buscando…",
+  "No encontramos nada con «{0}».": "Não encontramos nada com “{0}”.",
+  "Cuenta de organización": "Conta de organização",
+  "Descartado": "Descartada",
 };
