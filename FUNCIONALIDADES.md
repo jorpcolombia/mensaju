@@ -429,7 +429,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 ## 6. Integraciones
 
 ### Tokens de API
-- **Qué hace:** cada cuenta tiene tokens `snd_…` para uso de servidor a servidor. Cada token tiene sus permisos, puede vencer y se puede revocar; el secreto se muestra una sola vez.
+- **Qué hace:** cada cuenta tiene tokens `snd_…` para uso de servidor a servidor. Cada token tiene sus permisos, puede vencer (al crearlo se elige 1 hora, 1 día, 1 mes, 6 meses, 1 año, sin vencimiento u otra fecha) y se puede revocar; el secreto se muestra una sola vez.
 - **Web:** `/panel/accounts/:id/tokens`.
 - **API:** `GET|POST /accounts/:id/tokens`, `PATCH|DELETE /accounts/:id/tokens/:tokenId`.
 - **Reglas:** la API pública nunca muestra S3 ni Ably. Los mensajes van por `toApiMessage`, con `fileId` y enlaces de descarga propios.

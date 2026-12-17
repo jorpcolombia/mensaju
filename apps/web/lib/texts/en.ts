@@ -825,7 +825,15 @@ export const en = {
   "Para reconocerla después, por ejemplo: servidor de facturación":
     "So you recognize it later, for example: billing server",
   "Permisos de la clave": "Key permissions",
-  "Vence el (opcional)": "Expires on (optional)",
+  Vencimiento: "Expiration",
+  "1 hora": "1 hour",
+  "1 día": "1 day",
+  "1 mes": "1 month",
+  "6 meses": "6 months",
+  "1 año": "1 year",
+  "Sin vencimiento": "No expiration",
+  "Otra fecha": "Another date",
+  "Vence el": "Expires on",
   "Crear clave": "Create key",
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":

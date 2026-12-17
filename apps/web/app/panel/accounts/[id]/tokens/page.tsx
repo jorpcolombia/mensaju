@@ -10,8 +10,48 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
 import { PermissionBoxes } from "../../../../../components/settings/PermissionBoxes";
-import { formatDate, formatDateTime } from "../../../../../lib/labels";
+import { formatDateTime } from "../../../../../lib/labels";
 import { useT } from "../../../../../components/I18n";
+
+/** Standard lifetimes offered when creating a key; "custom" asks for a date. */
+const EXPIRY_OPTIONS = [
+  { value: "1h", label: "1 hora" },
+  { value: "1d", label: "1 día" },
+  { value: "1m", label: "1 mes" },
+  { value: "6m", label: "6 meses" },
+  { value: "1y", label: "1 año" },
+  { value: "never", label: "Sin vencimiento" },
+  { value: "custom", label: "Otra fecha" },
+] as const;
+type ExpiryChoice = (typeof EXPIRY_OPTIONS)[number]["value"];
+
+/** The ISO time a key created now with this choice expires, or undefined if it doesn't. */
+function expiryFor(choice: ExpiryChoice, customDate: string): string | undefined {
+  const at = new Date();
+  switch (choice) {
+    case "1h":
+      at.setHours(at.getHours() + 1);
+      break;
+    case "1d":
+      at.setDate(at.getDate() + 1);
+      break;
+    case "1m":
+      at.setMonth(at.getMonth() + 1);
+      break;
+    case "6m":
+      at.setMonth(at.getMonth() + 6);
+      break;
+    case "1y":
+      at.setFullYear(at.getFullYear() + 1);
+      break;
+    case "custom":
+      // End of the chosen day, in the viewer's time zone.
+      return customDate ? new Date(`${customDate}T23:59:59`).toISOString() : undefined;
+    case "never":
+      return undefined;
+  }
+  return at.toISOString();
+}
 
 export default function AccountTokensPage() {
   const t = useT();
@@ -19,6 +59,7 @@ export default function AccountTokensPage() {
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [tokenName, setTokenName] = useState("");
   const [tokenScopes, setTokenScopes] = useState<ApiTokenScope[]>(["messages:send"]);
+  const [expiryChoice, setExpiryChoice] = useState<ExpiryChoice>("never");
   const [tokenExpiry, setTokenExpiry] = useState("");
   const [newSecret, setNewSecret] = useState<{ name: string; secret: string } | null>(null);
 
@@ -80,7 +121,7 @@ export default function AccountTokensPage() {
                         <code>{token.prefix}…</code>
                         {token.revokedAt && ` · ${t("revocada")}`}
                         {!token.revokedAt && expired && ` · ${t("vencida")}`}
-                        {!inactive && token.expiresAt && ` · ${t("vence el {0}", formatDate(t, token.expiresAt))}`}
+                        {!inactive && token.expiresAt && ` · ${t("vence el {0}", formatDateTime(t, token.expiresAt))}`}
                       </div>
                     </td>
                     <td>
@@ -137,14 +178,15 @@ export default function AccountTokensPage() {
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
+            const expiresAt = expiryFor(expiryChoice, tokenExpiry);
             const created = await call<CreateApiTokenResponse>(`${path}/tokens`, "POST", {
               name: tokenName.trim(),
               scopes: tokenScopes,
-              // End of the chosen day, in the viewer's time zone.
-              ...(tokenExpiry ? { expiresAt: new Date(`${tokenExpiry}T23:59:59`).toISOString() } : {}),
+              ...(expiresAt ? { expiresAt } : {}),
             });
             setNewSecret({ name: created.token.name, secret: created.secret });
             setTokenName("");
+            setExpiryChoice("never");
             setTokenExpiry("");
             await load();
           });
@@ -159,11 +201,26 @@ export default function AccountTokensPage() {
           <PermissionBoxes tokenScopes value={tokenScopes} onChange={setTokenScopes} />
         </div>
         <label className="field">
-          <span>{t("Vence el (opcional)")}</span>
-          <input type="date" value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} />
+          <span>{t("Vencimiento")}</span>
+          <select value={expiryChoice} onChange={(e) => setExpiryChoice(e.target.value as ExpiryChoice)}>
+            {EXPIRY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {t(option.label)}
+              </option>
+            ))}
+          </select>
         </label>
+        {expiryChoice === "custom" && (
+          <label className="field">
+            <span>{t("Vence el")}</span>
+            <input type="date" required value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} />
+          </label>
+        )}
         <div>
-          <button className="btn primary" disabled={!tokenName.trim() || tokenScopes.length === 0}>
+          <button
+            className="btn primary"
+            disabled={!tokenName.trim() || tokenScopes.length === 0 || (expiryChoice === "custom" && !tokenExpiry)}
+          >
             {t("Crear clave")}
           </button>
         </div>

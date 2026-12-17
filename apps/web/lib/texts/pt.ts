@@ -829,7 +829,15 @@ export const pt: Record<Text, string> = {
   "Para reconocerla después, por ejemplo: servidor de facturación":
     "Para reconhecê-la depois, por exemplo: servidor de faturamento",
   "Permisos de la clave": "Permissões da chave",
-  "Vence el (opcional)": "Vence em (opcional)",
+  Vencimiento: "Vencimento",
+  "1 hora": "1 hora",
+  "1 día": "1 dia",
+  "1 mes": "1 mês",
+  "6 meses": "6 meses",
+  "1 año": "1 ano",
+  "Sin vencimiento": "Sem vencimento",
+  "Otra fecha": "Outra data",
+  "Vence el": "Vence em",
   "Crear clave": "Criar chave",
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
