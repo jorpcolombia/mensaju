@@ -62,7 +62,21 @@ A person who works for an organization can also be its customer, or another's: t
 - **Presence** — each side sees when the other is online, writing or recording.
 - **Notifications** — web push, sound and an unread count in the tab's title and the installed app's icon. The web app can be installed on phones, separately for customers and for staff.
 - **Organizing** — each person can pin, mute and archive their conversations, and search inside one.
-- **Delivery status** — messages show basic sent / delivered / read status.
+- **Delivery status** — messages show basic sent / delivered / read status. A customer can hide their read receipts and their last seen, which the team otherwise sees in the thread.
+- **Link previews, locations and contacts** — links show a card with their title and picture; either side can share a place on a map or a contact card.
+- **Starred messages, media gallery, mark as unread** — each person stars messages and finds them again; a conversation's photos, videos, documents and links are gathered in one place.
+- **Polls, buttons and lists** — either side can send a poll; the team can send up to 3 buttons or a list of up to 10 options, which the customer answers with a tap.
+- **Disappearing and view-once messages** — either side can make new messages disappear after 24 hours, 7 days or 90 days; a photo or video can be sent to be opened once.
+
+## Team tools
+
+- **Quick replies** — typing `/` in the composer offers the account's saved answers, with `{nombre}` filled in.
+- **Labels** — colored labels on conversations, to filter the inbox.
+- **Greeting and away messages** — sent on their own to a new customer, or outside the business hours set per day; they don't count toward the plan.
+- **Scheduled messages** — a text left to go out later, from a minute to 90 days ahead.
+- **Internal notes** — notes among the messages that only the team sees, mentioning members who then get a notification.
+
+Every one of these is also in the REST API for API tokens, and most in the MCP server.
 
 ## Message requests, blocking and reports
 
@@ -72,7 +86,7 @@ A person who works for an organization can also be its customer, or another's: t
 
 ## Webhooks
 
-Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
+Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account, when someone votes in a poll, a conversation's labels change, disappearing messages are turned on or off, or the team leaves an internal note. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
 
 ## A customer's own data
 

@@ -14,6 +14,9 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - **Derechos sobre los datos** (antes P0-3): el cliente descarga todo lo que guardamos de él y puede borrarlo desde `/account`.
 - **Conversaciones por documento** (antes P0-4): el formulario, la documentación de la API y la herramienta MCP avisan que nadie verá ese mensaje.
 
+- **Paridad con WhatsApp** en el chat: vista previa de enlaces, ubicación, contactos, mensajes destacados, galería de la conversación, marcar como no leído, última vez y confirmaciones de lectura ocultables, encuestas, botones y listas, mensajes temporales y fotos para ver una vez.
+- **Herramientas del equipo** (antes P1-6, P1-7 y P1-8): respuestas rápidas con `/`, etiquetas, notas internas con menciones, mensajes de bienvenida y de ausencia con horario de atención, y mensajes programados. Todo con su ruta para tokens y, casi todo, con herramienta MCP.
+
 ## P0: lo que queda antes de crecer
 
 | # | Funcionalidad | Por qué |
@@ -28,9 +31,9 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 | # | Funcionalidad | Notas |
 |---|---|---|
 | 5 | **Asignar conversaciones** a un miembro y marcarlas como abiertas o resueltas, con filtros "mías", "sin asignar" y "resueltas". | Encaja con `AccountAccess`: solo se puede asignar a quien tiene `messages:send`. El estado va en `Conversation` (es del equipo), no en `ConversationPreference` (es de cada persona). |
-| 6 | **Respuestas rápidas** por cuenta (atajo `/`), con variables como `{nombre}`. | Muy barato y muy usado. También como herramienta MCP. |
-| 7 | **Notas internas y etiquetas** en la conversación, invisibles para el cliente. | Siguen la regla de `customerName`: nunca salen en las respuestas al cliente. |
-| 8 | **Horario de atención y respuesta automática** fuera de horario o cuando nadie responde en X minutos. | La cuenta ya tiene `timeZone`. La respuesta automática no debe contar en el plan, o debe contar aparte. |
+| 6 | **Catálogo de productos** de la cuenta, para enviar un producto o una lista en la conversación. | Quedó fuera de la paridad con WhatsApp de diciembre. |
+| 7 | **Respuesta automática cuando nadie contesta en X minutos**. | El horario de atención y el mensaje de ausencia ya existen; falta el disparador por tiempo sin respuesta. |
+| 8 | **Llamadas de voz y video**, y **grupos**. | Necesitan WebRTC (y un servidor TURN) o un proveedor; los grupos cambian el modelo de una conversación por cliente. |
 | 9 | **Pago en línea de los planes** (Wompi o Mercado Pago para Colombia), con cambio de plan automático. | Hoy `/pricing` solo manda un correo y un administrador asigna el plan a mano. |
 | 10 | **Métricas por cuenta**: conversaciones nuevas, mensajes, tiempo de primera respuesta, uso del plan en el tiempo. | El uso ya se cuenta en Redis; falta guardar el histórico. |
 | 11 | **Registro de actividad de la organización**: quién invitó, quitó, cambió permisos o creó tokens. | Hoy solo se audita la verificación y los planes (`ApprovalAuditLog`). |
