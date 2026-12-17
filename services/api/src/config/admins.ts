@@ -7,6 +7,7 @@
  */
 export const ADMIN_CLERK_USER_IDS: readonly string[] = [
   // "user_xxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "user_3NQcZ8ZrSynwUoEih6pa6wb2CGh", // Jorge Palacio (Clerk dev)
 ];
 
 const fromEnv = (process.env.ADMIN_CLERK_USER_IDS ?? "")
