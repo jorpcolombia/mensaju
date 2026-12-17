@@ -25,6 +25,7 @@ import type {
   WebhookPayload,
   WebhookResponse,
   GetAccountResponse,
+  LinkNameCheckResponse,
   ListAccountAccessResponse,
   ListAccountDirectoryResponse,
   ListApiTokensResponse,
@@ -54,7 +55,7 @@ import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
-import { applyLinkName, findAccountByLink } from "../lib/accountLinks.js";
+import { applyLinkName, checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -210,6 +211,20 @@ accountsRouter.patch(
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
+    res.json(body);
+  }),
+);
+
+/**
+ * Whether a link name is free for the account, and one that is, for the form that chooses it.
+ * An organization account asks about its channel, once the organization is verified.
+ */
+accountsRouter.get(
+  "/:id/link-name",
+  loadAccount({ manage: true }),
+  asyncHandler(async (req, res) => {
+    const wanted = typeof req.query.wanted === "string" ? req.query.wanted.slice(0, 64) : undefined;
+    const body: LinkNameCheckResponse = await checkLinkName(req.account!, wanted);
     res.json(body);
   }),
 );

@@ -35,6 +35,18 @@ export function splitLinkName(linkName: string): { organization?: string; channe
     : { organization: linkName.slice(0, slash), channel: linkName.slice(slash + 1) };
 }
 
+/** GET /accounts/:id/link-name?wanted=: what the link form suggests while the name is typed. */
+export interface LinkNameCheckResponse {
+  /** What was asked about, in small letters; absent without `wanted`. */
+  wanted?: string;
+  /** Whether it is valid and no other account has it, now or before. */
+  available?: boolean;
+  /** What goes before the name: "<organization>/" for an organization account, else "". */
+  prefix: string;
+  /** A free name: the wanted one made valid, or else the account's name, with -2, -3… if taken. */
+  suggestion: string;
+}
+
 /** Where anyone can start a conversation with the account. Its id works too, and never changes. */
 export function accountLinkPath(account: { id: string; linkName?: string }): string {
   return `/m/${account.linkName ?? account.id}`;

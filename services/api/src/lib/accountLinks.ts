@@ -5,6 +5,7 @@ import type { AccountDoc, OrganizationDoc } from "@messages/db";
 import {
   isLinkName,
   LINK_NAME_MAX,
+  type LinkNameCheckResponse,
   RANDOM_LINK_NAME_LENGTH,
   splitLinkName,
   toLinkName,
@@ -47,8 +48,12 @@ function baseName(text: string, fallback: string): string {
   return isLinkName(name) ? name : fallback;
 }
 
+/** Nobody else has it, now or before: a name another account left still opens that one. */
 async function linkNameIsFree(linkName: string, accountId?: Types.ObjectId): Promise<boolean> {
-  return !(await Account.exists({ linkName, ...(accountId ? { _id: { $ne: accountId } } : {}) }));
+  return !(await Account.exists({
+    $or: [{ linkName }, { formerLinkNames: linkName }],
+    ...(accountId ? { _id: { $ne: accountId } } : {}),
+  }));
 }
 
 async function randomFreeLinkName(): Promise<string> {
@@ -163,6 +168,8 @@ export async function applyLinkName(
 ): Promise<void> {
   if (account.ownerType !== "organization") {
     if (wanted !== null && !isLinkName(wanted)) throw new HttpError(400, "invalid_link_name");
+    if (wanted !== null && !(await linkNameIsFree(wanted, account._id)))
+      throw new HttpError(409, "link_name_taken");
     if (wanted === null) {
       account.linkName = undefined;
       account.formerLinkNames = undefined;
@@ -171,6 +178,28 @@ export async function applyLinkName(
     }
     return;
   }
+  const organizationLink = await verifiedOrganizationLink(account);
+  let channel = wanted ?? baseName(account.name, "canal");
+  const parts = splitLinkName(channel);
+  if (parts.organization !== undefined) {
+    if (parts.organization !== organizationLink) throw new HttpError(400, "invalid_link_name");
+    channel = parts.channel;
+  }
+  if (!isLinkName(channel)) throw new HttpError(400, "invalid_link_name");
+  const linkName = `${organizationLink}/${channel}`;
+  if (wanted !== null && !(await linkNameIsFree(linkName, account._id)))
+    throw new HttpError(409, "link_name_taken");
+  relink(
+    account,
+    wanted === null ? await channelLinkName(organizationLink, channel, account._id) : linkName,
+  );
+}
+
+/**
+ * The first part of an organization account's link, which it can choose behind only once the
+ * organization is verified (409 before).
+ */
+async function verifiedOrganizationLink(account: HydratedDocument<AccountDoc>): Promise<string> {
   const organization = await Organization.findById(account.organizationId);
   if (organization?.approvalStatus !== "approved")
     throw new HttpError(409, "link_name_requires_verification");
@@ -182,20 +211,31 @@ export async function applyLinkName(
     account.formerLinkNames = fresh?.formerLinkNames;
   }
   if (!organization.linkName) throw new HttpError(409, "link_name_requires_verification");
-  let channel = wanted ?? baseName(account.name, "canal");
-  const parts = splitLinkName(channel);
-  if (parts.organization !== undefined) {
-    if (parts.organization !== organization.linkName) throw new HttpError(400, "invalid_link_name");
-    channel = parts.channel;
-  }
-  if (!isLinkName(channel)) throw new HttpError(400, "invalid_link_name");
-  const linkName = `${organization.linkName}/${channel}`;
-  if (wanted !== null && !(await linkNameIsFree(linkName, account._id)))
-    throw new HttpError(409, "link_name_taken");
-  relink(
-    account,
-    wanted === null ? await channelLinkName(organization.linkName, channel, account._id) : linkName,
-  );
+  return organization.linkName;
+}
+
+/**
+ * Whether the name the form has is free, and one that is: the wanted one made valid, or the
+ * account's name, with -2, -3… until nobody has it. For an organization account both are the
+ * channel, under its organization's part.
+ */
+export async function checkLinkName(
+  account: HydratedDocument<AccountDoc>,
+  wanted?: string,
+): Promise<LinkNameCheckResponse> {
+  const organizationLink =
+    account.ownerType === "organization" ? await verifiedOrganizationLink(account) : undefined;
+  const full = (name: string) => (organizationLink ? `${organizationLink}/${name}` : name);
+  const isFree = (name: string) => linkNameIsFree(full(name), account._id);
+  const typed = wanted?.trim().toLowerCase();
+  const base =
+    typed && isLinkName(toLinkName(typed)) ? toLinkName(typed) : baseName(account.name, "canal");
+  const suggestion = await firstFree(base, isFree);
+  return {
+    ...(typed ? { wanted: typed, available: isLinkName(typed) && (await isFree(typed)) } : {}),
+    prefix: organizationLink ? `${organizationLink}/` : "",
+    suggestion,
+  };
 }
 
 /** The account behind a link: by its name, by a name it had, or by its id. */

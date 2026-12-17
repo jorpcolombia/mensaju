@@ -1432,6 +1432,38 @@ describeDb("account link, country and time zone", () => {
     expect((await open("uno/tienda")).body.account).toMatchObject({ id: String(first.account._id), verified: true });
   });
 
+  it("suggests a free name from the organization's and the channel's", async () => {
+    const { org, account, token } = await makeOrg("approved");
+    const ask = (id: unknown, wanted?: string) =>
+      request(app)
+        .get(`/accounts/${id}/link-name`)
+        .query(wanted === undefined ? {} : { wanted })
+        .set(auth(token));
+    // Nothing typed: the account's name, under the organization.
+    expect((await ask(account._id)).body).toEqual({ prefix: "acme/", suggestion: "acme-support" });
+    const other = await create(token, org._id, "Ventas");
+    expect((await ask(other.body.account.id, "acme-support")).body).toEqual({
+      wanted: "acme-support",
+      available: false,
+      prefix: "acme/",
+      suggestion: "acme-support-2",
+    });
+    expect((await ask(other.body.account.id, "Pagos Ya")).body).toMatchObject({
+      available: false,
+      suggestion: "pagos-ya",
+    });
+    expect((await ask(other.body.account.id, "pagos")).body).toMatchObject({ available: true, suggestion: "pagos" });
+    // A name another account left still opens it, so it is not free either.
+    await save(token, account._id, { linkName: "ayuda" });
+    expect((await ask(other.body.account.id, "acme-support")).body.available).toBe(false);
+    expect((await save(token, other.body.account.id, { linkName: "acme-support" })).body.error).toBe("link_name_taken");
+
+    const pending = await makeOrg("pending", "Nueva");
+    expect((await request(app).get(`/accounts/${pending.account._id}/link-name`).set(auth(pending.token))).body.error).toBe(
+      "link_name_requires_verification",
+    );
+  });
+
   it("gives two verified organizations of the same name different links", async () => {
     const first = await makeOrg("pending", "Clinica");
     const second = await makeOrg("pending", "Clínica");

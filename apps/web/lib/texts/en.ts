@@ -720,6 +720,10 @@ export const en = {
   organizacion: "organization",
   "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
     "While the organization isn't verified, the link is a random sequence. Once verified it becomes {0}/m/<organization>/<channel>, and this one keeps working.",
+  "Disponible.": "Available.",
+  "Ya está en uso.": "Already taken.",
+  "Ese nombre no sirve.": "That name won't work.",
+  "Usar {0}": "Use {0}",
   "Verificar la organización": "Verify the organization",
   // components/CodeBlock.tsx
   TU_CLAVE: "YOUR_KEY",

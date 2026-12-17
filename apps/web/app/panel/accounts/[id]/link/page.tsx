@@ -9,9 +9,10 @@ import {
   MAX_UTM_LENGTH,
   splitLinkName,
   toLinkName,
+  type LinkNameCheckResponse,
 } from "@messages/shared-types";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
 import { useT } from "../../../../../components/I18n";
 
@@ -27,12 +28,50 @@ export default function AccountLinkSettingsPage() {
       ? current.channel
       : undefined
     : account.linkName;
+  const editable = !ofOrganization || verified;
   const [linkName, setLinkName] = useState(chosen ?? toLinkName(account.name));
+  // Typed by the person: until then, the free name the server suggests replaces the first guess.
+  const [touched, setTouched] = useState(Boolean(chosen));
+  const [check, setCheck] = useState<LinkNameCheckResponse | null>(null);
   const [text, setText] = useState("");
   const [utm, setUtm] = useState({ source: "", medium: "", campaign: "" });
   const [copied, setCopied] = useState(false);
   const wanted = linkName.trim();
-  const prefix = ofOrganization ? `/m/${current?.organization ?? t("organizacion")}/` : "/m/";
+  const prefix = check
+    ? `/m/${check.prefix}`
+    : ofOrganization
+      ? `/m/${current?.organization ?? t("organizacion")}/`
+      : "/m/";
+  // Whether what is typed is free, and a free one built from it or from the account's name.
+  const checked = check?.wanted === wanted ? check : null;
+
+  useEffect(() => {
+    if (!editable) return;
+    let stale = false;
+    const timer = setTimeout(
+      () => {
+        void call<LinkNameCheckResponse>(
+          `${path}/link-name?wanted=${encodeURIComponent(wanted)}`,
+        ).then(
+          (result) => {
+            if (stale) return;
+            setCheck(result);
+            if (!touched && result.suggestion !== wanted) setLinkName(result.suggestion);
+          },
+          () => {
+            if (!stale) setCheck(null);
+          },
+        );
+      },
+      check ? 300 : 0,
+    );
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+    // `call` is new on every render; what is asked only changes with the name.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, editable, path]);
   const { origin, host } = window.location;
   const link = `${origin}${accountLinkPath(account)}${linkQuery({ text, utm })}`;
 
@@ -105,7 +144,7 @@ export default function AccountLinkSettingsPage() {
           </fieldset>
         </div>
       </section>
-      {ofOrganization && !verified ? (
+      {!editable ? (
         <section>
           <h2>{t("Nombre del enlace")}</h2>
           <p>
@@ -145,8 +184,32 @@ export default function AccountLinkSettingsPage() {
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
-                onChange={(e) => setLinkName(e.target.value.toLowerCase())}
+                onChange={(e) => {
+                  setTouched(true);
+                  setLinkName(e.target.value.toLowerCase());
+                }}
               />
+              <span aria-live="polite" className="nombre-enlace">
+                {wanted !== chosen && checked?.available && (
+                  <span className="libre">{t("Disponible.")}</span>
+                )}
+                {wanted !== chosen && checked && !checked.available && (
+                  <>
+                    <span className="ocupado">
+                      {isLinkName(wanted) ? t("Ya está en uso.") : t("Ese nombre no sirve.")}
+                    </span>{" "}
+                    {checked.suggestion !== wanted && (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => setLinkName(checked.suggestion)}
+                      >
+                        {t("Usar {0}", `${prefix}${checked.suggestion}`)}
+                      </button>
+                    )}
+                  </>
+                )}
+              </span>
               <small>
                 {t(
                   "De {0} a {1} letras sin tilde, números o guiones.",
@@ -157,7 +220,10 @@ export default function AccountLinkSettingsPage() {
               </small>
             </label>
             <div>
-              <button className="btn primary" disabled={!isLinkName(wanted) || wanted === chosen}>
+              <button
+                className="btn primary"
+                disabled={!isLinkName(wanted) || wanted === chosen || checked?.available === false}
+              >
                 {t("Guardar nombre")}
               </button>
             </div>

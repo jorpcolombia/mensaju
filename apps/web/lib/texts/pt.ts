@@ -723,6 +723,10 @@ export const pt: Record<Text, string> = {
   organizacion: "organizacao",
   "Mientras la organización no esté verificada, el enlace es una secuencia al azar. Al verificarla pasa a ser {0}/m/<organización>/<canal>, y este sigue funcionando.":
     "Enquanto a organização não estiver verificada, o link é uma sequência aleatória. Ao ser verificada, passa a ser {0}/m/<organização>/<canal>, e este continua funcionando.",
+  "Disponible.": "Disponível.",
+  "Ya está en uso.": "Já está em uso.",
+  "Ese nombre no sirve.": "Esse nome não serve.",
+  "Usar {0}": "Usar {0}",
   "Verificar la organización": "Verificar a organização",
   // components/CodeBlock.tsx
   TU_CLAVE: "SUA_CHAVE",

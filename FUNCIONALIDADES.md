@@ -87,11 +87,12 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - En una cuenta de organización verificada el enlace es `/m/<organización>/<canal>`: la primera parte sale del nombre de la organización (con `-2`, `-3`… si otra verificada ya la tiene) y el canal lo eligen sus administradores (al principio, el nombre de la cuenta).
   - Mientras la organización no está verificada, sus cuentas tienen un enlace aleatorio de 12 caracteres que no se puede elegir, para que nadie reparta un enlace que parezca de otro. Al verificarla, o al cambiarle el nombre, los enlaces pasan al formato nuevo.
+  - Al elegir el nombre, el formulario dice si está libre y sugiere uno que lo esté, a partir de lo escrito o del nombre de la cuenta, bajo la parte de la organización (`-2`, `-3`… si hace falta). Un nombre que otra cuenta tuvo antes cuenta como ocupado, porque todavía la abre.
   - Un enlace que cambia sigue abriendo la cuenta y lleva al actual. El del id funciona siempre.
   - Las cuentas personales eligen su nombre completo, `/m/<nombre>`.
   - Abre también para cuentas sin verificar (con aviso), nunca para cuentas bloqueadas. Al abrirlo con un idioma de cuenta, la página usa ese idioma.
 - **Web:** `app/m/[name]` y `app/m/[name]/[channel]`; el nombre o el canal se elige en `/panel/accounts/:id/link`.
-- **API:** `GET /accounts/link/:name`, `GET /accounts/link/:organization/:channel`; `linkName` en `PATCH /accounts/:id` y `PATCH /account` (`409 link_name_requires_verification` antes de verificar).
+- **API:** `GET /accounts/link/:name`, `GET /accounts/link/:organization/:channel`, `GET /accounts/:id/link-name?wanted=` (disponibilidad y sugerencia, para el panel); `linkName` en `PATCH /accounts/:id` y `PATCH /account` (`409 link_name_requires_verification` antes de verificar).
 - **Código:** `lib/accountLinks.ts`, `accountLinkPath`. Para dar enlace a las cuentas de antes: `src/scripts/relinkAccounts.ts`.
 
 ### Mensaje prellenado y UTM en el enlace

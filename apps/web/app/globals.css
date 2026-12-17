@@ -53,6 +53,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .buscable-lista > p { padding: 10px 12px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .link-btn { padding: 4px 0; border: 0; background: none; color: var(--petroleo-claro); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nombre-enlace:empty { display: none; }
+.nombre-enlace .libre { color: var(--verde); }
+.nombre-enlace .ocupado { color: var(--rojo); }
 .field { display: grid; gap: 6px; }
 .field > span, .field-label { font-weight: 700; font-size: .95rem; }
 .field small { color: var(--gris); font-size: .9rem; }
