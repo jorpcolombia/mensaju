@@ -638,6 +638,16 @@ describeDb("finding conversations", () => {
     expect((await request(app).get("/conversations?q=a").set(auth(a.token))).status).toBe(400);
   });
 
+  it("limits inbox-wide searches per person, not listing", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    for (let i = 0; i < 30; i++) await find(a.token, { q: "pedido" });
+    const over = await request(app).get("/conversations").query({ q: "pedido" }).set(auth(a.token));
+    expect([over.status, over.body.error]).toEqual([429, "too_many_searches"]);
+    expect((await request(app).get("/conversations").set(auth(a.token))).status).toBe(200);
+    expect(await find(b.token, { q: "pedido" })).toEqual([]);
+  });
+
   it("filters by organization", async () => {
     const a = await makeOrg("approved", "Alpha");
     const personal = await request(app).post("/accounts/individual").set(auth(a.token)).send({ name: "Mine" });

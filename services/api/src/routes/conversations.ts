@@ -14,6 +14,7 @@ import type {
 import { isStaff, resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus, isBlockedStatus } from "../lib/accessControl.js";
 import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
+import { takeInboxSearch } from "../lib/conversationSearch.js";
 import { assertExternalIdFree, externalIdTaken, listConversations, presentConversations } from "../lib/conversations.js";
 import { rememberCustomerLanguage } from "../lib/language.js";
 import { listPreferences, type Preference } from "../lib/conversationPreferences.js";
@@ -45,7 +46,10 @@ conversationsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     if (req.customerId) await rememberCustomerLanguage(req.customerId, req);
-    res.json(await listConversations(req, listConversationsQuerySchema.parse(req.query)));
+    const query = listConversationsQuerySchema.parse(req.query);
+    // Searching the whole inbox reads every message of it: limited apart from listing.
+    if (query.q && isStaff(req)) await takeInboxSearch(req);
+    res.json(await listConversations(req, query));
   }),
 );
 

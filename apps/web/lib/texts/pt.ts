@@ -975,8 +975,8 @@ export const pt: Record<Text, string> = {
   "Las conversaciones de la cuenta, con la más reciente primero.":
     "As conversas da conta, com a mais recente primeiro.",
   Parámetro: "Parâmetro",
-  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
-    "Busca por nome do cliente, telefone ou texto das mensagens. Não diferencia maiúsculas nem acentos. Use de 2 a 100 caracteres e, para um telefone, pelo menos os últimos 7 números.",
+  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números. Hasta 30 búsquedas por minuto.":
+    "Busca por nome do cliente, telefone ou texto das mensagens. Não diferencia maiúsculas nem acentos. Use de 2 a 100 caracteres e, para um telefone, pelo menos os últimos 7 números. Até 30 buscas por minuto.",
   "Cuántas traer, de 1 a 100. Si no lo envías, son 50.":
     "Quantas trazer, de 1 a 100. Se não enviar, são 50.",
   "El {0} de la respuesta anterior, para traer las que siguen.":
@@ -1061,6 +1061,7 @@ export const pt: Record<Text, string> = {
   "El archivo pasa del tamaño permitido.": "O arquivo passa do tamanho permitido.",
   "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
     "Você chegou às 20 mensagens por hora de uma conta não verificada.",
+  "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Buscas demais em toda a caixa de entrada: até 30 por minuto.",
   "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia.":
     "As mensagens de hoje do seu plano acabaram. São renovadas à meia-noite, horário da Colômbia.",
   "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":

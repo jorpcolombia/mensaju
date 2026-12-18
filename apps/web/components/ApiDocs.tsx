@@ -298,7 +298,7 @@ curl -X POST {API}/messages \\
             [
               "q",
               t(
-                "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.",
+                "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números. Hasta 30 búsquedas por minuto.",
               ),
             ],
             [
@@ -1275,6 +1275,7 @@ function fromMensaju(rawBody, header, secret) {
               t("Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana."),
             ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
+            ["429 too_many_searches", t("Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.")],
             [
               "429 daily_messages_exceeded",
               t("Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia."),

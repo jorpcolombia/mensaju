@@ -971,8 +971,8 @@ export const en = {
   "Las conversaciones de la cuenta, con la más reciente primero.":
     "The account's conversations, most recent first.",
   Parámetro: "Parameter",
-  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
-    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits.",
+  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números. Hasta 30 búsquedas por minuto.":
+    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits. Up to 30 searches a minute.",
   "Cuántas traer, de 1 a 100. Si no lo envías, son 50.":
     "How many to return, from 1 to 100. If you don't send it, 50.",
   "El {0} de la respuesta anterior, para traer las que siguen.":
@@ -1058,6 +1058,7 @@ export const en = {
   "El archivo pasa del tamaño permitido.": "The file is over the allowed size.",
   "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
     "You've reached the 20 messages per hour of an unverified account.",
+  "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Too many searches of the whole inbox: up to 30 a minute.",
   "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia.":
     "You've used all of today's messages in your plan. They reset at midnight, Colombian time.",
   "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
