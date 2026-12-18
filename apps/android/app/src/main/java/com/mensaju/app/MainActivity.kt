@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        handle(intent)
+        // Only the intent that started it: a recreation (rotation, theme, language) brings the same one back.
+        if (savedInstanceState == null) handle(intent)
         val container = (application as MensajuApp).container
         setContent {
             MensajuTheme {
@@ -45,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        // Opened again from the recent apps: the intent is the old one (a notification already opened, media already shared).
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val container = (application as MensajuApp).container
         // Debug builds only: sign in from adb without codes, to try the app on an emulator
         // (apps/android/CLAUDE.md, "Probar en el emulador").
