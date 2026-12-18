@@ -17,6 +17,10 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - **Paridad con WhatsApp** en el chat: vista previa de enlaces, ubicación, contactos, mensajes destacados, galería de la conversación, marcar como no leído (la conversación o desde un mensaje), última vez y confirmaciones de lectura ocultables, encuestas, botones y listas, mensajes temporales y fotos para ver una vez.
 - **App Android nativa** (antes P2-12): clientes y equipo, bandeja, conversaciones con todos los tipos de mensaje, envío de fotos, videos, documentos, notas de voz, stickers, ubicación y contactos, reacciones, respuestas, edición, tiempo real y notificaciones, en tres idiomas.
 - **Herramientas del equipo** (antes P1-6, P1-7 y P1-8): respuestas rápidas con `/`, etiquetas, notas internas con menciones, mensajes de bienvenida y de ausencia con horario de atención, y mensajes programados. Todo con su ruta para tokens y, casi todo, con herramienta MCP.
+- **Enlaces y campañas**: enlaces `/m/<organización>/<canal>` (aleatorios hasta la verificación), texto prellenado y UTM guardados como visitas (`GET /link-visits`, webhook `link.visited`).
+- **Contactos y difusión**: identificador propio de cada contacto, envío a muchos desde Excel o CSV, listas de difusión por API y MCP, y como mucho 2 solicitudes nuevas al día por persona.
+- **Entrada y apariencia**: una sola puerta para personas y equipos, cambio de teléfono, entrada con QR en Android, Turnstile solo en producción, temas claro y oscuro.
+- **Otros**: GIFs y stickers de KLIPY (web y Android), búsqueda en el panel de administración, retiro de versiones viejas de Android, páginas de industrias y de comparación con otras apps.
 
 ## P0: lo que queda antes de crecer
 
@@ -54,4 +58,37 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - Las pruebas de extremo a extremo (`packages/e2e`) no corren en CI: correrlas contra un entorno de staging en cada fusión a `develop`.
 - Clerk, Ably, S3, Onurix, Atria y Resend solo se prueban con dobles; una prueba de humo diaria contra staging detectaría cambios de los proveedores.
 - Onurix exige una IP de salida fija registrada: documentar cómo se obtiene en Railway y qué pasa si cambia.
-- La documentación de la API (`/panel/organizations/:id/api`) se escribe a mano: generar al menos la lista de rutas desde los esquemas de `lib/schemas.ts` para que no se desactualice.
+- La documentación de la API (`/docs`, `components/ApiDocs.tsx`) se escribe a mano: generar al menos la lista de rutas desde los esquemas de `lib/schemas.ts` para que no se desactualice.
+
+## Hallazgos de la revisión del 18 de diciembre de 2026
+
+Revisión de todo el código. Primero lo que es un error hoy; luego lo que conviene antes de crecer.
+
+**Errores**
+
+| # | Qué | Dónde |
+|---|---|---|
+| R1 | **Reenviar se salta el bloqueo y el límite de las solicitudes**: no llama a `assertTeamMayWrite` (ni a `assertCustomerMayWrite`) y no usa `clientId`, así que un reintento duplica. Pasarlo por `sendMessage`. | `services/api/src/routes/messages.ts` (`POST /messages/:id/forward`) |
+| R2 | **`enqueue` nunca falla**: si Redis no acepta el trabajo, `DELETE /customers/me` responde bien sin haber puesto en cola el borrado de las conversaciones, y los trabajos que reparten a otros terminan sin reintentar. | `lib/jobs.ts`, `lib/customerData.ts` |
+| R3 | **Las páginas no tienen cabeceras de seguridad** (CSP, `frame-ancestors`, HSTS, `nosniff`): `helmet()` solo cubre `/api`. El token del cliente vive en `localStorage`. | `services/api/src/server.ts`, `apps/web/next.config.mjs` |
+| R4 | **Ably se carga de su CDN sin versión fija ni `integrity`.** | `apps/web/lib/ably.ts` |
+| R5 | **Dependencias con vulnerabilidades conocidas** (`pnpm audit --prod`: mongoose, el driver de MongoDB, proxy-addr, body-parser, zod…). `mongoose` está fijado en `8.24.2` en `services/api`. | `services/api/package.json`, `packages/db/package.json` |
+| R6 | **Android: `versionCode` sigue en 1**, igual que las versiones anteriores al retiro de versiones, así que el servidor no las distingue. | `apps/android/app/build.gradle.kts` |
+| R7 | **Android: lo que se está enviando se pierde al salir de la conversación** (la cola vive en `viewModelScope`), y al cerrar una sesión vencida el token de FCM queda registrado. | `ThreadViewModel.kt`, `PushRegistrar.kt` |
+| R8 | **Web: un video que tarda más de un minuto en subir falla la primera vez**: el token de Clerk se pide una sola vez por envío. | `apps/web/lib/outbox.ts` |
+| R9 | Varios códigos de error de la API no tienen texto en la web (`too_many_websites`, `otp_send_failed`, `channel_not_available`, `photo_too_large`…) ni en Android (`sticker_not_available`, `option_not_found`…). | `apps/web/lib/errors.ts`, `ui/Common.kt` |
+| R10 | Un id mal formado en `/messages/:id/status` responde 500 (`CastError` sin manejar). | `routes/messages.ts`, `lib/errorHandler.ts` |
+
+**Antes de crecer**
+
+- Seguimiento de errores y alertas (ya es P0-1): hoy los fallos de trabajos y webhooks solo van a `console.error`; tampoco hay manejadores de `unhandledRejection`.
+- Revisar al arrancar en producción que estén todas las variables de entorno obligatorias (hoy `required()` falla en el primer uso).
+- Límite propio para la búsqueda de la bandeja por REST (MCP ya lo tiene) y una búsqueda que no recorra toda la colección de identificadores.
+- Paginar las listas del panel de administración (`GET /admin/organizations`, `/admin/accounts`).
+- Dockerfile: imagen solo con dependencias de producción, usuario sin privilegios y capa de dependencias en caché.
+- CI: `pnpm audit`, Dependabot, `concurrency`, caché de turbo y del binario de MongoDB; lint de Android.
+- `pnpm dev` arranca dos `next dev` y no construye los paquetes: dejar uno solo y que dependa de `^build`.
+- Web: pruebas unitarias de `lib/messageList.ts`, `lib/conversationList.ts`, `lib/errors.ts` y `lib/outbox.ts`, y una prueba de paridad de códigos de error como la de Android; diccionarios de idioma por área (hoy cada página carga entero `en.ts` o `pt.ts`, ~185 KB); `ApiDocs.tsx` como componente de servidor; `robots.ts` y `sitemap.ts`.
+- Android para la Play Store: R8, clave de firma real y AAB, borrar la cuenta dentro de la app, sesión cifrada, `network_security_config` sin `http` en release.
+- Quitar o documentar `POST /auth/oauth/:provider/callback` (Google/Apple), que ningún cliente usa y no pide teléfono.
+- `apps/ios` está muy atrás de la API (sin `clientId`, sin documentos, usa `ably-cocoa`): marcarlo como abandonado o rehacerlo desde Android.

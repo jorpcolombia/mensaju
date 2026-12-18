@@ -22,7 +22,7 @@ $env:TEMP="C:\Android\tmp"; $env:TMP="C:\Android\tmp"; $env:JAVA_HOME="C:\Progra
 .\gradlew.bat testDebugUnitTest # JUnit tests in app/src/test (no device needed)
 ```
 
-Unit tests (`app/src/test`) cover the pure Kotlin that mirrors the server: `PreviewTest` runs `Preview.kt` against `packages/shared-types/fixtures/preview.json`, the same cases the API's `messagePreview.test.ts` reads; `KlipyTest` reads KLIPY's answers as `lib/klipy.ts` does. Screens are checked by building and trying them on the emulator (below). CI (`.github/workflows/android.yml`, on Linux) runs `testDebugUnitTest assembleDebug` when `apps/android` or `packages/shared-types` change; the API's `pnpm test` also checks `DocumentTypes.kt` and that every string exists in the three languages (`services/api/src/androidParity.test.ts`).
+Unit tests (`app/src/test`) cover the pure Kotlin that mirrors the server: `PreviewTest` runs `Preview.kt` against `packages/shared-types/fixtures/preview.json`, the same cases the API's `messagePreview.test.ts` reads; `KlipyTest` reads KLIPY's answers as `lib/klipy.ts` does; `QrSecretTest`, `AppVersionTest` and `InboxRowsTest` cover the QR sign-in secret, the update decision and the merged inbox. Nothing tests `ThreadViewModel` (outbox, merge), `Api` (401/426) or `errorText` yet. Screens are checked by building and trying them on the emulator (below). CI (`.github/workflows/android.yml`, on Linux) runs `testDebugUnitTest assembleDebug` when `apps/android` or `packages/shared-types` change; the API's `pnpm test` also checks `DocumentTypes.kt` and that every string exists in the three languages (`services/api/src/androidParity.test.ts`).
 
 ### Releasing a new version
 
@@ -34,7 +34,7 @@ When a build can no longer be served (an API change it can't survive, a security
 2. Set `ANDROID_LATEST_VERSION_CODE` to its `versionCode` (Doppler `prd`, synced to Railway): older builds show a banner on the inbox asking to update, and keep working.
 3. When the old builds must stop, set `ANDROID_MIN_VERSION_CODE`: every API call from a build below it answers `426 app_outdated` and the app shows a screen that only lets the user update (`ui/Update.kt`). Only `GET /app-config` and `/health` still answer them.
 
-The app reads `GET /app-config` at start and each time it comes back to the front (`AppContainer.checkVersion`), and reacts to `426 app_outdated` from any call (`Api.onOutdated`). Builds older than this mechanism (`versionCode` 1, `0.1.0`) only show "Algo salió mal (app_outdated)" when retired: they can't learn the screen after the fact.
+The app reads `GET /app-config` at start and each time it comes back to the front (`AppContainer.checkVersion`), and reacts to `426 app_outdated` from any call (`Api.onOutdated`). Builds older than this mechanism only show "Algo salió mal (app_outdated)" when retired: they can't learn the screen after the fact. **Caveat:** `versionCode` is still 1 / `0.1.0` in `build.gradle.kts`, the same as those older builds (one is in `dist/`), so the server can't tell them apart yet: raise it before the next build goes out.
 
 ### Build types
 
@@ -45,7 +45,7 @@ The app reads `GET /app-config` at start and each time it comes back to the fron
 
 Both live in `gradle.properties` (`mensaju.debug.*`, `mensaju.release.*`) and reach the code as `BuildConfig.BASE_URL` and `BuildConfig.CLERK_PUBLISHABLE_KEY`. Publishable keys are public; never put a secret there. To use the debug build on a real phone against the PC, change `mensaju.debug.baseUrl` to the PC's LAN address and add it to `res/xml/network_security_config.xml` (only those hosts may use plain `http`).
 
-The two builds install side by side. Release is signed with the debug key unless `mensaju.signing.storeFile`, `storePassword`, `keyAlias` and `keyPassword` are set in `~/.gradle/gradle.properties`: before publishing to Play Store make a real key and keep it out of the repo (`*.jks` is ignored). A copy of the last release APK can be left in `dist/` (ignored) for the user to install.
+The two builds install side by side. Release has no R8 yet (`isMinifyEnabled = false`, no `proguard-rules.pro`), and `res/xml/network_security_config.xml` lets both builds use plain `http` to `10.0.2.2`/`localhost`. Release is signed with the debug key unless `mensaju.signing.storeFile`, `storePassword`, `keyAlias` and `keyPassword` are set in `~/.gradle/gradle.properties`: before publishing to Play Store make a real key and keep it out of the repo (`*.jks` is ignored). A copy of the last release APK can be left in `dist/` (ignored) for the user to install.
 
 ## Try it on the emulator
 
@@ -87,7 +87,8 @@ Messages are sent with `POST /messages` (`conversationId`, `text`, `clientId`); 
 - **Texts:** every string in `values/strings.xml` (Spanish), `values-en` and `values-pt`, never hard-coded. The API gets the phone's language in the `lang` cookie (`appLanguage()`), so notifications and errors come back in it.
 - **Ably:** only `io.ably.pubsub:device-android` works: the account's MAU pricing refuses `ably-android`/`ably-java`. The client only subscribes; everything is published by the API. Tokens come from `POST /ably/token` (`null` for the notification channels only, or one `conversationId`), and the app listens to every `…:notifications` channel the token's capability names.
 - **Team-only data stays off customer screens**: `customerName` and the customer's identity are only shown to the team (`conversationTitle`), as on the web.
-- **No secrets in the app**, no tokens in logs.
+- **No secrets in the app**, no tokens in logs. The session (`Session.kt`) is kept in plain SharedPreferences (`allowBackup="false"`, but no `dataExtractionRules`).
+- **The outbox lives in `ThreadViewModel`** (`viewModelScope`): leaving the thread cancels a send still uploading. Sign-out calls `POST /devices/unregister`, which fails once the session has expired, so that phone's FCM token may stay registered.
 
 ## Notifications
 
@@ -103,4 +104,4 @@ The app uses `com.clerk:clerk-android-api` with the same Clerk application as th
 
 ## What the web has that the app doesn't yet
 
-Creating polls; forwarding; marking a conversation unread from one message on (`unreadFromMessageId` in `PUT /conversations/:id/preferences`; the inbox already shows its count); starred messages and the conversation's media gallery; broadcast lists, labels, quick replies, the contact's identifier of the account's own (`externalId`: shown, set in `PATCH /conversations/:id` or `customer.externalId`, and sending to several people from an Excel or CSV), internal notes, scheduled and disappearing messages for the team; opening an account's `/m/…` link in the app, with its `?text=` and UTMs (`visit` in `POST /conversations`); the organization panel and the admin panel (the app opens `/panel` and `/account` in the browser). Receiving all of them works: every message kind is drawn. Add them following the web (`apps/web`) and the same routes.
+Creating polls; forwarding; marking a conversation unread from one message on (`unreadFromMessageId` in `PUT /conversations/:id/preferences`; the inbox already shows its count); starred messages and the conversation's media gallery; broadcast lists, labels, quick replies, the contact's identifier of the account's own (`externalId`: shown, set in `PATCH /conversations/:id` or `customer.externalId`, and sending to several people from an Excel or CSV), internal notes, scheduled messages; turning disappearing messages on or off (either side); deleting the customer's data from inside the app (Play Store asks for it); opening an account's `/m/…` link in the app, with its `?text=` and UTMs (`visit` in `POST /conversations`); the organization panel and the admin panel (the app opens `/panel` and `/account` in the browser). Receiving all of them works: every message kind is drawn. Add them following the web (`apps/web`) and the same routes.

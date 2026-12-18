@@ -4,7 +4,7 @@ Documentación interna de todo lo que la aplicación hace hoy, por área. Cada f
 
 Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (regla en [CLAUDE.md](CLAUDE.md)). Lo que falta y su prioridad están en [ROADMAP.md](ROADMAP.md). El detalle de autenticación, permisos y modelo de datos está en [services/api/CLAUDE.md](services/api/CLAUDE.md) y [apps/web/CLAUDE.md](apps/web/CLAUDE.md).
 
-Última actualización: 17 de diciembre de 2026.
+Última actualización: 18 de diciembre de 2026.
 
 **Convenciones de este documento**
 
@@ -60,7 +60,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Organizaciones
 - **Qué hace:** una empresa con nombre, foto, sitios web (hasta 5) e idioma. Al crearla se crea también su primera cuenta, con el mismo nombre.
-- **Web:** `/panel/organizations/:id` (perfil, equipo, stickers, plan, verificación, API).
+- **Web:** `/panel/organizations/:id` (perfil, equipo, stickers, plan, verificación); la documentación de la API está en `/docs` (`/panel/organizations/:id/api` redirige allí).
 - **API:** `POST /organizations`, `GET|PATCH /organizations/:id`, `POST /organizations/:id/avatar/presign`, `GET|POST /organizations/:id/accounts`.
 - **Límites:** cuentas por organización según el plan (Free 1, Premium 5, Enterprise sin límite). Las que ya existen nunca se quitan.
 - **Código:** `routes/organizations.ts`, `lib/avatars.ts`, modelo `organization`.
@@ -175,7 +175,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado y solo en producción (`NODE_ENV=production`); en desarrollo no se pide.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.
-- **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `GET /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
+- **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `POST /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
 - **Android:** una sola pantalla, sin pestañas: teléfono primero, luego QR, correo o Google. Al entrar con Clerk, la app abre la bandeja del equipo, con sus propios mensajes en ella, tenga cuentas o no.
 - **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/clerkUsers.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`, `lib/clerkTicket.ts` (web), `auth/LoginViewModel.kt` y `AppContainer.enterWithClerk` (Android).
 
@@ -549,13 +549,13 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Servidor sin estado:** varias copias pueden correr a la vez; el estado está en MongoDB y Redis.
 - **Cola de trabajos (BullMQ en Redis):**
   - Mueve notificaciones, correos, webhooks, avisos a clientes, mensajes programados, respuestas automáticas, expiración de mensajes y borrado de datos.
-  - Cada trabajo se reintenta hasta 5 veces.
+  - Cada trabajo se reintenta hasta 5 veces; las entregas de webhooks, 10 veces en unas 8 h y media.
   - Código: `lib/jobs.ts`, `lib/jobHandlers.ts`.
 - **Salud y apagado:**
   - `/health` responde 503 si MongoDB o Redis no responden.
   - Al recibir `SIGTERM`, el servidor termina sus peticiones y trabajos antes de salir (25 s). Código: `lib/lifecycle.ts`.
 - **Límites HTTP:**
-  - 600 por minuto por usuario, cliente o token.
+  - 600 por minuto por usuario, cliente o token; `/auth`, 20 cada 15 minutos por IP; `/contact/sales`, 5 por hora; el servidor MCP, 300 por minuto por token.
   - Las peticiones sin autenticar cuentan por IP.
   - Código: `lib/httpRateLimit.ts`.
 - **Despliegue:**

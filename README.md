@@ -76,18 +76,20 @@ A person who works for an organization can also be its customer, or another's: t
 - **Greeting and away messages** — sent on their own to a new customer, or outside the business hours set per day; they don't count toward the plan.
 - **Scheduled messages** — a text left to go out later, from a minute to 90 days ahead.
 - **Internal notes** — notes among the messages that only the team sees, mentioning members who then get a notification.
+- **Broadcast lists** — up to 50 lists per account, of people it already talks to; one message goes to each of them in their own conversation. People can be added by phone, email or ID document, or from an Excel or CSV file.
+- **The contact's own identifier** — the team can give each contact an identifier of its own (a customer code), never shown to the customer, and write to many people at once from a spreadsheet.
 
 Every one of these is also in the REST API for API tokens, and most in the MCP server.
 
 ## Message requests, blocking and reports
 
-- When an account writes **first** to someone, it reaches them as a **message request**, in a *Solicitudes* tab of their inbox apart from their chats. The account can send at most 3 messages until the person accepts it, by writing back or pressing *Aceptar*, and it doesn't see whether they were read.
+- When an account writes **first** to someone, it reaches them as a **message request**, in a *Solicitudes* tab of their inbox apart from their chats. The account can send at most 3 messages until the person accepts it, by writing back or pressing *Aceptar*, and it doesn't see whether they were read. A person gets new requests from at most 2 accounts a day (`429 customer_requests_exceeded`).
 - The person can **block** the account: it can't write to them any more (its sends answer `blocked_by_customer`) until they unblock it from *Tu cuenta* (`/account`).
 - They can also **report** it, with a reason and an optional note, and block it at the same time. The platform admins are emailed and review the reports at `/admin/reports`, with the last messages of the conversation as they were when it was reported.
 
 ## Webhooks
 
-Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account, when someone votes in a poll, a conversation's labels change, disappearing messages are turned on or off, or the team leaves an internal note. Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in each organization's API documentation.
+Each account can have up to 5 webhooks (in its settings, beside its API keys): Mensaju posts to that https address, signed with HMAC-SHA256, when a message is created or changed, when the customer reads, accepts a request, or blocks or unblocks the account, when someone votes in a poll, a conversation's labels change, disappearing messages are turned on or off, the team leaves an internal note, or someone opens the account's link (`link.visited`). Failed deliveries are retried; every try is shown for a week, and a webhook that fails 50 times in a row is turned off. Only public addresses are reached. The format is in the public API documentation (`/docs#webhooks`).
 
 ## A customer's own data
 
@@ -95,7 +97,7 @@ From *Tu cuenta* (`/account`) a customer downloads everything Mensaju keeps abou
 
 ## Public site
 
-The home page (`/`), the plans (`/pricing`), the terms (`/terms`) and the data policy (`/privacy`) are public, with the same footer. Account links (`/m/<name>`) are public too.
+The home page (`/`, with industries and use cases), the comparisons with other messaging apps (`/compare/<app>`), the plans (`/pricing`), the API documentation (`/docs`), the terms (`/terms`) and the data policy (`/privacy`) are public, with the same footer. Account links (`/m/<name>`) are public too.
 
 ## Approval & Rate Limiting
 
@@ -109,7 +111,7 @@ To prevent spam and abuse before an organization is verified:
 
 ## Account links
 
-Each account has a link, like WhatsApp's `wa.me`, for its website or social networks. A verified organization's accounts have `/m/<organization>/<channel>`, where the channel is chosen in the account's **Enlace** section; until the organization is verified the link is a random sequence. A personal account chooses its whole `/m/<name>`. A link that changes keeps working, and the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send. Accounts can also set their country and time zone in **Perfil**.
+Each account has a link, like WhatsApp's `wa.me`, for its website or social networks. A verified organization's accounts have `/m/<organization>/<channel>`, where the channel is chosen in the account's **Enlace** section; until the organization is verified the link is a random sequence. A personal account chooses its whole `/m/<name>`. A link that changes keeps working, and the link with the account's id always works too. Whoever opens it sees the account and whether it is verified, signs in if needed, and lands in the conversation. `?text=…` leaves a message written for them to send, and `utm_*` tag the campaign: each visit is kept, shown to the team in the chat info, listed by `GET /link-visits` and sent as the `link.visited` webhook. Accounts can also set their country and time zone in **Perfil**.
 
 ## How customers sign in
 
@@ -143,11 +145,11 @@ The web app, emails and notifications are in Spanish, English and Portuguese. Ea
 
 Each organization (with all its accounts) or personal account has a plan. The public page is `/pricing`.
 
-| Plan | Contacts per month | Messages per day | Accounts per organization |
-|---|---|---|---|
-| **Free** (default) | 500 | 100 | 1 |
-| **Premium** | 5,000 | 1,000 | 5 |
-| **Enterprise** | As agreed, or no limit | As agreed, or no limit | No limit |
+| Plan | Contacts per month | Messages per day | Accounts per organization | People per broadcast list |
+|---|---|---|---|---|
+| **Free** (default) | 500 | 100 | 1 | 50 |
+| **Premium** | 5,000 | 1,000 | 5 | 500 |
+| **Enterprise** | As agreed, or no limit | As agreed, or no limit | No limit | As agreed, up to 1,000 |
 
 - A contact is each different customer the team writes to in a calendar month. Messages are those the team sends, API tokens and MCP included; what customers write never counts and is never blocked.
 - At the limit, new messages are refused; with the monthly contacts used up, the team can still write to those already contacted that month. Days and months follow Colombian time. An organization with more accounts than its plan allows keeps them, but can't add another.
@@ -163,6 +165,7 @@ A separate **admin session**, isolated from regular organization/customer accoun
 - Choose the plan of an organization or personal account, with its own limits for Enterprise.
 - Take down an organization's sticker that breaks the rules; it disappears everywhere.
 - Review the accounts customers reported, and dismiss the report or act on it (suspending is done on the account's page).
+- Search organizations, accounts (also by their owner's name) and reports from one box.
 - Every request, decision and change of plan is kept in an audit trail.
 
 Admins are the Clerk users listed in `services/api/src/config/admins.ts` (plus `ADMIN_CLERK_USER_IDS`).
@@ -211,15 +214,16 @@ scripts/     # Local setup
 
 Requires `pnpm` (`pnpm@11.20.0`) and Node `>=22`. Requires local MongoDB
 and Redis (or point `MONGODB_URI`/`REDIS_URL` at hosted instances), plus
-Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, Onurix (SMS) and Atria (WhatsApp)
-API credentials to exercise auth/messaging end-to-end.
+Clerk (one app; admins listed in `services/api/src/config/admins.ts`), Ably, S3, Onurix (SMS), Atria (WhatsApp),
+Resend (email), Cloudflare Turnstile (production only) and KLIPY (GIFs) credentials to exercise everything end-to-end.
 
 ### Quick start
 
 ```bash
 pnpm install
 bash scripts/setup-local-env.sh   # copies .env files + starts Mongo/Redis via docker compose
-pnpm dev                          # builds the packages and runs the monolith on :3000
+pnpm --filter @messages/db --filter @messages/shared-types build
+pnpm --filter @messages/api dev   # the monolith on :3000 (or `pnpm dev:doppler`, below)
 ```
 
 `scripts/setup-local-env.sh` prints which env vars still need to be
@@ -280,12 +284,12 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 - Organizations with several accounts, members, invites and per-account permissions; personal accounts.
 - Customers signing in with Clerk plus a verified phone, a phone code (SMS via Onurix or WhatsApp via
-  Atria) or by writing a code to Mensaju's WhatsApp; Google/Apple token exchange for the future apps.
+  Atria) or by writing a code to Mensaju's WhatsApp; a Google/Apple token exchange (`/auth/oauth/:provider/callback`) that no client uses.
 - Staff- and customer-initiated conversations, attachments, voice notes, stickers, replies, reactions,
   edit/delete/forward, delivery/read status, presence and typing, pin/mute/archive, inbox search.
 - Verification requests and decisions, plans with daily/monthly limits, the 20/hour cap for the unverified.
 - Realtime via Ably, Web Push, FCM/APNs transports, a durable job queue (BullMQ).
-- API tokens, the MCP server, outgoing webhooks, hand-written API docs per organization.
+- API tokens, the MCP server, outgoing webhooks, hand-written public API docs at `/docs`.
 - Message requests, blocking and reporting accounts, and a customer's download and deletion of their data.
 - Spanish, English and Portuguese across the web, emails, SMS and notifications.
 
@@ -312,8 +316,14 @@ Not done / not verifiable without more tooling:
 
 `/api/mcp` is a remote [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, stateless) built with the
 official TypeScript SDK. It takes an account's API token in `Authorization: Bearer snd_…` and offers only the tools
-that token allows: `get_account`; with `messages:read`, `list_conversations`, `get_messages`, `search_messages` and
-`mark_as_read`; with `messages:send`, `reply`, `start_conversation` and `edit_message`.
+that token allows (26 tools, in `services/api/src/lib/mcp.ts`):
+
+- always: `get_account`;
+- with `messages:read`: `list_conversations`, `get_messages`, `search_messages`, `list_labels`, `list_link_visits`, `mark_as_read`;
+- with `messages:send`: `reply`, `start_conversation`, `edit_message`, `send_poll`, `schedule_message`, `list_scheduled_messages`,
+  `cancel_scheduled_message`, `list_notes`, `add_note`, `list_quick_replies`, `set_conversation_labels`, and the broadcast lists:
+  `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`,
+  `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`.
 
 Any MCP client that can send a fixed header works. For example, in Claude Code:
 
@@ -323,7 +333,7 @@ claude mcp add --transport http mensaju https://YOUR_HOST/api/mcp --header "Auth
 
 In claude.ai and the Claude apps, add it as a custom connector with the **API key** sign-in method; the server must be
 reachable from the internet over HTTPS. Clients that only support OAuth, such as ChatGPT, can't connect yet. The guide for users
-is "IA y MCP" in each account's settings and in the organization's API documentation.
+is "IA y MCP" in each account's settings (`/panel/accounts/:id/mcp`) and in the public API documentation (`/docs`).
 
 Tests drive it with a real MCP client, and Claude Code has connected to it. It has not been tried from claude.ai.
 

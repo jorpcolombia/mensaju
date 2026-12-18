@@ -10,7 +10,9 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - The signed-in user's organizations and accounts come from `useMe()` (`lib/me.ts`, shared; call `reload()` after changing one), and the account menu (`AccountSwitcher`) stores the chosen organization/account in `lib/scope.ts`, which filters the staff inbox.
 - Organization and account settings are one route per section inside a layout with a left menu (`components/settings/*`).
 - The API documentation (`components/ApiDocs.tsx`) is public at `/docs`, its only copy, linked from the site footer, each organization's settings and the API keys and webhooks pages, written by hand: update it whenever a route usable with an API token changes. The MCP guide is `components/settings/McpGuide.tsx`.
-- Every account has a public link, `/m/<linkName or id>` (`app/m/[name]`, and `app/m/[name]/[channel]` for a verified organization's `<organization>/<channel>`; both render `components/AccountLinkPage.tsx`, which redirects an old name to the current one); build it with `accountLinkPath`. Message requests and blocked accounts show in a Solicitudes tab in both inboxes (`InboxTabs`, `RequestBanner`). Broadcast lists are at `/conversations/broadcasts`; a customer's own data at `/account`.
+- Every account has a public link, `/m/<linkName or id>` (`app/m/[name]`, and `app/m/[name]/[channel]` for a verified organization's `<organization>/<channel>`; both render `components/AccountLinkPage.tsx`, which redirects an old name to the current one); build it with `accountLinkPath`. Message requests and blocked accounts show in a Solicitudes tab in both inboxes (`InboxTabs`, `RequestBanner`). Broadcast lists are at `/conversations/broadcasts` (people added from an Excel or CSV by `lib/peopleImport.ts`); a customer's own data at `/account`.
+- Public pages: `/` (`INDUSTRIES` in `app/page.tsx`), `/compare/<app>` (`lib/comparisons.ts`, `app/compare/[app]`), `/pricing`, `/terms` and `/privacy` (`lib/legal.ts`), `/docs`. None has `robots.ts` or `sitemap.ts` yet, and the private pages (`/conversations`, `/panel`, `/account`, `/admin`) don't set `robots: { index: false }`; only `/m/…` does. The root layout reads `cookies()` (the language), so every page is rendered on request.
+- Security headers: `helmet()` in `services/api/src/app.ts` only covers `/api`. The pages get none (no CSP, `frame-ancestors`, HSTS), and `next.config.mjs` has no `headers()` yet; a CSP must allow Clerk, Ably's CDN, S3/R2, KLIPY and Turnstile.
 
 ## Languages
 
@@ -21,11 +23,20 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 
 ## Messaging in the browser
 
+- `apiFetch` (`lib/api.ts`) throws `Error("API <path> failed: <status> <body>")`; `friendlyError` (`lib/errors.ts`) finds the code in that text, and a few callers look for `" 401 "` in it. Keep that shape until it becomes a typed error.
+- Caches kept for the tab only and under the session that loaded them: `lib/inboxCache.ts` (first page of each inbox list) and `lib/messageCache.ts` (newest messages of recent threads, also asked for before the click). Another person signing in on the same tab finds nothing.
+- Small shared stores: `lib/live.ts` (typing and online per conversation), `lib/drafts.ts` (half-written texts until the page closes), `lib/teamTools.ts` (an account's labels and quick replies, loaded once), `lib/notifications.ts` (whose session, staff or customer, owns the browser's notifications), `lib/attachmentUrl.ts` (renews expired download links).
+- Many components read `getToken` through a ref (`tokenRef` in `Thread.tsx`) so a new function each render doesn't reconnect Ably or refetch.
+- KLIPY (`lib/klipy.ts`) is searched straight from the browser, as its terms require. Turnstile is `components/Captcha.tsx`: a new `key` for each code asked.
 - Sending goes through `lib/outbox.ts`: the message shows at once, one per conversation goes out at a time, and a failed one waits for a retry. Every send carries a `clientId`, unique per sender, so a retry returns the stored message instead of a copy.
 - `lib/messageList.ts` merges pages, responses and realtime events; never replace the list.
 - Inbox events carry what a row shows (`ConversationChangedEvent`): `lib/conversationList.ts` updates that row and never reloads the list per message. The shared inbox behavior is `lib/inboxEvents.ts`.
 - `POST /conversations/:id/read` is only called while the tab is visible. Inboxes report `POST /conversations/delivered` for unread threads each time they load (`lib/delivered.ts`).
 - `lib/upload.ts` shrinks photos before sending, which also drops their location data. File limits and accepted document types come from `packages/shared-types/src/limits.ts`, shared with the API.
 - `AttachmentView` renews a download link that is missing or expired.
-- Ably: the browser loads the v3 device build from Ably's CDN and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
+- Ably: the browser loads the v3 build from Ably's CDN (`lib/ably.ts`, not bundled: the npm package doesn't build under Next.js; the URL follows the latest v3 and has no `integrity`) and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
 - Web Push uses the service worker in `public/sw.js`.
+
+## Tests
+
+The web has no unit tests and no `test` script: `pnpm test` and CI only typecheck, lint and build it. Its browser coverage is `packages/e2e` (`pnpm test:e2e`, by hand, not in CI; root CLAUDE.md). The pure modules (`lib/messageList.ts`, `lib/conversationList.ts`, `lib/errors.ts`, `lib/peopleImport.ts`, `lib/outbox.ts`, the parser in `components/RichText.tsx`) are where tests would pay first.
