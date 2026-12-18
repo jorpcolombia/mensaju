@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
+import { useStableCallback } from "../lib/useLatest";
 import { combineInboxes, mergeLoaded, withConversation, withOlderPage, type InboxRow } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
@@ -202,6 +203,12 @@ export function StaffInbox({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // The loads below read the filters in use when they run; these keep their effects from re-running
+  // each render (refresh and refreshReceived are new functions every time).
+  const loadNow = useStableCallback(refresh);
+  const loadReceivedNow = useStableCallback(refreshReceived);
+  const loadFailed = useStableCallback((err: unknown) => setError(friendlyError(t, err, t(LOAD_FAILED))));
+
   // Not waiting for the accounts: the API creates the local user on first sign-in either way. Moving
   // between threads loads nothing: realtime keeps the rows and their unread counts true.
   useEffect(() => {
@@ -212,9 +219,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       setNextCursor(cached.nextCursor);
       if (cached.archivedCount !== undefined) setArchivedCount(cached.archivedCount);
     }
-    refresh().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+    loadNow().catch(loadFailed);
+  }, [filters, userId, loadNow, loadFailed]);
 
   useEffect(() => {
     if (!showReceived) return;
@@ -225,9 +231,8 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       if (cached.archivedCount !== undefined) setReceivedArchived(cached.archivedCount);
       if (!archived) setRequests(cachedPage(userId, "requests")?.conversations ?? []);
     }
-    refreshReceived().catch((err) => setError(friendlyError(t, err, t(LOAD_FAILED))));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showReceived, ownToken, archived]);
+    loadReceivedNow().catch(loadFailed);
+  }, [showReceived, ownToken, archived, userId, receivedKey, loadReceivedNow, loadFailed]);
 
   useEffect(() => {
     if (!ownToken) return;

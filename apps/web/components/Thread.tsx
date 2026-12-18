@@ -4,6 +4,7 @@ import {
   DELETE_WINDOW_MS,
   EDIT_WINDOW_MS,
   messagePreview,
+  translatePreview,
   type EditMessageRequest,
   type ListMessagesResponse,
   type ListStarredMessagesResponse,
@@ -17,7 +18,18 @@ import {
   type VotePollRequest,
   type VotePollResponse,
 } from "@messages/shared-types";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { apiFetch } from "../lib/api";
 import { createAblyClient, type AblyChannel, type AblyRealtimeInstance } from "../lib/ably";
 import { friendlyError } from "../lib/errors";
@@ -36,22 +48,25 @@ import {
 } from "../lib/messageList";
 import { dropMessage, sendMessage, useOutbox } from "../lib/outbox";
 import { useStickers } from "../lib/stickers";
+import { useStableCallback } from "../lib/useLatest";
 import { Composer, type ComposerExtra, type ComposerHandle, type ComposerQuickReply, type Panel } from "./Composer";
 import { ContactDialog } from "./ContactDialog";
 import { ConversationInfo } from "./ConversationInfo";
-import { LocationDialog } from "./LocationDialog";
-import { ForwardDialog } from "./ForwardDialog";
 import { ChevronIcon, ClockIcon, EditIcon, ListIcon, TimerIcon, MapPinIcon, PollIcon, UserIcon } from "./Icons";
 import { ScheduleDialog, ScheduledBar, useScheduled } from "./ScheduledMessages";
 import { DisappearingBar, DisappearingDialog, disappearLabel, useDisappearing } from "./Ephemeral";
 import { NoteDialog, NoteItem, useNotes } from "./Notes";
 import { InteractiveDialog } from "./InteractiveDialog";
-import { PollDialog } from "./PollDialog";
-import { MediaViewer } from "./MediaViewer";
 import { MessageBubble, OutgoingBubble, Quote } from "./MessageBubble";
 import { MessageMenu } from "./MessageMenu";
 import { ThreadSearch } from "./ThreadSearch";
 import { useT } from "./I18n";
+
+// Opened by a few people a few times: their code loads when first shown, not with every thread.
+const LocationDialog = dynamic(() => import("./LocationDialog").then((m) => m.LocationDialog));
+const ForwardDialog = dynamic(() => import("./ForwardDialog").then((m) => m.ForwardDialog));
+const PollDialog = dynamic(() => import("./PollDialog").then((m) => m.PollDialog));
+const MediaViewer = dynamic(() => import("./MediaViewer").then((m) => m.MediaViewer));
 
 /** Whether someone can be looking at the page. */
 function useVisible() {
@@ -132,6 +147,8 @@ export function Thread({
   const [away, setAway] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** What screen readers say when the other side writes; the list itself is not a live region. */
+  const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
   const visible = useVisible();
 
@@ -143,9 +160,12 @@ export function Thread({
   const olderRef = useRef<HTMLButtonElement>(null);
   const composerRef = useRef<ComposerHandle>(null);
 
-  const tokenRef = useRef(currentGetToken);
-  tokenRef.current = currentGetToken;
-  const getToken = useCallback(() => tokenRef.current(), []);
+  const getToken = useStableCallback(currentGetToken);
+  const announce = useStableCallback((message: Message) =>
+    setAnnouncement(
+      t("Mensaje nuevo de {0}: {1}", peerName, translatePreview(messagePreview(message), t.language)),
+    ),
+  );
 
   const menuMessage = menu && messages.find((m) => m.id === menu.id);
   const stickers = useStickers(conversationId, getToken, panel === "stickers" || Boolean(menuMessage?.sticker));
@@ -377,6 +397,7 @@ export function Thread({
       channel.subscribe("message.new", (msg) => {
         const message = msg.data as Message;
         setList((current) => withMessage(current, message));
+        if (message.senderType !== viewer) announce(message);
         // A scheduled one went out: it leaves the list of those waiting.
         if (message.clientId?.startsWith("scheduled-")) void reloadScheduledRef.current().catch(() => {});
       });
@@ -432,7 +453,7 @@ export function Thread({
       ably?.close();
       showOnline(conversationId, false);
     };
-  }, [conversationId, getToken, loadLatest, setDisappearAfter, viewer]);
+  }, [conversationId, getToken, loadLatest, setDisappearAfter, viewer, announce]);
 
   // "En línea" means looking at the conversation.
   useEffect(() => {
@@ -464,8 +485,10 @@ export function Thread({
       dropMessage(item);
     }
   }, [outgoing]);
-  const stored = new Set(messages.map((m) => m.clientId));
-  const pending = outgoing.filter((m) => !stored.has(m.clientId));
+  const pending = useMemo(() => {
+    const stored = new Set(messages.map((m) => m.clientId));
+    return outgoing.filter((m) => !stored.has(m.clientId));
+  }, [messages, outgoing]);
 
   function send(content: Parameters<typeof sendMessage>[1]) {
     setError(null);
@@ -596,25 +619,36 @@ export function Thread({
         ]
       : []),
   ];
-  const authorOf = (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName);
+  const authorOf = useCallback(
+    (senderType: Message["senderType"]) => (senderType === viewer ? t("Tú") : peerName),
+    [viewer, t, peerName],
+  );
+  // Stable, so that a message's bubble only renders again when the message changes.
+  const openMenu = useCallback((id: string, anchor: HTMLElement) => setMenu({ id, anchor }), []);
+  const quote = useStableCallback((id: string) => void goTo(id));
+  const tapOption = useStableCallback(tap);
+  const castVote = useStableCallback((message: Message, optionIds: string[]) => void vote(message, optionIds));
   const menuIsMine = menuMessage?.senderType === viewer;
   const menuAge = menuMessage ? Date.now() - Date.parse(menuMessage.createdAt) : 0;
   // The team's notes go among the messages by time, from the oldest message loaded on.
   const since = olderCursor ? messages[0]?.createdAt : undefined;
-  const rows: {
-    key: string;
-    message: Message | null;
-    pending: (typeof pending)[number] | null;
-    note?: ConversationNote;
-  }[] = [
-    ...[
-      ...messages.map((message) => ({ key: message.id, message, pending: null })),
-      ...notes.notes
-        .filter((note) => !since || note.createdAt >= since)
-        .map((note) => ({ key: `note-${note.id}`, message: null, pending: null, note })),
-    ].sort((a, b) => ((a.message ?? a.note)!.createdAt < (b.message ?? b.note)!.createdAt ? -1 : 1)),
-    ...pending.map((item) => ({ key: item.clientId, message: null, pending: item })),
-  ];
+  const rows = useMemo(() => {
+    const list: {
+      key: string;
+      message: Message | null;
+      pending: (typeof pending)[number] | null;
+      note?: ConversationNote;
+    }[] = [
+      ...[
+        ...messages.map((message) => ({ key: message.id, message, pending: null })),
+        ...notes.notes
+          .filter((note) => !since || note.createdAt >= since)
+          .map((note) => ({ key: `note-${note.id}`, message: null, pending: null, note })),
+      ].sort((a, b) => ((a.message ?? a.note)!.createdAt < (b.message ?? b.note)!.createdAt ? -1 : 1)),
+      ...pending.map((item) => ({ key: item.clientId, message: null, pending: item })),
+    ];
+    return list;
+  }, [messages, notes.notes, pending, since]);
   const rowAt = (row: (typeof rows)[number]) => (row.message ?? row.note ?? row.pending)!.createdAt;
 
   return (
@@ -653,7 +687,7 @@ export function Thread({
         {rows.length === 0 && !error && (
           <p className="hilo-vacio">{loaded ? t("Escribe el primer mensaje de esta conversación.") : t("Cargando…")}</p>
         )}
-        <ol aria-live="polite" ref={listRef}>
+        <ol ref={listRef}>
           {rows.map(({ key, message, pending: item, note }, i) => {
             const createdAt = rowAt(rows[i]!);
             const prev = rows[i - 1];
@@ -680,13 +714,13 @@ export function Thread({
                     highlighted={message.id === target}
                     authorOf={authorOf}
                     getToken={getToken}
-                    onMenu={(anchor) => setMenu({ id: message.id, anchor })}
-                    onQuote={(id) => void goTo(id)}
+                    onMenu={openMenu}
+                    onQuote={quote}
                     onOpenMedia={setViewing}
                     viewer={viewer}
                     peerName={peerName}
-                    onTap={(optionId) => tap(message, optionId)}
-                    onVote={(optionIds) => void vote(message, optionIds)}
+                    onTap={tapOption}
+                    onVote={castVote}
                   />
                 ) : (
                   <OutgoingBubble message={item!} changes={changes} authorOf={authorOf} />
@@ -750,6 +784,9 @@ export function Thread({
       )}
       <p className="anuncio" role="status">
         {notice}
+      </p>
+      <p className="visually-hidden" aria-live="polite">
+        {announcement}
       </p>
       {banner}
       {canWrite && <DisappearingBar afterMs={disappearAfter} onOpen={() => setComposing("disappearing")} />}

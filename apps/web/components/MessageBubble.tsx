@@ -9,7 +9,7 @@ import {
   type MessageReply,
   type Sticker,
 } from "@messages/shared-types";
-import type { HTMLAttributes, LiHTMLAttributes, ReactNode } from "react";
+import { memo, type HTMLAttributes, type LiHTMLAttributes, type ReactNode } from "react";
 import { friendlyError } from "../lib/errors";
 import type { Text } from "../lib/i18n";
 import { formatDateTime, formatTime } from "../lib/labels";
@@ -22,7 +22,7 @@ import { ContactCard } from "./ContactCard";
 import { InteractiveOptions, PollCard } from "./Interactive";
 import { ViewOnceCard } from "./Ephemeral";
 import { ChevronIcon, ClockIcon, ForwardIcon, MapPinIcon, StarIcon, Ticks, TimerIcon } from "./Icons";
-import { mapUrl } from "./LocationDialog";
+import { mapUrl } from "../lib/maps";
 import { RichText } from "./RichText";
 import { useT } from "./I18n";
 
@@ -142,7 +142,11 @@ function Bubble({
   );
 }
 
-export function MessageBubble({
+/**
+ * A stored message. Memoized: a thread re-renders on every event, so its callbacks are stable and take
+ * the message (or its id) instead of being made for each one.
+ */
+export const MessageBubble = memo(function MessageBubble({
   message: m,
   mine,
   starred = false,
@@ -163,8 +167,8 @@ export function MessageBubble({
   viewer: Message["senderType"];
   peerName: string;
   /** Sends the customer's answer to a team's buttons or list. */
-  onTap: (optionId: string) => void;
-  onVote: (optionIds: string[]) => void;
+  onTap: (message: Message, optionId: string) => void;
+  onVote: (message: Message, optionIds: string[]) => void;
   /** The reader starred it. */
   starred?: boolean;
   /** The one before is from the other side. */
@@ -172,13 +176,14 @@ export function MessageBubble({
   highlighted: boolean;
   authorOf: (senderType: Message["senderType"]) => string;
   getToken: () => Promise<string | null>;
-  onMenu: (anchor: HTMLElement) => void;
+  onMenu: (messageId: string, anchor: HTMLElement) => void;
   onQuote: (messageId: string) => void;
   /** With the s3Key of the photo or video. */
   onOpenMedia: (s3Key: string) => void;
 }) {
   const t = useT();
-  const press: HTMLAttributes<HTMLElement> = useLongPress(onMenu);
+  const openMenu = (anchor: HTMLElement) => onMenu(m.id, anchor);
+  const press: HTMLAttributes<HTMLElement> = useLongPress(openMenu);
   const reactions = [...new Set([m.reactions?.agent, m.reactions?.customer].filter((e) => e !== undefined))];
   const both = m.reactions?.agent && m.reactions.customer;
 
@@ -212,9 +217,9 @@ export function MessageBubble({
         m.viewOnce ? (
           <ViewOnceCard message={m} mine={mine} getToken={getToken} />
         ) : m.poll ? (
-          <PollCard poll={m.poll} viewer={viewer} peerName={peerName} onVote={onVote} />
+          <PollCard poll={m.poll} viewer={viewer} peerName={peerName} onVote={(optionIds) => onVote(m, optionIds)} />
         ) : (
-          m.interactive && <InteractiveOptions interactive={m.interactive} onTap={mine ? undefined : onTap} />
+          m.interactive && <InteractiveOptions interactive={m.interactive} onTap={mine ? undefined : (optionId) => onTap(m, optionId)} />
         )
       }
       quote={
@@ -267,7 +272,7 @@ export function MessageBubble({
         type="button"
         className="opciones-mensaje"
         aria-label={t("Opciones del mensaje")}
-        onClick={(e) => onMenu(e.currentTarget.parentElement!)}
+        onClick={(e) => openMenu(e.currentTarget.parentElement!)}
       >
         <ChevronIcon />
       </button>
@@ -276,7 +281,7 @@ export function MessageBubble({
           type="button"
           className="reacciones"
           aria-label={t("Reacciones: {0}", reactions.join(" "))}
-          onClick={(e) => onMenu(e.currentTarget.parentElement!)}
+          onClick={(e) => openMenu(e.currentTarget.parentElement!)}
         >
           {reactions.join("")}
           {both && <span>2</span>}
@@ -284,7 +289,7 @@ export function MessageBubble({
       )}
     </Bubble>
   );
-}
+});
 
 export function OutgoingBubble({
   message: m,

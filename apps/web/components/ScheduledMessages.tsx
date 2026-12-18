@@ -8,8 +8,9 @@ import {
   type ScheduledMessageResponse,
   type ScheduleMessageRequest,
 } from "@messages/shared-types";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
+import { useStableCallback } from "../lib/useLatest";
 import { friendlyError } from "../lib/errors";
 import { formatDateTime } from "../lib/labels";
 import { ClockIcon, CloseIcon } from "./Icons";
@@ -24,19 +25,19 @@ function toLocalInput(date: Date): string {
 /** What the team left to go out later in a thread: a bar above the composer, the list and a dialog to add one. */
 export function useScheduled(conversationId: string, getToken: () => Promise<string | null>, enabled: boolean) {
   const [scheduled, setScheduled] = useState<ScheduledMessage[]>([]);
-  async function reload() {
+  const token = useStableCallback(getToken);
+  const reload = useCallback(async () => {
     const { scheduled: list } = await apiFetch<ListScheduledMessagesResponse>(
       `/conversations/${conversationId}/scheduled`,
-      await getToken(),
+      await token(),
     );
     setScheduled(list);
-  }
+  }, [conversationId, token]);
   useEffect(() => {
     if (!enabled) return;
     setScheduled([]);
     reload().catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, enabled]);
+  }, [enabled, reload]);
   return { scheduled, reload };
 }
 

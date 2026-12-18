@@ -589,6 +589,7 @@ export const en = {
   "Resultado más reciente": "Newer result",
   "Cerrar la búsqueda": "Close search",
   // components/Thread.tsx
+  "Mensaje nuevo de {0}: {1}": "New message from {0}: {1}",
   "No pudimos cargar la conversación. Recarga la página.":
     "We couldn't load the conversation. Reload the page.",
   "No pudimos cambiar el mensaje. Inténtalo de nuevo.":

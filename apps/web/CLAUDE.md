@@ -29,6 +29,8 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - `AttachmentView` renews a download link that is missing or expired.
 - Ably: the browser loads the v3 device build from Ably's CDN, at an exact version with its SRI hash (`ABLY_CDN_URL` and `ABLY_SRI` in `lib/ably.ts`), and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
 - To move Ably to a newer version: read the version in the first lines of `https://cdn.ably.com/lib/ably.min-3.js`, download `https://cdn.ably.com/lib/ably.min-3.<x>.<y>.js`, hash it with `openssl dgst -sha384 -binary <file> | openssl base64 -A`, and set both constants; check in the browser that realtime and presence still work (a wrong hash blocks the script and live updates stop).
+- The thread renders often (every realtime event): `MessageBubble` is memoized, so what Thread passes it must be stable (callbacks take the message or its id; build them with `useCallback` or `useStableCallback`), and its rows are computed with `useMemo`. The message list is not a live region: a visually hidden one announces only what the other side writes. Dialogs and panels opened now and then (location, poll, forward, media viewer, KLIPY) load with `next/dynamic`.
+- `lib/useLatest.ts`: `useLatest(value)` is a ref with the last render's value, and `useStableCallback(fn)` a function of fixed identity that calls the last `fn`. Use them instead of disabling `react-hooks/exhaustive-deps` when an effect must not re-run because a callback (Clerk's `getToken`, a reload function) changes identity.
 - Web Push uses the service worker in `public/sw.js`.
 
 ## Security headers

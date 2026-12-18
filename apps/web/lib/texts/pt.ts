@@ -593,6 +593,7 @@ export const pt: Record<Text, string> = {
   "Resultado más reciente": "Resultado mais recente",
   "Cerrar la búsqueda": "Fechar a busca",
   // components/Thread.tsx
+  "Mensaje nuevo de {0}: {1}": "Nova mensagem de {0}: {1}",
   "No pudimos cargar la conversación. Recarga la página.":
     "Não conseguimos carregar a conversa. Recarregue a página.",
   "No pudimos cambiar el mensaje. Inténtalo de nuevo.":
