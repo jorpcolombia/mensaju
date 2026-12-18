@@ -68,7 +68,7 @@ export function ForwardDialog({
     try {
       clientId.current ??= crypto.randomUUID();
       // `clientId` is optional for the API (older servers ignore it).
-      const body: ForwardMessageRequest & { clientId: string } = { conversationIds: chosen, clientId: clientId.current };
+      const body: ForwardMessageRequest = { conversationIds: chosen, clientId: clientId.current };
       const { messages } = await apiFetch<ForwardMessageResponse>(`/messages/${message.id}/forward`, await getToken(), {
         method: "POST",
         body: JSON.stringify(body),
