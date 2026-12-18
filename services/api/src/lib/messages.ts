@@ -482,7 +482,7 @@ export async function markConversationRead(req: Request, conversationId: string)
           ...(hidden ? { receiptHidden: true } : {}),
         },
       },
-    ]);
+    ], { updatePipeline: true });
     await publish(
       conversationChannelName(String(conversation._id)),
       hidden ? "messages.delivered" : "messages.read",
@@ -612,7 +612,7 @@ export async function updateMessageStatus(
               },
       },
     ],
-    { new: true },
+    { new: true, updatePipeline: true },
   );
   if (!updated) {
     // Already there or further: nothing changes, and nobody is told.

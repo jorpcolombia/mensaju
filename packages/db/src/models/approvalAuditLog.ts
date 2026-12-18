@@ -45,14 +45,13 @@ const approvalAuditLogSchema = new Schema<ApprovalAuditLogDoc>(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-approvalAuditLogSchema.pre("validate", function (next) {
+approvalAuditLogSchema.pre("validate", function () {
   if (Boolean(this.organizationId) === Boolean(this.accountId)) {
-    return next(new Error("audit log entry needs exactly one of organizationId / accountId"));
+    throw new Error("audit log entry needs exactly one of organizationId / accountId");
   }
   if (this.action === "request" ? !this.requestedBy : !this.adminId) {
-    return next(new Error("audit log entry needs the acting user or admin"));
+    throw new Error("audit log entry needs the acting user or admin");
   }
-  next();
 });
 
 approvalAuditLogSchema.index({ organizationId: 1, createdAt: -1 });

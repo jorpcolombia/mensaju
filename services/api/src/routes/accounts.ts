@@ -511,7 +511,7 @@ accountsRouter.delete(
 /** Plain http only while developing, to try it against a local server. */
 const urlProblem = (url: string) => webhookUrlProblem(url, { allowHttp: process.env.NODE_ENV !== "production" });
 
-async function loadWebhook(accountId: unknown, webhookId: string | undefined) {
+async function loadWebhook(accountId: Types.ObjectId, webhookId: string | undefined) {
   if (!webhookId || !Types.ObjectId.isValid(webhookId)) return null;
   return Webhook.findOne({ _id: webhookId, accountId });
 }

@@ -12,12 +12,3 @@ allowBuilds:
 overrides:
   # next@15 pins postcss 8.4.31 exactly.
   "next>postcss": ^8.5.35
-  # mongoose@8 asks for mongodb ~6.20.0; 6.22 fixes the timeout that could hand
-  # one user's replies to another (GHSA-77w5-j825-v4qm) and is a minor bump.
-  "mongoose>mongodb": ^6.22.0
-auditConfig:
-  ignoreGhsas:
-    # mongodb driver SRV validation (critical): fixed only in driver 7.8+, which
-    # needs mongoose 9 — a migration of its own (types in services/api and pre
-    # hooks without `next` in packages/db). Remove this once on mongoose 9.
-    - GHSA-qmhq-mh7j-xr7c

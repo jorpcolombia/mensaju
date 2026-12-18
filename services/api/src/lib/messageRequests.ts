@@ -5,7 +5,7 @@ import {
   PLAN_TIME_ZONE,
   type ConversationChangedEvent,
 } from "@messages/shared-types";
-import type { HydratedDocument } from "mongoose";
+import type { HydratedDocument, Types } from "mongoose";
 import { notificationsChannelName, publish } from "./ably.js";
 import { HttpError } from "./httpError.js";
 import { redis } from "./redis.js";
@@ -18,7 +18,7 @@ import { emitWebhookEvent } from "./webhooks.js";
 type Thread = HydratedDocument<ConversationDoc>;
 
 /** Throws unless the account's team may write in this conversation now. */
-export async function assertTeamMayWrite(conversation: Pick<ConversationDoc, "blockedAt" | "requestedAt"> & { _id: unknown }): Promise<void> {
+export async function assertTeamMayWrite(conversation: Pick<ConversationDoc, "blockedAt" | "requestedAt"> & { _id: Types.ObjectId }): Promise<void> {
   if (conversation.blockedAt) throw new HttpError(403, "blocked_by_customer");
   if (conversation.requestedAt) {
     // Deleted ones count too, or deleting would let a team write without end.

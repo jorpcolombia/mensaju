@@ -125,7 +125,7 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
  * evidence against the account.
  */
 export async function deleteCustomer(customerId: string): Promise<void> {
-  const owner = { ownerType: "customer", ownerId: new Types.ObjectId(customerId) };
+  const owner = { ownerType: "customer" as const, ownerId: new Types.ObjectId(customerId) };
   const conversations = await Conversation.find({ customerId }).select("_id");
   // Queued first: if the queue is down the request fails with nothing deleted, and can be tried
   // again (after deleting, their session no longer works). Each job is safe to run twice.
