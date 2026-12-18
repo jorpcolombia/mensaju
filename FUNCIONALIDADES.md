@@ -37,12 +37,12 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
 
 ### Modo claro y modo oscuro
-- **Qué hace:** la web se ve en claro u oscuro. Por defecto sigue el sistema del dispositivo; cualquiera lo cambia con el botón de tema de la barra superior (Claro, Oscuro o Como el sistema), en todas las páginas, y el cambio se aplica al instante sin recargar. Las pantallas de Clerk (ingreso, cuenta) siguen el mismo tema.
+- **Qué hace:** la web se ve en claro u oscuro. Se elige en las opciones de la cuenta: el equipo en el menú de su usuario, «Administrar cuenta» → «Apariencia» (una página dentro de la ventana de Clerk); el cliente en «Tu cuenta» (`/account`) → «Apariencia». Opciones: Claro, Oscuro o Como el dispositivo. Hasta que la persona elige, la web se ve en claro, también en las páginas públicas. El cambio se aplica al instante sin recargar, y las pantallas de Clerk siguen el mismo tema.
 - **Reglas:**
-  - La elección se guarda en la cookie `theme` (solo en ese navegador); sin ella manda el sistema. El servidor pinta la página ya en el tema elegido y un script en `<head>` decide el del sistema antes de dibujarla, así no parpadea.
+  - La elección se guarda en la cookie `theme` (`light`, `dark` o `system`), solo en ese navegador; sin ella, claro. El servidor pinta la página ya en el tema elegido y, con «Como el dispositivo», un script en `<head>` lo decide antes de dibujarla, así no parpadea.
   - Los colores salen solo de los tokens de `app/globals.css` (`:root` y `:root[data-theme="dark"]`). El amarillo mango solo resalta (contadores, foco, sello, una barra lateral en lo que necesita atención); nunca es fondo.
-  - No pasa por la API: es una preferencia del navegador. La app Android sigue el tema del sistema.
-- **Código:** `apps/web/lib/theme.ts`, `apps/web/components/ThemeMenu.tsx`, `apps/web/app/layout.tsx`, `apps/web/app/globals.css`.
+  - No pasa por la API: es una preferencia del navegador, no viaja entre dispositivos. La app Android sigue el tema del sistema.
+- **Código:** `apps/web/lib/theme.ts`, `apps/web/components/ThemeOptions.tsx`, `apps/web/components/StaffUserButton.tsx`, `apps/web/app/account/page.tsx`, `apps/web/app/layout.tsx`, `apps/web/app/globals.css`.
 
 ### Idiomas
 - **Qué hace:** la web, los correos, los SMS y las notificaciones salen en español, inglés o portugués.

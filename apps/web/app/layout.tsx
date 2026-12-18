@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { I18nProvider } from "../components/I18n";
 import { StaffSignOut } from "../components/StaffSignOut";
 import { dictionaryOf, getLanguage, getT } from "../lib/i18nServer";
-import { isTheme, THEME_COOKIE, THEME_SCRIPT } from "../lib/theme";
+import { serverTheme, THEME_COOKIE, THEME_SCRIPT } from "../lib/theme";
 import "./globals.css";
 
 const titular = Gabarito({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-titular" });
@@ -32,13 +32,13 @@ export const viewport: Viewport = { themeColor: "#0f3d3e" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getLanguage();
-  const theme = (await cookies()).get(THEME_COOKIE)?.value;
+  const theme = serverTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    // THEME_SCRIPT sets data-theme before React hydrates when the system decides it.
+    // Light until the person chooses; THEME_SCRIPT sets it before React hydrates when the device decides.
     <html
       lang={language}
       className={`${titular.variable} ${texto.variable}`}
-      data-theme={isTheme(theme) ? theme : undefined}
+      data-theme={theme}
       suppressHydrationWarning
     >
       <head>

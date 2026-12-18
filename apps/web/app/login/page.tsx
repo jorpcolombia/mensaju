@@ -7,7 +7,6 @@ import { Brand } from "../../components/Brand";
 import { CustomerLogin } from "../../components/CustomerLogin";
 import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
-import { ThemeMenu } from "../../components/ThemeMenu";
 import { useCustomerSession } from "../../lib/customerAuth";
 
 /** The one way in, for people and for teams: with their phone, or with Google or their email. */
@@ -27,7 +26,6 @@ export default function EnterPage() {
       <header className="barra">
         <Brand />
         <div className="fin">
-          <ThemeMenu />
           <LanguageMenu />
         </div>
       </header>

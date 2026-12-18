@@ -4,7 +4,6 @@ import type { Text } from "../lib/i18n";
 import { Brand } from "./Brand";
 import { SignIn } from "./SignIn";
 import { LanguageMenu } from "./LanguageMenu";
-import { ThemeMenu } from "./ThemeMenu";
 import { LegalNotice } from "./LegalNotice";
 import { useT } from "./I18n";
 
@@ -16,7 +15,6 @@ export function SignInGate({ title, text }: { title: Text; text: Text }) {
       <header className="barra">
         <Brand />
         <div className="fin">
-          <ThemeMenu />
           <LanguageMenu />
         </div>
       </header>

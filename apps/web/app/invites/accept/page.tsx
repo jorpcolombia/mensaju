@@ -7,7 +7,6 @@ import { Suspense, useState } from "react";
 import { Brand } from "../../../components/Brand";
 import { LegalNotice } from "../../../components/LegalNotice";
 import { SignIn } from "../../../components/SignIn";
-import { ThemeMenu } from "../../../components/ThemeMenu";
 import { apiFetch } from "../../../lib/api";
 import { friendlyError } from "../../../lib/errors";
 import { useT } from "../../../components/I18n";
@@ -78,9 +77,6 @@ export default function AcceptInvitePage() {
     <div className="umbral">
       <header className="barra">
         <Brand />
-        <div className="fin">
-          <ThemeMenu />
-        </div>
       </header>
       <main>
         <h1>{t("Te invitaron a una organización")}</h1>

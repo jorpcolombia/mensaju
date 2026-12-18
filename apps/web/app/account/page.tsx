@@ -14,7 +14,7 @@ import { Avatar } from "../../components/Avatar";
 import { Brand } from "../../components/Brand";
 import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
-import { ThemeMenu } from "../../components/ThemeMenu";
+import { ThemeOptions } from "../../components/ThemeOptions";
 import { apiFetch } from "../../lib/api";
 import { useCustomerSession } from "../../lib/customerAuth";
 import { friendlyError } from "../../lib/errors";
@@ -123,7 +123,6 @@ export default function CustomerAccountPage() {
       <header className="barra">
         <Brand href="/conversations" />
         <div className="fin">
-          <ThemeMenu />
           <LanguageMenu />
         </div>
       </header>
@@ -136,6 +135,14 @@ export default function CustomerAccountPage() {
               {error}
             </p>
           )}
+
+          <section>
+            <h2>{t("Apariencia")}</h2>
+            <p className="muted">{t("Solo en este navegador.")}</p>
+            <div className="stack">
+              <ThemeOptions />
+            </div>
+          </section>
 
           <section>
             <h2>{t("Privacidad")}</h2>

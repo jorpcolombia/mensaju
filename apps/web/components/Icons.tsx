@@ -141,18 +141,6 @@ export const SunIcon = () => (
     <path d="M12 2.500v2M12 19.500v2M4.600 4.600l1.400 1.400M18 18l1.400 1.400M2.500 12h2M19.500 12h2M4.600 19.400 6 18M18 6l1.400-1.400" />
   </svg>
 );
-export const MoonIcon = () => (
-  <svg {...line}>
-    <path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z" />
-  </svg>
-);
-/** A screen: whatever the system says. */
-export const MonitorIcon = () => (
-  <svg {...line}>
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M8 20h8M12 16v4" />
-  </svg>
-);
 export const SearchIcon = () => (
   <svg {...line}>
     <circle cx="11" cy="11" r="6.500" />

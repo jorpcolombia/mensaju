@@ -1,6 +1,6 @@
 /* Mensaju: petróleo (structure), niebla (ground), mango only to highlight what is yours or needs you, never as a
-   ground. Two themes: light by default, dark when the person chooses it or their system prefers it (data-theme on
-   <html>, set by the server from the theme cookie and by the script in app/layout.tsx). Only these tokens change. */
+   ground. Two themes: light until the person chooses in their account's options (data-theme on <html>, set
+   by the server from the theme cookie and by the script in app/layout.tsx). Only these tokens change. */
 :root {
   color-scheme: light;
   --marca: #0d3b3c;          /* the brand's dark grounds: top bar, footer, home; white on it in both themes */
@@ -637,6 +637,10 @@ button.cita { cursor: pointer; }
 .quien h1 + p { margin-top: 0; }
 .sin-sello { margin-top: 20px; padding: 12px 16px; border-radius: var(--radio); background: var(--niebla); }
 .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+.opciones.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Appearance, inside Clerk's account window, whose own styles don't reach it. */
+.perfil-apariencia { display: grid; gap: 16px; font-family: var(--texto); color: var(--tinta); }
+.perfil-apariencia h1 { font-size: 1.1rem; }
 .opciones legend { margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .opciones label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1.5px solid var(--borde); border-radius: var(--radio); cursor: pointer; }
 .opciones input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -773,10 +777,6 @@ button.cita { cursor: pointer; }
 .idioma { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .idioma:hover, .idioma[aria-expanded="true"] { background: rgb(255 255 255 / .12); }
 .idioma svg { width: 18px; height: 18px; }
-.tema { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.tema:hover, .tema[aria-expanded="true"] { background: rgb(255 255 255 / .12); }
-.tema svg { width: 22px; height: 22px; }
-.idiomas button > svg { width: 22px; height: 22px; flex: none; }
 .idiomas { display: grid; min-width: 190px; }
 .idiomas button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 12px; background: none; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
 .idiomas button:hover { background: var(--niebla); }

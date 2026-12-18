@@ -1,27 +1,33 @@
 /**
- * Light or dark. The choice is kept in a cookie so the server writes it on <html> and the page arrives in it;
- * without one the app follows the system, which only the browser knows, so THEME_SCRIPT decides it before the
- * page is painted and again whenever the system changes.
+ * Light or dark, chosen in the account's options (Clerk's account window for the team, /account for customers).
+ * Until someone chooses, it is light. The choice is kept in a cookie so the server writes it on <html> and the
+ * page arrives in it; "system" follows the device, which only the browser knows, so THEME_SCRIPT decides it
+ * before the page is painted and again whenever the device changes.
  */
 export const THEME_COOKIE = "theme";
 
 export type Theme = "light" | "dark";
 export type ThemeChoice = Theme | "system";
 
-export const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
+export const isThemeChoice = (value: unknown): value is ThemeChoice =>
+  value === "light" || value === "dark" || value === "system";
+
+/** What the server can write on <html>: the theme itself, or nothing when the device decides it. */
+export const serverTheme = (cookie: string | undefined): Theme | undefined =>
+  cookie === "dark" ? "dark" : cookie === "system" ? undefined : "light";
 
 const CHANGED = "theme-changed";
 
-/** Runs first thing in <head>: sets data-theme from the cookie, or from the system when there is none. */
+/** Runs first thing in <head>: sets data-theme from the cookie, light without one. */
 export const THEME_SCRIPT = `(() => {
   const root = document.documentElement;
-  const system = matchMedia("(prefers-color-scheme: dark)");
+  const device = matchMedia("(prefers-color-scheme: dark)");
   const apply = () => {
-    const chosen = /(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/.exec(document.cookie);
-    root.dataset.theme = chosen ? chosen[1] : system.matches ? "dark" : "light";
+    const chosen = /(?:^|; )${THEME_COOKIE}=(light|dark|system)(?:;|$)/.exec(document.cookie)?.[1] ?? "light";
+    root.dataset.theme = chosen === "system" ? (device.matches ? "dark" : "light") : chosen;
   };
   apply();
-  system.addEventListener("change", apply);
+  device.addEventListener("change", apply);
   addEventListener("${CHANGED}", apply);
 })();`;
 
@@ -32,14 +38,11 @@ export function readThemeChoice(): ThemeChoice {
     .split("; ")
     .find((cookie) => cookie.startsWith(`${THEME_COOKIE}=`))
     ?.slice(THEME_COOKIE.length + 1);
-  return isTheme(value) ? value : "system";
+  return isThemeChoice(value) ? value : "light";
 }
 
 /** Changes the theme at once, without reloading: only the colour tokens in globals.css depend on it. */
 export function chooseTheme(choice: ThemeChoice) {
-  document.cookie =
-    choice === "system"
-      ? `${THEME_COOKIE}=; path=/; max-age=0; samesite=lax`
-      : `${THEME_COOKIE}=${choice}; path=/; max-age=${YEAR}; samesite=lax`;
+  document.cookie = `${THEME_COOKIE}=${choice}; path=/; max-age=${YEAR}; samesite=lax`;
   dispatchEvent(new Event(CHANGED));
 }

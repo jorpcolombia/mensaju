@@ -21,7 +21,6 @@ import { FirstLanguage } from "./FirstLanguage";
 import { Flag } from "./Flag";
 import { I18nProvider } from "./I18n";
 import { LanguageMenu } from "./LanguageMenu";
-import { ThemeMenu } from "./ThemeMenu";
 import { translator } from "../lib/i18n";
 import { dictionaryOf, getChosenLanguage, getLanguage } from "../lib/i18nServer";
 
@@ -80,7 +79,6 @@ export async function AccountLinkPage({ name, query }: Props) {
         <header className="barra">
           <Brand />
           <div className="fin">
-            <ThemeMenu />
             <LanguageMenu />
           </div>
         </header>
