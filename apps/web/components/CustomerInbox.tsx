@@ -11,7 +11,7 @@ import type {
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError } from "../lib/api";
 import { useCustomerSession } from "../lib/customerAuth";
 import { mergeLoaded, withConversation } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
@@ -73,8 +73,9 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     }
   }
 
-  // Also reloads when moving between threads, so the unread counts stay true, and when the language
-  // changes, of which the server takes note here.
+  // Reloads when the language changes, of which the server takes note here, but not when moving between
+  // threads: realtime events (conversation.read, new messages) keep the unread counts true.
+  const theirs = isTheirs(pathname);
   useEffect(() => {
     if (!ready) return;
     // One kept by a Clerk user who has since signed out is not for whoever uses this device now.
@@ -83,18 +84,22 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       router.replace("/login");
       return;
     }
-    if (!isTheirs(pathname)) {
+    if (!theirs) {
       router.replace("/conversations");
       return;
     }
+    // A response that arrives after the session, the folder or the language changed is not shown.
+    let stale = false;
     void (async () => {
       try {
         await refresh();
         const dir = await apiFetch<ListAccountDirectoryResponse>("/accounts/directory", await getToken());
+        if (stale) return;
         setDirectory(dir.accounts);
         setLoaded(true);
       } catch (err) {
-        if (String(err).includes(" 401 ")) {
+        if (stale) return;
+        if (isApiError(err, 401)) {
           // An expired or revoked session: send the customer back to sign in.
           signOut();
           router.replace("/login");
@@ -103,8 +108,11 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
         }
       }
     })();
+    return () => {
+      stale = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, session?.customerId, activeId, archived, t, pathname]);
+  }, [ready, session?.customerId, archived, t, theirs]);
 
   useInboxEvents({
     channels: session ? `customer:${session.customerId}:notifications` : "",

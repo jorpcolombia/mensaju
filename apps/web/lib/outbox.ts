@@ -54,9 +54,22 @@ const aborts = new Map<string, AbortController>();
 /** Each conversation sends one message at a time, to keep their order. */
 const queues = new Map<string, Promise<void>>();
 
+/**
+ * The file as picked here, by its S3 key, so what one just sent is not downloaded back. Only the last
+ * MAX_LOCAL_URLS stay: each holds its file in memory, and an older one is downloaded like any other.
+ */
 const localUrls = new Map<string, string>();
-/** The file as picked here, so what one just sent is not downloaded back. */
+const MAX_LOCAL_URLS = 30;
 export const localAttachmentUrl = (s3Key: string) => localUrls.get(s3Key);
+
+function keepLocalUrl(s3Key: string, url: string) {
+  localUrls.set(s3Key, url);
+  for (const [key, old] of localUrls) {
+    if (localUrls.size <= MAX_LOCAL_URLS) break;
+    localUrls.delete(key);
+    URL.revokeObjectURL(old);
+  }
+}
 
 function change(conversationId: string, update: (list: OutgoingMessage[]) => OutgoingMessage[]) {
   outbox = new Map(outbox).set(conversationId, update(outbox.get(conversationId) ?? EMPTY));
@@ -68,7 +81,8 @@ const patch = (item: OutgoingMessage, changes: Partial<OutgoingMessage>) =>
   );
 
 async function deliver(item: OutgoingMessage) {
-  const token = await getTokens.get(item.clientId)!();
+  // Clerk's tokens last about a minute and a video can take longer to go up: each request asks for one.
+  const getToken = getTokens.get(item.clientId)!;
   const abort = new AbortController();
   aborts.set(item.clientId, abort);
   const total = item.files.reduce((sum, { file }) => sum + file.size, 0);
@@ -81,14 +95,13 @@ async function deliver(item: OutgoingMessage) {
   const done = uploads.get(item.clientId) ?? [];
   uploads.set(item.clientId, done);
   await Promise.all(
-    item.files.map(async ({ file, url }, i) => {
+    item.files.map(async ({ file }, i) => {
       if (done[i]) return onProgress(i, file.size);
-      const attachment = await uploadAttachment(file, { conversationId: item.conversationId }, token, {
+      const attachment = await uploadAttachment(file, { conversationId: item.conversationId }, await getToken(), {
         voice: item.voice,
         signal: abort.signal,
         onProgress: (bytes) => onProgress(i, bytes),
       });
-      localUrls.set(attachment.s3Key, url);
       done[i] = attachment;
     }),
   );
@@ -109,7 +122,7 @@ async function deliver(item: OutgoingMessage) {
     text: item.interactiveReply ? undefined : item.text,
     replyToId: item.interactiveReply ? undefined : item.replyTo?.messageId,
   };
-  const { message } = await apiFetch<SendMessageResponse>("/messages", token, {
+  const { message } = await apiFetch<SendMessageResponse>("/messages", await getToken(), {
     method: "POST",
     body: JSON.stringify(body),
   });
@@ -121,7 +134,10 @@ function queue(item: OutgoingMessage) {
     // Given up on while it waited for its turn.
     if (!getTokens.has(item.clientId)) return;
     try {
-      patch(item, { sent: await deliver(item) });
+      const sent = await deliver(item);
+      // Its thread shows the stored message with the files picked here; see localUrls.
+      uploads.get(item.clientId)?.forEach(({ s3Key }, i) => keepLocalUrl(s3Key, item.files[i]!.url));
+      patch(item, { sent });
       uploads.delete(item.clientId);
       getTokens.delete(item.clientId);
     } catch (err) {
@@ -187,13 +203,16 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** What is on its way out in a conversation, as `useOutbox` shows it. */
+export const outgoingMessages = (conversationId: string): OutgoingMessage[] => outbox.get(conversationId) ?? EMPTY;
+
 export function useOutbox(conversationId: string): OutgoingMessage[] {
   return useSyncExternalStore(
     (notify) => {
       listeners.add(notify);
       return () => void listeners.delete(notify);
     },
-    () => outbox.get(conversationId) ?? EMPTY,
+    () => outgoingMessages(conversationId),
     () => EMPTY,
   );
 }

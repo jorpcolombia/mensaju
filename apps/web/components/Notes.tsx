@@ -10,6 +10,7 @@ import type {
 } from "@messages/shared-types";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
+import { useStableCallback } from "../lib/useLatest";
 import { friendlyError } from "../lib/errors";
 import { formatTime } from "../lib/labels";
 import { useMe } from "../lib/me";
@@ -23,19 +24,19 @@ import { useT } from "./I18n";
  */
 export function useNotes(conversationId: string, getToken: () => Promise<string | null>, enabled: boolean) {
   const [notes, setNotes] = useState<ConversationNote[]>([]);
+  const token = useStableCallback(getToken);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     setNotes([]);
     void (async () => {
-      const page = await apiFetch<ListNotesResponse>(`/conversations/${conversationId}/notes`, await getToken());
+      const page = await apiFetch<ListNotesResponse>(`/conversations/${conversationId}/notes`, await token());
       if (live) setNotes((known) => merge(known, page.notes));
     })().catch(() => {});
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, enabled]);
+  }, [conversationId, enabled, token]);
   return {
     notes,
     added: (note: ConversationNote) => setNotes((known) => merge(known, [note])),
@@ -117,14 +118,16 @@ export function NoteDialog({
   const [mentions, setMentions] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const token = useStableCallback(getToken);
   useEffect(() => {
     ref.current!.showModal();
+  }, []);
+  useEffect(() => {
     void (async () => {
-      const { members } = await apiFetch<ListTeamResponse>(`/conversations/${conversationId}/team`, await getToken());
+      const { members } = await apiFetch<ListTeamResponse>(`/conversations/${conversationId}/team`, await token());
       setTeam(members);
     })().catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [conversationId, token]);
   const others = team.filter((m) => m.id !== me?.user.id);
   return (
     <dialog ref={ref} className="dialogo" aria-labelledby="nota-titulo" onClose={onClose}>

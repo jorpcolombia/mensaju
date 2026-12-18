@@ -6,7 +6,8 @@ import { StaffInbox } from "../../components/StaffInbox";
 import { getT } from "../../lib/i18nServer";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("Mensajes") };
+  // Behind a session: nothing here is for search engines.
+  return { title: (await getT())("Mensajes"), robots: { index: false } };
 }
 
 /** Everyone's one inbox: a signed-in user's, or that of someone who entered with their phone alone (who else goes to `/login`). */

@@ -34,6 +34,7 @@ export function CodeBlock({ label, children }: { label: string; children: string
         </button>
       </figcaption>
       {/* Focusable so long lines can be scrolled with the keyboard. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must take the focus to scroll with the keyboard */}
       <pre tabIndex={0} aria-label={label}>
         <code>{code}</code>
       </pre>

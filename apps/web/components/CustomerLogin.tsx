@@ -13,7 +13,7 @@ import type {
   WhatsAppLogin,
 } from "@messages/shared-types";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiError, apiFetch } from "../lib/api";
 import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { signInWithTicket } from "../lib/clerkTicket";
@@ -127,7 +127,7 @@ export function CustomerLogin({
       saveCustomerSession({ token: res.token, customerId: res.customer.id, clerk: true });
       onDone();
     } catch (err) {
-      if (!String(err).includes("phone_required")) throw err;
+      if (!(err instanceof ApiError && err.code === "phone_required")) throw err;
       setStep({ name: "phone" });
     }
   }

@@ -4,6 +4,7 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import type { MeResponse } from "@messages/shared-types";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { apiFetch } from "./api";
+import { useStableCallback } from "./useLatest";
 
 /** Photo URLs last an hour, so the shared copy is renewed well before that. */
 const MAX_AGE_MS = 5 * 60 * 1000;
@@ -42,14 +43,14 @@ async function fetchMe(userId: string, getToken: () => Promise<string | null>) {
 export function useMe() {
   const { userId, getToken } = useAuth();
   const current = useSyncExternalStore(subscribe, () => cache, () => EMPTY);
+  const token = useStableCallback(getToken);
 
   useEffect(() => {
     if (!userId || pending?.userId === userId) return;
     if (cache.userId === userId && Date.now() - cache.loadedAt < MAX_AGE_MS) return;
-    const promise = fetchMe(userId, getToken).finally(() => (pending = null));
+    const promise = fetchMe(userId, token).finally(() => (pending = null));
     pending = { userId, promise };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, token]);
 
   /** Call after changing an organization or account. */
   const reload = useCallback(async () => {

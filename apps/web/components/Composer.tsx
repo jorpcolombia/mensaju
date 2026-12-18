@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { DOCUMENT_TYPES, MAX_ATTACHMENT_BYTES, type Message, type Sticker } from "@messages/shared-types";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { drafts } from "../lib/drafts";
@@ -10,10 +11,12 @@ import { FileCard, formatSize } from "./AttachmentView";
 import { EmojiPicker } from "./EmojiPicker";
 import { AttachIcon, CheckIcon, CloseIcon, FileIcon, MicIcon, PlayIcon, SendIcon, SmileIcon } from "./Icons";
 import { Popover } from "./Popover";
-import { KlipyPicker } from "./KlipyPicker";
 import { StickerPicker } from "./StickerPicker";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useT } from "./I18n";
+
+// Only those who open the GIF panel need its code.
+const KlipyPicker = dynamic(() => import("./KlipyPicker").then((m) => m.KlipyPicker));
 
 const MAX_FILES = 10;
 const MAX_TEXT = 4096;
@@ -289,6 +292,7 @@ export function Composer({
           }}
         />
       ) : (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from any of its fields closes the panel or the reply
         <form
           className="redactar"
           onSubmit={(e) => {

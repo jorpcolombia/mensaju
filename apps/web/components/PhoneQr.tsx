@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import type { QrLogin, QrLoginWebStatus } from "@messages/shared-types";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiError, apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { useT } from "./I18n";
 
@@ -53,7 +53,7 @@ export function PhoneQr() {
         else if (status.state === "rejected") setShown({ name: "rejected" });
         else setShown((s) => (s.name === "showing" ? { ...s, status } : s));
       } catch (err) {
-        if (current && String(err).includes("login_expired")) setShown({ name: "expired" });
+        if (current && err instanceof ApiError && err.code === "login_expired") setShown({ name: "expired" });
       }
     };
     const timer = setInterval(() => void ask(), 2000);

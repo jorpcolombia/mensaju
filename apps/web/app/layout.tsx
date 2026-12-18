@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { I18nProvider } from "../components/I18n";
 import { StaffSignOut } from "../components/StaffSignOut";
 import { dictionaryOf, getLanguage, getT } from "../lib/i18nServer";
+import { siteUrl } from "../lib/siteUrl";
 import { serverTheme, THEME_COOKIE, THEME_SCRIPT } from "../lib/theme";
 import "./globals.css";
 
@@ -20,8 +21,9 @@ const CLERK_TEXTS = { es: esMX, en: enUS, pt: ptBR };
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    // Link previews need absolute image URLs. Read at build time, since these pages are prerendered.
-    metadataBase: new URL(process.env.WEB_BASE_URL || "http://localhost:3000"),
+    // Link previews need absolute image URLs. Read at each request: the layout reads cookies, so every
+    // page is rendered on demand.
+    metadataBase: siteUrl(),
     title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
     description: t("Mensajes entre organizaciones verificadas y sus clientes."),
     // Phones can install the web app. Each side has its own, which opens its own inbox.

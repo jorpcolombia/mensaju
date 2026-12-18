@@ -58,6 +58,12 @@ export const MAX_REQUEST_MESSAGES = 3;
  */
 export const MAX_DAILY_REQUESTS_PER_CUSTOMER = 2;
 
+/**
+ * Messages an unverified organization or personal account may send an hour. The API applies it in
+ * services/api/src/lib/rateLimit.ts (UNAPPROVED_LIMIT), which must keep the same number.
+ */
+export const MAX_UNVERIFIED_MESSAGES_PER_HOUR = 20;
+
 /** Webhooks one account may have. */
 export const MAX_WEBHOOKS_PER_ACCOUNT = 5;
 

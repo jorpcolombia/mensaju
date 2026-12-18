@@ -200,7 +200,8 @@ export function useInboxEvents({
     const container = navigator.serviceWorker;
     if (!container) return;
     const onMessage = ({ data }: MessageEvent<{ type?: string; url?: string }>) => {
-      if (data?.type === "open" && data.url?.startsWith("/")) router.push(data.url);
+      // Only a path of this site: "//host" would leave it.
+      if (data?.type === "open" && data.url && /^\/(?!\/)/.test(data.url)) router.push(data.url);
     };
     container.addEventListener("message", onMessage);
     return () => container.removeEventListener("message", onMessage);

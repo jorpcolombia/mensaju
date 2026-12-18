@@ -131,6 +131,7 @@ export function PhoneCountryPicker({
           />
           <ul ref={listRef} id={`${id}-lista`} role="listbox" aria-label={t("País")}>
             {shown.map((c, i) => (
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the keyboard stays in the search field, which moves through the options (aria-activedescendant)
               <li
                 key={c.code}
                 id={`${id}-${c.code}`}
