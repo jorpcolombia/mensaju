@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +73,8 @@ fun DirectoryScreen(container: AppContainer, onBack: () -> Unit, onOpen: (String
     var accounts by remember { mutableStateOf<List<DirectoryEntry>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
-    val api = if (container.sessions.session.value == com.mensaju.app.data.Session.Staff) container.ownApi else container.api
+    val session by container.sessions.session.collectAsState()
+    val api = if (session == com.mensaju.app.data.Session.Staff) container.ownApi else container.api
     LaunchedEffect(Unit) {
         runCatching { api.directory() }
             .onSuccess { accounts = it }
