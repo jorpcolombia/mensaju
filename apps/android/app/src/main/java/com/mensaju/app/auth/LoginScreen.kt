@@ -26,15 +26,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,7 +45,7 @@ import com.mensaju.app.R
 
 @Composable
 fun LoginScreen(staffAvailable: Boolean, vm: LoginViewModel = viewModel()) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
     Column(
         Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -70,14 +64,36 @@ fun LoginScreen(staffAvailable: Boolean, vm: LoginViewModel = viewModel()) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        if (staffAvailable) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.login_tab_phone)) })
-                Tab(tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.login_tab_team)) })
+        // One door for people and teams (apps/web/app/login): the phone first, then a QR from the web,
+        // an email code or Google, which need Clerk.
+        when {
+            vm.qrWaiting -> QrWaiting(vm)
+            vm.emailCodeSent -> EmailLogin(vm)
+            else -> {
+                PhoneLogin(vm)
+                val choosing = vm.codeSentTo == null && vm.whatsAppLogin == null
+                if (staffAvailable && choosing) {
+                    Spacer(Modifier.height(20.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        HorizontalDivider(Modifier.weight(1f))
+                        Text(
+                            stringResource(R.string.login_other_ways),
+                            Modifier.padding(horizontal = 8.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        HorizontalDivider(Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = { vm.scanQr(context) },
+                        enabled = !vm.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.login_with_qr)) }
+                    Spacer(Modifier.height(8.dp))
+                    EmailLogin(vm)
+                }
             }
-            Spacer(Modifier.height(16.dp))
         }
-        if (tab == 0) PhoneLogin(vm) else TeamLogin(vm)
         vm.error?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
@@ -175,14 +191,20 @@ private fun PhoneLogin(vm: LoginViewModel) {
 }
 
 @Composable
-private fun TeamLogin(vm: LoginViewModel) {
+private fun QrWaiting(vm: LoginViewModel) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.qr_confirm_on_web), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            TextButton(onClick = vm::cancelQr) { Text(stringResource(R.string.cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun EmailLogin(vm: LoginViewModel) {
     if (!vm.emailCodeSent) {
-        Text(
-            stringResource(R.string.login_team_explanation),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = vm.email,
             onValueChange = { vm.email = it },

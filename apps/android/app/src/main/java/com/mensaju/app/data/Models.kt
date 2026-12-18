@@ -269,8 +269,19 @@ data class WhatsAppLogin(val id: String, val code: String, val url: String, val 
 @Serializable
 data class ReadyResponse(val ready: Boolean)
 
+/**
+ * `signInTicket`: a Clerk sign-in token for the same person, so whoever enters with their phone is
+ * signed in to Clerk too (LoginViewModel); older servers don't send it.
+ */
 @Serializable
-data class CustomerSession(val token: String, val customer: Customer)
+data class CustomerSession(val token: String, val customer: Customer, val signInTicket: String? = null)
+
+/** `POST /auth/qr/status`: `waiting`, `scanned`, `approved` (with the ticket, once) or `rejected`. */
+@Serializable
+data class QrLoginStatus(val state: String, val signInTicket: String? = null)
+
+@Serializable
+data class CustomerPhone(val phone: String? = null)
 
 @Serializable
 data class OpenViewOnceResponse(val url: String, val type: String, val mimeType: String)

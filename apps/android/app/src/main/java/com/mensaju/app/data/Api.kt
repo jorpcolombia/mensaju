@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -18,8 +19,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import kotlin.coroutines.resumeWithException
 
-/** An answer of the API that wasn't 2xx: `code` is its error code (`lib/errors.ts` in the web turns them into text). */
-class ApiException(val status: Int, val code: String) : IOException("API $status $code")
+/**
+ * An answer of the API that wasn't 2xx: `code` is its error code (`lib/errors.ts` in the web turns them into
+ * text), `details` what some errors add (`waiting` of `409 phone_required`).
+ */
+class ApiException(val status: Int, val code: String, val details: JsonObject? = null) : IOException("API $status $code")
 
 /**
  * The REST API of services/api, under `/api`. Every call carries the session of whoever uses the app:
@@ -31,6 +35,11 @@ class Api(
     private val onUnauthorized: () -> Unit,
     /** The server no longer serves this build (`426 app_outdated`); the argument is where to update. */
     private val onOutdated: (String?) -> Unit = {},
+    /**
+     * Calls with this token instead of the session's: the customer token of a member of a team, for what
+     * organizations write to them (`AppContainer.ownApi`). No token, no `Authorization`.
+     */
+    private val fixedToken: (suspend () -> String?)? = null,
 ) {
     val baseUrl: String = BuildConfig.BASE_URL.trimEnd('/')
 
@@ -54,10 +63,11 @@ class Api(
     /** A link the API returns relative to the site (stickers), made absolute. */
     fun absolute(url: String): String = if (url.startsWith("/")) "$baseUrl$url" else url
 
-    suspend fun authorization(): String? = when (val session = sessions.session.value) {
+    suspend fun authorization(): String? = if (fixedToken != null) fixedToken.invoke() else when (val session = sessions.session.value) {
         is Session.Customer -> session.token
         Session.Staff -> staffToken()
-        Session.SignedOut -> null
+        // Signing in: Clerk may already have a session (LoginViewModel asks who they are before choosing).
+        Session.SignedOut -> staffToken()
     }
 
     suspend inline fun <reified T> get(path: String, query: Map<String, String?> = emptyMap()): T =
@@ -96,13 +106,13 @@ class Api(
             http.newCall(request).await().use { response ->
                 val text = response.body.string()
                 if (!response.isSuccessful) {
-                    val code = runCatching { json.decodeFromString<ApiErrorBody>(text).error }.getOrNull()
-                        ?: "http_${response.code}"
-                    if (response.code == 401 && sessions.session.value is Session.Customer) onUnauthorized()
+                    val error = runCatching { json.decodeFromString<ApiErrorBody>(text) }.getOrNull()
+                    val code = error?.error ?: "http_${response.code}"
+                    if (response.code == 401 && (fixedToken != null || sessions.session.value is Session.Customer)) onUnauthorized()
                     if (response.code == 426 && code == "app_outdated") {
                         onOutdated(runCatching { json.decodeFromString<AppOutdatedBody>(text).updateUrl }.getOrNull())
                     }
-                    throw ApiException(response.code, code)
+                    throw ApiException(response.code, code, error?.details)
                 }
                 text.ifEmpty { "{}" }
             }

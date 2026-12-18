@@ -194,7 +194,9 @@ export interface GetConversationResponse {
 }
 export interface UpdateConversationRequest {
   /** null removes the name. */
-  customerName: string | null;
+  customerName?: string | null;
+  /** The account's own identifier for the contact; null removes it. Taken by another contact: `409 external_id_taken`. */
+  externalId?: string | null;
 }
 export interface UpdateConversationPreferencesRequest {
   pinned?: boolean;
@@ -363,6 +365,8 @@ export interface SendMessageRequest {
   customer?: ResolveCustomerRequest & {
     /** Saved as the conversation's `customerName`. */
     name?: string;
+    /** Saved as the conversation's `externalId`, the account's own identifier for the contact. */
+    externalId?: string;
   };
   text?: string;
   attachments?: Attachment[];
@@ -589,6 +593,50 @@ export type VerifyOtpRequest = PhoneProof;
 export interface VerifyOtpResponse {
   token: string;
   customer: Customer;
+  /**
+   * A Clerk sign-in token (`ticket` strategy) for the same person, so whoever enters with their phone
+   * has the same session as everyone else and can open an organization. Missing where the server can't
+   * make one: they go on with `token` alone.
+   */
+  signInTicket?: string;
+}
+
+/** GET /customers/me/phone: the number they are reached at. */
+export interface CustomerPhoneResponse {
+  phone: string | null;
+}
+/**
+ * POST /customers/me/phone, with a proof of the new number (a code from `POST /auth/otp/request`, or a
+ * WhatsApp sign-in): it replaces the old one, which stops leading to them. `409 phone_in_use` when
+ * someone else signs in with it.
+ */
+export type ChangePhoneRequest = PhoneProof;
+
+/**
+ * Entering the app on a phone by scanning a code the web shows. `waiting`: not scanned yet; `scanned`:
+ * the web asks whether to let `device` in; `approved` / `rejected`: what the person answered.
+ */
+export type QrLoginState = "waiting" | "scanned" | "approved" | "rejected";
+/** POST /auth/qr (signed in with Clerk). `content` goes in the QR. Expires in a few minutes (`410 login_expired`). */
+export interface QrLogin {
+  id: string;
+  content: string;
+  expiresAt: string;
+}
+/** GET /auth/qr/:id, for the web that showed it. */
+export interface QrLoginWebStatus {
+  state: QrLoginState;
+  device?: string;
+}
+/** POST /auth/qr/scan, from the app, with the secret after `#` in `content` and the phone's name. */
+export interface QrLoginScanRequest {
+  secret: string;
+  device: string;
+}
+/** POST /auth/qr/status, from the app, with `{ secret }`. `signInTicket` once approved, only once. */
+export interface QrLoginAppStatus {
+  state: QrLoginState;
+  signInTicket?: string;
 }
 
 export interface OAuthCallbackRequest {
@@ -736,6 +784,21 @@ export interface BroadcastMembersRequest {
 export interface UpdateBroadcastListRequest {
   name?: string;
   conversationIds?: string[];
+}
+/**
+ * POST /broadcast-lists/match — which of these people already have a conversation with the account,
+ * to choose them for a list. Changes nothing.
+ */
+export interface MatchBroadcastMembersRequest {
+  /** Implied for an API token: it belongs to one account. */
+  accountId?: string;
+  customers: ResolveCustomerRequest[];
+}
+export interface MatchBroadcastMembersResponse {
+  /** Their conversations, once each, in the order they were sent. */
+  members: Conversation[];
+  /** Who has no conversation with the account yet, as sent. */
+  notFound: ResolveCustomerRequest[];
 }
 export interface BroadcastListResponse {
   list: BroadcastList;

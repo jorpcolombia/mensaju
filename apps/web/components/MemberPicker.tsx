@@ -8,10 +8,12 @@ import { customerLabel } from "../lib/labels";
 import { Avatar } from "./Avatar";
 import { SearchIcon } from "./Icons";
 import { useT } from "./I18n";
+import { PeopleImport } from "./PeopleImport";
 
 /**
  * Chooses the members of a broadcast list among the customers the account already talks to:
  * each member is one of its conversations. The chosen ones come first, in the order they were added.
+ * They can be searched one by one or brought from a spreadsheet (`PeopleImport`).
  */
 export function MemberPicker({
   accountId,
@@ -30,6 +32,7 @@ export function MemberPicker({
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
   const full = selected.length >= max;
 
   useEffect(() => {
@@ -62,9 +65,12 @@ export function MemberPicker({
     onChange(chosen.has(c.id) ? selected.filter((s) => s.id !== c.id) : [...selected, c]);
   const others = found.filter((c) => !chosen.has(c.id));
 
+  const addAll = () => onChange([...selected, ...others.slice(0, Math.max(0, max - selected.length))]);
+
   const row = (c: Conversation) => {
     const label = customerLabel(t, c);
     const checked = chosen.has(c.id);
+    const phone = c.customerPhone && c.customerPhone !== label.title ? c.customerPhone : null;
     return (
       <li key={c.id}>
         <label className="miembro">
@@ -75,7 +81,10 @@ export function MemberPicker({
             onChange={() => toggle(c)}
           />
           <Avatar name={label.avatarName} />
-          <span>{label.title}</span>
+          <span className="miembro-texto">
+            <span>{label.title}</span>
+            {phone && <small className="muted">{phone}</small>}
+          </span>
         </label>
       </li>
     );
@@ -83,10 +92,32 @@ export function MemberPicker({
 
   return (
     <div className="miembros">
-      <p className="muted" role="status">
-        {t("{0} de {1} personas", String(selected.length), String(max))}
-      </p>
-      {selected.length > 0 && <ul>{selected.map(row)}</ul>}
+      <div className="miembros-cabeza">
+        <p className="muted" role="status">
+          {t("{0} de {1} personas", String(selected.length), String(max))}
+        </p>
+        {selected.length > 0 && (
+          <button type="button" className="btn small" onClick={() => onChange([])}>
+            {t("Quitar a todos")}
+          </button>
+        )}
+      </div>
+      {selected.length > 0 && <ul className="miembros-elegidos">{selected.map(row)}</ul>}
+
+      {importing ? (
+        <PeopleImport
+          accountId={accountId}
+          selected={selected}
+          max={max}
+          onChange={onChange}
+          onClose={() => setImporting(false)}
+        />
+      ) : (
+        <button type="button" className="btn importar-abrir" onClick={() => setImporting(true)}>
+          {t("Agregar muchas personas desde Excel o CSV")}
+        </button>
+      )}
+
       <label className="buscador">
         <span className="visually-hidden">{t("Buscar clientes")}</span>
         <SearchIcon />
@@ -94,7 +125,7 @@ export function MemberPicker({
           type="search"
           value={search}
           maxLength={100}
-          placeholder={t("Nombre, teléfono o mensaje")}
+          placeholder={t("Busca por nombre, teléfono o mensaje")}
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
@@ -106,7 +137,14 @@ export function MemberPicker({
       {loading ? (
         <p className="muted">{t("Cargando…")}</p>
       ) : others.length ? (
-        <ul>{others.map(row)}</ul>
+        <>
+          {!full && others.length > 1 && (
+            <button type="button" className="btn small miembros-todos" onClick={addAll}>
+              {t("Marcar a los {0} que aparecen", String(others.length))}
+            </button>
+          )}
+          <ul>{others.map(row)}</ul>
+        </>
       ) : (
         <p className="muted">
           {search.trim()

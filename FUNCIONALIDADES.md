@@ -22,7 +22,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `services/api/src/server.ts` (monolito Express + Next.js), `apps/web`.
 
 ### App Android
-- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. El cliente entra con WhatsApp o con un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide); el equipo, con Clerk (código por correo o Google). Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
+- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y con Clerk la bandeja es una sola, como en la web: las conversaciones de sus cuentas y las que le escriben las organizaciones (ver "El equipo como cliente"). Cambiar de teléfono en Ajustes, o confirmar el primero a quien entró sin él. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
 - **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/stickers/klipy`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
@@ -36,12 +36,21 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 ### iOS
 - **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
 
+### Modo claro y modo oscuro
+- **Qué hace:** la web se ve en claro u oscuro. Se elige en las opciones de la cuenta: el equipo en el menú de su usuario, «Administrar cuenta» → «Apariencia» (una página dentro de la ventana de Clerk); el cliente en «Tu cuenta» (`/account`) → «Apariencia». Opciones: Claro, Oscuro o Como el dispositivo. Hasta que la persona elige, la web se ve en claro, también en las páginas públicas. El cambio se aplica al instante sin recargar, y las pantallas de Clerk siguen el mismo tema.
+- **Reglas:**
+  - La elección se guarda en la cookie `theme` (`light`, `dark` o `system`), solo en ese navegador; sin ella, claro. El servidor pinta la página ya en el tema elegido y, con «Como el dispositivo», un script en `<head>` lo decide antes de dibujarla, así no parpadea.
+  - Los colores salen solo de los tokens de `app/globals.css` (`:root` y `:root[data-theme="dark"]`). El amarillo mango solo resalta (contadores, foco, sello, una barra lateral en lo que necesita atención); nunca es fondo.
+  - No pasa por la API: es una preferencia del navegador, no viaja entre dispositivos. La app Android sigue el tema del sistema.
+- **Código:** `apps/web/lib/theme.ts`, `apps/web/components/ThemeOptions.tsx`, `apps/web/components/StaffUserButton.tsx`, `apps/web/app/account/page.tsx`, `apps/web/app/layout.tsx`, `apps/web/app/globals.css`.
+
 ### Idiomas
 - **Qué hace:** la web, los correos, los SMS y las notificaciones salen en español, inglés o portugués.
 - **Reglas:**
   - La web se escribe en español con `t("…")` y se traduce en `lib/texts/en.ts` y `pt.ts`.
   - El idioma se guarda en la cookie `lang`. El equipo ve la app en el idioma de la organización o cuenta en uso. Quien abre el enlace de una cuenta sin haber elegido idioma recibe el de la cuenta.
   - Correos y notificaciones van en el último idioma que usó el destinatario.
+  - Los correos salen en HTML con la marca de Mensaju (título, botón con la acción principal, notas destacadas y datos en tabla) y en texto plano para los programas que no muestran HTML. Lo que escriben las personas se escapa, y solo se enlazan direcciones http(s) (`lib/emailLayout.ts`).
   - Las vistas previas de mensajes se guardan en español y se traducen al mostrarlas.
 - **Código:** `lib/language.ts`, `lib/email.ts` (`TEXTS`), `apps/web/lib/texts/*`.
 
@@ -154,17 +163,33 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - El documento no se puede verificar todavía: un mensaje enviado solo por documento no lo ve nadie, y el formulario, la API y la herramienta MCP lo advierten.
 - **Código:** modelos `customer` y `customerIdentifier`.
 
-### Entrar como cliente
-- **Qué hace:** una sola puerta, `/login`, con varias formas de entrar:
+### Entrar (personas y organizaciones)
+- **Qué hace:** una sola puerta, `/login`, igual para personas y para quienes trabajan en una organización, con varias formas de entrar:
   - Clerk (Google o código por correo) más un teléfono confirmado la primera vez.
   - Código por SMS (Onurix) o por WhatsApp (Atria), donde estén configurados.
   - Escribir al WhatsApp de Mensaju el código `MJ-…` que muestra la página.
+  - En la app Android, escanear el código QR que muestra la web (ver "Entrar en el celular con QR").
 - **Reglas:**
-  - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado.
+  - Quien entra con un código a su teléfono también queda con sesión de Clerk (`signInTicket` en `POST /auth/otp/verify`): se busca el usuario de Clerk que tiene ese teléfono verificado o se crea uno, así que después puede crear una organización sin otra cuenta. Si Clerk no lo permite, o ese usuario ya es otro cliente, sigue solo con la sesión de cliente, como antes.
+  - Un teléfono que otro usuario de Clerk todavía tiene no se le quita a quien entra con él.
+  - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado y solo en producción (`NODE_ENV=production`); en desarrollo no se pide.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.
 - **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `GET /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
-- **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`.
+- **Android:** una sola pantalla, sin pestañas: teléfono primero, luego QR, correo o Google. Al entrar con Clerk, la app abre la bandeja del equipo, con sus propios mensajes en ella, tenga cuentas o no.
+- **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/clerkUsers.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`, `lib/clerkTicket.ts` (web), `auth/LoginViewModel.kt` y `AppContainer.enterWithClerk` (Android).
+
+### Cambiar de teléfono
+- **Qué hace:** cada persona tiene un teléfono con el que entra y la encuentran las cuentas; lo puede cambiar por otro desde `/account` (web) o Ajustes (Android). Se envía un código al número nuevo y, al confirmarlo, reemplaza al anterior.
+- **Reglas:** el número viejo deja de llevar a la persona (quien lo tenga después no ve sus conversaciones, que se quedan con ella) y se quita también de Clerk. Lo que las cuentas le escribieron al número nuevo antes de que alguien entrara con él pasa a la persona. Un número con el que otra persona ya entra se rechaza (`409 phone_in_use`).
+- **API:** `GET /customers/me/phone`, `POST /customers/me/phone` (con `phone` + `code` o `whatsappLoginId`).
+- **Código:** `changeCustomerPhone` en `lib/customerClerk.ts`, `replaceClerkPhone` en `lib/clerkUsers.ts`, `components/ChangePhone.tsx`, `settings/ChangePhoneDialog.kt`.
+
+### Entrar en el celular con QR
+- **Qué hace:** en `/account`, quien tiene sesión en la web toca "Mostrar código QR"; en la app Android, "Entrar con código QR" abre la cámara (de Google Play services, sin pedir permiso). Cuando la app lo escanea, la web pregunta "¿Dejar entrar a <celular> como tú?" y solo con el sí la app recibe la sesión.
+- **Reglas:** el código vence a los 3 minutos, se escanea una sola vez (`409 login_taken`) y la sesión se entrega una sola vez. Una foto del código no basta: hace falta aprobarlo en la web. El QR es un enlace a `/qr#<secreto>`; abierto con otra cámara, la página explica que se escanea desde la app, y el secreto nunca llega al servidor por esa vía.
+- **API:** `POST /auth/qr` y `GET /auth/qr/:id`, `POST /auth/qr/:id/approve|reject` (sesión de Clerk); `POST /auth/qr/scan` y `POST /auth/qr/status` (la app, con el secreto).
+- **Código:** `lib/qrLogin.ts`, `components/PhoneQr.tsx`, `app/qr/page.tsx`, `LoginViewModel.scanQr` (Android).
 
 ### Aviso a clientes nuevos
 - **Qué hace:** cuando un equipo escribe a alguien que nunca ha entrado, le llega un correo o SMS en el idioma de la cuenta.
@@ -177,10 +202,13 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 ### El equipo como cliente
 - **Qué hace:** quien trabaja en una organización también ve en su bandeja las conversaciones donde es cliente de otras cuentas, una vez verificado su teléfono.
 - **Web:** `/conversations` (`StaffInbox` + `lib/ownCustomer.ts`); para confirmar el teléfono, `/conversations/phone`.
+- **Android:** la misma bandeja mezcla las dos listas por fecha (con "Te escribe a ti" si también tiene cuentas); sus conversaciones se abren, se leen y se escriben con su sesión de cliente (`POST /auth/clerk`), y las solicitudes de mensaje son solo las suyas. Sin teléfono, la bandeja invita a confirmarlo (`POST /auth/clerk` con el código). Quien no puede escribir desde una cuenta le escribe a una del directorio como cliente.
+- **Push:** lo que se le escribe como cliente también le llega a los dispositivos registrados con su usuario de Clerk (su celular con la app, el navegador), con el enlace `/conversations/received/<id>`.
+- **Código:** `lib/push.ts` (`pushToCustomer`); Android `AppContainer.loadOwnCustomer`, `inbox/InboxViewModel.kt`, `inbox/InboxRows.kt`.
 
 ### Solicitudes de mensaje
 - **Qué hace:** una conversación que empieza una cuenta llega aparte, en la pestaña *Solicitudes*. La persona la acepta respondiendo o con *Aceptar*.
-- **Reglas:** la cuenta puede enviar 3 mensajes hasta que se acepte (`MAX_REQUEST_MESSAGES`, contando los borrados), y mientras tanto no ve si se leyeron.
+- **Reglas:** la cuenta puede enviar 3 mensajes hasta que se acepte (`MAX_REQUEST_MESSAGES`, contando los borrados), y mientras tanto no ve si se leyeron. Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta 2 cuentas distintas al día, hora de Colombia (`MAX_DAILY_REQUESTS_PER_CUSTOMER`, contado en Redis); la tercera responde `429 customer_requests_exceeded`. Los mensajes en conversaciones que ya existen no cuentan.
 - **API:** `POST /conversations/:id/accept`; `GET /conversations?requests=true`.
 - **Webhook:** `conversation.accepted`.
 - **Código:** `lib/messageRequests.ts`, `InboxTabs`, `RequestBanner`.
@@ -227,6 +255,19 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Qué hace:** el equipo le pone al cliente un nombre propio, que el cliente nunca ve, y lo puede buscar por él. Si no le ha puesto uno, la bandeja (web y Android) muestra el nombre que el cliente tiene en su perfil de Clerk; si tampoco hay, el teléfono al que el equipo le escribió en esa conversación, y si no, "Cliente" y 4 caracteres de su id. El equipo también busca por el nombre del perfil.
 - **Reglas:** el nombre del perfil es solo nombre y apellido de Clerk, nunca el usuario ni el correo; se toma cada vez que el cliente entra con Clerk y con el webhook `user.updated`. Quien entra solo con código por teléfono no tiene nombre de perfil. El teléfono solo se muestra si el equipo escribió a ese número (`POST /messages` con `customer.type: "phone"`, guardado desde el 17 de diciembre de 2026); el de un cliente que escribió primero nunca se le muestra, y se borra en cuanto el cliente borra sus datos.
 - **API:** `PATCH /conversations/:id` (`customerName`), o `customer.name` en `POST /messages`. `customerProfileName` y `customerPhone` vienen en las conversaciones del equipo (REST y la herramienta MCP de conversaciones), nunca en las del cliente.
+
+### Identificador del contacto
+- **Qué hace:** la organización le guarda a cada contacto de una cuenta (canal) su propio identificador: código de cliente, número de afiliado… (no es la cédula). Se pone al escribirle por primera vez, desde "Editar contacto" en la conversación o desde una columna «Identificador» / «Código de cliente» del Excel o CSV de envío a varios, y luego se busca con él: en la bandeja (completo, sin distinguir mayúsculas), en "Escribir" eligiendo "Identificador del contacto" y por la API. El cliente nunca lo ve.
+- **Reglas:** único dentro de la cuenta (otra cuenta puede usar el mismo); hasta 64 caracteres, guardado tal como se escribe. Darle a un contacto uno que ya tiene otro responde `409 external_id_taken` y no envía nada.
+- **API:** `externalId` en `PATCH /conversations/:id`, en `customer.externalId` de `POST /messages` y en las conversaciones del equipo; `GET /conversations?externalId=` trae el contacto que lo tiene, y `q` también lo encuentra.
+- **MCP:** `list_conversations` (`externalId`) y `start_conversation` (`externalId`).
+- **Código:** modelo `conversation` (índice único `accountId` + `externalId`), `assertExternalIdFree` en `lib/conversations.ts`.
+
+### Escribir a uno o a varios contactos
+- **Qué hace:** en la bandeja, "Escribir" envía un mensaje desde la cuenta elegida en el menú (solo pregunta la cuenta si ese filtro deja varias), a un contacto por teléfono, correo, documento o su identificador, o a varios a la vez desde un Excel (.xlsx) o CSV, o filas pegadas de Excel, como en las listas de difusión: columnas en cualquier orden, con o sin títulos, país para los celulares sin indicativo. Si el archivo trae nombre o identificador, se guardan en cada contacto; una fila con solo el identificador le escribe al contacto que ya lo tiene. Se envían uno por uno (hasta 500 de una vez), se muestra el avance, a quiénes no les llegó y por qué, y se detiene si se acaba el cupo del plan.
+- **Reglas:** a quien se le escribe por primera vez le llega como solicitud, con los mismos límites que un mensaje suelto.
+- **Web:** `components/NewMessage.tsx`, `components/BulkMessage.tsx`, `lib/peopleImport.ts`.
+- **API:** no hay ruta de envío masivo: el servidor de la cuenta llama `POST /messages` por cada persona, o usa las listas de difusión.
 
 ### Mensajes en tiempo real
 - **Qué hace:** los mensajes aparecen al instante en los dos lados.
@@ -346,7 +387,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** modelo `conversationPreference`.
 
 ### Buscar
-- **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
+- **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, identificador del contacto (completo), texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
 - **API:** `GET /conversations?q=`, `GET /conversations/:id/messages/search`.
 - **MCP:** `search_messages`.
 - **Código:** `lib/conversationSearch.ts`.
@@ -419,8 +460,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Cuenta para el plan una vez por miembro y se detiene en el primer límite alcanzado (429).
   - Un reintento no le escribe dos veces a nadie.
   - Se salta a quien bloqueó la cuenta o no ha aceptado la solicitud.
-- **Web:** `/conversations/broadcasts`.
-- **API:** `GET|POST /broadcast-lists`, `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/members` (agregar), `POST /broadcast-lists/:id/members/remove` y `DELETE /broadcast-lists/:id/members/:conversationId` (quitar); las personas se dan por conversación (`conversationIds`) o por teléfono, correo o documento (`customers`), y quien aún no tiene conversación con la cuenta vuelve en `notFound` sin crearse, `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Personal y tokens de API con `messages:send`; un token solo ve y crea listas de su cuenta, y no envía archivos a una lista (solo texto o sticker) ni pide subidas.
+- **Web:** `/conversations/broadcasts`. Las personas se eligen buscando entre las conversaciones (con "marcar a todos los que aparecen" y "quitar a todos") o se cargan de una vez desde un archivo de Excel (.xlsx) o CSV, o pegando filas copiadas de Excel: cada fila es una persona con su celular, correo o documento, las columnas en cualquier orden, con o sin títulos (si los números no tienen título se pregunta si son celulares o documentos, y a los celulares sin indicativo se les pone el del país elegido, por defecto el de la cuenta). Se muestra cuántas se encontraron, cuántas no cupieron en el plan y la lista de quienes aún no tienen conversación con la cuenta.
+- **API:** `GET|POST /broadcast-lists`, `POST /broadcast-lists/match` (quiénes de unas personas por teléfono, correo o documento ya tienen conversación con la cuenta, sin cambiar listas), `GET|PATCH|DELETE /broadcast-lists/:id`, `POST /broadcast-lists/:id/members` (agregar), `POST /broadcast-lists/:id/members/remove` y `DELETE /broadcast-lists/:id/members/:conversationId` (quitar); las personas se dan por conversación (`conversationIds`) o por teléfono, correo o documento (`customers`), y quien aún no tiene conversación con la cuenta vuelve en `notFound` sin crearse, `POST /broadcast-lists/:id/messages`, `POST /broadcast-lists/:id/attachments/presign`. Personal y tokens de API con `messages:send`; un token solo ve y crea listas de su cuenta, y no envía archivos a una lista (solo texto o sticker) ni pide subidas.
 - **MCP:** `list_broadcast_lists`, `get_broadcast_list`, `create_broadcast_list`, `rename_broadcast_list`, `delete_broadcast_list`, `add_to_broadcast_list`, `remove_from_broadcast_list`, `send_to_broadcast_list`; crear, agregar y quitar aceptan también teléfono, correo o documento.
 - **Código:** `lib/broadcasts.ts`, modelo `broadcastList`.
 
@@ -429,7 +470,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 ## 6. Integraciones
 
 ### Tokens de API
-- **Qué hace:** cada cuenta tiene tokens `snd_…` para uso de servidor a servidor. Cada token tiene sus permisos, puede vencer y se puede revocar; el secreto se muestra una sola vez.
+- **Qué hace:** cada cuenta tiene tokens `snd_…` para uso de servidor a servidor. Cada token tiene sus permisos, puede vencer (al crearlo se elige 1 hora, 1 día, 1 mes, 6 meses, 1 año, sin vencimiento u otra fecha) y se puede revocar; el secreto se muestra una sola vez.
 - **Web:** `/panel/accounts/:id/tokens`.
 - **API:** `GET|POST /accounts/:id/tokens`, `PATCH|DELETE /accounts/:id/tokens/:tokenId`.
 - **Reglas:** la API pública nunca muestra S3 ni Ably. Los mensajes van por `toApiMessage`, con `fileId` y enlaces de descarga propios.

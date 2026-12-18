@@ -53,13 +53,19 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra("devClerkTicket")?.let { ticket ->
                 lifecycleScope.launch {
                     runCatching { container.staffAuth.signInWithTicket(ticket) }
-                        .onSuccess { container.sessions.signInStaff() }
+                        .onSuccess { container.enterWithClerk() }
                         .onFailure { android.util.Log.e("Dev", "Ticket sign-in failed", it) }
                 }
             }
         }
         // Firebase puts the push's data in the extras; our own notifications too.
-        intent.getStringExtra(Notifier.EXTRA_CONVERSATION_ID)?.let { openConversation.value = it }
+        intent.getStringExtra(Notifier.EXTRA_CONVERSATION_ID)?.let { id ->
+            // Their own conversation (ours say so; a push says so by its web link).
+            val own = intent.getBooleanExtra(Notifier.EXTRA_OWN, false) ||
+                intent.getStringExtra(Notifier.EXTRA_URL)?.contains("/received/") == true
+            if (own && container.sessions.session.value == com.mensaju.app.data.Session.Staff) container.ownConversationIds.add(id)
+            openConversation.value = id
+        }
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 ?.let { lifecycleScope.launch { container.sharedMedia.emit(listOf(it)) } }

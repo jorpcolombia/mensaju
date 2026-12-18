@@ -135,6 +135,12 @@ export const ChevronIcon = () => (
     <path d="M6 9l6 6 6-6" />
   </svg>
 );
+export const SunIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.500v2M12 19.500v2M4.600 4.600l1.400 1.400M18 18l1.400 1.400M2.500 12h2M19.500 12h2M4.600 19.400 6 18M18 6l1.400-1.400" />
+  </svg>
+);
 export const SearchIcon = () => (
   <svg {...line}>
     <circle cx="11" cy="11" r="6.500" />

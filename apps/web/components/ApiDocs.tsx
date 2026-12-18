@@ -139,6 +139,15 @@ curl -X POST {API}/messages \\
               "customer.name",
               t("Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior."),
             ],
+            [
+              "customer.externalId",
+              <>
+                {t.rich(
+                  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.",
+                  <code>409 external_id_taken</code>,
+                )}
+              </>,
+            ],
             ["conversationId", t("Para responder en una conversación que ya existe.")],
             ["text", t("El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos.")],
             [
@@ -270,6 +279,13 @@ curl -X POST {API}/messages \\
             <code>403 blocked_by_customer</code>,
           )}
         </p>
+        <p>
+          {t.rich(
+            "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.",
+            2,
+            <code>429 customer_requests_exceeded</code>,
+          )}
+        </p>
       </section>
 
       <section id="conversaciones">
@@ -283,6 +299,12 @@ curl -X POST {API}/messages \\
               "q",
               t(
                 "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.",
+              ),
+            ],
+            [
+              "externalId",
+              t(
+                "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.",
               ),
             ],
             ["limit", t("Cuántas traer, de 1 a 100. Si no lo envías, son 50.")],
@@ -307,6 +329,7 @@ curl -G {API}/conversations \\
       "customerName": "Laura Gómez",
       "customerProfileName": "Laura M. Gómez",
       "customerPhone": "+573001234567",
+      "externalId": "C-10045",
       "lastMessageAt": "2026-01-15T14:05:10.000Z",
       "lastMessagePreview": "¡Gracias!",
       "matchedText": "¿Me envías la factura?",
@@ -336,6 +359,11 @@ curl -G {API}/conversations \\
             <code>customerPhone</code>,
           )}{" "}
           {t.rich(
+            "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.",
+            <code>externalId</code>,
+            <code>q</code>,
+          )}{" "}
+          {t.rich(
             "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.",
             <code>customerLastSeenAt</code>,
             <code>delivered</code>,
@@ -346,12 +374,20 @@ curl -G {API}/conversations \\
         <p>{t.rich("Una sola conversación, dentro de {0}.", <code>conversation</code>)}</p>
 
         <Endpoint method="PATCH" path="/conversations/:id" needs="messages:send" />
-        <p>{t.rich("Cambia el nombre del cliente. Envía {0} para quitarlo.", <code>null</code>)}</p>
+        <p>
+          {t.rich(
+            "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.",
+            <code>customerName</code>,
+            <code>externalId</code>,
+            <code>null</code>,
+            <code>409 external_id_taken</code>,
+          )}
+        </p>
         <CodeBlock label={t("Petición")}>{`
 curl -X PATCH {API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0 \\
   -H "Authorization: Bearer $MENSAJU_API_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{ "customerName": "Laura Gómez" }'`}</CodeBlock>
+  -d '{ "customerName": "Laura Gómez", "externalId": "C-10045" }'`}</CodeBlock>
 
         <Endpoint method="PUT" path="/conversations/:id/disappearing" needs="messages:send" />
         <p>
@@ -743,6 +779,15 @@ curl -X POST {API}/broadcast-lists/66f1c0a2e4b0a1b2c3d4e5f9/members \\
             <code>conversationIds</code>,
             <code>customers</code>,
             <code>DELETE /broadcast-lists/:id/members/:conversationId</code>,
+          )}
+        </p>
+        <Endpoint method="POST" path="/broadcast-lists/match" needs="messages:send" />
+        <p>
+          {t.rich(
+            "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.",
+            <code>customers</code>,
+            <code>members</code>,
+            <code>notFound</code>,
           )}
         </p>
         <Endpoint method="DELETE" path="/broadcast-lists/:id" needs="messages:send" />
@@ -1205,6 +1250,7 @@ function fromMensaju(rawBody, header, secret) {
             ],
             ["409 broadcast_list_limit_reached", t("La cuenta ya tiene 50 listas de difusión.")],
             ["409 label_name_taken", t("Ya hay una etiqueta con ese nombre.")],
+            ["409 external_id_taken", t("Otro contacto de la cuenta ya tiene ese identificador.")],
             ["409 shortcut_taken", t("Ya hay una respuesta rápida con ese atajo.")],
             [
               "409 too_many_labels",
@@ -1222,6 +1268,10 @@ function fromMensaju(rawBody, header, secret) {
               t(
                 "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
               ),
+            ],
+            [
+              "429 customer_requests_exceeded",
+              t("Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana."),
             ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
             [

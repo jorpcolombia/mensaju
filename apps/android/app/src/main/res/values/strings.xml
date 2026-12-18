@@ -58,6 +58,7 @@
     <string name="error_rate_limit">Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.</string>
     <string name="error_reply_not_found">El mensaje al que respondes ya no existe.</string>
     <string name="error_request_pending">Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.</string>
+    <string name="error_customer_requests">Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.</string>
     <string name="error_too_large">El archivo es demasiado grande.</string>
     <string name="error_too_late">Ya pasó el tiempo para cambiar este mensaje.</string>
     <string name="error_too_many">Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.</string>
@@ -81,9 +82,6 @@
     <string name="location_name">Nombre del lugar (opcional)</string>
     <string name="location_unknown">No pudimos saber dónde estás. Revisa que la ubicación del teléfono esté activada.</string>
     <string name="login_subtitle">Las conversaciones con las organizaciones que te escriben, en un solo lugar.</string>
-    <string name="login_tab_phone">Con mi teléfono</string>
-    <string name="login_tab_team">Soy de un equipo</string>
-    <string name="login_team_explanation">Si trabajas en una organización de Mensaju, entra con el correo de tu usuario.</string>
     <string name="login_with_google">Entrar con Google</string>
     <string name="login_with_whatsapp">Entrar con WhatsApp</string>
     <string name="mark_unread">Marcar como no leída</string>
@@ -179,4 +177,23 @@
     <string name="write_message">Escribe un mensaje</string>
     <string name="yesterday">Ayer</string>
     <string name="you">Tú</string>
+    <string name="login_other_ways">o entra de otra forma</string>
+    <string name="login_with_qr">Entrar con código QR</string>
+    <string name="qr_confirm_on_web">Confirma en tu computador que quieres entrar en este celular.</string>
+    <string name="qr_rejected">No dejaron entrar a este celular. Muestra otro código en la web si fuiste tú.</string>
+    <string name="qr_not_ours">Ese código no es de Mensaju. En la web, abre Tu cuenta y toca «Mostrar código QR».</string>
+    <string name="qr_scanner_unavailable">No pudimos abrir la cámara. Revisa que Google Play services esté actualizado.</string>
+    <string name="error_qr_taken">Otro celular ya escaneó este código. Muestra uno nuevo en la web.</string>
+    <string name="error_phone_in_use">Otra persona entra a Mensaju con ese número. Usa otro número.</string>
+    <string name="no_phone">Sin teléfono</string>
+    <string name="change_phone_title">Cambiar de número</string>
+    <string name="change_phone_explanation">Te enviamos un código al número nuevo. Cuando lo confirmes, el anterior deja de llevar a ti; tus conversaciones se quedan contigo.</string>
+    <string name="new_phone">Número nuevo</string>
+    <string name="confirm_phone">Confirmar</string>
+    <string name="writes_to_you">Te escribe a ti</string>
+    <string name="own_needs_phone">Para ver aquí lo que te escriben las organizaciones, confirma tu teléfono.</string>
+    <string name="own_needs_phone_waiting">Te escribieron a tu correo. Para ver esos mensajes aquí, confirma tu teléfono.</string>
+    <string name="own_failed">No pudimos cargar lo que te escriben las organizaciones. Desliza hacia abajo para intentarlo de nuevo.</string>
+    <string name="confirm_phone_title">Confirma tu teléfono</string>
+    <string name="confirm_phone_explanation">Te enviamos un código. Cuando lo confirmes, verás aquí lo que las organizaciones le escriben a ese número.</string>
 </resources>

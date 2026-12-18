@@ -6,7 +6,10 @@ import type {
   ClerkSignInResponse,
   OAuthCallbackRequest,
   OAuthCallbackResponse,
-  PhoneProof,
+  QrLogin,
+  QrLoginAppStatus,
+  QrLoginScanRequest,
+  QrLoginWebStatus,
   RequestOtpRequest,
   VerifyOtpRequest,
   VerifyOtpResponse,
@@ -14,8 +17,16 @@ import type {
   WhatsAppLoginStatusResponse,
 } from "@messages/shared-types";
 import { requireOrgSession } from "../middleware/auth.js";
-import { customerOfClerkUser } from "../lib/customerClerk.js";
-import { checkOtp, otpChannels, sendOtp } from "../lib/otp/channels.js";
+import { customerOfClerkUser, signInTicketFor } from "../lib/customerClerk.js";
+import {
+  decideQrLogin,
+  qrLoginStatusForApp,
+  qrLoginStatusForWeb,
+  scanQrLogin,
+  startQrLogin,
+} from "../lib/qrLogin.js";
+import { provenPhone } from "../lib/phoneProof.js";
+import { otpChannels, sendOtp } from "../lib/otp/channels.js";
 import { assertHuman, captchaSiteKey } from "../lib/captcha.js";
 import { issueCustomerToken } from "../lib/customerSession.js";
 import { normalizeIdentifier, resolveOrCreateCustomer } from "../lib/identity.js";
@@ -24,7 +35,6 @@ import { requestLanguage } from "../lib/language.js";
 import {
   isWhatsAppLoginReady,
   startWhatsAppLogin,
-  takeWhatsAppLogin,
   whatsAppLoginEnabled,
 } from "../lib/whatsappLogin.js";
 import { toCustomerDto } from "../lib/dto.js";
@@ -33,6 +43,8 @@ import { validateBody } from "../lib/validate.js";
 import {
   clerkSignInSchema,
   oauthCallbackSchema,
+  qrLoginScanSchema,
+  qrLoginStatusSchema,
   requestOtpSchema,
   verifyOtpSchema,
   whatsappLoginStatusSchema,
@@ -48,13 +60,6 @@ authRouter.get("/methods", (_req, res) => {
   };
   res.json(body);
 });
-
-async function provenPhone(proof: PhoneProof): Promise<string> {
-  if (proof.whatsappLoginId) return takeWhatsAppLogin(proof.whatsappLoginId);
-  const phone = normalizeIdentifier("phone", proof.phone!);
-  await checkOtp(phone, proof.code!);
-  return phone;
-}
 
 /** Signing in by writing to Mensaju's WhatsApp: lib/whatsappLogin.ts. */
 authRouter.post(
@@ -114,10 +119,60 @@ authRouter.post(
     customer.lastLoginAt = new Date();
     await customer.save();
     const token = issueCustomerToken(String(customer._id));
-    const body: VerifyOtpResponse = { token, customer: toCustomerDto(customer) };
+    const signInTicket = await signInTicketFor(customer, phoneE164);
+    const body: VerifyOtpResponse = { token, customer: toCustomerDto(customer), signInTicket };
     res.json(body);
   }),
 );
+
+/** Entering the app on a phone with a QR the web shows: lib/qrLogin.ts. */
+authRouter.post(
+  "/qr",
+  requireOrgSession(),
+  asyncHandler(async (req, res) => {
+    const body: QrLogin = await startQrLogin(req.clerkUserId!);
+    res.status(201).json(body);
+  }),
+);
+
+authRouter.post(
+  "/qr/scan",
+  validateBody(qrLoginScanSchema),
+  asyncHandler(async (req, res) => {
+    const { secret, device } = req.body as QrLoginScanRequest;
+    await scanQrLogin(secret, device);
+    res.status(204).end();
+  }),
+);
+
+authRouter.post(
+  "/qr/status",
+  validateBody(qrLoginStatusSchema),
+  asyncHandler(async (req, res) => {
+    const body: QrLoginAppStatus = await qrLoginStatusForApp(req.body.secret);
+    res.json(body);
+  }),
+);
+
+authRouter.get(
+  "/qr/:id",
+  requireOrgSession(),
+  asyncHandler(async (req, res) => {
+    const body: QrLoginWebStatus = await qrLoginStatusForWeb(String(req.params.id), req.clerkUserId!);
+    res.json(body);
+  }),
+);
+
+for (const [action, approve] of [["approve", true], ["reject", false]] as const) {
+  authRouter.post(
+    `/qr/:id/${action}`,
+    requireOrgSession(),
+    asyncHandler(async (req, res) => {
+      await decideQrLogin(String(req.params.id), req.clerkUserId!, approve);
+      res.status(204).end();
+    }),
+  );
+}
 
 authRouter.post(
   "/oauth/:provider/callback",

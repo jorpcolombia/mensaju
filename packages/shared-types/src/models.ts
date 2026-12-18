@@ -165,6 +165,8 @@ export interface Conversation {
   customerProfileName?: string;
   /** The phone the team wrote to in this thread, if it did; only in staff responses. */
   customerPhone?: string;
+  /** The account's own identifier for this contact (a customer code…), unique in the account; only in staff responses. */
+  externalId?: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
   /** In search results, the latest message that contains the search. */

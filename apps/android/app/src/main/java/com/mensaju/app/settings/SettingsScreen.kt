@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +40,8 @@ import com.mensaju.app.AppContainer
 import com.mensaju.app.BuildConfig
 import com.mensaju.app.R
 import com.mensaju.app.data.MeResponse
+import com.mensaju.app.data.OwnCustomer
+import com.mensaju.app.data.customerPhone
 import com.mensaju.app.data.Session
 import com.mensaju.app.data.me
 import kotlinx.coroutines.launch
@@ -55,7 +58,18 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val staff = container.sessions.session.collectAsState().value == Session.Staff
     var me by remember { mutableStateOf<MeResponse?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (staff) runCatching { container.api.me() }.onSuccess { me = it } }
+    var phone by remember { mutableStateOf<String?>(null) }
+    var changingPhone by remember { mutableStateOf(false) }
+    // On the team side, their phone as a customer: what organizations write to it shows in their inbox.
+    val own by container.ownCustomer.collectAsState()
+    LaunchedEffect(Unit) {
+        if (staff) runCatching { container.api.me() }.onSuccess { me = it }
+        else runCatching { container.api.customerPhone() }.onSuccess { phone = it }
+    }
+    LaunchedEffect(own) {
+        if (staff && own is OwnCustomer.Ready) runCatching { container.ownApi.customerPhone() }.onSuccess { phone = it }
+    }
+    val needsPhone = staff && own is OwnCustomer.NeedsPhone
 
     fun open(path: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "${BuildConfig.BASE_URL}$path".toUri())) }
 
@@ -74,6 +88,14 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     Text(stringResource(if (staff) R.string.signed_in_as_team else R.string.signed_in_with_phone))
                 },
             )
+            if (!staff || own is OwnCustomer.Ready || needsPhone) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Default.Phone, null) },
+                    headlineContent = { Text(phone ?: stringResource(R.string.no_phone)) },
+                    supportingContent = { Text(stringResource(if (needsPhone) R.string.confirm_phone_title else R.string.change_phone_title)) },
+                    modifier = Modifier.clickable { changingPhone = true },
+                )
+            }
             HorizontalDivider()
             ListItem(
                 leadingContent = { Icon(Icons.Default.Notifications, null) },
@@ -123,6 +145,16 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 modifier = Modifier.padding(16.dp),
             )
         }
+    }
+    if (changingPhone) {
+        ChangePhoneDialog(
+            container,
+            onDone = {
+                phone = it
+                changingPhone = false
+            },
+            onDismiss = { changingPhone = false },
+        )
     }
     if (confirmSignOut) {
         AlertDialog(

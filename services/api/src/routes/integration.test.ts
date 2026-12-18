@@ -49,6 +49,15 @@ vi.mock("../lib/redis.js", () => ({
     scard: async (k: string) => contacts.get(k)?.size ?? 0,
     expire: async () => 1,
     eval: async (_s: string, keys: number, k: string, ...args: string[]) => {
+      // COUNT_REQUEST of lib/messageRequests.ts.
+      if (_s.includes("requests to one customer")) {
+        const [max, account] = args as [string, string];
+        const known = contacts.get(k) ?? new Set();
+        if (known.has(account)) return "ok";
+        if (known.size >= Number(max)) return "full";
+        contacts.set(k, known.add(account));
+        return "new";
+      }
       // COUNT_SEND of lib/plans.ts.
       if (keys === 2) {
         const [contactsKey, maxMessages, maxContacts, customer] = args as [string, string, string, string];
@@ -207,6 +216,18 @@ vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
     const profile = clerkProfiles.get(id);
     if (!profile) throw Object.assign(new Error("not found"), { status: 404 });
     return { phones: [], ...profile };
+  },
+  // The Clerk user with a verified phone, or a new one: `ph_<digits>`.
+  clerkUserForPhone: async (phone: string) => {
+    const known = [...clerkProfiles].find(([, p]) => p.phones?.includes(phone));
+    if (known) return { id: known[0], created: false };
+    const id = `ph_${phone.replace(/\D/g, "")}`;
+    clerkProfiles.set(id, { displayName: phone, emails: [], phones: [phone] });
+    return { id, created: true };
+  },
+  createSignInTicket: async (id: string) => `ticket:${id}`,
+  replaceClerkPhone: async (id: string, phone: string) => {
+    clerkProfiles.set(id, { ...clerkProfiles.get(id)!, phones: [phone] });
   },
 }));
 
@@ -650,6 +671,50 @@ describeDb("finding conversations", () => {
 
     expect((await rename(a.token, null)).body.conversation.customerName).toBeUndefined();
     expect((await request(app).get("/conversations/nope").set(auth(a.token))).status).toBe(404);
+  });
+
+  it("keeps the account's own identifier for each contact, unique in the account, and finds them by it", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    const send = (token: string, phone: string, externalId: string) =>
+      request(app)
+        .post("/messages")
+        .set(auth(token))
+        .send({ accountId: accountByToken.get(token), customer: { type: "phone", value: phone, externalId }, text: "Hola" });
+
+    const first = await send(a.token, "+573001112233", " C-100 ");
+    expect(first.status).toBe(201);
+    const laura = first.body.message.conversationId as string;
+    // Another account may use the same identifier; this one can't give it to someone else.
+    expect((await send(b.token, "+573004445566", "C-100")).status).toBe(201);
+    expect((await send(a.token, "+573004445566", "C-100")).status).toBe(409);
+    // Writing again to the same person with it is fine.
+    expect((await send(a.token, "+573001112233", "C-100")).status).toBe(201);
+
+    expect(ids(await find(a.token, { externalId: "C-100" }))).toEqual([laura]);
+    expect(await find(a.token, { externalId: "C-10" })).toEqual([]);
+    // The inbox search finds it whole, whatever the case, never a part of it.
+    expect(ids(await find(a.token, { q: "c-100" }))).toEqual([laura]);
+    expect(await find(a.token, { q: "100" })).toEqual([]);
+
+    const other = (await outreach(a.token, "otro@example.com")).body.message.conversationId as string;
+    const patch = (id: string, body: object) => request(app).patch(`/conversations/${id}`).set(auth(a.token)).send(body);
+    expect((await patch(other, { externalId: "C-100" })).status).toBe(409);
+    const renamed = await patch(other, { externalId: "C-200" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.conversation.externalId).toBe("C-200");
+    // Changing the name alone keeps the identifier.
+    expect((await patch(other, { customerName: "Otro" })).body.conversation).toMatchObject({
+      customerName: "Otro",
+      externalId: "C-200",
+    });
+    expect((await patch(other, {})).status).toBe(400);
+    expect((await patch(other, { externalId: null })).body.conversation.externalId).toBeUndefined();
+
+    // The customer never sees it.
+    const customer = await customerTokenFor("otro@example.com");
+    const own = await request(app).get("/conversations").set(auth(customer));
+    expect(own.body.conversations[0].externalId).toBeUndefined();
   });
 
   it("shows staff only the phone they wrote to, until the customer deletes their data", async () => {
@@ -3034,6 +3099,22 @@ describeDb("realtime and notifications", () => {
     expect(pushed).toHaveLength(1);
   });
 
+  it("notifies the user signed in with Clerk as the customer written to", async () => {
+    const { setPushTransport } = await import("../lib/push.js");
+    const pushed: { token: string; url: string }[] = [];
+    setPushTransport({ send: async (d, p) => void pushed.push({ token: d.token, url: p.data.url }) });
+    const { conversationId, token, send } = await makeThread();
+    const conversation = await db.Conversation.findById(conversationId);
+    await db.Customer.updateOne(
+      { _id: conversation!.customerId },
+      { $push: { authProviders: { provider: "clerk", providerUserId: "user_own_customer", linkedAt: new Date() } } },
+    );
+    const person = await db.User.create({ clerkUserId: "user_own_customer", displayName: "Person" });
+    await db.Device.create({ ownerType: "user", ownerId: person._id, platform: "android", token: "phone1" });
+    await send(token, { text: "hola" });
+    await vi.waitFor(() => expect(pushed).toEqual([{ token: "phone1", url: `/conversations/received/${conversationId}` }]));
+  });
+
   it("keeps one pair of web push keys", async () => {
     const { customerToken } = await makeThread();
     const key = async () => (await request(app).get("/devices/web-push-key").set(auth(customerToken))).body.publicKey;
@@ -3455,7 +3536,9 @@ describeDb("MCP server", () => {
     }
     expect(await db.Message.countDocuments({ text: "hola" })).toBe(0);
 
-    // The same customer gets a separate thread with this account.
+    // The same customer gets a separate thread with this account (on another day: two accounts
+    // already started a request with them today).
+    for (const key of contacts.keys()) if (key.startsWith("requests:")) contacts.delete(key);
     const started = await data(client, "start_conversation", {
       customer: { type: "email", value: "cust@example.com" },
       text: "hola",
@@ -3829,6 +3912,25 @@ describeDb("broadcast lists", () => {
       { type: "email", value: "nobody@example.com" },
       { type: "phone", value: "+57 300 111 2233" },
     ]);
+    // Looking people up, as an imported spreadsheet does, changes no list.
+    const matched = await request(app)
+      .post("/broadcast-lists/match")
+      .set(api)
+      .send({
+        customers: [
+          { type: "email", value: "b@example.com" },
+          { type: "email", value: "B@example.com" },
+          { type: "phone", value: "+573001112233" },
+          { type: "govId", value: "123" },
+        ],
+      });
+    expect(matched.status).toBe(200);
+    expect(matched.body.members.map((m: { id: string }) => m.id)).toEqual([b]);
+    expect(matched.body.notFound).toEqual([
+      { type: "phone", value: "+573001112233" },
+      { type: "govId", value: "123" },
+    ]);
+    expect((await request(app).post("/broadcast-lists/match").set(api).send({ customers: [] })).status).toBe(400);
     const takenOut = await request(app)
       .post(`/broadcast-lists/${listId}/members/remove`)
       .set(api)
@@ -3881,6 +3983,24 @@ describeDb("broadcast lists", () => {
 });
 
 describeDb("message requests", () => {
+  it("lets only 2 accounts a day start a request with the same person, however much they write", async () => {
+    const tokens = [];
+    for (const name of ["Uno", "Dos", "Tres"]) tokens.push((await makeOrg("approved", name)).token);
+    const [first, second, third] = tokens as [string, string, string];
+    expect((await writeFirst(first)).status).toBe(201);
+    expect((await writeFirst(first, "cust@example.com", "again")).status).toBe(201);
+    expect((await writeFirst(second)).status).toBe(201);
+
+    const refused = await writeFirst(third);
+    expect(refused.status).toBe(429);
+    expect(refused.body.error).toBe("customer_requests_exceeded");
+    expect(await db.Conversation.countDocuments()).toBe(2);
+    // Someone else is still free to be written to, and so are the threads already there.
+    expect((await writeFirst(third, "other@example.com")).status).toBe(201);
+    await acceptAll();
+    expect((await writeFirst(second, "cust@example.com", "more")).status).toBe(201);
+  });
+
   it("keeps what a team writes first apart until the person accepts it by writing back", async () => {
     const { token } = await makeOrg("approved");
     const first = await writeFirst(token);
@@ -4881,5 +5001,127 @@ describeDb("internal notes", () => {
 
     expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(ana.token))).body.error).toBe("not_your_note");
     expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(token))).status).toBe(204);
+  });
+});
+
+describeDb("one way in, changing phone and QR", () => {
+  /** A WhatsApp sign-in already made by `phone`, as if Atria had told us (lib/whatsappLogin.ts). */
+  const proofOf = (phone: string) => {
+    const id = `wa-${phone.replace(/\D/g, "")}-${Math.random().toString(36).slice(2)}`;
+    store.set(`whatsapp-login:id:${id}`, JSON.stringify({ language: "es", phone }));
+    return { whatsappLoginId: id };
+  };
+  const enter = (phone: string) => request(app).post("/auth/otp/verify").send(proofOf(phone));
+
+  it("gives whoever enters with their phone a Clerk session, the same person every time", async () => {
+    const first = await enter("+573005550001");
+    expect(first.status).toBe(200);
+    expect(first.body.signInTicket).toBe("ticket:ph_573005550001");
+    const again = await enter("+573005550001");
+    expect(again.body.signInTicket).toBe("ticket:ph_573005550001");
+    expect(again.body.customer.id).toBe(first.body.customer.id);
+
+    // With that Clerk session they are the same customer, and keep their number.
+    const viaClerk = await request(app).post("/auth/clerk").set(auth("clerk:ph_573005550001")).send();
+    expect(viaClerk.status).toBe(200);
+    expect(viaClerk.body.customer.id).toBe(first.body.customer.id);
+    const phone = await request(app).get("/customers/me/phone").set(auth(viaClerk.body.token));
+    expect(phone.body).toEqual({ phone: "+573005550001" });
+  });
+
+  it("keeps the number with whoever signs in with it when another Clerk user proves it", async () => {
+    const owner = await enter("+573005550009");
+    clerkProfiles.set("otra", { displayName: "Otra", emails: ["otra@example.com"] });
+    const other = await request(app)
+      .post("/auth/clerk")
+      .set(auth("clerk:otra"))
+      .send(proofOf("+573005550009"));
+    expect(other.status).toBe(200);
+    expect(other.body.customer.id).not.toBe(owner.body.customer.id);
+    const back = await enter("+573005550009");
+    expect(back.body.customer.id).toBe(owner.body.customer.id);
+  });
+
+  it("changes the phone: the new one leads to them, the old one to nobody", async () => {
+    const before = await enter("+573005550002");
+    const token = before.body.token as string;
+    const changed = await request(app).post("/customers/me/phone").set(auth(token)).send(proofOf("+573005550003"));
+    expect(changed.status).toBe(200);
+    expect(changed.body).toEqual({ phone: "+573005550003" });
+    expect((await request(app).get("/customers/me/phone").set(auth(token))).body).toEqual({ phone: "+573005550003" });
+    expect(clerkProfiles.get("ph_573005550002")!.phones).toEqual(["+573005550003"]);
+
+    expect((await enter("+573005550003")).body.customer.id).toBe(before.body.customer.id);
+    // Whoever has the old number now is someone else.
+    expect((await enter("+573005550002")).body.customer.id).not.toBe(before.body.customer.id);
+  });
+
+  it("refuses a number someone else signs in with, and needs proof of the new one", async () => {
+    const mine = await enter("+573005550004");
+    await enter("+573005550005");
+    const taken = await request(app)
+      .post("/customers/me/phone")
+      .set(auth(mine.body.token))
+      .send(proofOf("+573005550005"));
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("phone_in_use");
+    const unproven = await request(app)
+      .post("/customers/me/phone")
+      .set(auth(mine.body.token))
+      .send({ whatsappLoginId: "nunca-existio" });
+    expect(unproven.status).toBe(410);
+    expect((await request(app).get("/customers/me/phone").set(auth(mine.body.token))).body).toEqual({
+      phone: "+573005550004",
+    });
+  });
+
+  it("brings along what organizations wrote to the new number", async () => {
+    const { token: apiToken } = await makeOrg("approved");
+    const accountId = accountByToken.get(apiToken);
+    const customer = { type: "phone", value: "+573005550007" };
+    await request(app).post("/messages").set(auth(apiToken)).send({ accountId, customer, text: "hola" });
+
+    const me = await enter("+573005550006");
+    await request(app).post("/customers/me/phone").set(auth(me.body.token)).send(proofOf("+573005550007"));
+    const list = await request(app).get("/conversations?requests=true").set(auth(me.body.token));
+    expect(list.body.conversations.map((c: { accountId: string }) => c.accountId)).toContain(accountId);
+  });
+
+  describe("entering the app with a QR", () => {
+    const start = async (user = "ana") => {
+      const res = await request(app).post("/auth/qr").set(auth(`clerk:${user}`));
+      expect(res.status).toBe(201);
+      const secret = new URL(res.body.content).hash.slice(1);
+      return { id: res.body.id as string, secret };
+    };
+    const web = (id: string, user = "ana") => request(app).get(`/auth/qr/${id}`).set(auth(`clerk:${user}`));
+    const appStatus = (secret: string) => request(app).post("/auth/qr/status").send({ secret });
+
+    it("lets the phone in only after the web approves it, once", async () => {
+      const { id, secret } = await start();
+      expect((await web(id)).body).toEqual({ state: "waiting" });
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:ana"))).status).toBe(409);
+
+      expect((await request(app).post("/auth/qr/scan").send({ secret, device: "Pixel 8" })).status).toBe(204);
+      expect((await request(app).post("/auth/qr/scan").send({ secret, device: "Otro" })).status).toBe(409);
+      expect((await web(id)).body).toEqual({ state: "scanned", device: "Pixel 8" });
+      expect((await web(id, "beto")).status).toBe(410);
+      expect((await appStatus(secret)).body).toEqual({ state: "scanned" });
+
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:beto"))).status).toBe(410);
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:ana"))).status).toBe(204);
+      expect((await appStatus(secret)).body).toEqual({ state: "approved", signInTicket: "ticket:ana" });
+      expect((await appStatus(secret)).status).toBe(410);
+    });
+
+    it("tells the phone when the web says no, and refuses what is not a code", async () => {
+      const { id, secret } = await start();
+      await request(app).post("/auth/qr/scan").send({ secret, device: "Pixel 8" });
+      expect((await request(app).post(`/auth/qr/${id}/reject`).set(auth("clerk:ana"))).status).toBe(204);
+      expect((await appStatus(secret)).body).toEqual({ state: "rejected" });
+      expect((await request(app).post("/auth/qr/scan").send({ secret: "x".repeat(43), device: "P" })).status).toBe(410);
+      expect((await request(app).post("/auth/qr/scan").send({ secret: "corto", device: "P" })).status).toBe(400);
+      expect((await request(app).post("/auth/qr")).status).toBe(401);
+    });
   });
 });

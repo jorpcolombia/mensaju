@@ -8,6 +8,10 @@ import kotlinx.serialization.Serializable
 @Serializable private data class ChannelPhone(val channel: String, val phone: String, val captchaToken: String? = null)
 @Serializable private data class PhoneCode(val phone: String, val code: String)
 @Serializable private data class LoginId(val whatsappLoginId: String)
+/** `{}`: some routes refuse any field they don't know. */
+@Serializable private class NoFields
+@Serializable private data class QrScan(val secret: String, val device: String)
+@Serializable private data class QrSecret(val secret: String)
 @Serializable private data class Id(val id: String)
 @Serializable private data class AccountIdBody(val accountId: String)
 @Serializable private data class Ids(val conversationIds: List<String>)
@@ -42,7 +46,29 @@ suspend fun Api.whatsAppLoginReady(id: String): Boolean = post<Id, ReadyResponse
 
 suspend fun Api.finishWhatsAppLogin(id: String): CustomerSession = post("/auth/otp/verify", LoginId(id))
 
+/** The customer session of whoever is signed in to Clerk; `409 phone_required` until they have a phone. */
+suspend fun Api.clerkCustomerSession(): CustomerSession = post("/auth/clerk", NoFields())
+
+/** The same, proving the phone they don't have yet with `code` (sent by `requestCode`): it becomes theirs. */
+suspend fun Api.clerkCustomerSession(phone: String, code: String): CustomerSession =
+    post("/auth/clerk", PhoneCode(phone, code))
+
+/** The app scanned the QR the web shows in `/account` (`secret` is what follows `#` in it). */
+suspend fun Api.scanQrLogin(secret: String, device: String) {
+    post<QrScan, Empty>("/auth/qr/scan", QrScan(secret, device))
+}
+
+suspend fun Api.qrLoginStatus(secret: String): QrLoginStatus = post("/auth/qr/status", QrSecret(secret))
+
 suspend fun Api.me(): MeResponse = get("/users/me")
+
+// ---- The customer's own phone ----
+
+suspend fun Api.customerPhone(): String? = get<CustomerPhone>("/customers/me/phone").phone
+
+/** Replaces their phone with `phone`, once `code` (sent by `requestCode`) proves it. */
+suspend fun Api.changeCustomerPhone(phone: String, code: String): String? =
+    post<PhoneCode, CustomerPhone>("/customers/me/phone", PhoneCode(phone, code)).phone
 
 // ---- Conversations ----
 

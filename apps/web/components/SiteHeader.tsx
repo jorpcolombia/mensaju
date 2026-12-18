@@ -1,10 +1,11 @@
 "use client";
 
-import { Show, UserButton } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import Link from "next/link";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { Brand } from "./Brand";
 import { LanguageMenu } from "./LanguageMenu";
+import { StaffUserButton } from "./StaffUserButton";
 import { useT } from "./I18n";
 
 /** Top bar of the public pages. */
@@ -29,7 +30,7 @@ export function SiteHeader({ current }: { current?: "pricing" }) {
         </Show>
         <Show when="signed-in">
           <AccountSwitcher />
-          <UserButton />
+          <StaffUserButton />
         </Show>
       </div>
     </header>

@@ -31,12 +31,16 @@ export function snippet(text: string, pattern: string): string {
 }
 
 /**
- * Finds conversations of `accountIds` by the customer's name, their phone number or what was
+ * Finds conversations of `accountIds` by the customer's name, the account's identifier for them, their phone number or what was
  * written. Returns the filter to add to the query and, per conversation, the latest matching text.
  */
 export async function searchConversations(accountIds: string[], query: string) {
   const pattern = searchPattern(query);
-  const any: Record<string, unknown>[] = [{ customerName: { $regex: pattern, $options: "i" } }];
+  const any: Record<string, unknown>[] = [
+    { customerName: { $regex: pattern, $options: "i" } },
+    // The account's own identifier for the contact, whole: "123" doesn't find "41234".
+    { externalId: { $regex: `^${pattern}$`, $options: "i" } },
+  ];
   // Or by the name they gave in their own profile.
   const named = await Conversation.aggregate<{ _id: Types.ObjectId }>([
     { $match: { accountId: { $in: accountIds.map((id) => new Types.ObjectId(id)) } } },

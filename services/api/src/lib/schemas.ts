@@ -195,6 +195,8 @@ export const updateApiTokenSchema = z
 
 export const messageText = z.string().trim().min(1).max(4096);
 export const customerName = z.string().trim().min(1).max(120);
+/** The account's own identifier for a contact: a customer code, an affiliate number… Kept as typed. */
+export const externalId = z.string().trim().min(1).max(64);
 
 export const messageLocation = z.object({
   latitude: z.number().min(-90).max(90),
@@ -260,6 +262,7 @@ export const sendMessageSchema = z
         type: z.enum(["phone", "email", "govId"]),
         value: z.string().trim().min(1).max(320),
         name: customerName.optional(),
+        externalId: externalId.optional(),
       })
       .optional(),
     text: messageText.optional(),
@@ -308,9 +311,11 @@ const broadcastMembers = z
   .transform((ids) => [...new Set(ids)]);
 
 /** A member named by phone, email or ID document, as in POST /messages. */
-const broadcastCustomers = z
-  .array(z.object({ type: z.enum(["phone", "email", "govId"]), value: z.string().trim().min(1).max(320) }))
-  .max(MAX_BROADCAST_MEMBERS, "too_many_members");
+const broadcastCustomer = z.object({
+  type: z.enum(["phone", "email", "govId"]),
+  value: z.string().trim().min(1).max(320),
+});
+const broadcastCustomers = z.array(broadcastCustomer).max(MAX_BROADCAST_MEMBERS, "too_many_members");
 
 export const createBroadcastListSchema = z.object({
   // Implied for an API token: it belongs to one account.
@@ -330,6 +335,13 @@ export const broadcastMembersSchema = z
 export const updateBroadcastListSchema = z
   .object({ name: broadcastName.optional(), conversationIds: broadcastMembers.optional() })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
+
+/** People to look up by phone, email or ID document: a list imported from a spreadsheet. */
+export const matchBroadcastMembersSchema = z.object({
+  accountId: objectId.optional(),
+  // A row of a spreadsheet may name one person in more than one way.
+  customers: z.array(broadcastCustomer).min(1).max(MAX_BROADCAST_MEMBERS * 3, "too_many_members"),
+});
 
 export const listBroadcastListsQuerySchema = z.object({ accountId: objectId.optional() });
 
@@ -406,6 +418,12 @@ export const requestOtpSchema = z.object({
 });
 
 export const verifyOtpSchema = phoneProof;
+export const changePhoneSchema = phoneProof;
+
+/** The secret of a QR login: 32 random bytes in base64url. */
+const qrSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const qrLoginScanSchema = z.object({ secret: qrSecret, device: z.string().max(200) });
+export const qrLoginStatusSchema = z.object({ secret: qrSecret });
 
 export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),
@@ -605,6 +623,8 @@ export const listConversationsQuerySchema = z.object({
   q: z.string().trim().min(2).max(100).optional(),
   /** Staff only: the conversations with this label. */
   labelId: objectId.optional(),
+  /** Staff only: the contact with this identifier of the account's own (exact). */
+  externalId: externalId.optional(),
   archived: z.enum(["true"]).optional(),
   /** Customers only: the message requests waiting for them, or the accounts they blocked. */
   requests: z.enum(["true"]).optional(),
@@ -651,9 +671,12 @@ export const updateWebhookSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
-export const updateConversationSchema = z.object({
-  customerName: customerName.nullable(),
-});
+export const updateConversationSchema = z
+  .object({
+    customerName: customerName.nullable().optional(),
+    externalId: externalId.nullable().optional(),
+  })
+  .refine((v) => v.customerName !== undefined || v.externalId !== undefined, { message: "nothing_to_update" });
 
 export const attachmentUrlQuerySchema = z.object({
   conversationId: objectId,

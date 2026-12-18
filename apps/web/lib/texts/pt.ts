@@ -65,6 +65,10 @@ export const pt: Record<Text, string> = {
   "El código ya venció. Pide uno nuevo.": "O código já venceu. Peça um novo.",
   "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
     "Tentativas demais seguidas. Espere um momento e tente de novo.",
+  "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.":
+    "Foram criadas contas novas demais em pouco tempo. Espere alguns minutos e tente de novo.",
+  "La comprobación de que no eres un robot no responde. Inténtalo de nuevo en unos minutos.":
+    "A verificação de que você não é um robô não está respondendo. Tente de novo em alguns minutos.",
   "Todavía no podemos enviar códigos a números de ese país.":
     "Ainda não podemos enviar códigos para números desse país.",
   "Para agregar tu teléfono tienes que confirmar que eres tú.":
@@ -125,6 +129,13 @@ export const pt: Record<Text, string> = {
   // components/LanguageMenu.tsx
   "Idioma: {0}": "Idioma: {0}",
   Idioma: "Idioma",
+  // components/ThemeOptions.tsx
+  Tema: "Tema",
+  Claro: "Claro",
+  Oscuro: "Escuro",
+  "Como el dispositivo": "Igual ao dispositivo",
+  Apariencia: "Aparência",
+  "Solo en este navegador.": "Só neste navegador.",
   // components/SiteHeader.tsx
   Secciones: "Seções",
   Organizaciones: "Organizações",
@@ -575,6 +586,37 @@ export const pt: Record<Text, string> = {
   "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
     "Só sua equipe vê. Serve para encontrar a conversa.",
   "Enviar mensaje": "Enviar mensagem",
+  "Identificador del contacto": "Identificador do contato",
+  "El que tu organización le dio: código de cliente, número de afiliado…":
+    "O que sua organização deu a ele: código de cliente, número de associado…",
+  "Ningún contacto de esta cuenta tiene ese identificador. Escríbele por su teléfono o correo y guárdaselo ahí.":
+    "Nenhum contato desta conta tem esse identificador. Escreva pelo telefone ou e-mail e salve-o ali.",
+  "A quién le escribes": "Para quem você escreve",
+  "Un contacto": "Um contato",
+  "Varios, desde Excel o CSV": "Vários, a partir de Excel ou CSV",
+  "Solo encuentra a contactos a los que ya les guardaste ese identificador en esta cuenta.":
+    "Só encontra contatos aos quais você já salvou esse identificador nesta conta.",
+  "Identificador del contacto (opcional)": "Identificador do contato (opcional)",
+  "El número con el que tu organización lo reconoce: código de cliente, número de afiliado… Solo lo ve tu equipo, y luego puedes buscarlo con él.":
+    "O número com que sua organização o reconhece: código de cliente, número de associado… Só sua equipe vê, e depois você pode buscá-lo por ele.",
+  // components/BulkMessage.tsx
+  "Ningún contacto de esta cuenta tiene ese identificador.": "Nenhum contato desta conta tem esse identificador.",
+  "No pudimos enviarle el mensaje.": "Não conseguimos enviar a mensagem.",
+  "Enviando {0} de {1}…": "Enviando {0} de {1}…",
+  "Listo: le enviamos el mensaje a 1 persona.": "Pronto: enviamos a mensagem para 1 pessoa.",
+  "Listo: les enviamos el mensaje a {0} personas.": "Pronto: enviamos a mensagem para {0} pessoas.",
+  "Nos detuvimos y {0} personas se quedaron sin el mensaje:": "Paramos e {0} pessoas ficaram sem a mensagem:",
+  "A 1 persona no le llegó": "1 pessoa não recebeu",
+  "A {0} personas no les llegó": "{0} pessoas não receberam",
+  "Enviar otro": "Enviar outro",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Si tienes una columna «Identificador» o «Código de cliente», se lo guardamos a cada contacto, y con ella sola encontramos a los que ya lo tienen.":
+    "Cada linha é uma pessoa, com seu celular, e-mail ou número de documento. Se você tem uma coluna «Identificador» ou «Código de cliente», salvamos em cada contato, e só com ela encontramos os que já o têm.",
+  "{0} traen identificador del contacto.": "{0} trazem identificador do contato.",
+  "Solo se usarán las primeras {0}: es lo máximo de una vez.": "Só as primeiras {0} serão usadas: é o máximo de uma vez.",
+  "A quien le escribas por primera vez le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "Quem receber sua mensagem pela primeira vez a recebe como solicitação: até responder ou aceitar, você pode enviar {0} mensagens.",
+  "Enviar a 1 persona": "Enviar para 1 pessoa",
+  "Enviar a {0} personas": "Enviar para {0} pessoas",
   // components/StaffInbox.tsx
   Escribir: "Escrever",
   "Buscar conversaciones": "Buscar conversas",
@@ -593,7 +635,11 @@ export const pt: Record<Text, string> = {
   // app/conversations/page.tsx
   "Sus mensajes, fotos y audios aparecerán aquí.": "As mensagens, fotos e áudios aparecerão aqui.",
   // components/CustomerName.tsx
-  "Cambiar nombre": "Alterar nome",
+  "Identificador del contacto, solo lo ve tu equipo": "Identificador do contato, só sua equipe vê",
+  "Identificador (código de cliente…)": "Identificador (código de cliente…)",
+  "ID {0}": "ID {0}",
+  "Editar contacto": "Editar contato",
+  "Ese identificador ya lo tiene otro contacto de esta cuenta.": "Outro contato desta conta já tem esse identificador.",
   "Poner nombre": "Colocar nome",
   "No pudimos guardar el nombre. Inténtalo de nuevo.":
     "Não conseguimos salvar o nome. Tente de novo.",
@@ -777,15 +823,15 @@ export const pt: Record<Text, string> = {
   Herramienta: "Ferramenta",
   "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
     "Ver qual conta está conectada, se está verificada, seu país e fuso horário, seu link público e quais permissões a chave tem.",
-  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
-    "Ver as conversas, ou buscá-las por nome, telefone ou texto.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
+    "Ver as conversas, ou buscá-las por nome, telefone, texto ou o identificador do contato.",
   "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
     "Ler uma conversa. Dos arquivos, só vê dados como o tipo e o nome.",
   "Buscar un texto dentro de una conversación.": "Buscar um texto dentro de uma conversa.",
   "Marcar como leído lo que escribió el cliente.": "Marcar como lido o que o cliente escreveu.",
   "Responder en una conversación.": "Responder em uma conversa.",
-  "Escribirle a un cliente por su teléfono, correo o documento.":
-    "Escrever para um cliente pelo telefone, e-mail ou documento.",
+  "Escribirle a un cliente por su teléfono, correo o documento, y guardarle tu identificador.":
+    "Escrever para um cliente pelo telefone, e-mail ou documento, e salvar seu identificador.",
   "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
     "Corrigir uma mensagem da conta, até 15 minutos depois de enviá-la.",
   "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
@@ -829,7 +875,15 @@ export const pt: Record<Text, string> = {
   "Para reconocerla después, por ejemplo: servidor de facturación":
     "Para reconhecê-la depois, por exemplo: servidor de faturamento",
   "Permisos de la clave": "Permissões da chave",
-  "Vence el (opcional)": "Vence em (opcional)",
+  Vencimiento: "Vencimento",
+  "1 hora": "1 hora",
+  "1 día": "1 dia",
+  "1 mes": "1 mês",
+  "6 meses": "6 meses",
+  "1 año": "1 ano",
+  "Sin vencimiento": "Sem vencimento",
+  "Otra fecha": "Outra data",
+  "Vence el": "Vence em",
   "Crear clave": "Criar chave",
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
@@ -931,8 +985,15 @@ export const pt: Record<Text, string> = {
   "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
     "{0} só vem quando a busca corresponde a uma mensagem, e {1} só quando há mais resultados. {2} diz quem escreveu por último e se já foi lida.",
   "Una sola conversación, dentro de {0}.": "Uma única conversa, dentro de {0}.",
-  "Cambia el nombre del cliente. Envía {0} para quitarlo.":
-    "Altera o nome do cliente. Envie {0} para removê-lo.",
+  "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.":
+    "Altera o nome do cliente ({0}) ou o identificador que sua organização lhe dá ({1}); envie um ou os dois, e {2} para removê-lo. Se outro contato da conta já tiver esse identificador, responde {3}.",
+  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.":
+    "Opcional. O identificador que sua organização dá a este contato (código de cliente, número de associado…), de até 64 caracteres; o cliente não o vê. É único na conta: se outro contato já o tiver, responde {0} e nada é enviado.",
+  "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.":
+    "Traz só o contato que tem esse identificador da sua organização, exato. Assim você encontra a conversa para responder com seu conversationId.",
+  "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.":
+    "{0} é o identificador que sua organização deu ao contato; a busca com {1} também o encontra, completo.",
+  "Otro contacto de la cuenta ya tiene ese identificador.": "Outro contato da conta já tem esse identificador.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Busca um texto na conversa, sem diferenciar maiúsculas nem acentos. Responde com {0}, da mais recente para a mais antiga: {1}, {2}, {3} e {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -1377,6 +1438,78 @@ export const pt: Record<Text, string> = {
     "A lista está completa. Remova alguém para adicionar outra pessoa.",
   "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
     "Você só pode adicionar quem já tem uma conversa com esta conta.",
+  "Encontramos 1 persona en «{0}».":
+    "Encontramos 1 pessoa em “{0}”.",
+  "Encontramos 1 persona en lo que pegaste.":
+    "Encontramos 1 pessoa no que você colou.",
+  "1 fila no tiene celular, correo ni documento y no se usará.":
+    "1 linha não tem celular, e-mail nem documento e não será usada.",
+  "Listo: agregamos 1 persona a la lista.":
+    "Pronto: adicionamos 1 pessoa à lista.",
+  "1 ya estaba en la lista.":
+    "1 já estava na lista.",
+  "1 persona aún no tiene una conversación con esta cuenta":
+    "1 pessoa ainda não tem uma conversa com esta conta",
+  "Quitar a todos":
+    "Remover todos",
+  "Agregar muchas personas desde Excel o CSV":
+    "Adicionar muitas pessoas do Excel ou CSV",
+  "Busca por nombre, teléfono o mensaje":
+    "Busque por nome, telefone ou mensagem",
+  "Marcar a los {0} que aparecen":
+    "Marcar os {0} que aparecem",
+  "Agregar desde Excel o CSV":
+    "Adicionar do Excel ou CSV",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Las columnas pueden estar en cualquier orden y no hace falta preparar nada.":
+    "Cada linha é uma pessoa, com o celular, o e-mail ou o número do documento. As colunas podem estar em qualquer ordem e não é preciso preparar nada.",
+  "Ese formato no lo podemos leer. En Excel, usa «Guardar como» y elige «Libro de Excel (.xlsx)» o «CSV». También puedes copiar las filas y pegarlas abajo.":
+    "Não conseguimos ler esse formato. No Excel, use “Salvar como” e escolha “Pasta de Trabalho do Excel (.xlsx)” ou “CSV”. Você também pode copiar as linhas e colá-las abaixo.",
+  "Elige un archivo de Excel (.xlsx) o CSV.":
+    "Escolha um arquivo do Excel (.xlsx) ou CSV.",
+  "No pudimos leer ese archivo. Prueba copiando las filas y pegándolas abajo.":
+    "Não conseguimos ler esse arquivo. Tente copiar as linhas e colá-las abaixo.",
+  "No pudimos buscar a esas personas. Inténtalo de nuevo.":
+    "Não conseguimos buscar essas pessoas. Tente de novo.",
+  "Elige tu archivo":
+    "Escolha seu arquivo",
+  "o arrástralo hasta aquí. Excel (.xlsx) o CSV.":
+    "ou arraste-o até aqui. Excel (.xlsx) ou CSV.",
+  "O copia las filas en Excel y pégalas aquí":
+    "Ou copie as linhas no Excel e cole-as aqui",
+  "Por ejemplo:\nAna Pérez  300 123 4567\nluis@correo.com":
+    "Por exemplo:\nAna Pérez  300 123 4567\nluis@email.com",
+  "País de los celulares que no tienen indicativo":
+    "País dos celulares sem código do país",
+  "Los números de tu lista son":
+    "Os números da sua lista são",
+  "Celulares":
+    "Celulares",
+  "Números de documento (cédula)":
+    "Números de documento (CPF/RG)",
+  "Encontramos {0} personas en «{1}».":
+    "Encontramos {0} pessoas em “{1}”.",
+  "Encontramos {0} personas en lo que pegaste.":
+    "Encontramos {0} pessoas no que você colou.",
+  "{0} filas no tienen celular, correo ni documento y no se usarán.":
+    "{0} linhas não têm celular, e-mail nem documento e não serão usadas.",
+  "Solo se usarán las primeras {0}: es lo máximo que puede tener una lista.":
+    "Só as primeiras {0} serão usadas: é o máximo que uma lista pode ter.",
+  "y {0} más":
+    "e mais {0}",
+  "Agregar a la lista":
+    "Adicionar à lista",
+  "Listo: agregamos {0} personas a la lista.":
+    "Pronto: adicionamos {0} pessoas à lista.",
+  "No se agregó a nadie nuevo.":
+    "Ninguém novo foi adicionado.",
+  "{0} ya estaban en la lista.":
+    "{0} já estavam na lista.",
+  "{0} personas no cupieron: tu plan permite {1} por lista.":
+    "{0} pessoas não couberam: seu plano permite {1} por lista.",
+  "{0} personas aún no tienen una conversación con esta cuenta":
+    "{0} pessoas ainda não têm uma conversa com esta conta",
+  "Solo puedes agregar a quienes ya te han escrito o a quienes ya les escribiste. Envíales un primer mensaje y luego vuelve a cargar la lista.":
+    "Você só pode adicionar quem já te escreveu ou a quem você já escreveu. Envie uma primeira mensagem e depois carregue a lista de novo.",
   // Message requests, blocks, reports, webhooks and a customer's own data
   "Con medidas":
     "Com medidas",
@@ -1580,6 +1713,12 @@ export const pt: Record<Text, string> = {
     "Você bloqueou esta conta. Desbloqueie-a para escrever.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "Esta pessoa bloqueou a conta. Você não pode escrever para ela.",
+  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
+    "Esta pessoa já recebeu hoje solicitações de 2 empresas. Você poderá escrever para ela amanhã.",
+  "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
+    "Cada pessoa (telefone ou e-mail) recebe solicitações novas de até {0} contas diferentes por dia, no horário da Colômbia. Depois disso, iniciar outra responde {1}; as mensagens em conversas que já existem não contam.",
+  "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
+    "Essa pessoa já recebeu hoje solicitações de 2 contas diferentes. Tente amanhã.",
   "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
     "Esta pessoa ainda não aceitou suas mensagens. Você poderá escrever de novo quando ela responder ou aceitar a solicitação.",
   "La dirección debe empezar por https://.":
@@ -1659,7 +1798,7 @@ export const pt: Record<Text, string> = {
   "Desbloquear a {0}": "Desbloquear {0}",
   // app/login/page.tsx, the one inbox and the review
   "Para abrir esta conversación, {0}.": "Para abrir esta conversa, {0}.",
-  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "Com o seu número de celular, ou com o Google ou o seu e-mail se você tem uma organização.",
+  "Con tu número de celular, con Google o con tu correo. Es la misma entrada para personas y organizaciones.": "Com o seu número de celular, o Google ou o seu e-mail. A mesma entrada para pessoas e organizações.",
   "Revisión de la plataforma": "Revisão da plataforma",
   "¿Tienes una organización? {0}.": "Você tem uma organização? {0}.",
   "Entra con Google o tu correo": "Entre com o Google ou o seu e-mail",
@@ -2051,6 +2190,8 @@ export const pt: Record<Text, string> = {
     "Adiciona pessoas por {0}, por {1} ou por ambos. Quem já estava não se repete. Se a lista passaria do máximo do plano, nada muda.",
   "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
     "Remove pessoas por {0}, por {1} ou por ambos; quem não estava é ignorado. Para remover só uma, {2} também serve. A conversa delas com a conta não muda.",
+  "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.":
+    "Diz quais dessas pessoas já têm conversa com a conta, sem mudar nenhuma lista: serve para revisar uma lista importada antes de salvá-la. Recebe {0} (até 3000; várias formas de identificar a mesma pessoa valem) e responde {1}, as conversas delas sem repetir, e {2}.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Exclui a lista. As conversas e as mensagens já enviadas não mudam.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
@@ -2175,4 +2316,37 @@ export const pt: Record<Text, string> = {
   "No encontramos nada con «{0}».": "Não encontramos nada com “{0}”.",
   "Cuenta de organización": "Conta de organização",
   "Descartado": "Descartada",
+  // components/ChangePhone.tsx, components/PhoneQr.tsx, app/qr
+  "Otra persona entra a Mensaju con ese número. Usa otro número.": "Outra pessoa entra no Mensaju com esse número. Use outro número.",
+  "Otro celular ya escaneó este código. Muestra uno nuevo.": "Outro celular já escaneou este código. Mostre um novo.",
+  "Todavía no se ha escaneado el código.": "O código ainda não foi escaneado.",
+  "Tu teléfono": "Seu telefone",
+  "Con él entras a Mensaju y te encuentran las cuentas que te escriben.": "Com ele você entra no Mensaju e as contas que escrevem para você te encontram.",
+  "Sin teléfono": "Sem telefone",
+  "Listo: desde ahora usas este número.": "Pronto: a partir de agora você usa este número.",
+  "Cambiar de número": "Trocar de número",
+  "Agregar un número": "Adicionar um número",
+  "Te enviamos un código al número nuevo. Cuando lo confirmes, el anterior deja de llevar a ti: quien lo tenga después no verá tus conversaciones, que se quedan contigo.": "Enviamos um código para o número novo. Quando você confirmar, o anterior deixa de levar a você: quem ficar com ele depois não verá suas conversas, que continuam com você.",
+  "Número nuevo": "Número novo",
+  "Ahora no podemos enviar códigos. Inténtalo más tarde.": "Agora não conseguimos enviar códigos. Tente mais tarde.",
+  "No pudimos enviar el código. Inténtalo de nuevo.": "Não conseguimos enviar o código. Tente de novo.",
+  "Código que enviamos a {0}": "Código que enviamos para {0}",
+  "Confirmando…": "Confirmando…",
+  "Confirmar número": "Confirmar número",
+  "Entra en tu celular": "Entre no seu celular",
+  "Abre la app de Mensaju en tu celular, toca «Entrar con código QR» y apunta la cámara a este código.": "Abra o app do Mensaju no seu celular, toque em “Entrar com código QR” e aponte a câmera para este código.",
+  "Código QR para entrar en tu celular": "Código QR para entrar no seu celular",
+  "Vence en unos minutos. No lo compartas: sirve para entrar como tú.": "Vence em poucos minutos. Não compartilhe: ele serve para entrar como você.",
+  "¿Dejar entrar a {0} como tú?": "Deixar {0} entrar como você?",
+  "Si no fuiste tú quien escaneó el código, di que no.": "Se não foi você quem escaneou o código, diga não.",
+  "Sí, dejarlo entrar": "Sim, deixar entrar",
+  "No": "Não",
+  "Listo. Ya puedes usar Mensaju en tu celular.": "Pronto. Você já pode usar o Mensaju no seu celular.",
+  "No dejamos entrar a ese celular.": "Não deixamos esse celular entrar.",
+  "El código venció.": "O código venceu.",
+  "Mostrar código QR": "Mostrar código QR",
+  "Mostrar otro código": "Mostrar outro código",
+  "Escanéalo desde la app": "Escaneie pelo app",
+  "Este código sirve para entrar a la app de Mensaju. Ábrela en tu celular, toca «Entrar con código QR» y escanéalo desde ahí.": "Este código serve para entrar no app do Mensaju. Abra o app no seu celular, toque em “Entrar com código QR” e escaneie por lá.",
+  "Entrar desde este navegador": "Entrar por este navegador",
 };

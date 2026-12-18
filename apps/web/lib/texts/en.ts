@@ -64,6 +64,10 @@ export const en = {
   "El código ya venció. Pide uno nuevo.": "The code has expired. Ask for a new one.",
   "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
     "Too many attempts in a row. Wait a moment and try again.",
+  "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.":
+    "Too many new accounts were created in a short time. Wait a few minutes and try again.",
+  "La comprobación de que no eres un robot no responde. Inténtalo de nuevo en unos minutos.":
+    "The robot check isn't responding. Try again in a few minutes.",
   "Todavía no podemos enviar códigos a números de ese país.":
     "We can't send codes to numbers in that country yet.",
   "Para agregar tu teléfono tienes que confirmar que eres tú.":
@@ -125,6 +129,13 @@ export const en = {
   // components/LanguageMenu.tsx
   "Idioma: {0}": "Language: {0}",
   Idioma: "Language",
+  // components/ThemeOptions.tsx
+  Tema: "Theme",
+  Claro: "Light",
+  Oscuro: "Dark",
+  "Como el dispositivo": "Same as device",
+  Apariencia: "Appearance",
+  "Solo en este navegador.": "Only in this browser.",
   // components/SiteHeader.tsx
   Secciones: "Sections",
   Organizaciones: "Organizations",
@@ -572,6 +583,37 @@ export const en = {
   "Solo lo ve tu equipo. Sirve para encontrar la conversación.":
     "Only your team sees it. It helps you find the conversation.",
   "Enviar mensaje": "Send message",
+  "Identificador del contacto": "Contact identifier",
+  "El que tu organización le dio: código de cliente, número de afiliado…":
+    "The one your organization gave them: customer code, member number…",
+  "Ningún contacto de esta cuenta tiene ese identificador. Escríbele por su teléfono o correo y guárdaselo ahí.":
+    "No contact of this account has that identifier. Write to them by phone or email and save it there.",
+  "A quién le escribes": "Who you're writing to",
+  "Un contacto": "One contact",
+  "Varios, desde Excel o CSV": "Several, from Excel or CSV",
+  "Solo encuentra a contactos a los que ya les guardaste ese identificador en esta cuenta.":
+    "It only finds contacts you've already saved that identifier for in this account.",
+  "Identificador del contacto (opcional)": "Contact identifier (optional)",
+  "El número con el que tu organización lo reconoce: código de cliente, número de afiliado… Solo lo ve tu equipo, y luego puedes buscarlo con él.":
+    "The number your organization knows them by: customer code, member number… Only your team sees it, and you can search for them with it later.",
+  // components/BulkMessage.tsx
+  "Ningún contacto de esta cuenta tiene ese identificador.": "No contact of this account has that identifier.",
+  "No pudimos enviarle el mensaje.": "We couldn't send them the message.",
+  "Enviando {0} de {1}…": "Sending {0} of {1}…",
+  "Listo: le enviamos el mensaje a 1 persona.": "Done: we sent the message to 1 person.",
+  "Listo: les enviamos el mensaje a {0} personas.": "Done: we sent the message to {0} people.",
+  "Nos detuvimos y {0} personas se quedaron sin el mensaje:": "We stopped and {0} people didn't get the message:",
+  "A 1 persona no le llegó": "1 person didn't get it",
+  "A {0} personas no les llegó": "{0} people didn't get it",
+  "Enviar otro": "Send another",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Si tienes una columna «Identificador» o «Código de cliente», se lo guardamos a cada contacto, y con ella sola encontramos a los que ya lo tienen.":
+    "Each row is one person, with their mobile, email or ID number. If you have an \"Identifier\" or \"Customer code\" column, we save it to each contact, and with it alone we find the ones that already have it.",
+  "{0} traen identificador del contacto.": "{0} come with a contact identifier.",
+  "Solo se usarán las primeras {0}: es lo máximo de una vez.": "Only the first {0} will be used: that's the most at once.",
+  "A quien le escribas por primera vez le llega como solicitud: hasta que responda o la acepte puedes enviarle {0} mensajes.":
+    "Anyone you write to for the first time gets it as a request: until they reply or accept it you can send them {0} messages.",
+  "Enviar a 1 persona": "Send to 1 person",
+  "Enviar a {0} personas": "Send to {0} people",
   // components/StaffInbox.tsx
   Escribir: "Write",
   "Buscar conversaciones": "Search conversations",
@@ -590,7 +632,11 @@ export const en = {
   "Sus mensajes, fotos y audios aparecerán aquí.":
     "Its messages, photos and audio will show up here.",
   // components/CustomerName.tsx
-  "Cambiar nombre": "Change name",
+  "Identificador del contacto, solo lo ve tu equipo": "Contact identifier, only your team sees it",
+  "Identificador (código de cliente…)": "Identifier (customer code…)",
+  "ID {0}": "ID {0}",
+  "Editar contacto": "Edit contact",
+  "Ese identificador ya lo tiene otro contacto de esta cuenta.": "Another contact of this account already has that identifier.",
   "Poner nombre": "Add a name",
   "No pudimos guardar el nombre. Inténtalo de nuevo.": "We couldn't save the name. Try again.",
   "Nombre del cliente, solo lo ve tu equipo": "Customer's name, only your team sees it",
@@ -774,15 +820,15 @@ export const en = {
   Herramienta: "Tool",
   "Ver qué cuenta está conectada, si está verificada, su país y zona horaria, su enlace público y qué permisos tiene la clave.":
     "See which account is connected, whether it's verified, its country and time zone, its public link and what permissions the key has.",
-  "Ver las conversaciones, o buscarlas por nombre, teléfono o texto.":
-    "See the conversations, or search them by name, phone or text.",
+  "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
+    "See the conversations, or search them by name, phone, text or the contact's identifier.",
   "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
     "Read a conversation. For files, it only sees details like the type and name.",
   "Buscar un texto dentro de una conversación.": "Search for text within a conversation.",
   "Marcar como leído lo que escribió el cliente.": "Mark what the customer wrote as read.",
   "Responder en una conversación.": "Reply in a conversation.",
-  "Escribirle a un cliente por su teléfono, correo o documento.":
-    "Write to a customer by phone, email or ID document.",
+  "Escribirle a un cliente por su teléfono, correo o documento, y guardarle tu identificador.":
+    "Write to a customer by phone, email or ID document, and save your identifier for them.",
   "Corregir un mensaje de la cuenta, hasta 15 minutos después de enviarlo.":
     "Correct a message from the account, up to 15 minutes after sending it.",
   "Revisa cada mensaje antes de aprobarlo: le llega al cliente de inmediato. Un cliente puede escribir textos que intenten darle órdenes a la IA. Se los entregamos marcados como datos, pero eso no lo evita siempre, así que no permitas envíos sin confirmación. El asistente que conectes recibe el contenido de las conversaciones que lee.":
@@ -825,7 +871,15 @@ export const en = {
   "Para reconocerla después, por ejemplo: servidor de facturación":
     "So you recognize it later, for example: billing server",
   "Permisos de la clave": "Key permissions",
-  "Vence el (opcional)": "Expires on (optional)",
+  Vencimiento: "Expiration",
+  "1 hora": "1 hour",
+  "1 día": "1 day",
+  "1 mes": "1 month",
+  "6 meses": "6 months",
+  "1 año": "1 year",
+  "Sin vencimiento": "No expiration",
+  "Otra fecha": "Another date",
+  "Vence el": "Expires on",
   "Crear clave": "Create key",
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
@@ -927,8 +981,15 @@ export const en = {
   "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
     "{0} only comes when the search matches a message, and {1} only when there are more results. {2} says who wrote last and whether it's been read.",
   "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
-  "Cambia el nombre del cliente. Envía {0} para quitarlo.":
-    "Changes the customer's name. Send {0} to remove it.",
+  "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.":
+    "Changes the customer's name ({0}) or the identifier your organization gives them ({1}); send one or both, and {2} to remove it. If another contact of the account already has that identifier, it answers {3}.",
+  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.":
+    "Optional. The identifier your organization gives this contact (customer code, member number…), up to 64 characters; the customer doesn't see it. It's unique in the account: if another contact already has it, it answers {0} and nothing is sent.",
+  "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.":
+    "Returns only the contact with that identifier of your organization, exactly. That's how you find the conversation to reply with its conversationId.",
+  "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.":
+    "{0} is the identifier your organization gave the contact; searching with {1} finds it too, whole.",
+  "Otro contacto de la cuenta ya tiene ese identificador.": "Another contact of the account already has that identifier.",
   "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
     "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
   "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
@@ -1372,6 +1433,78 @@ export const en = {
     "The list is full. Remove someone to add another person.",
   "Solo puedes agregar a quienes ya tienen una conversación con esta cuenta.":
     "You can only add people who already have a conversation with this account.",
+  "Encontramos 1 persona en «{0}».":
+    "We found 1 person in “{0}”.",
+  "Encontramos 1 persona en lo que pegaste.":
+    "We found 1 person in what you pasted.",
+  "1 fila no tiene celular, correo ni documento y no se usará.":
+    "1 row has no mobile number, email or ID and won't be used.",
+  "Listo: agregamos 1 persona a la lista.":
+    "Done: we added 1 person to the list.",
+  "1 ya estaba en la lista.":
+    "1 was already in the list.",
+  "1 persona aún no tiene una conversación con esta cuenta":
+    "1 person doesn't have a conversation with this account yet",
+  "Quitar a todos":
+    "Remove everyone",
+  "Agregar muchas personas desde Excel o CSV":
+    "Add many people from Excel or CSV",
+  "Busca por nombre, teléfono o mensaje":
+    "Search by name, phone or message",
+  "Marcar a los {0} que aparecen":
+    "Select the {0} shown",
+  "Agregar desde Excel o CSV":
+    "Add from Excel or CSV",
+  "Cada fila es una persona, con su celular, su correo o su número de documento. Las columnas pueden estar en cualquier orden y no hace falta preparar nada.":
+    "Each row is one person, with their mobile number, email or ID number. Columns can be in any order and there's nothing to prepare.",
+  "Ese formato no lo podemos leer. En Excel, usa «Guardar como» y elige «Libro de Excel (.xlsx)» o «CSV». También puedes copiar las filas y pegarlas abajo.":
+    "We can't read that format. In Excel, use “Save as” and choose “Excel Workbook (.xlsx)” or “CSV”. You can also copy the rows and paste them below.",
+  "Elige un archivo de Excel (.xlsx) o CSV.":
+    "Choose an Excel (.xlsx) or CSV file.",
+  "No pudimos leer ese archivo. Prueba copiando las filas y pegándolas abajo.":
+    "We couldn't read that file. Try copying the rows and pasting them below.",
+  "No pudimos buscar a esas personas. Inténtalo de nuevo.":
+    "We couldn't look those people up. Please try again.",
+  "Elige tu archivo":
+    "Choose your file",
+  "o arrástralo hasta aquí. Excel (.xlsx) o CSV.":
+    "or drag it here. Excel (.xlsx) or CSV.",
+  "O copia las filas en Excel y pégalas aquí":
+    "Or copy the rows in Excel and paste them here",
+  "Por ejemplo:\nAna Pérez  300 123 4567\nluis@correo.com":
+    "For example:\nAna Pérez  300 123 4567\nluis@mail.com",
+  "País de los celulares que no tienen indicativo":
+    "Country of mobile numbers without a country code",
+  "Los números de tu lista son":
+    "The numbers in your list are",
+  "Celulares":
+    "Mobile numbers",
+  "Números de documento (cédula)":
+    "ID numbers",
+  "Encontramos {0} personas en «{1}».":
+    "We found {0} people in “{1}”.",
+  "Encontramos {0} personas en lo que pegaste.":
+    "We found {0} people in what you pasted.",
+  "{0} filas no tienen celular, correo ni documento y no se usarán.":
+    "{0} rows have no mobile number, email or ID and won't be used.",
+  "Solo se usarán las primeras {0}: es lo máximo que puede tener una lista.":
+    "Only the first {0} will be used: that's the most a list can hold.",
+  "y {0} más":
+    "and {0} more",
+  "Agregar a la lista":
+    "Add to the list",
+  "Listo: agregamos {0} personas a la lista.":
+    "Done: we added {0} people to the list.",
+  "No se agregó a nadie nuevo.":
+    "Nobody new was added.",
+  "{0} ya estaban en la lista.":
+    "{0} were already in the list.",
+  "{0} personas no cupieron: tu plan permite {1} por lista.":
+    "{0} people didn't fit: your plan allows {1} per list.",
+  "{0} personas aún no tienen una conversación con esta cuenta":
+    "{0} people don't have a conversation with this account yet",
+  "Solo puedes agregar a quienes ya te han escrito o a quienes ya les escribiste. Envíales un primer mensaje y luego vuelve a cargar la lista.":
+    "You can only add people who have written to you or whom you've written to. Send them a first message, then load the list again.",
   // Message requests, blocks, reports, webhooks and a customer's own data
   "Con medidas":
     "Action taken",
@@ -1575,6 +1708,12 @@ export const en = {
     "You blocked this account. Unblock it to write to it.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "This person blocked the account. You can't write to them.",
+  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
+    "This person has already received requests from 2 companies today. You can write to them tomorrow.",
+  "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
+    "Each person (phone or email) gets new requests from up to {0} different accounts a day, Colombian time. After that, starting another answers {1}; messages in conversations that already exist don't count.",
+  "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
+    "That person has already received requests from 2 different accounts today. Try again tomorrow.",
   "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
     "This person hasn't accepted your messages yet. You'll be able to write again when they reply or accept the request.",
   "La dirección debe empezar por https://.":
@@ -1654,7 +1793,7 @@ export const en = {
   "Desbloquear a {0}": "Unblock {0}",
   // app/login/page.tsx, the one inbox and the review
   "Para abrir esta conversación, {0}.": "To open this conversation, {0}.",
-  "Con tu número de celular, o con Google o tu correo si tienes una organización.": "With your mobile number, or with Google or your email if you have an organization.",
+  "Con tu número de celular, con Google o con tu correo. Es la misma entrada para personas y organizaciones.": "With your mobile number, Google or your email. The same way in for people and organizations.",
   "Revisión de la plataforma": "Platform review",
   "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
   "Entra con Google o tu correo": "Sign in with Google or your email",
@@ -2046,6 +2185,8 @@ export const en = {
     "Adds people by {0}, by {1} or both. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
   "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
     "Removes people by {0}, by {1} or both; whoever wasn't in it is ignored. To remove just one, {2} works too. Their conversation with the account doesn't change.",
+  "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.":
+    "Tells which of these people already have a conversation with the account, without changing any list: useful to check an imported list before saving it. Takes {0} (up to 3000; several ways of naming the same person are fine) and returns {1}, their conversations without repeats, and {2}.",
   "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
     "Deletes the list. The conversations and the messages already sent don't change.",
   "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
@@ -2170,4 +2311,37 @@ export const en = {
   "No encontramos nada con «{0}».": "We found nothing for “{0}”.",
   "Cuenta de organización": "Organization account",
   "Descartado": "Dismissed",
+  // components/ChangePhone.tsx, components/PhoneQr.tsx, app/qr
+  "Otra persona entra a Mensaju con ese número. Usa otro número.": "Someone else signs in to Mensaju with that number. Use another number.",
+  "Otro celular ya escaneó este código. Muestra uno nuevo.": "Another phone already scanned this code. Show a new one.",
+  "Todavía no se ha escaneado el código.": "The code hasn't been scanned yet.",
+  "Tu teléfono": "Your phone",
+  "Con él entras a Mensaju y te encuentran las cuentas que te escriben.": "You sign in to Mensaju with it, and the accounts that write to you find you by it.",
+  "Sin teléfono": "No phone",
+  "Listo: desde ahora usas este número.": "Done: you use this number from now on.",
+  "Cambiar de número": "Change number",
+  "Agregar un número": "Add a number",
+  "Te enviamos un código al número nuevo. Cuando lo confirmes, el anterior deja de llevar a ti: quien lo tenga después no verá tus conversaciones, que se quedan contigo.": "We'll send a code to the new number. Once you confirm it, the old one no longer leads to you: whoever gets it later won't see your conversations, which stay with you.",
+  "Número nuevo": "New number",
+  "Ahora no podemos enviar códigos. Inténtalo más tarde.": "We can't send codes right now. Try again later.",
+  "No pudimos enviar el código. Inténtalo de nuevo.": "We couldn't send the code. Try again.",
+  "Código que enviamos a {0}": "Code we sent to {0}",
+  "Confirmando…": "Confirming…",
+  "Confirmar número": "Confirm number",
+  "Entra en tu celular": "Sign in on your phone",
+  "Abre la app de Mensaju en tu celular, toca «Entrar con código QR» y apunta la cámara a este código.": "Open the Mensaju app on your phone, tap “Sign in with QR code” and point the camera at this code.",
+  "Código QR para entrar en tu celular": "QR code to sign in on your phone",
+  "Vence en unos minutos. No lo compartas: sirve para entrar como tú.": "It expires in a few minutes. Don't share it: it signs in as you.",
+  "¿Dejar entrar a {0} como tú?": "Let {0} in as you?",
+  "Si no fuiste tú quien escaneó el código, di que no.": "If it wasn't you who scanned the code, say no.",
+  "Sí, dejarlo entrar": "Yes, let it in",
+  "No": "No",
+  "Listo. Ya puedes usar Mensaju en tu celular.": "Done. You can use Mensaju on your phone now.",
+  "No dejamos entrar a ese celular.": "We didn't let that phone in.",
+  "El código venció.": "The code expired.",
+  "Mostrar código QR": "Show QR code",
+  "Mostrar otro código": "Show another code",
+  "Escanéalo desde la app": "Scan it from the app",
+  "Este código sirve para entrar a la app de Mensaju. Ábrela en tu celular, toca «Entrar con código QR» y escanéalo desde ahí.": "This code signs you in to the Mensaju app. Open it on your phone, tap “Sign in with QR code” and scan it from there.",
+  "Entrar desde este navegador": "Sign in from this browser",
 };

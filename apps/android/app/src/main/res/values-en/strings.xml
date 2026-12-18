@@ -57,6 +57,7 @@
     <string name="error_rate_limit">You reached the limit of 20 messages an hour. Verify the organization to remove it.</string>
     <string name="error_reply_not_found">The message you are replying to no longer exists.</string>
     <string name="error_request_pending">This person hasn\'t accepted your messages yet. You can write again when they reply or accept the request.</string>
+    <string name="error_customer_requests">This person has already received requests from 2 companies today. You can write to them tomorrow.</string>
     <string name="error_too_large">The file is too large.</string>
     <string name="error_too_late">It\'s too late to change this message.</string>
     <string name="error_too_many">Too many tries in a row. Wait a moment and try again.</string>
@@ -80,9 +81,6 @@
     <string name="location_name">Place name (optional)</string>
     <string name="location_unknown">We couldn\'t tell where you are. Check that the phone\'s location is on.</string>
     <string name="login_subtitle">Your conversations with the organizations that write to you, in one place.</string>
-    <string name="login_tab_phone">With my phone</string>
-    <string name="login_tab_team">I\'m on a team</string>
-    <string name="login_team_explanation">If you work at an organization on Mensaju, sign in with your user\'s email.</string>
     <string name="login_with_google">Sign in with Google</string>
     <string name="login_with_whatsapp">Sign in with WhatsApp</string>
     <string name="mark_unread">Mark as unread</string>
@@ -178,4 +176,23 @@
     <string name="write_message">Write a message</string>
     <string name="yesterday">Yesterday</string>
     <string name="you">You</string>
+    <string name="login_other_ways">or sign in another way</string>
+    <string name="login_with_qr">Sign in with QR code</string>
+    <string name="qr_confirm_on_web">Confirm on your computer that you want to sign in on this phone.</string>
+    <string name="qr_rejected">This phone wasn\'t let in. Show another code on the web if it was you.</string>
+    <string name="qr_not_ours">That code isn\'t from Mensaju. On the web, open Your account and tap “Show QR code”.</string>
+    <string name="qr_scanner_unavailable">We couldn\'t open the camera. Check that Google Play services is up to date.</string>
+    <string name="error_qr_taken">Another phone already scanned this code. Show a new one on the web.</string>
+    <string name="error_phone_in_use">Someone else signs in to Mensaju with that number. Use another number.</string>
+    <string name="no_phone">No phone</string>
+    <string name="change_phone_title">Change number</string>
+    <string name="change_phone_explanation">We\'ll send a code to the new number. Once you confirm it, the old one no longer leads to you; your conversations stay with you.</string>
+    <string name="new_phone">New number</string>
+    <string name="confirm_phone">Confirm</string>
+    <string name="writes_to_you">Writes to you</string>
+    <string name="own_needs_phone">To see here what organizations write to you, confirm your phone.</string>
+    <string name="own_needs_phone_waiting">Someone wrote to your email. To see those messages here, confirm your phone.</string>
+    <string name="own_failed">We couldn\'t load what organizations write to you. Pull down to try again.</string>
+    <string name="confirm_phone_title">Confirm your phone</string>
+    <string name="confirm_phone_explanation">We\'ll send you a code. Once you confirm it, you\'ll see here what organizations write to that number.</string>
 </resources>

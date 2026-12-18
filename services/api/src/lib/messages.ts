@@ -16,12 +16,19 @@ import { getApprovalStatus, isBlockedStatus } from "./accessControl.js";
 import { findAttachmentProblem } from "./attachmentLimits.js";
 import { loadAuthorizedConversation, requireConversation, staffHasPermission } from "./conversationAccess.js";
 import { searchPattern, snippet } from "./conversationSearch.js";
+import { assertExternalIdFree } from "./conversations.js";
 import { toMessageDto } from "./dto.js";
 import { HttpError } from "./httpError.js";
 import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
 import { announceRead, announceStatus, saveChangedMessage, storeMessage } from "./messageDelivery.js";
-import { announceAccepted, assertCustomerMayWrite, assertTeamMayWrite, markAccepted } from "./messageRequests.js";
+import {
+  announceAccepted,
+  assertCustomerMayWrite,
+  assertTeamMayWrite,
+  markAccepted,
+  reserveRequest,
+} from "./messageRequests.js";
 import { reserveSend, type Reservation } from "./plans.js";
 import { accountLanguage } from "./language.js";
 import { getObjectSize } from "./s3.js";
@@ -148,6 +155,12 @@ export async function sendMessage(
       throw new HttpError(403, "forbidden");
     }
     outreach = customer;
+    if (customer.externalId) {
+      // Taken by someone else's conversation: nothing is sent.
+      const known = await findCustomerByIdentifier(customer.type, customer.value);
+      const own = known ? await Conversation.findOne({ accountId: account._id, customerId: known._id }).select("_id") : null;
+      await assertExternalIdFree(account._id, customer.externalId, own?._id);
+    }
   } else if (accountId && req.customerId) {
     account = await Account.findById(accountId);
     if (!account) throw new HttpError(404, "account_not_found");
@@ -233,6 +246,7 @@ export async function sendMessage(
     reservation = await reserveSend(account, approvalStatus === "pending", customerId ? String(customerId) : undefined);
   }
 
+  let releaseRequest: (() => Promise<void>) | undefined;
   try {
     let customerRegistered = true;
     if (!conversation) {
@@ -249,6 +263,7 @@ export async function sendMessage(
       if (existing && staff) await assertTeamMayWrite(existing);
       // A team that writes first leaves a request, which the person accepts by writing back.
       const requestedAt = staff ? new Date() : undefined;
+      if (!existing && staff) releaseRequest = await reserveRequest(customerId, accountIdStr);
       conversation =
         existing ??
         (await Conversation.create({ accountId: account._id, customerId, requestedAt }).catch(async (err) => {
@@ -263,6 +278,7 @@ export async function sendMessage(
     }
 
     if (outreach?.name) conversation.customerName = outreach.name;
+    if (outreach?.externalId) conversation.externalId = outreach.externalId;
     // The team wrote to this number, so it may see it when the customer has no name.
     if (outreach?.type === "phone") conversation.customerPhone = normalizeIdentifier("phone", outreach.value);
     // Writing back is how a person accepts what a team wrote first.
@@ -323,6 +339,7 @@ export async function sendMessage(
     return { message: toMessageDto(message), created: true };
   } catch (err) {
     await reservation?.release();
+    await releaseRequest?.();
     // Two tries of the same message at once: the other one stored it.
     const stored = (err as { code?: number }).code === 11000 ? await findEarlierTry() : null;
     if (stored) return { message: toMessageDto(stored), created: false };

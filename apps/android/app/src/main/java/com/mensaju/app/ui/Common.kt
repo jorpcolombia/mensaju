@@ -85,6 +85,8 @@ fun errorText(context: Context, error: Throwable): String {
         null -> if (error is java.io.IOException) R.string.error_network else R.string.error_generic
         "invalid_code", "form_code_incorrect" -> R.string.error_invalid_code
         "login_expired", "verification_expired" -> R.string.error_code_expired
+        "login_taken" -> R.string.error_qr_taken
+        "phone_in_use" -> R.string.error_phone_in_use
         "too_many_attempts", "too_many_requests", "http_429" -> R.string.error_too_many
         "captcha_required", "captcha_failed", "captcha_unavailable" -> R.string.error_captcha
         "missing_country_code" -> R.string.error_missing_country_code
@@ -95,6 +97,7 @@ fun errorText(context: Context, error: Throwable): String {
         "account_blocked_by_you" -> R.string.error_blocked_by_you
         "blocked_by_customer" -> R.string.error_blocked_by_customer
         "request_pending" -> R.string.error_request_pending
+        "customer_requests_exceeded" -> R.string.error_customer_requests
         "account_blocked" -> R.string.error_account_blocked
         "attachment_too_large" -> R.string.error_too_large
         "attachment_type_mismatch" -> R.string.error_file_type

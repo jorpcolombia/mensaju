@@ -15,6 +15,8 @@ import type {
   CreateBroadcastListRequest,
   GetBroadcastListResponse,
   ListBroadcastListsResponse,
+  MatchBroadcastMembersRequest,
+  MatchBroadcastMembersResponse,
   PresignAttachmentResponse,
   PresignBroadcastAttachmentRequest,
   ResolveCustomerRequest,
@@ -177,18 +179,40 @@ export async function getBroadcastList(
   };
 }
 
-export async function createBroadcastList(
-  req: Request,
-  input: CreateBroadcastListRequest,
-): Promise<BroadcastListResponse> {
+/** The account whose lists the requester would change: a token's own, or the one asked for. */
+async function sendingAccount(req: Request, requested?: string): Promise<HydratedDocument<AccountDoc>> {
   // A token's lists are always of its own account.
-  const accountId = req.apiToken ? String(req.apiToken.accountId) : input.accountId;
+  const accountId = req.apiToken ? String(req.apiToken.accountId) : requested;
   if (!accountId) throw new HttpError(400, "accountId_required");
   const account = Types.ObjectId.isValid(accountId) ? await Account.findById(accountId) : null;
   // Same answer for "no such account" and "not yours".
   if (!account || !(await staffHasPermission(req, account, "messages:send"))) {
     throw new HttpError(403, "forbidden");
   }
+  return account;
+}
+
+/**
+ * Who of these people already has a conversation with the account, to put them in a list, as when
+ * one is imported from a spreadsheet. Changes nothing.
+ */
+export async function matchBroadcastMembers(
+  req: Request,
+  input: MatchBroadcastMembersRequest,
+): Promise<MatchBroadcastMembersResponse> {
+  const account = await sendingAccount(req, input.accountId);
+  const found = await conversationsWith(account._id, input.customers);
+  const ids = [...new Set(found.conversationIds)];
+  const conversations = await Conversation.find({ _id: { $in: ids }, accountId: account._id });
+  const ordered = ids.flatMap((id) => conversations.find((c) => String(c._id) === id) ?? []);
+  return { members: await presentConversations(ordered, true, []), notFound: found.notFound };
+}
+
+export async function createBroadcastList(
+  req: Request,
+  input: CreateBroadcastListRequest,
+): Promise<BroadcastListResponse> {
+  const account = await sendingAccount(req, input.accountId);
   if ((await BroadcastList.countDocuments({ accountId: account._id })) >= MAX_BROADCAST_LISTS) {
     throw new HttpError(409, "broadcast_list_limit_reached");
   }

@@ -52,7 +52,7 @@ export function mergeLoaded(list: Conversation[], loaded: Conversation[]): Conve
   return loaded.map((row) => {
     const shown = list.find((c) => c.id === row.id);
     return shown && (shown.lastMessageAt ?? "") > (row.lastMessageAt ?? "")
-      ? { ...shown, pinned: row.pinned, muted: row.muted, archived: row.archived, customerName: row.customerName, customerProfileName: row.customerProfileName, customerPhone: row.customerPhone }
+      ? { ...shown, pinned: row.pinned, muted: row.muted, archived: row.archived, customerName: row.customerName, customerProfileName: row.customerProfileName, customerPhone: row.customerPhone, externalId: row.externalId }
       : row;
   });
 }

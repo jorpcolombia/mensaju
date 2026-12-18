@@ -2,6 +2,7 @@ package com.mensaju.app.inbox
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.mensaju.app.R
-import com.mensaju.app.data.Conversation
+import com.mensaju.app.data.OwnCustomer
 import com.mensaju.app.data.translatePreview
 import com.mensaju.app.ui.Avatar
 import com.mensaju.app.ui.appLanguage
@@ -80,9 +81,11 @@ import com.mensaju.app.ui.theme.Verde
 @Composable
 fun InboxScreen(
     vm: InboxViewModel,
-    onOpen: (Conversation) -> Unit,
+    onOpen: (InboxRow) -> Unit,
     onNew: () -> Unit,
     onSettings: () -> Unit,
+    /** On the team side without a phone: confirm one to see what organizations write to them. */
+    onConfirmPhone: () -> Unit = {},
     /** Above the tabs: the "new version" notice, when there is one. */
     banner: @Composable () -> Unit = {},
 ) {
@@ -132,9 +135,11 @@ fun InboxScreen(
             )
         },
         floatingActionButton = {
-            if (!vm.staff || vm.sendableAccounts.isNotEmpty()) {
+            // The team writes from its accounts; without one, they write to an account as themselves.
+            val writesAsTeam = vm.staff && vm.sendableAccounts.isNotEmpty()
+            if (!vm.staff || writesAsTeam || vm.showOwn) {
                 FloatingActionButton(onClick = onNew, containerColor = Mango, contentColor = Tinta) {
-                    Icon(if (vm.staff) Icons.Default.Edit else Icons.AutoMirrored.Filled.Chat, stringResource(R.string.new_conversation))
+                    Icon(if (writesAsTeam) Icons.Default.Edit else Icons.AutoMirrored.Filled.Chat, stringResource(R.string.new_conversation))
                 }
             }
         },
@@ -145,7 +150,12 @@ fun InboxScreen(
             vm.error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
             }
-            PullToRefreshBox(isRefreshing = vm.loading, onRefresh = { vm.reload() }, modifier = Modifier.fillMaxSize()) {
+            OwnCustomerNotice(vm, onConfirmPhone)
+            PullToRefreshBox(
+                isRefreshing = vm.loading,
+                onRefresh = { if (vm.own is OwnCustomer.Failed) vm.retryOwn() else vm.reload() },
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 val listState = rememberLazyListState()
                 val nearEnd by remember {
                     derivedStateOf {
@@ -155,14 +165,15 @@ fun InboxScreen(
                 }
                 LaunchedEffect(nearEnd) { if (nearEnd) vm.loadMore() }
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    if (vm.conversations.isEmpty() && !vm.loading) {
+                    val rows = vm.rows
+                    if (rows.isEmpty() && !vm.loading) {
                         item {
                             Text(
                                 stringResource(
                                     when {
                                         vm.tab == InboxTab.Requests -> R.string.no_requests
                                         vm.tab == InboxTab.Archived -> R.string.no_archived
-                                        vm.staff -> R.string.no_conversations_staff
+                                        vm.staff && (vm.readableAccounts.isNotEmpty() || !vm.showOwn) -> R.string.no_conversations_staff
                                         else -> R.string.no_conversations_customer
                                     },
                                 ),
@@ -171,16 +182,15 @@ fun InboxScreen(
                             )
                         }
                     }
-                    items(vm.conversations, key = { it.id }) { conversation ->
+                    items(rows, key = { it.key }) { row ->
                         ConversationRow(
-                            conversation = conversation,
-                            title = conversationTitle(context, conversation, vm.staff),
-                            staff = vm.staff,
-                            typing = vm.typing[conversation.id],
+                            row = row,
+                            title = conversationTitle(context, row.conversation, !row.own),
+                            typing = vm.typing[row.key],
                             vm = vm,
                             onOpen = {
-                                vm.opened(conversation.id)
-                                onOpen(conversation)
+                                vm.opened(row)
+                                onOpen(row)
                             },
                         )
                         HorizontalDivider(Modifier.padding(start = 80.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
@@ -191,11 +201,32 @@ fun InboxScreen(
     }
 }
 
+/** On the team side, why what organizations write to them isn't there, when it isn't. */
+@Composable
+private fun OwnCustomerNotice(vm: InboxViewModel, onConfirmPhone: () -> Unit) {
+    if (!vm.staff || vm.tab != InboxTab.Chats || vm.query.isNotBlank() || vm.accountId != null) return
+    when (val own = vm.own) {
+        is OwnCustomer.NeedsPhone -> Text(
+            stringResource(if (own.waiting) R.string.own_needs_phone_waiting else R.string.own_needs_phone),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onConfirmPhone).padding(16.dp),
+        )
+        OwnCustomer.Failed -> Text(
+            stringResource(R.string.own_failed),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        else -> {}
+    }
+}
+
 @Composable
 private fun InboxTabs(vm: InboxViewModel) {
     val tabs = buildList {
         add(InboxTab.Chats)
-        if (!vm.staff) add(InboxTab.Requests)
+        if (!vm.staff || vm.showOwn) add(InboxTab.Requests)
         add(InboxTab.Archived)
     }
     ScrollableTabRow(selectedTabIndex = tabs.indexOf(vm.tab).coerceAtLeast(0), edgePadding = 8.dp) {
@@ -245,13 +276,15 @@ private fun Modifier.combinedClickableCompat(onClick: () -> Unit) = this.combine
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ConversationRow(
-    conversation: Conversation,
+    row: InboxRow,
     title: String,
-    staff: Boolean,
     typing: String?,
     vm: InboxViewModel,
     onOpen: () -> Unit,
 ) {
+    val conversation = row.conversation
+    // On their own conversations they are the customer, whichever session.
+    val staff = !row.own
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val unread = conversation.unreadCount > 0 || conversation.markedUnread
@@ -282,6 +315,9 @@ private fun ConversationRow(
                 }
                 if (staff && conversation.accountName != null && vm.accountId == null && vm.readableAccounts.size > 1) {
                     Text(conversation.accountName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                if (!staff && vm.staff && vm.readableAccounts.isNotEmpty()) {
+                    Text(stringResource(R.string.writes_to_you), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val mine = conversation.lastMessage?.senderType == (if (staff) "agent" else "customer")
@@ -319,8 +355,8 @@ private fun ConversationRow(
                 }
                 if (!staff && vm.tab == InboxTab.Requests) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        if (!conversation.blocked) Button(onClick = { vm.accept(conversation) }) { Text(stringResource(R.string.accept)) }
-                        OutlinedButton(onClick = { vm.toggleBlock(conversation) }) {
+                        if (!conversation.blocked) Button(onClick = { vm.accept(row) }) { Text(stringResource(R.string.accept)) }
+                        OutlinedButton(onClick = { vm.toggleBlock(row) }) {
                             Text(stringResource(if (conversation.blocked) R.string.unblock else R.string.block))
                         }
                     }
@@ -328,10 +364,10 @@ private fun ConversationRow(
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text(stringResource(if (conversation.pinned) R.string.unpin else R.string.pin)) }, onClick = { menu = false; vm.togglePin(conversation) })
-            DropdownMenuItem(text = { Text(stringResource(if (conversation.muted) R.string.unmute else R.string.mute)) }, onClick = { menu = false; vm.toggleMute(conversation) })
-            DropdownMenuItem(text = { Text(stringResource(if (conversation.archived) R.string.unarchive else R.string.archive)) }, onClick = { menu = false; vm.toggleArchive(conversation) })
-            if (!unread) DropdownMenuItem(text = { Text(stringResource(R.string.mark_unread)) }, onClick = { menu = false; vm.markUnread(conversation) })
+            DropdownMenuItem(text = { Text(stringResource(if (conversation.pinned) R.string.unpin else R.string.pin)) }, onClick = { menu = false; vm.togglePin(row) })
+            DropdownMenuItem(text = { Text(stringResource(if (conversation.muted) R.string.unmute else R.string.mute)) }, onClick = { menu = false; vm.toggleMute(row) })
+            DropdownMenuItem(text = { Text(stringResource(if (conversation.archived) R.string.unarchive else R.string.archive)) }, onClick = { menu = false; vm.toggleArchive(row) })
+            if (!unread) DropdownMenuItem(text = { Text(stringResource(R.string.mark_unread)) }, onClick = { menu = false; vm.markUnread(row) })
         }
     }
 }
