@@ -8,9 +8,15 @@ on:
   pull_request:
     paths: ["apps/android/**", "packages/shared-types/**", ".github/workflows/android.yml"]
 
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/android
@@ -27,3 +33,6 @@ jobs:
       # Without google-services.json the build leaves Firebase out, as on a fresh checkout.
       - name: Unit tests and debug build
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+
+      - name: Android lint
+        run: ./gradlew lintDebug --console=plain
