@@ -81,6 +81,8 @@ export const env = {
   atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
   /** What Atria sends to prove that a message the line received comes from it. */
   atriaWebhookSecret: process.env.ATRIA_WEBHOOK_SECRET,
+  /** Mensaju's WhatsApp line, the one people write to sign in (digits only, with country code). */
+  atriaWhatsappNumber: process.env.ATRIA_WHATSAPP_NUMBER?.replace(/\D/g, "") || "15559115743",
 
   // Android builds (their versionCode) that must update, or should: lib/appVersion.ts.
   androidMinVersionCode: versionCode(process.env.ANDROID_MIN_VERSION_CODE),

@@ -1829,6 +1829,18 @@ describeDb("signing in by writing to WhatsApp", () => {
     expect((await receive("573001112233", "Hola, ¿qué es MJ?")).body).toEqual({ handled: false });
   });
 
+  it("points to the line in ATRIA_WHATSAPP_NUMBER, Mensaju's by default", async () => {
+    const { env } = await import("../env.js");
+    expect((await start()).url).toMatch(/^https:\/\/wa\.me\/15559115743\?text=/);
+    const line = env.atriaWhatsappNumber;
+    Object.assign(env, { atriaWhatsappNumber: "573005550000" });
+    try {
+      expect((await start()).url).toMatch(/^https:\/\/wa\.me\/573005550000\?text=/);
+    } finally {
+      Object.assign(env, { atriaWhatsappNumber: line });
+    }
+  });
+
   it("believes only Atria, and gives nothing to who only knows the code", async () => {
     const login = await start();
     expect((await receive("573001112233", login.code, "wrong")).status).toBe(401);
