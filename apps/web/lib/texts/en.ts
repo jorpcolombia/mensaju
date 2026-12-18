@@ -1002,8 +1002,8 @@ export const en = {
     "Changes the text of a message from your account, with {0}, up to 15 minutes after sending it.",
   "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
     "Deletes a message from your account for everyone, up to 48 hours after sending it. It also deletes its files.",
-  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
-    "Forwards a message to 1 to 5 conversations. Send {0}. Each copy counts as a sent message.",
+  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0} y, si quieres, {1} (hasta 36 caracteres): un reintento con el mismo devuelve las copias ya hechas. Cada copia cuenta como un mensaje enviado, y responde lo mismo que un envío a esa conversación.":
+    "Forwards a message to 1 to 5 conversations. Send {0} and, if you like, {1} (up to 36 characters): a retry with the same one returns the copies already made. Each copy counts as a sent message, and answers the same as a send to that conversation.",
   "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
     "Shows the customer “typing…” for a few seconds. Send {0}, or {1} for “recording audio…”.",
   "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
@@ -1728,8 +1728,8 @@ export const en = {
     "Requests and blocks",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
     "The phone number with the country code (+57…), the email or the ID number. By ID number the person gets no notice and can't confirm it yet, so they won't see the message: use the phone or the email.",
-  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
-    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send answers {4}.",
+  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío, edición, reacción o voto responde {4}.":
+    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send, edit, reaction or vote answers {4}.",
   "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
     "{0} means the customer hasn't accepted your messages yet, and {1} that they blocked the account.",
   "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.":

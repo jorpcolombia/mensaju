@@ -516,6 +516,8 @@ export const forwardMessageSchema = z.object({
     .min(1)
     .max(MAX_FORWARD_TARGETS)
     .transform((ids) => [...new Set(ids)]),
+  // Each copy gets it plus its conversation id, which must fit in a clientId (64).
+  clientId: z.string().min(1).max(36).optional(),
 });
 
 export const searchMessagesQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });

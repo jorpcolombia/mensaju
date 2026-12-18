@@ -4060,6 +4060,100 @@ describeDb("message requests", () => {
   });
 });
 
+describeDb("forwarding goes through the same checks as sending", () => {
+  const forward = (id: string, token: string, body: object) =>
+    request(app).post(`/messages/${id}/forward`).set(auth(token)).send(body);
+
+  it("refuses a conversation whose customer blocked the account", async () => {
+    const { token, first } = await makeThread();
+    const other = (await outreach(token, "b@example.com")).body.message.conversationId;
+    await request(app).post(`/conversations/${other}/block`).set(auth(await customerTokenFor("b@example.com")));
+    const res = await forward(first.id, token, { conversationIds: [other] });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("blocked_by_customer");
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(0);
+  });
+
+  it("stops at the messages a request allows, and accepts it when the customer forwards", async () => {
+    const { token, first, customerToken } = await makeThread();
+    const pending = (await writeFirst(token, "b@example.com")).body.message.conversationId;
+    for (const text of ["two", "three"]) {
+      await request(app).post("/messages").set(auth(token)).send({ conversationId: pending, text });
+    }
+    const res = await forward(first.id, token, { conversationIds: [pending] });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("request_pending");
+    expect(await db.Message.countDocuments({ conversationId: pending })).toBe(3);
+
+    // A customer who forwards into a request writes back, which accepts it.
+    const own = await makeOrg("approved", "Other");
+    const theirs = (await writeFirst(own.token, "cust@example.com")).body.message.conversationId;
+    const sent = await forward(first.id, customerToken, { conversationIds: [theirs] });
+    expect(sent.status).toBe(201);
+    expect((await db.Conversation.findById(theirs))!.requestedAt).toBeUndefined();
+  });
+
+  it("writes each copy once when retried with the same clientId", async () => {
+    const { org, token, first } = await makeThread();
+    const second = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const third = (await outreach(token, "c@example.com")).body.message.conversationId;
+    const body = { conversationIds: [second, third], clientId: "fwd-1" };
+    const once = await forward(first.id, token, body);
+    const again = await forward(first.id, token, body);
+    expect([once.status, again.status]).toEqual([201, 201]);
+    expect(again.body.messages.map((m: { id: string }) => m.id)).toEqual(once.body.messages.map((m: { id: string }) => m.id));
+    expect(once.body.messages[0].clientId).toBe(`fwd-1:${second}`);
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(2);
+    // The retry spent nothing of the plan.
+    const plan = (await request(app).get(`/organizations/${org._id}/plan`).set(auth(token))).body.plan;
+    expect(plan.usage.messagesToday).toBe(5);
+    expect((await forward(first.id, token, { conversationIds: [second], clientId: "x".repeat(37) })).status).toBe(400);
+  });
+});
+
+describeDb("a team the customer blocked", () => {
+  it("can't edit, react to or vote on messages, but can take its own back", async () => {
+    const { token, conversationId, customerToken, send } = await makeThread();
+    const poll = (await send(token, { poll: { question: "¿Sí?", options: ["Sí", "No"] } })).body.message;
+    const text = (await send(token, { text: "hola" })).body.message;
+    const theirs = (await send(customerToken, { text: "qué" })).body.message;
+    await request(app).post(`/conversations/${conversationId}/block`).set(auth(customerToken));
+
+    const edit = await request(app).patch(`/messages/${text.id}`).set(auth(token)).send({ text: "otra" });
+    expect([edit.status, edit.body.error]).toEqual([403, "blocked_by_customer"]);
+    const react = await request(app).put(`/messages/${theirs.id}/reaction`).set(auth(token)).send({ emoji: "👍" });
+    expect([react.status, react.body.error]).toEqual([403, "blocked_by_customer"]);
+    const vote = await request(app).put(`/messages/${poll.id}/vote`).set(auth(token)).send({ optionIds: ["1"] });
+    expect([vote.status, vote.body.error]).toEqual([403, "blocked_by_customer"]);
+    expect((await request(app).delete(`/messages/${text.id}`).set(auth(token))).status).toBe(200);
+    // The customer still may.
+    expect((await request(app).put(`/messages/${text.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(404);
+    expect((await request(app).put(`/messages/${poll.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(200);
+  });
+});
+
+describeDb("replies and status of deleted or unknown messages", () => {
+  it("does not quote a deleted message", async () => {
+    const { token, send } = await makeThread();
+    const gone = (await send(token, { text: "borrado" })).body.message;
+    await request(app).delete(`/messages/${gone.id}`).set(auth(token));
+    const reply = await send(token, { text: "re", replyToId: gone.id });
+    expect([reply.status, reply.body.error]).toEqual([400, "reply_not_found"]);
+  });
+
+  it("never takes a status backwards, also when both calls arrive together", async () => {
+    const { first, customerToken } = await makeThread();
+    const mark = (status: string) =>
+      request(app).post(`/messages/${first.id}/status`).set(auth(customerToken)).send({ status });
+    const results = await Promise.all([mark("read"), mark("delivered"), mark("delivered")]);
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    const stored = await db.Message.findById(first.id);
+    expect(stored!.status).toBe("read");
+    expect(stored!.deliveredAt).toBeTruthy();
+    expect((await mark("delivered")).body.message.status).toBe("read");
+  });
+});
+
 describeDb("blocking and reporting", () => {
   it("stops an account the person blocked, until they unblock it", async () => {
     const { token } = await makeOrg("approved");

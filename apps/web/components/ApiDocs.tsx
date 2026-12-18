@@ -271,7 +271,7 @@ curl -X POST {API}/messages \\
         <h3>{t("Solicitudes y bloqueos")}</h3>
         <p>
           {t.rich(
-            "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.",
+            "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío, edición, reacción o voto responde {4}.",
             <code>requestPending: true</code>,
             3,
             <code>409 request_pending</code>,
@@ -602,8 +602,9 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
         <Endpoint method="POST" path="/messages/:id/forward" needs="messages:send" />
         <p>
           {t.rich(
-            "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.",
+            "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0} y, si quieres, {1} (hasta 36 caracteres): un reintento con el mismo devuelve las copias ya hechas. Cada copia cuenta como un mensaje enviado, y responde lo mismo que un envío a esa conversación.",
             <code>conversationIds</code>,
+            <code>clientId</code>,
           )}
         </p>
 

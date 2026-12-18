@@ -1006,8 +1006,8 @@ export const pt: Record<Text, string> = {
     "Altera o texto de uma mensagem da sua conta, com {0}, até 15 minutos depois de enviá-la.",
   "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
     "Apaga para todos uma mensagem da sua conta, até 48 horas depois de enviá-la. Apaga também seus arquivos.",
-  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
-    "Encaminha uma mensagem para 1 a 5 conversas. Envie {0}. Cada cópia conta como uma mensagem enviada.",
+  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0} y, si quieres, {1} (hasta 36 caracteres): un reintento con el mismo devuelve las copias ya hechas. Cada copia cuenta como un mensaje enviado, y responde lo mismo que un envío a esa conversación.":
+    "Encaminha uma mensagem para 1 a 5 conversas. Envie {0} e, se quiser, {1} (até 36 caracteres): uma nova tentativa com o mesmo devolve as cópias já feitas. Cada cópia conta como uma mensagem enviada, e responde o mesmo que um envio para essa conversa.",
   "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
     "Mostra ao cliente “digitando…” por alguns segundos. Envie {0}, ou {1} para “gravando áudio…”.",
   "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
@@ -1733,8 +1733,8 @@ export const pt: Record<Text, string> = {
     "Solicitações e bloqueios",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
     "O telefone com o código do país (+57…), o e-mail ou o número do documento. Por documento a pessoa não recebe aviso e ainda não pode confirmá-lo, então não verá a mensagem: use o telefone ou o e-mail.",
-  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
-    "Se a sua conta escreve primeiro para alguém, chega como solicitação ({0}). Até a pessoa responder ou aceitar, você pode enviar {1} mensagens no total; a seguinte responde {2}, e você não verá se ela leu. A pessoa também pode bloquear a conta ({3}); então todo envio responde {4}.",
+  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío, edición, reacción o voto responde {4}.":
+    "Se a sua conta escreve primeiro para alguém, chega como solicitação ({0}). Até a pessoa responder ou aceitar, você pode enviar {1} mensagens no total; a seguinte responde {2}, e você não verá se ela leu. A pessoa também pode bloquear a conta ({3}); então todo envio, edição, reação ou voto responde {4}.",
   "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
     "{0} indica que o cliente ainda não aceitou suas mensagens e {1}, que bloqueou a conta.",
   "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.":

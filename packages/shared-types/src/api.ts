@@ -349,6 +349,11 @@ export interface MessageResponse {
 }
 export interface ForwardMessageRequest {
   conversationIds: string[];
+  /**
+   * Unique per forward (at most 36 characters, e.g. a UUID). Each copy is stored with it plus its
+   * conversation id, so a retry returns the copies already made instead of new ones.
+   */
+  clientId?: string;
 }
 export interface ForwardMessageResponse {
   messages: Message[];
