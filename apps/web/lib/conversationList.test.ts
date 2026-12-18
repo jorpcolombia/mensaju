@@ -1,6 +1,13 @@
 import type { Conversation, ConversationChangedEvent } from "@messages/shared-types";
 import { describe, expect, it } from "vitest";
-import { combineInboxes, isNewMessage, mergeLoaded, withConversation, withNewMessage } from "./conversationList";
+import {
+  combineInboxes,
+  isNewMessage,
+  mergeLoaded,
+  withConversation,
+  withNewMessage,
+  withOlderPage,
+} from "./conversationList";
 
 const row = (id: string, lastMessageAt: string, extra: Partial<Conversation> = {}): Conversation =>
   ({ id, accountId: "acc", lastMessageAt, unreadCount: 0, ...extra }) as Conversation;
@@ -72,5 +79,11 @@ describe("conversationList", () => {
       "customer:c1",
       "agent:a2",
     ]);
+  });
+
+  it("adds the next page below without repeating a row already shown", () => {
+    const shown = [row("a", "2026-01-09"), row("b", "2026-01-05")];
+    const next = withOlderPage(shown, [row("b", "2026-01-05"), row("c", "2026-01-04")]);
+    expect(ids(next)).toEqual(["a", "b", "c"]);
   });
 });

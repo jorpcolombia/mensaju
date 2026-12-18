@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
-import { combineInboxes, mergeLoaded, withConversation, type InboxRow } from "../lib/conversationList";
+import { combineInboxes, mergeLoaded, withConversation, withOlderPage, type InboxRow } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
 import { friendlyError } from "../lib/errors";
 import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
@@ -150,7 +150,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       await getToken(),
     );
     if (wanted !== filtersRef.current) return;
-    setConversations((prev) => [...prev, ...page.conversations]);
+    setConversations((prev) => withOlderPage(prev, page.conversations));
     setNextCursor(page.nextCursor);
   }
 
@@ -192,7 +192,7 @@ export function StaffInbox({ children }: { children: ReactNode }) {
       await ownToken(),
     );
     if (wanted !== archivedRef.current) return;
-    setReceived((prev) => [...prev, ...page.conversations]);
+    setReceived((prev) => withOlderPage(prev, page.conversations));
     setReceivedCursor(page.nextCursor);
   }
 
