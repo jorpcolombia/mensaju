@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,6 +32,7 @@ import com.mensaju.app.data.Session
 import com.mensaju.app.inbox.InboxScreen
 import com.mensaju.app.inbox.InboxViewModel
 import com.mensaju.app.media.MediaViewerScreen
+import com.mensaju.app.settings.ChangePhoneDialog
 import com.mensaju.app.settings.SettingsScreen
 import com.mensaju.app.start.DirectoryScreen
 import com.mensaju.app.start.NewConversationScreen
@@ -70,6 +74,7 @@ private fun SignedIn(container: AppContainer, session: Session, openConversation
     val nav = rememberNavController()
     val activity = LocalActivity.current as? MainActivity
     val inbox: InboxViewModel = viewModel(key = "inbox-$session")
+    var confirmingPhone by remember { mutableStateOf(false) }
 
     // Android 13+ asks before an app may notify.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -97,13 +102,29 @@ private fun SignedIn(container: AppContainer, session: Session, openConversation
         composable("inbox") {
             InboxScreen(
                 vm = inbox,
-                onOpen = { nav.navigate("thread/${it.id}") },
-                onNew = { nav.navigate(if (inbox.staff) "new" else "directory") },
+                onOpen = { nav.navigate("thread/${it.conversation.id}?own=${it.own}") },
+                // The team writes from its accounts; someone without one writes to an account as themselves.
+                onNew = { nav.navigate(if (inbox.staff && inbox.sendableAccounts.isNotEmpty()) "new" else "directory") },
                 onSettings = { nav.navigate("settings") },
+                onConfirmPhone = { confirmingPhone = true },
                 banner = { NewVersionBanner(container) },
             )
+            if (confirmingPhone) {
+                ChangePhoneDialog(
+                    container,
+                    onDone = { confirmingPhone = false },
+                    onDismiss = { confirmingPhone = false },
+                )
+            }
         }
-        composable("thread/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+        composable(
+            "thread/{id}?own={own}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType },
+                // From the inbox, which side; from a notification, unset (the ids the app saw as theirs).
+                navArgument("own") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) {
             val vm: ThreadViewModel = viewModel()
             ThreadScreen(
                 vm = vm,
@@ -123,7 +144,7 @@ private fun SignedIn(container: AppContainer, session: Session, openConversation
         }
         composable("directory") {
             DirectoryScreen(container, onBack = { nav.popBackStack() }, onOpen = { id ->
-                nav.navigate("thread/$id") { popUpTo("inbox") }
+                nav.navigate("thread/$id?own=true") { popUpTo("inbox") }
             })
         }
         composable("new") {

@@ -3099,6 +3099,22 @@ describeDb("realtime and notifications", () => {
     expect(pushed).toHaveLength(1);
   });
 
+  it("notifies the user signed in with Clerk as the customer written to", async () => {
+    const { setPushTransport } = await import("../lib/push.js");
+    const pushed: { token: string; url: string }[] = [];
+    setPushTransport({ send: async (d, p) => void pushed.push({ token: d.token, url: p.data.url }) });
+    const { conversationId, token, send } = await makeThread();
+    const conversation = await db.Conversation.findById(conversationId);
+    await db.Customer.updateOne(
+      { _id: conversation!.customerId },
+      { $push: { authProviders: { provider: "clerk", providerUserId: "user_own_customer", linkedAt: new Date() } } },
+    );
+    const person = await db.User.create({ clerkUserId: "user_own_customer", displayName: "Person" });
+    await db.Device.create({ ownerType: "user", ownerId: person._id, platform: "android", token: "phone1" });
+    await send(token, { text: "hola" });
+    await vi.waitFor(() => expect(pushed).toEqual([{ token: "phone1", url: `/conversations/received/${conversationId}` }]));
+  });
+
   it("keeps one pair of web push keys", async () => {
     const { customerToken } = await makeThread();
     const key = async () => (await request(app).get("/devices/web-push-key").set(auth(customerToken))).body.publicKey;

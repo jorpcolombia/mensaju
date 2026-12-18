@@ -60,7 +60,10 @@ import com.mensaju.app.ui.errorText
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-/** A customer chooses a verified account to write to (the directory of the web's inbox). */
+/**
+ * A customer chooses a verified account to write to (the directory of the web's inbox). On the team side
+ * they write as themselves, with their customer token.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DirectoryScreen(container: AppContainer, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -69,8 +72,9 @@ fun DirectoryScreen(container: AppContainer, onBack: () -> Unit, onOpen: (String
     var accounts by remember { mutableStateOf<List<DirectoryEntry>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
+    val api = if (container.sessions.session.value == com.mensaju.app.data.Session.Staff) container.ownApi else container.api
     LaunchedEffect(Unit) {
-        runCatching { container.api.directory() }
+        runCatching { api.directory() }
             .onSuccess { accounts = it }
             .onFailure { error = errorText(context, it) }
     }
@@ -102,7 +106,7 @@ fun DirectoryScreen(container: AppContainer, onBack: () -> Unit, onOpen: (String
                             .fillMaxWidth()
                             .clickable {
                                 scope.launch {
-                                    runCatching { container.api.startConversation(account.id) }
+                                    runCatching { api.startConversation(account.id) }
                                         .onSuccess { onOpen(it.id) }
                                         .onFailure { error = errorText(context, it) }
                                 }

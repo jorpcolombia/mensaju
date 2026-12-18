@@ -49,6 +49,10 @@ suspend fun Api.finishWhatsAppLogin(id: String): CustomerSession = post("/auth/o
 /** The customer session of whoever is signed in to Clerk; `409 phone_required` until they have a phone. */
 suspend fun Api.clerkCustomerSession(): CustomerSession = post("/auth/clerk", NoFields())
 
+/** The same, proving the phone they don't have yet with `code` (sent by `requestCode`): it becomes theirs. */
+suspend fun Api.clerkCustomerSession(phone: String, code: String): CustomerSession =
+    post("/auth/clerk", PhoneCode(phone, code))
+
 /** The app scanned the QR the web shows in `/account` (`secret` is what follows `#` in it). */
 suspend fun Api.scanQrLogin(secret: String, device: String) {
     post<QrScan, Empty>("/auth/qr/scan", QrScan(secret, device))
