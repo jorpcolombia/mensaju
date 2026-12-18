@@ -39,6 +39,7 @@ import { listLabels, listQuickReplies, setConversationLabels } from "./teamTools
 import { cancelScheduled, listScheduled, scheduleMessage } from "./scheduled.js";
 import { createNote, listNotes, listTeam } from "./notes.js";
 import { listLinkVisits } from "./linkVisits.js";
+import { logger } from "./logger.js";
 
 const INSTRUCTIONS = `${APP_NAME} es la mensajería de una organización con sus clientes. Estás conectado a una sola cuenta: lees sus conversaciones y lo que escribes le llega al cliente de inmediato, en nombre de la cuenta.
 
@@ -130,7 +131,7 @@ async function answer(work: () => Promise<CallToolResult>): Promise<CallToolResu
     return await work();
   } catch (err) {
     const known = err instanceof HttpError;
-    if (!known) console.error("[mcp]", err);
+    if (!known) logger.error({ err }, "MCP tool failed");
     const text = known ? (ERRORS[err.code] ?? err.code) : "Algo falló en Mensaju. Inténtalo de nuevo más tarde.";
     return { isError: true, content: [{ type: "text", text }] };
   }

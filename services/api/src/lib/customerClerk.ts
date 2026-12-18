@@ -4,6 +4,7 @@ import type { CustomerDoc } from "@messages/db";
 import { env } from "../env.js";
 import { clerkUserForPhone, createSignInTicket, getClerkProfile, replaceClerkPhone } from "./clerkUsers.js";
 import { HttpError } from "./httpError.js";
+import { logger } from "./logger.js";
 
 type Verified = { type: "phone" | "email"; value: string };
 
@@ -127,7 +128,7 @@ export async function signInTicketFor(
     }
     return await createSignInTicket(clerkUserId);
   } catch (err) {
-    console.error("Could not give a Clerk session to a phone sign-in", err);
+    logger.error({ err }, "Could not give a Clerk session to a phone sign-in");
     return undefined;
   }
 }

@@ -8,7 +8,8 @@ import { getVerifiedEmails } from "./clerkUsers.js";
 import type { Recipient } from "./email.js";
 import { relinkOrganizationAccounts } from "./accountLinks.js";
 import { HttpError } from "./httpError.js";
-import { enqueue } from "./jobs.js";
+import { enqueue, enqueueOrThrow } from "./jobs.js";
+import { logger } from "./logger.js";
 
 /**
  * What can be verified: an organization (which covers all its accounts) or an individual
@@ -208,15 +209,18 @@ async function ownerRecipients({ kind, id }: DecisionNotice): Promise<Recipient[
 export async function notifyAdminsOfRequest(notice: RequestNotice): Promise<void> {
   const recipients = await adminRecipients();
   if (recipients.length === 0) {
-    console.warn("[verification] request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
+    logger.warn("verification request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
   }
-  await enqueue(...recipients.map((recipient) => ({ name: "verificationRequestEmail" as const, data: { ...recipient, ...notice } })));
+  // Inside the verificationRequest job, as below: if this can't be queued, that job is tried again.
+  await enqueueOrThrow(
+    ...recipients.map((recipient) => ({ name: "verificationRequestEmail" as const, data: { ...recipient, ...notice } })),
+  );
 }
 
 export async function notifyOwnersOfDecision(notice: DecisionNotice): Promise<void> {
   const recipients = await ownerRecipients(notice);
   const { name, action, note, link } = notice;
-  await enqueue(
+  await enqueueOrThrow(
     ...recipients.map((recipient) => ({
       name: "verificationDecisionEmail" as const,
       data: { ...recipient, name, action, note, link },

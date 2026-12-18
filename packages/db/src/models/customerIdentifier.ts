@@ -18,6 +18,9 @@ const customerIdentifierSchema = new Schema<CustomerIdentifierDoc>({
 // Canonical resolution table: this is the source of truth for "does this
 // identifier already belong to a customer" — find-or-create against it.
 customerIdentifierSchema.index({ type: 1, value: 1 }, { unique: true });
+// A customer's own identifiers: the inbox's phone search (only of the account's customers), the
+// export and the deletion of their data.
+customerIdentifierSchema.index({ customerId: 1, type: 1 });
 
 export const CustomerIdentifier = model<CustomerIdentifierDoc>(
   "CustomerIdentifier",

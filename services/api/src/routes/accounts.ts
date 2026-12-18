@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Types } from "mongoose";
+import { z } from "zod";
 import {
   Account,
   AccountAccess,
@@ -48,6 +49,7 @@ import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
 import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
+import { HttpError } from "../lib/httpError.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto, websitesOf } from "../lib/dto.js";
@@ -74,26 +76,71 @@ import {
 export const accountsRouter: ExpressRouter = Router();
 
 const MAX_ACTIVE_TOKENS_PER_ACCOUNT = 50;
+/** As many as the directory showed in one go before it had pages, so the apps miss nothing. */
+const MAX_DIRECTORY_PAGE = 500;
 
 /**
  * Browsable directory of approved accounts customers can start a conversation with: the
  * accounts of approved organizations plus approved individual accounts. Public, and it must
  * precede the authenticated "/:id" routes.
  */
+const directoryQuerySchema = z.object({
+  /** The `nextCursor` of the page before. */
+  cursor: z.string().max(400).optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_DIRECTORY_PAGE).default(MAX_DIRECTORY_PAGE),
+});
+
+/** Where a page of the directory ends: the name and id of its last account, in base64url JSON. */
+function directoryCursor(cursor: string | undefined): { name: string; id: Types.ObjectId } | undefined {
+  if (!cursor) return undefined;
+  try {
+    const [name, id] = JSON.parse(Buffer.from(cursor, "base64url").toString()) as unknown[];
+    if (typeof name === "string" && typeof id === "string" && Types.ObjectId.isValid(id)) {
+      return { name, id: new Types.ObjectId(id) };
+    }
+  } catch {
+    // Falls through to the error below.
+  }
+  throw new HttpError(400, "invalid_request");
+}
+
 accountsRouter.get(
   "/directory",
-  asyncHandler(async (_req, res) => {
-    const approvedOrgs = await Organization.find({ approvalStatus: "approved" }).select("_id");
-    const accounts = await Account.find({
-      $or: [
-        { ownerType: "organization", organizationId: { $in: approvedOrgs.map((o) => o._id) } },
-        { ownerType: "individual", approvalStatus: "approved" },
-      ],
-    })
-      .sort({ name: 1 })
-      .limit(500);
+  asyncHandler(async (req, res) => {
+    const { cursor, limit } = directoryQuerySchema.parse(req.query);
+    const after = directoryCursor(cursor);
+    // Each organization account's organization is looked up by its id (indexed), page by page,
+    // never by listing every approved organization.
+    const found = await Account.aggregate<{ _id: Types.ObjectId; name: string }>([
+      {
+        $match: {
+          $and: [
+            { $or: [{ ownerType: "organization" }, { ownerType: "individual", approvalStatus: "approved" }] },
+            after ? { $or: [{ name: { $gt: after.name } }, { name: after.name, _id: { $gt: after.id } }] } : {},
+          ],
+        },
+      },
+      { $sort: { name: 1, _id: 1 } },
+      {
+        $lookup: {
+          from: Organization.collection.name,
+          localField: "organizationId",
+          foreignField: "_id",
+          pipeline: [{ $match: { approvalStatus: "approved" } }, { $project: { _id: 1 } }],
+          as: "approvedOrganization",
+        },
+      },
+      { $match: { $or: [{ ownerType: "individual" }, { "approvedOrganization.0": { $exists: true } }] } },
+      { $limit: limit + 1 },
+      { $project: { _id: 1, name: 1 } },
+    ]);
+    const page = found.slice(0, limit);
+    const docs = await Account.find({ _id: { $in: page.map((a) => a._id) } });
+    const byId = new Map(docs.map((d) => [String(d._id), d]));
+    const accounts = page.flatMap((a) => byId.get(String(a._id)) ?? []);
 
     const dtos = await toAccountDtos(accounts);
+    const last = page.at(-1);
     const body: ListAccountDirectoryResponse = {
       accounts: dtos.map((a) => ({
         id: a.id,
@@ -101,6 +148,10 @@ accountsRouter.get(
         description: a.description,
         avatarUrl: a.avatarUrl,
       })),
+      nextCursor:
+        found.length > limit && last
+          ? Buffer.from(JSON.stringify([last.name, String(last._id)])).toString("base64url")
+          : undefined,
     };
     res.json(body);
   }),

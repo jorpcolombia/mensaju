@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { env } from "../env.js";
 import { HttpError } from "./httpError.js";
 import { clientIp } from "./httpRateLimit.js";
+import { logger } from "./logger.js";
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -29,12 +30,12 @@ export async function assertHuman(req: Request, token: string | undefined): Prom
     });
     answer = res.ok ? ((await res.json()) as typeof answer) : { "error-codes": [`http_${res.status}`] };
   } catch (err) {
-    console.error("Turnstile check failed", err);
+    logger.error({ err }, "Turnstile check failed");
     throw new HttpError(502, "captcha_unavailable");
   }
   if (answer.success !== true) {
     // Cloudflare says why (an expired or reused token, a wrong secret…); without it a refusal can't be explained.
-    console.warn("Turnstile refused a token", { errorCodes: answer["error-codes"], hostname: answer.hostname });
+    logger.warn({ errorCodes: answer["error-codes"], hostname: answer.hostname }, "Turnstile refused a token");
     throw new HttpError(403, "captcha_failed");
   }
 }

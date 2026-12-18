@@ -21,8 +21,13 @@ const store = vi.hoisted(() => new Map<string, string>());
 /** Redis sets: who was written to this month. */
 const contacts = vi.hoisted(() => new Map<string, Set<string>>());
 
+const redisDown = vi.hoisted(() => ({ on: false }));
 vi.mock("../lib/redis.js", () => ({
   redis: {
+    ping: async () => {
+      if (redisDown.on) throw new Error("redis down");
+      return "PONG";
+    },
     get: async (k: string) => store.get(k) ?? null,
     set: async (k: string, v: string) => {
       store.set(k, v);
@@ -92,9 +97,12 @@ vi.mock("../lib/httpRateLimit.js", () => ({
 
 // The real queue needs a live Redis; here the work starts right away, also without being waited for.
 // Jobs left for later wait in `delayedJobs` until a test runs them.
+// With `queueDown.on`, `enqueueOrThrow` fails as it would without Redis (and `enqueue` drops the jobs).
 const delayedJobs = vi.hoisted(() => [] as { name: string; data: unknown }[]);
-vi.mock("../lib/jobs.js", () => ({
-  enqueue: async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+const queueDown = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/jobs.js", () => {
+  const enqueueOrThrow = async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+    if (queueDown.on) throw new Error("queue down");
     const { jobHandlers } = await import("../lib/jobHandlers.js");
     for (const { name, data, delay } of jobs) {
       if (delay) {
@@ -104,8 +112,12 @@ vi.mock("../lib/jobs.js", () => ({
       const handler = jobHandlers[name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>;
       handler(data).catch((err: unknown) => console.error(err));
     }
-  },
-}));
+  };
+  return {
+    enqueueOrThrow,
+    enqueue: (...jobs: { name: string; data: unknown; delay?: number }[]) => enqueueOrThrow(...jobs).catch(() => {}),
+  };
+});
 
 const published = vi.hoisted(() => [] as { channel: string; event: string; data?: unknown }[]);
 vi.mock("../lib/ably.js", async (importOriginal) => ({
@@ -286,6 +298,8 @@ beforeEach(async () => {
   if (!mongo) return;
   store.clear();
   contacts.clear();
+  queueDown.on = false;
+  redisDown.on = false;
   clerkEmails.clear();
   clerkProfiles.clear();
   sentEmails.length = 0;
@@ -528,6 +542,17 @@ describeDb("access control", () => {
   });
 });
 
+describeDb("health", () => {
+  it("checks MongoDB and Redis under /api too", async () => {
+    const ok = await request(app).get("/health");
+    expect([ok.status, ok.body]).toEqual([200, { ok: true }]);
+    redisDown.on = true;
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const down = await request(app).get("/health");
+    expect([down.status, down.body]).toEqual([503, { ok: false }]);
+  });
+});
+
 describeDb("android versions", () => {
   it("asks builds below the minimum to update, and still tells them where", async () => {
     const { env } = await import("../env.js");
@@ -628,6 +653,16 @@ describeDb("finding conversations", () => {
     expect(await find(a.token, { q: "4567" })).toEqual([]);
     expect(await find(a.token, { q: ".*" })).toEqual([]);
     expect((await request(app).get("/conversations?q=a").set(auth(a.token))).status).toBe(400);
+  });
+
+  it("limits inbox-wide searches per person, not listing", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    for (let i = 0; i < 30; i++) await find(a.token, { q: "pedido" });
+    const over = await request(app).get("/conversations").query({ q: "pedido" }).set(auth(a.token));
+    expect([over.status, over.body.error]).toEqual([429, "too_many_searches"]);
+    expect((await request(app).get("/conversations").set(auth(a.token))).status).toBe(200);
+    expect(await find(b.token, { q: "pedido" })).toEqual([]);
   });
 
   it("filters by organization", async () => {
@@ -1811,6 +1846,18 @@ describeDb("signing in by writing to WhatsApp", () => {
     expect((await receive("573001112233", "Hola, ¿qué es MJ?")).body).toEqual({ handled: false });
   });
 
+  it("points to the line in ATRIA_WHATSAPP_NUMBER, Mensaju's by default", async () => {
+    const { env } = await import("../env.js");
+    expect((await start()).url).toMatch(/^https:\/\/wa\.me\/15559115743\?text=/);
+    const line = env.atriaWhatsappNumber;
+    Object.assign(env, { atriaWhatsappNumber: "573005550000" });
+    try {
+      expect((await start()).url).toMatch(/^https:\/\/wa\.me\/573005550000\?text=/);
+    } finally {
+      Object.assign(env, { atriaWhatsappNumber: line });
+    }
+  });
+
   it("believes only Atria, and gives nothing to who only knows the code", async () => {
     const login = await start();
     expect((await receive("573001112233", login.code, "wrong")).status).toBe(401);
@@ -1934,7 +1981,8 @@ describeDb("customers who sign in with Clerk", () => {
       .send({ type: "email", value: "victim@example.com" });
     expect(link.status).toBeGreaterThanOrEqual(400);
     expect(await db.CustomerIdentifier.countDocuments({ type: "email" })).toBe(0);
-    expect((await request(app).post("/auth/oauth/facebook/callback").send({ providerToken: "x" })).status).toBe(401);
+    // No route signs in with a provider token alone, which would skip the phone.
+    expect((await request(app).post("/auth/oauth/google/callback").send({ providerToken: "x" })).status).toBe(404);
   });
 });
 
@@ -1950,6 +1998,23 @@ describeDb("account directory", () => {
     const res = await request(app).get("/accounts/directory");
     expect(res.status).toBe(200);
     expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Open support"]);
+  });
+
+  it("comes in pages by name when asked, the same accounts as in one", async () => {
+    for (const name of ["Delta", "Alfa", "Charlie", "Bravo"]) await makeOrg("approved", name);
+    await makeOrg("pending", "Aaa");
+    const all = (await request(app).get("/accounts/directory")).body;
+    expect(all.nextCursor).toBeUndefined();
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = (await request(app).get("/accounts/directory").query({ limit: 3, ...(cursor ? { cursor } : {}) })).body;
+      names.push(...page.accounts.map((a: { name: string }) => a.name));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(all.accounts.map((a: { name: string }) => a.name));
+    expect(names).toEqual(["Alfa support", "Bravo support", "Charlie support", "Delta support"]);
+    expect((await request(app).get("/accounts/directory?cursor=nope")).status).toBe(400);
   });
 
   it("lets a customer start a conversation with an account, but not a blocked one", async () => {
@@ -2552,6 +2617,41 @@ describeDb("verification requests", () => {
 
     expect((await search("a")).status).toBe(400);
     expect((await search("acme", "clerk:user_Acme")).status).toBe(403);
+  });
+
+  it("pages organizations and accounts, requests first, without skipping or repeating any", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    const orgs = [];
+    for (let i = 1; i <= 5; i++) {
+      orgs.push(await db.Organization.create({ name: `Org ${i}`, approvalStatus: "pending", createdAt: day(i) }));
+    }
+    // Two asked, the older request first; then the rest, newest first.
+    await db.Organization.updateOne({ _id: orgs[1]!._id }, { verificationRequestedAt: day(20) });
+    await db.Organization.updateOne({ _id: orgs[3]!._id }, { verificationRequestedAt: day(10) });
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await request(app)
+        .get("/admin/organizations")
+        .query({ limit: 2, ...(cursor ? { cursor } : {}) })
+        .set(auth(adminToken));
+      expect(page.status).toBe(200);
+      expect(page.body.organizations.length).toBeLessThanOrEqual(2);
+      names.push(...page.body.organizations.map((o: { name: string }) => o.name));
+      cursor = page.body.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(["Org 4", "Org 2", "Org 5", "Org 3", "Org 1"]);
+    expect((await request(app).get("/admin/organizations?cursor=nope").set(auth(adminToken))).status).toBe(400);
+
+    for (let i = 1; i <= 3; i++) {
+      const owner = await db.User.create({ clerkUserId: `user_solo${i}`, displayName: `Solo ${i}` });
+      await db.Account.create({ ownerType: "individual", ownerUserId: owner._id, name: `Solo ${i}`, createdAt: day(i) });
+    }
+    const first = await request(app).get("/admin/accounts?limit=2").set(auth(adminToken));
+    expect(first.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 3", "Solo 2"]);
+    const rest = await request(app).get("/admin/accounts").query({ limit: 2, cursor: first.body.nextCursor }).set(auth(adminToken));
+    expect(rest.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 1"]);
+    expect(rest.body.nextCursor).toBeUndefined();
   });
 
   it("rejects malformed admin queries and unknown ids cleanly", async () => {
@@ -4060,6 +4160,100 @@ describeDb("message requests", () => {
   });
 });
 
+describeDb("forwarding goes through the same checks as sending", () => {
+  const forward = (id: string, token: string, body: object) =>
+    request(app).post(`/messages/${id}/forward`).set(auth(token)).send(body);
+
+  it("refuses a conversation whose customer blocked the account", async () => {
+    const { token, first } = await makeThread();
+    const other = (await outreach(token, "b@example.com")).body.message.conversationId;
+    await request(app).post(`/conversations/${other}/block`).set(auth(await customerTokenFor("b@example.com")));
+    const res = await forward(first.id, token, { conversationIds: [other] });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("blocked_by_customer");
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(0);
+  });
+
+  it("stops at the messages a request allows, and accepts it when the customer forwards", async () => {
+    const { token, first, customerToken } = await makeThread();
+    const pending = (await writeFirst(token, "b@example.com")).body.message.conversationId;
+    for (const text of ["two", "three"]) {
+      await request(app).post("/messages").set(auth(token)).send({ conversationId: pending, text });
+    }
+    const res = await forward(first.id, token, { conversationIds: [pending] });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("request_pending");
+    expect(await db.Message.countDocuments({ conversationId: pending })).toBe(3);
+
+    // A customer who forwards into a request writes back, which accepts it.
+    const own = await makeOrg("approved", "Other");
+    const theirs = (await writeFirst(own.token, "cust@example.com")).body.message.conversationId;
+    const sent = await forward(first.id, customerToken, { conversationIds: [theirs] });
+    expect(sent.status).toBe(201);
+    expect((await db.Conversation.findById(theirs))!.requestedAt).toBeUndefined();
+  });
+
+  it("writes each copy once when retried with the same clientId", async () => {
+    const { org, token, first } = await makeThread();
+    const second = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const third = (await outreach(token, "c@example.com")).body.message.conversationId;
+    const body = { conversationIds: [second, third], clientId: "fwd-1" };
+    const once = await forward(first.id, token, body);
+    const again = await forward(first.id, token, body);
+    expect([once.status, again.status]).toEqual([201, 201]);
+    expect(again.body.messages.map((m: { id: string }) => m.id)).toEqual(once.body.messages.map((m: { id: string }) => m.id));
+    expect(once.body.messages[0].clientId).toBe(`fwd-1:${second}`);
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(2);
+    // The retry spent nothing of the plan.
+    const plan = (await request(app).get(`/organizations/${org._id}/plan`).set(auth(token))).body.plan;
+    expect(plan.usage.messagesToday).toBe(5);
+    expect((await forward(first.id, token, { conversationIds: [second], clientId: "x".repeat(37) })).status).toBe(400);
+  });
+});
+
+describeDb("a team the customer blocked", () => {
+  it("can't edit, react to or vote on messages, but can take its own back", async () => {
+    const { token, conversationId, customerToken, send } = await makeThread();
+    const poll = (await send(token, { poll: { question: "¿Sí?", options: ["Sí", "No"] } })).body.message;
+    const text = (await send(token, { text: "hola" })).body.message;
+    const theirs = (await send(customerToken, { text: "qué" })).body.message;
+    await request(app).post(`/conversations/${conversationId}/block`).set(auth(customerToken));
+
+    const edit = await request(app).patch(`/messages/${text.id}`).set(auth(token)).send({ text: "otra" });
+    expect([edit.status, edit.body.error]).toEqual([403, "blocked_by_customer"]);
+    const react = await request(app).put(`/messages/${theirs.id}/reaction`).set(auth(token)).send({ emoji: "👍" });
+    expect([react.status, react.body.error]).toEqual([403, "blocked_by_customer"]);
+    const vote = await request(app).put(`/messages/${poll.id}/vote`).set(auth(token)).send({ optionIds: ["1"] });
+    expect([vote.status, vote.body.error]).toEqual([403, "blocked_by_customer"]);
+    expect((await request(app).delete(`/messages/${text.id}`).set(auth(token))).status).toBe(200);
+    // The customer still may.
+    expect((await request(app).put(`/messages/${text.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(404);
+    expect((await request(app).put(`/messages/${poll.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(200);
+  });
+});
+
+describeDb("replies and status of deleted or unknown messages", () => {
+  it("does not quote a deleted message", async () => {
+    const { token, send } = await makeThread();
+    const gone = (await send(token, { text: "borrado" })).body.message;
+    await request(app).delete(`/messages/${gone.id}`).set(auth(token));
+    const reply = await send(token, { text: "re", replyToId: gone.id });
+    expect([reply.status, reply.body.error]).toEqual([400, "reply_not_found"]);
+  });
+
+  it("never takes a status backwards, also when both calls arrive together", async () => {
+    const { first, customerToken } = await makeThread();
+    const mark = (status: string) =>
+      request(app).post(`/messages/${first.id}/status`).set(auth(customerToken)).send({ status });
+    const results = await Promise.all([mark("read"), mark("delivered"), mark("delivered")]);
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    const stored = await db.Message.findById(first.id);
+    expect(stored!.status).toBe("read");
+    expect(stored!.deliveredAt).toBeTruthy();
+    expect((await mark("delivered")).body.message.status).toBe("read");
+  });
+});
+
 describeDb("blocking and reporting", () => {
   it("stops an account the person blocked, until they unblock it", async () => {
     const { token } = await makeOrg("approved");
@@ -4274,6 +4468,25 @@ describeDb("a customer's own data", () => {
     const again = await writeFirst(token);
     expect(again.status).toBe(201);
     expect(again.body.message.conversationId).not.toBe(id);
+  });
+});
+
+describeDb("deleting a customer's data with the queue down", () => {
+  it("fails and deletes nothing, so it can be asked again", async () => {
+    const { token } = await makeOrg("approved");
+    await writeFirst(token);
+    const customer = await customerTokenFor("cust@example.com");
+    queueDown.on = true;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(500);
+    expect(await db.Customer.countDocuments()).toBe(1);
+    expect(await db.CustomerIdentifier.countDocuments()).toBe(1);
+    expect((await request(app).get("/conversations?requests=true").set(auth(customer))).status).toBe(200);
+
+    queueDown.on = false;
+  redisDown.on = false;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(204);
+    await vi.waitFor(async () => expect(await db.Conversation.countDocuments()).toBe(0));
+    expect(await db.Customer.countDocuments()).toBe(0);
   });
 });
 

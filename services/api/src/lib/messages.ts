@@ -1,6 +1,6 @@
 import { Account, Conversation, ConversationPreference, Customer, Message, StarredMessage } from "@messages/db";
-import type { AccountDoc, ConversationDoc, MessageDoc } from "@messages/db";
-import { EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
+import type { AccountDoc, AttachmentDoc, ConversationDoc, MessageDoc } from "@messages/db";
+import { DELETE_WINDOW_MS, EDIT_WINDOW_MS, messagePreview } from "@messages/shared-types";
 import type {
   ConversationMediaKind,
   Message as MessageDto,
@@ -14,10 +14,15 @@ import { isStaff } from "../middleware/requester.js";
 import { conversationChannelName, publish } from "./ably.js";
 import { getApprovalStatus, isBlockedStatus } from "./accessControl.js";
 import { findAttachmentProblem } from "./attachmentLimits.js";
-import { loadAuthorizedConversation, requireConversation, staffHasPermission } from "./conversationAccess.js";
+import {
+  loadAuthorizedConversation,
+  requireConversation,
+  staffAccountIds,
+  staffHasPermission,
+} from "./conversationAccess.js";
 import { searchPattern, snippet } from "./conversationSearch.js";
 import { assertExternalIdFree } from "./conversations.js";
-import { toMessageDto } from "./dto.js";
+import { toMessageDto, toReactionsDto } from "./dto.js";
 import { HttpError } from "./httpError.js";
 import { findCustomerByIdentifier, normalizeIdentifier, resolveOrCreateCustomer } from "./identity.js";
 import { enqueue } from "./jobs.js";
@@ -31,7 +36,7 @@ import {
 } from "./messageRequests.js";
 import { reserveSend, type Reservation } from "./plans.js";
 import { accountLanguage } from "./language.js";
-import { getObjectSize } from "./s3.js";
+import { buildAttachmentKey, copyObject, deleteObject, getObjectSize } from "./s3.js";
 import { klipySticker } from "./klipy.js";
 import { favoriteOwner, findSendableSticker } from "./stickers.js";
 import { emitWebhookEvent } from "./webhooks.js";
@@ -102,10 +107,21 @@ export async function searchMessages(req: Request, conversationId: string, q: st
   }));
 }
 
+/** What other actions that end in a send (a forward) add to it, and what it may skip. */
+export interface SendExtras {
+  /** Marks the copy as forwarded. */
+  forwarded?: boolean;
+  /** The sticker as it was in the forwarded message, which needs not be sendable here. */
+  sticker?: MessageDoc["sticker"];
+  /** Already reserved for the plan by the caller; given back here if nothing is sent. */
+  reservation?: Reservation;
+}
+
 /** `created` is false when a previous try with the same `clientId` had already stored the message. */
 export async function sendMessage(
   req: Request,
   input: SendMessageRequest,
+  extras: SendExtras = {},
 ): Promise<{ message: MessageDto; created: boolean }> {
   const {
     conversationId,
@@ -171,7 +187,10 @@ export async function sendMessage(
   if (!account) throw new HttpError(404, "account_not_found");
 
   const earlier = await findEarlierTry();
-  if (earlier) return { message: toMessageDto(earlier), created: false };
+  if (earlier) {
+    await extras.reservation?.release();
+    return { message: toMessageDto(earlier), created: false };
+  }
 
   // A customer who blocked the account, or a request they have not accepted yet, stop the team.
   const known = outreach ? await findCustomerByIdentifier(outreach.type, outreach.value) : null;
@@ -228,20 +247,22 @@ export async function sendMessage(
 
   const found = stickerId ? await findSendableSticker(stickerId, account, favoriteOwner(req)) : null;
   if (stickerId && !found) throw new HttpError(400, "sticker_not_available");
-  const sticker = klipy
-    ? klipySticker(klipy)
-    : found
-      ? { stickerId: found.id, label: found.label, animated: found.animated }
-      : undefined;
+  const sticker =
+    extras.sticker ??
+    (klipy
+      ? klipySticker(klipy)
+      : found
+        ? { stickerId: found.id, label: found.label, animated: found.animated }
+        : undefined);
 
   const answered =
     replyToId && conversation
-      ? await Message.findOne({ _id: replyToId, conversationId: conversation._id })
+      ? await Message.findOne({ _id: replyToId, conversationId: conversation._id, deletedAt: null })
       : null;
   if (replyToId && !answered) throw new HttpError(400, "reply_not_found");
 
-  let reservation: Reservation | undefined;
-  if (staff) {
+  let reservation: Reservation | undefined = extras.reservation;
+  if (staff && !reservation) {
     const customerId = conversation?.customerId ?? known?._id;
     reservation = await reserveSend(account, approvalStatus === "pending", customerId ? String(customerId) : undefined);
   }
@@ -303,6 +324,7 @@ export async function sendMessage(
         },
         interactiveReply: tapped,
         viewOnce: viewOnce || undefined,
+        forwarded: extras.forwarded || undefined,
         poll: poll && {
           question: poll.question,
           options: poll.options.map((option, i) => ({ id: String(i + 1), text: option })),
@@ -347,8 +369,12 @@ export async function sendMessage(
   }
 }
 
-/** A message in a conversation where the requester may write, unless it was deleted. */
-export async function loadMessageToChange(req: Request, id: string) {
+/**
+ * A message in a conversation where the requester may write, unless it was deleted. A team the
+ * customer blocked changes nothing there (`403 blocked_by_customer`), except taking its own
+ * messages back (`evenIfBlocked`).
+ */
+export async function loadMessageToChange(req: Request, id: string, { evenIfBlocked = false } = {}) {
   const message = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
   if (!message || message.deletedAt) throw new HttpError(404, "not_found");
   const { conversation, forbidden } = await loadAuthorizedConversation(
@@ -357,9 +383,10 @@ export async function loadMessageToChange(req: Request, id: string) {
     "messages:send",
   );
   if (forbidden || !conversation) throw new HttpError(403, "forbidden");
-  const account = await Account.findById(conversation.accountId);
-  if (isStaff(req) && (!account || isBlockedStatus(await getApprovalStatus(account)))) {
-    throw new HttpError(403, "account_blocked");
+  if (isStaff(req)) {
+    const account = await Account.findById(conversation.accountId);
+    if (!account || isBlockedStatus(await getApprovalStatus(account))) throw new HttpError(403, "account_blocked");
+    if (conversation.blockedAt && !evenIfBlocked) throw new HttpError(403, "blocked_by_customer");
   }
   return { message, conversation };
 }
@@ -396,8 +423,8 @@ export async function votePoll(req: Request, id: string, optionIds: string[]): P
 }
 
 /** The same, sent by the requester's side (a whole team speaks as the account) within `windowMs`. */
-export async function loadOwnMessage(req: Request, id: string, windowMs: number) {
-  const loaded = await loadMessageToChange(req, id);
+export async function loadOwnMessage(req: Request, id: string, windowMs: number, options: { evenIfBlocked?: boolean } = {}) {
+  const loaded = await loadMessageToChange(req, id, options);
   if (loaded.message.senderType !== senderOf(req).senderType) throw new HttpError(403, "not_your_message");
   if (Date.now() - loaded.message.createdAt.getTime() > windowMs) throw new HttpError(409, "too_late");
   return loaded;
@@ -539,4 +566,290 @@ export async function listConversationMedia(
     messages: messages.map((m) => toMessageDto(m)),
     nextCursor: page.length > limit ? String(messages.at(-1)!._id) : undefined,
   };
+}
+
+const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
+
+/**
+ * Marks one message delivered or read for its recipient (the other side). The update is
+ * conditional on the stored status, so two calls at once never take it backwards.
+ */
+export async function updateMessageStatus(
+  req: Request,
+  id: string,
+  wanted: "delivered" | "read",
+): Promise<MessageDto> {
+  const message = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
+  if (!message) throw new HttpError(404, "not_found");
+  const { conversation, forbidden } = await loadAuthorizedConversation(
+    req,
+    String(message.conversationId),
+    "messages:read",
+  );
+  if (forbidden || !conversation) throw new HttpError(403, "forbidden");
+  const staff = isStaff(req);
+  if (message.senderType === (staff ? "agent" : "customer")) throw new HttpError(403, "cannot_update_own_message");
+  // Reading a request tells the team nothing until it is accepted.
+  const status = !staff && conversation.requestedAt && wanted === "read" ? "delivered" : wanted;
+
+  const below = (Object.keys(STATUS_RANK) as (keyof typeof STATUS_RANK)[]).filter(
+    (s) => STATUS_RANK[s] < STATUS_RANK[status],
+  );
+  const now = new Date();
+  const hidden = status === "read" && !staff && (await readReceiptsHidden(req.customerId!));
+  const updated = await Message.findOneAndUpdate(
+    { _id: message._id, status: { $in: below } },
+    [
+      {
+        $set:
+          status === "delivered"
+            ? { status, deliveredAt: now }
+            : {
+                status,
+                readAt: now,
+                deliveredAt: { $ifNull: ["$deliveredAt", now] },
+                ...(hidden ? { receiptHidden: true } : {}),
+              },
+      },
+    ],
+    { new: true },
+  );
+  if (!updated) {
+    // Already there or further: nothing changes, and nobody is told.
+    const current = await Message.findById(message._id);
+    return toMessageDto(current ?? message, { revealReceipt: !staff });
+  }
+  const told = toMessageDto(updated);
+  await publish(conversationChannelName(String(updated.conversationId)), "message.status", told).catch(() => {});
+  if (told.status !== "sent") await announceStatus(conversation, updated.senderType, told.status).catch(() => {});
+  return toMessageDto(updated, { revealReceipt: !staff });
+}
+
+/** Takes a message back for both sides. Its content is erased, quotes of it and files included. */
+export async function deleteMessage(req: Request, id: string): Promise<MessageDto> {
+  // A team the customer blocked may still take back what it wrote.
+  const { message, conversation } = await loadOwnMessage(req, id, DELETE_WINDOW_MS, { evenIfBlocked: true });
+  const files = message.attachments.map((a) => a.s3Key);
+  message.deletedAt = new Date();
+  message.text = undefined;
+  message.attachments = [];
+  message.sticker = undefined;
+  message.replyTo = undefined;
+  message.linkPreview = undefined;
+  message.location = undefined;
+  message.contact = undefined;
+  message.interactive = undefined;
+  message.interactiveReply = undefined;
+  message.poll = undefined;
+  message.reactions = undefined;
+  await Message.updateMany(
+    { conversationId: conversation._id, "replyTo.messageId": message._id },
+    { "replyTo.preview": messagePreview(message) },
+  );
+  await saveChangedMessage(conversation, message);
+  for (const result of await Promise.allSettled(files.map((key) => deleteObject(key)))) {
+    if (result.status === "rejected") req.log.error(result.reason, "could not delete an attachment");
+  }
+  return toMessageDto(message);
+}
+
+/** Adds, changes or takes back the requester's reaction. Each side has one per message. */
+export async function reactToMessage(req: Request, id: string, emoji: string | null | undefined) {
+  const { message, conversation } = await loadMessageToChange(req, id);
+  const field = `reactions.${senderOf(req).senderType}`;
+  // Only this side's field, so both can react at once.
+  const updated = await Message.findByIdAndUpdate(
+    message._id,
+    emoji ? { $set: { [field]: emoji } } : { $unset: { [field]: 1 } },
+    { new: true },
+  );
+  const reactions = toReactionsDto(updated?.reactions) ?? {};
+  await publish(conversationChannelName(String(conversation._id)), "message.reaction", {
+    messageId: String(message._id),
+    reactions,
+  }).catch(() => {});
+  return reactions;
+}
+
+/**
+ * Marks as delivered what the other party wrote in these conversations. Clients call it when an
+ * inbox receives them, even if nobody opens the thread. Conversations out of reach are ignored.
+ */
+export async function markDelivered(req: Request, conversationIds: string[]): Promise<void> {
+  const staff = isStaff(req);
+  const mine = await Conversation.find({
+    _id: { $in: conversationIds },
+    ...(staff ? { accountId: { $in: await staffAccountIds(req, "messages:read") } } : { customerId: req.customerId }),
+  }).select("_id accountId customerId");
+
+  const waiting = await Message.find({
+    conversationId: { $in: mine.map((c) => c._id) },
+    senderType: staff ? "customer" : "agent",
+    status: "sent",
+  }).select("_id conversationId");
+  if (!waiting.length) return;
+  const now = new Date();
+  // By status again: some may have been read meanwhile.
+  await Message.updateMany(
+    { _id: { $in: waiting.map((m) => m._id) }, status: "sent" },
+    { status: "delivered", deliveredAt: now },
+  );
+  const byConversation = new Map<string, string[]>();
+  for (const m of waiting) {
+    const id = String(m.conversationId);
+    byConversation.set(id, [...(byConversation.get(id) ?? []), String(m._id)]);
+  }
+  await Promise.allSettled(
+    mine.flatMap((c) => {
+      const conversationId = String(c._id);
+      const messageIds = byConversation.get(conversationId);
+      if (!messageIds) return [];
+      return [
+        publish(conversationChannelName(conversationId), "messages.delivered", {
+          conversationId,
+          messageIds,
+          deliveredAt: now.toISOString(),
+        }),
+        announceStatus(c, staff ? "customer" : "agent", "delivered"),
+      ];
+    }),
+  );
+}
+
+/** Each conversation keeps its own files: their key tells who may read them. */
+function copyAttachments(attachments: AttachmentDoc[], to: HydratedDocument<ConversationDoc>) {
+  return Promise.all(
+    attachments.map(async (a) => {
+      const s3Key = buildAttachmentKey({
+        accountId: String(to.accountId),
+        conversationId: String(to._id),
+        mimeType: a.mimeType,
+      });
+      await copyObject(a.s3Key, s3Key);
+      return { ...a, s3Key };
+    }),
+  );
+}
+
+/** A reservation that gives back what it counted once, however many times it is told to. */
+function releasedOnce(reservation: Reservation): Reservation {
+  let released = false;
+  return {
+    addContact: (customerId) => reservation.addContact(customerId),
+    async release() {
+      if (released) return;
+      released = true;
+      await reservation.release();
+    },
+  };
+}
+
+/** Copies that no message ended up holding. */
+async function dropUnusedCopies(req: Request, copies: AttachmentDoc[]): Promise<void> {
+  for (const { s3Key } of copies) {
+    if (await Message.exists({ "attachments.s3Key": s3Key })) continue;
+    await deleteObject(s3Key).catch((err: unknown) => req.log.error(err, "could not delete a forwarded copy"));
+  }
+}
+
+/**
+ * Copies a message into other conversations of the requester, marked as forwarded, through
+ * `sendMessage`: the same checks as any send (blocked, message requests, approval, plan). Every
+ * check runs first, and the plan is reserved for all of them, so it reaches all or none. With a
+ * `clientId`, each conversation's copy gets it plus the conversation id, so a retry writes to no
+ * one twice and returns what the first try stored.
+ */
+export async function forwardMessage(
+  req: Request,
+  id: string,
+  conversationIds: string[],
+  clientId?: string,
+): Promise<MessageDto[]> {
+  const original = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
+  if (!original || original.deletedAt) throw new HttpError(404, "not_found");
+  const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
+  if (!source.conversation) throw new HttpError(403, "forbidden");
+  // A poll belongs to where it was asked.
+  if (original.poll || original.viewOnce) throw new HttpError(400, "cannot_forward");
+
+  const staff = isStaff(req);
+  const { senderId } = senderOf(req);
+  const clientIdFor = (conversationId: string) => (clientId ? `${clientId}:${conversationId}` : undefined);
+  const targets: {
+    conversation: HydratedDocument<ConversationDoc>;
+    account: HydratedDocument<AccountDoc>;
+    unverified: boolean;
+    done?: HydratedDocument<MessageDoc>;
+  }[] = [];
+  for (const conversationId of conversationIds) {
+    const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId, "messages:send");
+    if (forbidden) throw new HttpError(403, "forbidden");
+    const account = conversation && (await Account.findById(conversation.accountId));
+    if (!conversation || !account) throw new HttpError(404, "not_found");
+    const ownClientId = clientIdFor(conversationId);
+    const done = ownClientId ? await Message.findOne({ senderId, clientId: ownClientId }) : null;
+    const approvalStatus = await getApprovalStatus(account);
+    if (!done) {
+      if (staff && isBlockedStatus(approvalStatus)) throw new HttpError(403, "account_blocked");
+      if (staff) await assertTeamMayWrite(conversation);
+      else assertCustomerMayWrite(conversation);
+    }
+    targets.push({ conversation, account, unverified: approvalStatus === "pending", done: done ?? undefined });
+  }
+
+  const reservations = new Map<string, Reservation>();
+  try {
+    for (const { conversation, account, unverified, done } of staff ? targets : []) {
+      if (done) continue;
+      reservations.set(
+        String(conversation._id),
+        releasedOnce(await reserveSend(account, unverified, String(conversation.customerId))),
+      );
+    }
+  } catch (err) {
+    await Promise.all([...reservations.values()].map((reservation) => reservation.release()));
+    throw err;
+  }
+
+  const { text, attachments, sticker, location, contact } = original.toObject();
+  const messages: MessageDto[] = [];
+  let next = 0;
+  try {
+    for (; next < targets.length; next++) {
+      const { conversation, done } = targets[next]!;
+      if (done) {
+        messages.push(toMessageDto(done));
+        continue;
+      }
+      const conversationId = String(conversation._id);
+      const copies = await copyAttachments(attachments, conversation);
+      const reservation = reservations.get(conversationId);
+      reservations.delete(conversationId);
+      try {
+        const sent = await sendMessage(
+          req,
+          {
+            conversationId,
+            text,
+            location,
+            contact,
+            attachments: copies.length ? copies : undefined,
+            clientId: clientIdFor(conversationId),
+          } as SendMessageRequest,
+          { forwarded: true, sticker, reservation },
+        );
+        if (!sent.created) await dropUnusedCopies(req, copies);
+        messages.push(sent.message);
+      } catch (err) {
+        // sendMessage may have given it back already; once is all it takes.
+        await reservation?.release();
+        await dropUnusedCopies(req, copies);
+        throw err;
+      }
+    }
+  } catch (err) {
+    await Promise.all([...reservations.values()].map((reservation) => reservation.release()));
+    throw err;
+  }
+  return messages;
 }

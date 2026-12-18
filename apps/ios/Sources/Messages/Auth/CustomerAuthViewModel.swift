@@ -15,7 +15,7 @@ struct VerifyOtpResult: Decodable {
 }
 
 /// Drives the customer login flow (plan §3): phone OTP over SMS or WhatsApp,
-/// or Google/Apple/Facebook OAuth. On success, stores the backend-issued
+/// or Google/Apple through Clerk. On success, stores the backend-issued
 /// customer JWT in the Keychain (not shown) and hands it to APIClient's
 /// tokenProvider.
 @MainActor
@@ -51,9 +51,9 @@ final class CustomerAuthViewModel: ObservableObject {
         }
     }
 
-    // Google/Apple/Facebook: obtain a provider token via the respective
-    // native SDK, then POST it to /auth/oauth/:provider/callback (same
-    // pattern as verifyOtp). SDK integration deferred to milestone start.
+    // Google/Apple: sign in with Clerk's iOS SDK, then exchange the Clerk
+    // session at POST /auth/clerk (which asks for a verified phone the first
+    // time), as the web and Android apps do. Deferred to milestone start.
 }
 
 private struct EmptyResponse: Decodable {}

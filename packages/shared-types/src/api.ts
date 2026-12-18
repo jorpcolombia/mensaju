@@ -10,7 +10,6 @@ import type {
   AttachmentType,
   Conversation,
   Customer,
-  CustomerAuthProviderName,
   IdentifierType,
   AutoReplies,
   Label,
@@ -349,6 +348,11 @@ export interface MessageResponse {
 }
 export interface ForwardMessageRequest {
   conversationIds: string[];
+  /**
+   * Unique per forward (at most 36 characters, e.g. a UUID). Each copy is stored with it plus its
+   * conversation id, so a retry returns the copies already made instead of new ones.
+   */
+  clientId?: string;
 }
 export interface ForwardMessageResponse {
   messages: Message[];
@@ -639,23 +643,17 @@ export interface QrLoginAppStatus {
   signInTicket?: string;
 }
 
-export interface OAuthCallbackRequest {
-  provider: Extract<CustomerAuthProviderName, "google" | "apple">;
-  providerToken: string;
-}
-export interface OAuthCallbackResponse {
-  token: string;
-  customer: Customer;
-}
-
 export interface AccountDirectoryEntry {
   id: string;
   name: string;
   description?: string;
   avatarUrl?: string;
 }
+/** `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. */
 export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */
@@ -682,12 +680,17 @@ export interface StartConversationResponse {
 
 // ---- Admin-scoped ----
 
+/** `GET /admin/organizations` takes `cursor` (this `nextCursor`) and `limit` (1–200, 100 by default). */
 export interface ListPendingOrganizationsResponse {
   organizations: Organization[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
+/** `GET /admin/accounts` takes the same `cursor` and `limit`; `/admin/organizations/:id/accounts` is not paged. */
 export interface ListAdminAccountsResponse {
   accounts: Account[];
+  nextCursor?: string;
 }
 
 /**

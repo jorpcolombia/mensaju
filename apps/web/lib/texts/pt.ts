@@ -2335,4 +2335,5 @@ export const pt: Record<ClientText, string> = {
 
 
 
+  "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Buscas demais em toda a caixa de entrada: até 30 por minuto.",
 };

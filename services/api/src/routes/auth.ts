@@ -1,11 +1,8 @@
 import { Router, type Router as ExpressRouter } from "express";
-import { Customer, CustomerIdentifier } from "@messages/db";
 import type {
   AuthMethodsResponse,
   ClerkSignInRequest,
   ClerkSignInResponse,
-  OAuthCallbackRequest,
-  OAuthCallbackResponse,
   QrLogin,
   QrLoginAppStatus,
   QrLoginScanRequest,
@@ -30,7 +27,6 @@ import { otpChannels, sendOtp } from "../lib/otp/channels.js";
 import { assertHuman, captchaSiteKey } from "../lib/captcha.js";
 import { issueCustomerToken } from "../lib/customerSession.js";
 import { normalizeIdentifier, resolveOrCreateCustomer } from "../lib/identity.js";
-import { verifyOAuthToken, type OAuthProviderName } from "../lib/oauth.js";
 import { requestLanguage } from "../lib/language.js";
 import {
   isWhatsAppLoginReady,
@@ -42,7 +38,6 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
   clerkSignInSchema,
-  oauthCallbackSchema,
   qrLoginScanSchema,
   qrLoginStatusSchema,
   requestOtpSchema,
@@ -174,60 +169,3 @@ for (const [action, approve] of [["approve", true], ["reject", false]] as const)
   );
 }
 
-authRouter.post(
-  "/oauth/:provider/callback",
-  validateBody(oauthCallbackSchema),
-  asyncHandler(async (req, res) => {
-    const provider = req.params.provider as OAuthProviderName;
-    const { providerToken } = req.body as OAuthCallbackRequest;
-
-    let identity;
-    try {
-      identity = await verifyOAuthToken(provider, providerToken);
-    } catch (err) {
-      console.error("OAuth verification failed", err);
-      return res.status(401).json({ error: "invalid_provider_token" });
-    }
-
-    // Prefer resolving by email when the provider supplies one (Google/Apple);
-    // fall back to the opaque provider id (e.g. Apple private relay) — plan §3.
-    let customer = identity.email
-      ? await (async () => {
-          const existing = await CustomerIdentifier.findOne({
-            type: "email",
-            value: normalizeIdentifier("email", identity.email!),
-          });
-          return existing ? Customer.findById(existing.customerId) : null;
-        })()
-      : null;
-
-    if (!customer) {
-      customer = await Customer.findOne({
-        authProviders: { $elemMatch: { provider, providerUserId: identity.providerUserId } },
-      });
-    }
-
-    if (!customer) {
-      customer = identity.email
-        ? await resolveOrCreateCustomer("email", identity.email)
-        : await Customer.create({ authProviders: [] });
-    }
-
-    customer.lastLoginAt = new Date();
-    const alreadyLinked = customer.authProviders.some(
-      (p) => p.provider === provider && p.providerUserId === identity.providerUserId,
-    );
-    if (!alreadyLinked) {
-      customer.authProviders.push({
-        provider,
-        providerUserId: identity.providerUserId,
-        linkedAt: new Date(),
-      });
-    }
-    await customer.save();
-
-    const token = issueCustomerToken(String(customer._id));
-    const body: OAuthCallbackResponse = { token, customer: toCustomerDto(customer) };
-    res.json(body);
-  }),
-);

@@ -1,8 +1,4 @@
 import { Router, type Router as ExpressRouter } from "express";
-import { Types, type HydratedDocument } from "mongoose";
-import { Account, Conversation, Message } from "@messages/db";
-import type { AccountDoc, AttachmentDoc, ConversationDoc, MessageDoc } from "@messages/db";
-import { DELETE_WINDOW_MS, messagePreview } from "@messages/shared-types";
 import type { Request } from "express";
 import type {
   Attachment,
@@ -27,12 +23,9 @@ import type {
   TypingRequest,
 } from "@messages/shared-types";
 import { isStaff, resolveRequester } from "../middleware/requester.js";
-import { loadAuthorizedConversation, staffAccountIds } from "../lib/conversationAccess.js";
-import { getApprovalStatus, isBlockedStatus } from "../lib/accessControl.js";
-import { reserveSend, type Reservation } from "../lib/plans.js";
-import { conversationChannelName, notificationsChannelName, publish } from "../lib/ably.js";
-import { buildAttachmentKey, copyObject, deleteObject, presignDownload } from "../lib/s3.js";
-import { toMessageDto, toReactionsDto } from "../lib/dto.js";
+import { loadAuthorizedConversation } from "../lib/conversationAccess.js";
+import { notificationsChannelName, publish } from "../lib/ably.js";
+import { presignDownload } from "../lib/s3.js";
 import { resolveFileReferences, toApiMessage } from "../lib/files.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
@@ -49,22 +42,22 @@ import {
   typingSchema,
   updateMessageStatusSchema,
 } from "../lib/schemas.js";
-import { announceStatus, saveChangedMessage, storeMessage } from "../lib/messageDelivery.js";
 import { openViewOnce } from "../lib/ephemeral.js";
 import {
+  deleteMessage,
   editMessage,
+  forwardMessage,
   listConversationMedia,
   listMessages,
   listStarred,
-  loadMessageToChange,
-  loadOwnMessage,
   markConversationRead,
+  markDelivered,
+  reactToMessage,
   votePoll,
-  readReceiptsHidden,
   searchMessages,
-  senderOf,
   sendMessage,
   setStarred,
+  updateMessageStatus,
 } from "../lib/messages.js";
 
 export const messagesRouter: ExpressRouter = Router();
@@ -72,8 +65,6 @@ export const messagesRouter: ExpressRouter = Router();
 // This router is mounted at "/", so auth must be attached per route: a router-wide
 // resolveRequester would run for every later router too (e.g. /admin, which uses a
 // different Clerk app) and reject their tokens.
-
-const STATUS_RANK = { sent: 0, delivered: 1, read: 2 } as const;
 
 /** The apps download files with signed links, added to each attachment. */
 async function withDownloadUrls(messages: MessageDto[]): Promise<MessageDto[]> {
@@ -184,40 +175,8 @@ messagesRouter.post(
   resolveRequester,
   validateBody(updateMessageStatusSchema),
   asyncHandler(async (req, res) => {
-    const { status: wanted } = req.body as { status: "delivered" | "read" };
-    const message = await Message.findById(req.params.id);
-    if (!message) return res.status(404).json({ error: "not_found" });
-
-    const { conversation, forbidden } = await loadAuthorizedConversation(
-      req,
-      String(message.conversationId),
-      "messages:read",
-    );
-    if (forbidden || !conversation) return res.status(403).json({ error: "forbidden" });
-
-    const requesterIsSender = isStaff(req)
-      ? message.senderType === "agent"
-      : message.senderType === "customer";
-    if (requesterIsSender) return res.status(403).json({ error: "cannot_update_own_message" });
-    // Reading a request tells the team nothing until it is accepted.
-    const status = !isStaff(req) && conversation.requestedAt && wanted === "read" ? "delivered" : wanted;
-
-    if (STATUS_RANK[status] > STATUS_RANK[message.status]) {
-      message.status = status;
-      const now = new Date();
-      if (status === "delivered") message.deliveredAt = now;
-      if (status === "read") {
-        message.readAt = now;
-        message.deliveredAt ??= now;
-        if (!isStaff(req) && (await readReceiptsHidden(req.customerId!))) message.receiptHidden = true;
-      }
-      await message.save();
-      const told = toMessageDto(message);
-      await publish(conversationChannelName(String(message.conversationId)), "message.status", told).catch(() => {});
-      if (told.status !== "sent") await announceStatus(conversation, message.senderType, told.status).catch(() => {});
-    }
-
-    res.json({ message: shown(req, toMessageDto(message, { revealReceipt: !isStaff(req) })) });
+    const { status } = req.body as { status: "delivered" | "read" };
+    res.json({ message: shown(req, await updateMessageStatus(req, req.params.id!, status)) });
   }),
 );
 
@@ -237,47 +196,10 @@ messagesRouter.delete(
   "/messages/:id",
   resolveRequester,
   asyncHandler(async (req, res) => {
-    const { message, conversation } = await loadOwnMessage(req, req.params.id!, DELETE_WINDOW_MS);
-    const files = message.attachments.map((a) => a.s3Key);
-    message.deletedAt = new Date();
-    message.text = undefined;
-    message.attachments = [];
-    message.sticker = undefined;
-    message.replyTo = undefined;
-    message.linkPreview = undefined;
-    message.location = undefined;
-    message.contact = undefined;
-    message.interactive = undefined;
-    message.interactiveReply = undefined;
-    message.poll = undefined;
-    message.reactions = undefined;
-    await Message.updateMany(
-      { conversationId: conversation._id, "replyTo.messageId": message._id },
-      { "replyTo.preview": messagePreview(message) },
-    );
-    await saveChangedMessage(conversation, message);
-    for (const result of await Promise.allSettled(files.map((key) => deleteObject(key)))) {
-      if (result.status === "rejected") req.log.error(result.reason, "could not delete an attachment");
-    }
-    const body: MessageResponse = { message: toMessageDto(message) };
+    const body: MessageResponse = { message: await deleteMessage(req, req.params.id!) };
     res.json({ message: shown(req, body.message) });
   }),
 );
-
-/** Each conversation keeps its own files: their key tells who may read them. */
-function copyAttachments(attachments: AttachmentDoc[], to: HydratedDocument<ConversationDoc>) {
-  return Promise.all(
-    attachments.map(async (a) => {
-      const s3Key = buildAttachmentKey({
-        accountId: String(to.accountId),
-        conversationId: String(to._id),
-        mimeType: a.mimeType,
-      });
-      await copyObject(a.s3Key, s3Key);
-      return { ...a, s3Key };
-    }),
-  );
-}
 
 /** Copies a message into other conversations of the requester, marked as forwarded. */
 messagesRouter.post(
@@ -285,59 +207,10 @@ messagesRouter.post(
   resolveRequester,
   validateBody(forwardMessageSchema),
   asyncHandler(async (req, res) => {
-    const { conversationIds } = req.body as ForwardMessageRequest;
-    const id = req.params.id!;
-    const original = Types.ObjectId.isValid(id) ? await Message.findById(id) : null;
-    if (!original || original.deletedAt) return res.status(404).json({ error: "not_found" });
-    const source = await loadAuthorizedConversation(req, String(original.conversationId), "messages:read");
-    if (!source.conversation) return res.status(403).json({ error: "forbidden" });
-    // A poll belongs to where it was asked.
-    if (original.poll || original.viewOnce) return res.status(400).json({ error: "cannot_forward" });
-
-    const staff = isStaff(req);
-    // Every check goes first, so that it reaches all the conversations or none.
-    const targets: { conversation: HydratedDocument<ConversationDoc>; account: HydratedDocument<AccountDoc>; unverified: boolean }[] = [];
-    for (const conversationId of conversationIds) {
-      const { conversation, forbidden } = await loadAuthorizedConversation(req, conversationId, "messages:send");
-      if (forbidden) return res.status(403).json({ error: "forbidden" });
-      const account = conversation && (await Account.findById(conversation.accountId));
-      if (!account) return res.status(404).json({ error: "not_found" });
-      const approvalStatus = await getApprovalStatus(account);
-      if (staff && isBlockedStatus(approvalStatus)) return res.status(403).json({ error: "account_blocked" });
-      targets.push({ conversation, account, unverified: approvalStatus === "pending" });
-    }
-    const reservations: Reservation[] = [];
-    try {
-      for (const { conversation, account, unverified } of staff ? targets : []) {
-        reservations.push(await reserveSend(account, unverified, String(conversation.customerId)));
-      }
-    } catch (err) {
-      await Promise.all(reservations.map((reservation) => reservation.release()));
-      throw err;
-    }
-
-    const { text, attachments, sticker, location, contact } = original.toObject();
-    const messages: HydratedDocument<MessageDoc>[] = [];
-    try {
-      for (const { conversation } of targets) {
-        const copies = await copyAttachments(attachments, conversation);
-        messages.push(
-          await storeMessage(conversation, {
-            ...senderOf(req),
-            text,
-            sticker,
-            location,
-            contact,
-            attachments: copies,
-            forwarded: true,
-          }),
-        );
-      }
-    } catch (err) {
-      await Promise.all(reservations.slice(messages.length).map((reservation) => reservation.release()));
-      throw err;
-    }
-    const body: ForwardMessageResponse = { messages: messages.map((m) => toMessageDto(m)) };
+    const { conversationIds, clientId } = req.body as ForwardMessageRequest;
+    const body: ForwardMessageResponse = {
+      messages: await forwardMessage(req, req.params.id!, conversationIds, clientId),
+    };
     res.status(201).json({ messages: body.messages.map((m) => shown(req, m)) });
   }),
 );
@@ -371,21 +244,7 @@ messagesRouter.put(
   validateBody(reactToMessageSchema),
   asyncHandler(async (req, res) => {
     const { emoji } = req.body as ReactToMessageRequest;
-    const { message, conversation } = await loadMessageToChange(req, req.params.id!);
-    const field = `reactions.${senderOf(req).senderType}`;
-    // Only this side's field, so both can react at once.
-    const updated = await Message.findByIdAndUpdate(
-      message._id,
-      emoji ? { $set: { [field]: emoji } } : { $unset: { [field]: 1 } },
-      { new: true },
-    );
-    const reactions = toReactionsDto(updated?.reactions) ?? {};
-    await publish(conversationChannelName(String(conversation._id)), "message.reaction", {
-      messageId: String(message._id),
-      reactions,
-    }).catch(() => {});
-
-    const body: ReactToMessageResponse = { reactions };
+    const body: ReactToMessageResponse = { reactions: await reactToMessage(req, req.params.id!, emoji) };
     res.json(body);
   }),
 );
@@ -400,47 +259,7 @@ messagesRouter.post(
   validateBody(markDeliveredSchema),
   asyncHandler(async (req, res) => {
     const { conversationIds } = req.body as MarkDeliveredRequest;
-    const staff = isStaff(req);
-    const mine = await Conversation.find({
-      _id: { $in: conversationIds },
-      ...(staff
-        ? { accountId: { $in: await staffAccountIds(req, "messages:read") } }
-        : { customerId: req.customerId }),
-    }).select("_id accountId customerId");
-
-    const waiting = await Message.find({
-      conversationId: { $in: mine.map((c) => c._id) },
-      senderType: staff ? "customer" : "agent",
-      status: "sent",
-    }).select("_id conversationId");
-    if (waiting.length) {
-      const now = new Date();
-      // By status again: some may have been read meanwhile.
-      await Message.updateMany(
-        { _id: { $in: waiting.map((m) => m._id) }, status: "sent" },
-        { status: "delivered", deliveredAt: now },
-      );
-      const byConversation = new Map<string, string[]>();
-      for (const m of waiting) {
-        const id = String(m.conversationId);
-        byConversation.set(id, [...(byConversation.get(id) ?? []), String(m._id)]);
-      }
-      await Promise.allSettled(
-        mine.flatMap((c) => {
-          const conversationId = String(c._id);
-          const messageIds = byConversation.get(conversationId);
-          if (!messageIds) return [];
-          return [
-            publish(conversationChannelName(conversationId), "messages.delivered", {
-              conversationId,
-              messageIds,
-              deliveredAt: now.toISOString(),
-            }),
-            announceStatus(c, staff ? "customer" : "agent", "delivered"),
-          ];
-        }),
-      );
-    }
+    await markDelivered(req, conversationIds);
     res.status(204).end();
   }),
 );

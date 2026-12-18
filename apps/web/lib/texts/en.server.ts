@@ -144,8 +144,8 @@ export const enServer = {
     "{0} goes from {1} to {2} and {3} when the customer receives and reads it.",
   "Las conversaciones de la cuenta, con la más reciente primero.":
     "The account's conversations, most recent first.",
-  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
-    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits.",
+  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números. Hasta 30 búsquedas por minuto.":
+    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits. Up to 30 searches a minute.",
   "Cuántas traer, de 1 a 100. Si no lo envías, son 50.":
     "How many to return, from 1 to 100. If you don't send it, 50.",
   "El {0} de la respuesta anterior, para traer las que siguen.":
@@ -175,8 +175,8 @@ export const enServer = {
     "Changes the text of a message from your account, with {0}, up to 15 minutes after sending it.",
   "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
     "Deletes a message from your account for everyone, up to 48 hours after sending it. It also deletes its files.",
-  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
-    "Forwards a message to 1 to 5 conversations. Send {0}. Each copy counts as a sent message.",
+  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0} y, si quieres, {1} (hasta 36 caracteres): un reintento con el mismo devuelve las copias ya hechas. Cada copia cuenta como un mensaje enviado, y responde lo mismo que un envío a esa conversación.":
+    "Forwards a message to 1 to 5 conversations. Send {0} and, if you like, {1} (up to 36 characters): a retry with the same one returns the copies already made. Each copy counts as a sent message, and answers the same as a send to that conversation.",
   "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
     "Shows the customer “typing…” for a few seconds. Send {0}, or {1} for “recording audio…”.",
   "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
@@ -448,8 +448,8 @@ export const enServer = {
     "Requests and blocks",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
     "The phone number with the country code (+57…), the email or the ID number. By ID number the person gets no notice and can't confirm it yet, so they won't see the message: use the phone or the email.",
-  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
-    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send answers {4}.",
+  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío, edición, reacción o voto responde {4}.":
+    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send, edit, reaction or vote answers {4}.",
   "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
     "{0} means the customer hasn't accepted your messages yet, and {1} that they blocked the account.",
   "Mensaju le hace un {0} a tu servidor cada vez que pasa algo en las conversaciones de una cuenta. Se configuran en la sección {1} de cada cuenta, con la dirección (https) y los eventos que quieres; ahí ves también las entregas de la última semana y puedes enviar una prueba.":

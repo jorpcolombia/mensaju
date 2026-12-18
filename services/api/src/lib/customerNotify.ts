@@ -2,6 +2,7 @@ import { env } from "../env.js";
 import { customerOutreachSms, sendCustomerOutreachEmail } from "./email.js";
 import type { Jobs } from "./jobs.js";
 import { sendSms } from "./onurix.js";
+import { logger } from "./logger.js";
 
 /**
  * Heads-up to a customer who has not signed in yet, so an agent-initiated thread isn't silently
@@ -16,7 +17,7 @@ export async function notifyUnregisteredCustomer(params: Jobs["customerOutreach"
   } else if (params.type === "phone") {
     const text = customerOutreachSms(params.senderName, params.language);
     if (!env.onurixClientId || !env.onurixKey) {
-      console.log(`[sms] ${params.value}: ${text}`);
+      logger.info({ to: params.value, text }, "sms (not sent: no provider)");
       return;
     }
     await sendSms(params.value, text);

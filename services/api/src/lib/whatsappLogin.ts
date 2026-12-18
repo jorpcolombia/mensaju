@@ -10,7 +10,6 @@ import { redis } from "./redis.js";
  * The code is public, so it only says which page is waiting. What gets the session is the `id`, which
  * never leaves the browser that asked for it.
  */
-const LINE = "15559115743";
 const TTL_SECONDS = 10 * 60;
 /** Without vowels, which would make words, nor characters that look alike. */
 const ALPHABET = "23456789BCDFGHJKMNPQRSTVWXZ";
@@ -62,7 +61,7 @@ export async function startWhatsAppLogin(language: Language = DEFAULT_LANGUAGE):
   return {
     id,
     code: shown,
-    url: `https://wa.me/${LINE}?text=${encodeURIComponent(MESSAGES[language](shown))}`,
+    url: `https://wa.me/${env.atriaWhatsappNumber}?text=${encodeURIComponent(MESSAGES[language](shown))}`,
     expiresAt: new Date(Date.now() + TTL_SECONDS * 1000).toISOString(),
   };
 }

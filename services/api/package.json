@@ -21,6 +21,7 @@
     "@messages/web": "workspace:*",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
+    "@sentry/node": "^11.27.0",
     "bullmq": "^6.7.14",
     "cors": "^2.8.6",
     "express": "^4.22.3",

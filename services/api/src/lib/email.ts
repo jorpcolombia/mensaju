@@ -7,6 +7,7 @@ import {
 } from "@messages/shared-types";
 import { env } from "../env.js";
 import { type EmailBlock, renderEmail } from "./emailLayout.js";
+import { logger } from "./logger.js";
 
 async function sendEmail(params: {
   to: string;
@@ -17,7 +18,7 @@ async function sendEmail(params: {
 }): Promise<void> {
   if (!env.resendApiKey || !env.emailFrom) {
     // No provider configured (local dev): surface the message in the logs instead.
-    console.log(`[email] to=${params.to} subject="${params.subject}"\n${params.text}`);
+    logger.info({ to: params.to, subject: params.subject, text: params.text }, "email (not sent: no provider)");
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {

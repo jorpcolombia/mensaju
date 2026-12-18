@@ -1,5 +1,8 @@
 import { Account, Conversation, Customer, CustomerIdentifier, Message } from "@messages/db";
+import type { Request } from "express";
 import { Types } from "mongoose";
+import { incrWithTtl } from "./counter.js";
+import { HttpError } from "./httpError.js";
 
 /**
  * Fewer digits would let staff work out, a digit at a time, the number of a customer who
@@ -60,11 +63,26 @@ export async function searchConversations(accountIds: string[], query: string) {
 
   const digits = query.replace(/\D/g, "");
   if (digits.length >= MIN_PHONE_DIGITS && /^[\d\s()+.-]+$/.test(query)) {
-    // Matching the end makes the country code optional.
-    const phones = await CustomerIdentifier.find({ type: "phone", value: { $regex: `${digits}$` } }).select(
-      "customerId",
-    );
-    any.push({ customerId: { $in: phones.map((p) => p.customerId) } });
+    // Matching the end makes the country code optional. Only the phones of the customers of these
+    // accounts are looked at (by `customerId`, indexed), never the whole collection.
+    const phoned = await Conversation.aggregate<{ _id: Types.ObjectId }>([
+      { $match: { accountId: { $in: accountIds.map((id) => new Types.ObjectId(id)) } } },
+      {
+        $lookup: {
+          from: CustomerIdentifier.collection.name,
+          localField: "customerId",
+          foreignField: "customerId",
+          pipeline: [
+            { $match: { type: "phone", value: { $regex: `${digits}$` } } },
+            { $project: { _id: 1 } },
+          ],
+          as: "phone",
+        },
+      },
+      { $match: { "phone.0": { $exists: true } } },
+      { $project: { _id: 1 } },
+    ]);
+    if (phoned.length) any.push({ _id: { $in: phoned.map((c) => c._id) } });
   }
 
   const matches = await Message.aggregate<{ _id: Types.ObjectId; text: string }>([
@@ -85,6 +103,19 @@ export async function searchConversations(accountIds: string[], query: string) {
     filter: { $or: any },
     textById: new Map(matches.map((m) => [String(m._id), snippet(m.text, pattern)])),
   };
+}
+
+/** Inbox-wide searches each person or API token may make in a minute (MCP has its own, lower). */
+export const INBOX_SEARCHES_PER_MINUTE = 30;
+
+/**
+ * Counts an inbox-wide search of the requester, or throws `429 too_many_searches`. Counted in Redis,
+ * so it holds across copies of the service.
+ */
+export async function takeInboxSearch(req: Request): Promise<void> {
+  const identity = req.apiToken ? `token:${req.apiToken._id}` : req.user ? `user:${req.user._id}` : `customer:${req.customerId}`;
+  const count = await incrWithTtl(`ratelimit:inbox-search:${identity}`, 60);
+  if (count > INBOX_SEARCHES_PER_MINUTE) throw new HttpError(429, "too_many_searches");
 }
 
 /** Narrows account ids to those of one organization. */

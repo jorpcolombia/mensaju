@@ -122,6 +122,8 @@ const accountSchema = new Schema<AccountDoc>(
 );
 
 accountSchema.index({ organizationId: 1 });
+// The public directory, by name.
+accountSchema.index({ name: 1, _id: 1 });
 accountSchema.index({ linkName: 1 }, { unique: true, sparse: true });
 accountSchema.index({ formerLinkNames: 1 }, { sparse: true });
 // A user can own at most one individual account.
