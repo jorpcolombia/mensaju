@@ -66,17 +66,6 @@ export const env = {
   emailFrom: process.env.EMAIL_FROM,
   webBaseUrl: process.env.WEB_BASE_URL ?? "http://localhost:3000",
 
-  // OAuth audiences (the client ids our apps are registered with); tokens
-  // issued for any other app are rejected.
-  googleClientIds: (process.env.GOOGLE_OAUTH_CLIENT_ID ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
-  appleClientIds: (process.env.APPLE_OAUTH_CLIENT_ID ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
-
   atriaClientId: process.env.ATRIA_CLIENT_ID,
   atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
   /** What Atria sends to prove that a message the line received comes from it. */

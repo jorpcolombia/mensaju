@@ -425,10 +425,6 @@ const qrSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const qrLoginScanSchema = z.object({ secret: qrSecret, device: z.string().max(200) });
 export const qrLoginStatusSchema = z.object({ secret: qrSecret });
 
-export const oauthCallbackSchema = z.object({
-  providerToken: z.string().min(1),
-});
-
 /** Longer values are cut, not refused: a link written by hand must still open the conversation. */
 const cut = (max: number) =>
   z

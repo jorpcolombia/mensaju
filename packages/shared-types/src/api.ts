@@ -644,15 +644,6 @@ export interface QrLoginAppStatus {
   signInTicket?: string;
 }
 
-export interface OAuthCallbackRequest {
-  provider: Extract<CustomerAuthProviderName, "google" | "apple">;
-  providerToken: string;
-}
-export interface OAuthCallbackResponse {
-  token: string;
-  customer: Customer;
-}
-
 export interface AccountDirectoryEntry {
   id: string;
   name: string;

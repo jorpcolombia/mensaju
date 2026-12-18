@@ -1964,7 +1964,8 @@ describeDb("customers who sign in with Clerk", () => {
       .send({ type: "email", value: "victim@example.com" });
     expect(link.status).toBeGreaterThanOrEqual(400);
     expect(await db.CustomerIdentifier.countDocuments({ type: "email" })).toBe(0);
-    expect((await request(app).post("/auth/oauth/facebook/callback").send({ providerToken: "x" })).status).toBe(401);
+    // No route signs in with a provider token alone, which would skip the phone.
+    expect((await request(app).post("/auth/oauth/google/callback").send({ providerToken: "x" })).status).toBe(404);
   });
 });
 

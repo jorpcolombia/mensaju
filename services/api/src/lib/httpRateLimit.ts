@@ -34,7 +34,7 @@ export function clientIp(req: Pick<Request, "ip" | "headers">): string | undefin
   return (typeof realIp === "string" && realIp) || req.ip || undefined;
 }
 
-/** Per-IP limiter for unauthenticated auth endpoints (OTP request/verify, OAuth callback) — these are prime brute-force/spam targets. */
+/** Per-IP limiter for unauthenticated auth endpoints (OTP request/verify, QR and WhatsApp sign-in) — these are prime brute-force/spam targets. */
 export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
