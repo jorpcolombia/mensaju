@@ -4,7 +4,7 @@ import type { HydratedDocument } from "mongoose";
 import type { AccountDoc } from "@messages/db";
 import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
-import { enqueue } from "./jobs.js";
+import { enqueueOrThrow } from "./jobs.js";
 import { InvalidPushTokenError } from "./pushErrors.js";
 
 export interface PushPayload {
@@ -79,7 +79,8 @@ async function queueForDevices(
     const language = languages.get(String(ownerId)) ?? DEFAULT_LANGUAGE;
     return { title: title(language), body: body(language), data: { conversationId, url } };
   };
-  await enqueue(
+  // Inside the messageNotification job: if this can't be queued, that job is tried again.
+  await enqueueOrThrow(
     ...devices.map((d) => ({
       name: "push" as const,
       data: { deviceId: String(d._id), payload: payload(d.ownerId) },

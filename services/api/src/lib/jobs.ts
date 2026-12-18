@@ -75,15 +75,23 @@ let queue: Queue | undefined;
  * restart, and is tried again when it fails. Never throws: what caused it is already done.
  */
 export async function enqueue(...jobs: NewJob[]): Promise<void> {
-  if (!jobs.length) return;
   try {
-    queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
-    await queue.addBulk(
-      jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { ...RETRIES[name], jobId: id, delay } })),
-    );
+    await enqueueOrThrow(...jobs);
   } catch (err) {
     console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
   }
+}
+
+/**
+ * The same, but throws when the work could not be queued: for a request that must fail rather than
+ * leave it undone, and for a job that fans out, which is then tried again.
+ */
+export async function enqueueOrThrow(...jobs: NewJob[]): Promise<void> {
+  if (!jobs.length) return;
+  queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
+  await queue.addBulk(
+    jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { ...RETRIES[name], jobId: id, delay } })),
+  );
 }
 
 /** Starts doing the queued work in this process. The returned function finishes what is at hand and stops. */

@@ -16,7 +16,7 @@ import {
 } from "@messages/db";
 import type { CustomerDataExport } from "@messages/shared-types";
 import { Types } from "mongoose";
-import { enqueue } from "./jobs.js";
+import { enqueueOrThrow } from "./jobs.js";
 import { toLinkVisitDto } from "./linkVisits.js";
 import { redis } from "./redis.js";
 import { deleteObject, presignDownload } from "./s3.js";
@@ -127,6 +127,15 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
 export async function deleteCustomer(customerId: string): Promise<void> {
   const owner = { ownerType: "customer", ownerId: new Types.ObjectId(customerId) };
   const conversations = await Conversation.find({ customerId }).select("_id");
+  // Queued first: if the queue is down the request fails with nothing deleted, and can be tried
+  // again (after deleting, their session no longer works). Each job is safe to run twice.
+  await enqueueOrThrow(
+    ...conversations.map((c) => ({
+      name: "deleteConversationData" as const,
+      data: { conversationId: String(c._id) },
+      id: `delete-conversation-${c._id}`,
+    })),
+  );
   await redis.set(deletedKey(customerId), "1", "EX", SESSION_DAYS * 24 * 60 * 60);
   await Promise.all([
     CustomerIdentifier.deleteMany({ customerId }),
@@ -139,13 +148,6 @@ export async function deleteCustomer(customerId: string): Promise<void> {
     Conversation.updateMany({ customerId }, { $unset: { customerPhone: 1 } }),
   ]);
   await Customer.deleteOne({ _id: customerId });
-  await enqueue(
-    ...conversations.map((c) => ({
-      name: "deleteConversationData" as const,
-      data: { conversationId: String(c._id) },
-      id: `delete-conversation-${c._id}`,
-    })),
-  );
 }
 
 /** Files first, then messages, then the thread: safe to run again if it stops halfway. */

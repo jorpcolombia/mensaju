@@ -92,9 +92,12 @@ vi.mock("../lib/httpRateLimit.js", () => ({
 
 // The real queue needs a live Redis; here the work starts right away, also without being waited for.
 // Jobs left for later wait in `delayedJobs` until a test runs them.
+// With `queueDown.on`, `enqueueOrThrow` fails as it would without Redis (and `enqueue` drops the jobs).
 const delayedJobs = vi.hoisted(() => [] as { name: string; data: unknown }[]);
-vi.mock("../lib/jobs.js", () => ({
-  enqueue: async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+const queueDown = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/jobs.js", () => {
+  const enqueueOrThrow = async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+    if (queueDown.on) throw new Error("queue down");
     const { jobHandlers } = await import("../lib/jobHandlers.js");
     for (const { name, data, delay } of jobs) {
       if (delay) {
@@ -104,8 +107,12 @@ vi.mock("../lib/jobs.js", () => ({
       const handler = jobHandlers[name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>;
       handler(data).catch((err: unknown) => console.error(err));
     }
-  },
-}));
+  };
+  return {
+    enqueueOrThrow,
+    enqueue: (...jobs: { name: string; data: unknown; delay?: number }[]) => enqueueOrThrow(...jobs).catch(() => {}),
+  };
+});
 
 const published = vi.hoisted(() => [] as { channel: string; event: string; data?: unknown }[]);
 vi.mock("../lib/ably.js", async (importOriginal) => ({
@@ -286,6 +293,7 @@ beforeEach(async () => {
   if (!mongo) return;
   store.clear();
   contacts.clear();
+  queueDown.on = false;
   clerkEmails.clear();
   clerkProfiles.clear();
   sentEmails.length = 0;
@@ -4368,6 +4376,24 @@ describeDb("a customer's own data", () => {
     const again = await writeFirst(token);
     expect(again.status).toBe(201);
     expect(again.body.message.conversationId).not.toBe(id);
+  });
+});
+
+describeDb("deleting a customer's data with the queue down", () => {
+  it("fails and deletes nothing, so it can be asked again", async () => {
+    const { token } = await makeOrg("approved");
+    await writeFirst(token);
+    const customer = await customerTokenFor("cust@example.com");
+    queueDown.on = true;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(500);
+    expect(await db.Customer.countDocuments()).toBe(1);
+    expect(await db.CustomerIdentifier.countDocuments()).toBe(1);
+    expect((await request(app).get("/conversations?requests=true").set(auth(customer))).status).toBe(200);
+
+    queueDown.on = false;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(204);
+    await vi.waitFor(async () => expect(await db.Conversation.countDocuments()).toBe(0));
+    expect(await db.Customer.countDocuments()).toBe(0);
   });
 });
 

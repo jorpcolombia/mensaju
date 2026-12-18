@@ -3,7 +3,7 @@ import { messagePreview } from "@messages/shared-types";
 import type { AccountReport as AccountReportDto, ReportConversationRequest } from "@messages/shared-types";
 import type { HydratedDocument } from "mongoose";
 import { env } from "../env.js";
-import { enqueue } from "./jobs.js";
+import { enqueue, enqueueOrThrow } from "./jobs.js";
 import { setBlocked } from "./messageRequests.js";
 import { adminRecipients } from "./verification.js";
 
@@ -53,7 +53,8 @@ export async function notifyAdminsOfReport({ reportId }: { reportId: string }): 
   if (!report) return;
   const account = await Account.findById(report.accountId).select("name");
   const recipients = await adminRecipients();
-  await enqueue(
+  // Inside the reportNotice job: if this can't be queued, that job is tried again.
+  await enqueueOrThrow(
     ...recipients.map((recipient) => ({
       name: "reportEmail" as const,
       data: {
