@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { Brand } from "./Brand";
 import { LanguageMenu } from "./LanguageMenu";
+import { ThemeMenu } from "./ThemeMenu";
 import { useT } from "./I18n";
 
 /** Top bar of the public pages. */
@@ -21,6 +22,7 @@ export function SiteHeader({ current }: { current?: "pricing" }) {
         </Link>
       </nav>
       <div className="fin">
+        <ThemeMenu />
         <LanguageMenu />
         <Show when="signed-out">
           <Link className="btn small mango" href="/login">

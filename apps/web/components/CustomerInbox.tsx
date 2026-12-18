@@ -26,6 +26,7 @@ import { ChatIcon } from "./Icons";
 import { NotificationPrompt } from "./NotificationPrompt";
 import { ReceivedContext, receivedHref } from "./ReceivedInbox";
 import { SignIn } from "./SignIn";
+import { ThemeMenu } from "./ThemeMenu";
 import { useT } from "./I18n";
 
 /** Whatever is not one of their conversations belongs to accounts, which need a signed-in user. */
@@ -169,6 +170,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
       <header className="barra">
         <Brand href="/conversations" />
         <div className="fin">
+          <ThemeMenu />
           <Link className="btn small on-dark" href="/account">
             {t("Tu cuenta")}
           </Link>

@@ -2,11 +2,13 @@ import { enUS, esMX, ptBR } from "@clerk/localizations";
 import { ClerkProvider } from "@clerk/nextjs";
 import { APP_NAME } from "@messages/shared-types";
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Atkinson_Hyperlegible, Gabarito } from "next/font/google";
 import type { ReactNode } from "react";
 import { I18nProvider } from "../components/I18n";
 import { StaffSignOut } from "../components/StaffSignOut";
 import { dictionaryOf, getLanguage, getT } from "../lib/i18nServer";
+import { isTheme, THEME_COOKIE, THEME_SCRIPT } from "../lib/theme";
 import "./globals.css";
 
 const titular = Gabarito({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-titular" });
@@ -30,15 +32,32 @@ export const viewport: Viewport = { themeColor: "#0f3d3e" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getLanguage();
+  const theme = (await cookies()).get(THEME_COOKIE)?.value;
   return (
-    <html lang={language} className={`${titular.variable} ${texto.variable}`}>
+    // THEME_SCRIPT sets data-theme before React hydrates when the system decides it.
+    <html
+      lang={language}
+      className={`${titular.variable} ${texto.variable}`}
+      data-theme={isTheme(theme) ? theme : undefined}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <ClerkProvider
           localization={CLERK_TEXTS[language]}
           appearance={{
+            // Clerk's sign-in and account screens follow the theme through the same tokens.
             variables: {
-              colorPrimary: "#0f3d3e",
-              colorForeground: "#12282a",
+              colorPrimary: "var(--petroleo)",
+              colorPrimaryForeground: "var(--sobre-petroleo)",
+              colorForeground: "var(--tinta)",
+              colorMutedForeground: "var(--gris)",
+              colorBackground: "var(--papel)",
+              colorInput: "var(--papel)",
+              colorInputForeground: "var(--tinta)",
+              colorNeutral: "var(--tinta)",
               borderRadius: "12px",
               fontFamily: "var(--font-texto), sans-serif",
             },

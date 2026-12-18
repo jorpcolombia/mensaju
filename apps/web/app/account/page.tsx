@@ -14,6 +14,7 @@ import { Avatar } from "../../components/Avatar";
 import { Brand } from "../../components/Brand";
 import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
+import { ThemeMenu } from "../../components/ThemeMenu";
 import { apiFetch } from "../../lib/api";
 import { useCustomerSession } from "../../lib/customerAuth";
 import { friendlyError } from "../../lib/errors";
@@ -122,6 +123,7 @@ export default function CustomerAccountPage() {
       <header className="barra">
         <Brand href="/conversations" />
         <div className="fin">
+          <ThemeMenu />
           <LanguageMenu />
         </div>
       </header>

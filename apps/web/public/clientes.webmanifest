@@ -7,7 +7,7 @@
   "start_url": "/conversations",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#edf3f1",
+  "background_color": "#f2f5f4",
   "theme_color": "#0f3d3e",
   "icons": [
     {

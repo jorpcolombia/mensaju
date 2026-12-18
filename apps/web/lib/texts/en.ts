@@ -125,6 +125,12 @@ export const en = {
   // components/LanguageMenu.tsx
   "Idioma: {0}": "Language: {0}",
   Idioma: "Language",
+  // components/ThemeMenu.tsx
+  "Tema: {0}": "Theme: {0}",
+  Tema: "Theme",
+  Claro: "Light",
+  Oscuro: "Dark",
+  "Como el sistema": "Same as system",
   // components/SiteHeader.tsx
   Secciones: "Sections",
   Organizaciones: "Organizations",

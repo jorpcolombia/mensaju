@@ -10,6 +10,7 @@ import { AccountSwitcher } from "./AccountSwitcher";
 import { Brand } from "./Brand";
 import { useT } from "./I18n";
 import { LanguageMenu } from "./LanguageMenu";
+import { ThemeMenu } from "./ThemeMenu";
 
 type StaffLink = { href: string; label: Text };
 
@@ -43,6 +44,7 @@ export function StaffBar({ admin }: { admin?: boolean }) {
           <AccountSwitcher />
           {/* Otherwise it is chosen in the settings of the organization or account. */}
           {(admin || me?.accounts.length === 0) && <LanguageMenu />}
+          <ThemeMenu />
           <UserButton />
         </div>
       </Show>

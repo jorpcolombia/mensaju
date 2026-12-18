@@ -125,6 +125,12 @@ export const pt: Record<Text, string> = {
   // components/LanguageMenu.tsx
   "Idioma: {0}": "Idioma: {0}",
   Idioma: "Idioma",
+  // components/ThemeMenu.tsx
+  "Tema: {0}": "Tema: {0}",
+  Tema: "Tema",
+  Claro: "Claro",
+  Oscuro: "Escuro",
+  "Como el sistema": "Igual ao sistema",
   // components/SiteHeader.tsx
   Secciones: "Seções",
   Organizaciones: "Organizações",
