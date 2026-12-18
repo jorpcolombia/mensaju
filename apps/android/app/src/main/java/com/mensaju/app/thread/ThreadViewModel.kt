@@ -97,14 +97,24 @@ data class Pending(
  */
 class ThreadViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
     private val container = (application as MensajuApp).container
-    private val api = container.api
-    private val uploader = MediaUploader(application, api)
     val conversationId: String = checkNotNull(saved["id"])
-    val staff = container.sessions.session.value == Session.Staff
+    private val teamSession = container.sessions.session.value == Session.Staff
+
+    /**
+     * On the team side, one where they are the customer: read and written with their customer token. The
+     * inbox says which (`own`); a notification, by the ids the app saw as theirs.
+     */
+    private val own = teamSession &&
+        (saved.get<String>("own")?.toBooleanStrictOrNull() ?: (conversationId in container.ownConversationIds))
+    private val api = if (own) container.ownApi else container.api
+    private val realtime = if (own) container.ownRealtime else container.realtime
+    private val cache = if (own) container.ownConversations else container.conversations
+    private val uploader = MediaUploader(application, api)
+    val staff = teamSession && !own
     /** Which side this person writes as. */
     val mySide = if (staff) "agent" else "customer"
 
-    var conversation by mutableStateOf(container.conversations[conversationId]); private set
+    var conversation by mutableStateOf(cache[conversationId]); private set
     val messages = mutableStateListOf<Message>()
     val pending = mutableStateListOf<Pending>()
     var hasOlder by mutableStateOf(false); private set
@@ -130,11 +140,11 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     private var typingJob: Job? = null
 
     init {
-        container.conversations[conversationId]?.let { conversation = it }
+        cache[conversationId]?.let { conversation = it }
         viewModelScope.launch { refreshConversation() }
         viewModelScope.launch { loadLatest(initial = true) }
         listener = runCatching {
-            container.realtime.conversation(
+            realtime.conversation(
                 conversationId,
                 onEvent = { event -> viewModelScope.launch { onEvent(event) } },
                 onPeerOnline = { online -> viewModelScope.launch { peerOnline = online } },
@@ -142,7 +152,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
             )
         }.getOrNull()
         viewModelScope.launch {
-            container.realtime.inboxEvents.collect { event ->
+            realtime.inboxEvents.collect { event ->
                 if (event.name != "typing") return@collect
                 val typing = runCatching { api.json.decodeFromString<ConversationIdEvent>(event.data) }.getOrNull() ?: return@collect
                 if (typing.conversationId != conversationId) return@collect
@@ -167,7 +177,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     private suspend fun refreshConversation() {
         runCatching { api.conversation(conversationId) }.onSuccess {
             conversation = it
-            container.conversations[it.id] = it
+            cache[it.id] = it
         }
     }
 

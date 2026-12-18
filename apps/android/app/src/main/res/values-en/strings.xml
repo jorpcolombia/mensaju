@@ -189,4 +189,10 @@
     <string name="change_phone_explanation">We\'ll send a code to the new number. Once you confirm it, the old one no longer leads to you; your conversations stay with you.</string>
     <string name="new_phone">New number</string>
     <string name="confirm_phone">Confirm</string>
+    <string name="writes_to_you">Writes to you</string>
+    <string name="own_needs_phone">To see here what organizations write to you, confirm your phone.</string>
+    <string name="own_needs_phone_waiting">Someone wrote to your email. To see those messages here, confirm your phone.</string>
+    <string name="own_failed">We couldn\'t load what organizations write to you. Pull down to try again.</string>
+    <string name="confirm_phone_title">Confirm your phone</string>
+    <string name="confirm_phone_explanation">We\'ll send you a code. Once you confirm it, you\'ll see here what organizations write to that number.</string>
 </resources>

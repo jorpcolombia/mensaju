@@ -104,6 +104,13 @@ export async function pushToCustomer(
 ) {
   if ((await mutedBy(notice.conversationId)).has(String(customerId))) return;
   await queueForDevices("customer", [customerId], messageId, notice);
+  // Someone signed in with Clerk sees what is written to them in their team inbox (the Android app, the
+  // web), and their phone is registered to that user: it is told too.
+  const customer = await Customer.findById(customerId).select("authProviders");
+  const clerkIds = customer?.authProviders.filter((p) => p.provider === "clerk").map((p) => p.providerUserId) ?? [];
+  if (!clerkIds.length) return;
+  const users = await User.find({ clerkUserId: { $in: clerkIds } }).select("_id");
+  if (users.length) await queueForDevices("user", users.map((u) => u._id), messageId, notice);
 }
 
 /** Notifies some users of the team, whatever they muted: they were called by name. */

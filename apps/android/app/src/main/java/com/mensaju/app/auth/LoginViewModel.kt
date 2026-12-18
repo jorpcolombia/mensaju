@@ -124,13 +124,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         val ticket = session.signInTicket
         val staffAuth = container.staffAuth
         if (ticket != null && staffAuth.configured && runCatching { staffAuth.signInWithTicket(ticket) }.isSuccess) {
-            try {
-                container.enterWithClerk(session.token)
-                return
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                runCatching { staffAuth.signOut() }
-            }
+            container.enterWithClerk(session)
+            return
         }
         container.sessions.signInCustomer(session.token)
     }

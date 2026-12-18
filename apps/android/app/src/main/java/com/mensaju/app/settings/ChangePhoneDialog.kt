@@ -29,18 +29,25 @@ import com.mensaju.app.R
 import com.mensaju.app.auth.TurnstileDialog
 import com.mensaju.app.data.AuthMethods
 import com.mensaju.app.data.authMethods
+import com.mensaju.app.data.OwnCustomer
+import com.mensaju.app.data.Session
 import com.mensaju.app.data.changeCustomerPhone
+import com.mensaju.app.data.clerkCustomerSession
 import com.mensaju.app.data.requestCode
 import com.mensaju.app.ui.errorText
 import kotlinx.coroutines.launch
 
 /**
  * Moving to another phone, as in `/account` on the web (apps/web/components/ChangePhone.tsx): a code goes
- * to the new number and, once typed, it replaces the old one (`POST /customers/me/phone`).
+ * to the new number and, once typed, it replaces the old one (`POST /customers/me/phone`). On the team side
+ * it does so with their customer token; someone there without a phone yet confirms their first one instead
+ * (`POST /auth/clerk` with the code, as `/conversations/phone` on the web), and their own conversations appear.
  */
 @Composable
 fun ChangePhoneDialog(container: AppContainer, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val team = container.sessions.session.value == Session.Staff
+    val confirming = team && container.ownCustomer.value !is OwnCustomer.Ready
     val scope = rememberCoroutineScope()
     var methods by remember { mutableStateOf<AuthMethods?>(null) }
     var phone by remember { mutableStateOf("") }
@@ -84,16 +91,19 @@ fun ChangePhoneDialog(container: AppContainer, onDone: (String?) -> Unit, onDism
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.change_phone_title)) },
+        title = { Text(stringResource(if (confirming) R.string.confirm_phone_title else R.string.change_phone_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val to = sentTo
                 if (to == null) {
-                    Text(stringResource(R.string.change_phone_explanation), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(if (confirming) R.string.confirm_phone_explanation else R.string.change_phone_explanation),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { phone = it },
-                        label = { Text(stringResource(R.string.new_phone)) },
+                        label = { Text(stringResource(if (confirming) R.string.phone else R.string.new_phone)) },
                         placeholder = { Text("+57 300 123 4567") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -135,7 +145,17 @@ fun ChangePhoneDialog(container: AppContainer, onDone: (String?) -> Unit, onDism
             } else {
                 TextButton(
                     enabled = !busy && code.length >= 4,
-                    onClick = { work { onDone(container.api.changeCustomerPhone(to, code.trim())) } },
+                    onClick = {
+                        work {
+                            if (confirming) {
+                                val session = container.api.clerkCustomerSession(to, code.trim())
+                                container.ownCustomer.value = OwnCustomer.Ready(session.token, session.customer.id)
+                                onDone(to)
+                            } else {
+                                onDone((if (team) container.ownApi else container.api).changeCustomerPhone(to, code.trim()))
+                            }
+                        }
+                    },
                 ) { Text(stringResource(R.string.confirm_phone)) }
             }
         },

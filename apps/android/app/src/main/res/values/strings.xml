@@ -190,4 +190,10 @@
     <string name="change_phone_explanation">Te enviamos un código al número nuevo. Cuando lo confirmes, el anterior deja de llevar a ti; tus conversaciones se quedan contigo.</string>
     <string name="new_phone">Número nuevo</string>
     <string name="confirm_phone">Confirmar</string>
+    <string name="writes_to_you">Te escribe a ti</string>
+    <string name="own_needs_phone">Para ver aquí lo que te escriben las organizaciones, confirma tu teléfono.</string>
+    <string name="own_needs_phone_waiting">Te escribieron a tu correo. Para ver esos mensajes aquí, confirma tu teléfono.</string>
+    <string name="own_failed">No pudimos cargar lo que te escriben las organizaciones. Desliza hacia abajo para intentarlo de nuevo.</string>
+    <string name="confirm_phone_title">Confirma tu teléfono</string>
+    <string name="confirm_phone_explanation">Te enviamos un código. Cuando lo confirmes, verás aquí lo que las organizaciones le escriben a ese número.</string>
 </resources>

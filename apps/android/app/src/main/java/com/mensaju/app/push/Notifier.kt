@@ -41,11 +41,13 @@ class Notifier(private val context: Context) {
             ) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     @SuppressLint("MissingPermission") // canNotify() checks it.
-    fun showMessage(conversationId: String, title: String, body: String) {
+    /** `own`: a conversation where the member of a team is the customer, which opens on that side. */
+    fun showMessage(conversationId: String, title: String, body: String, own: Boolean = false) {
         if (conversationId == openConversationId || !canNotify()) return
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_CONVERSATION_ID, conversationId)
+            putExtra(EXTRA_OWN, own)
         }
         val tap = PendingIntent.getActivity(
             context,
@@ -77,5 +79,8 @@ class Notifier(private val context: Context) {
     companion object {
         const val CHANNEL_MESSAGES = "messages"
         const val EXTRA_CONVERSATION_ID = "conversationId"
+        const val EXTRA_OWN = "own"
+        /** The push's `data.url`: `/conversations/received/…` when they are the customer. */
+        const val EXTRA_URL = "url"
     }
 }

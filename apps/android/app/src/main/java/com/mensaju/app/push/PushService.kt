@@ -18,6 +18,7 @@ class PushService : FirebaseMessagingService() {
         val conversationId = message.data["conversationId"] ?: return
         val title = message.notification?.title ?: return
         val body = message.notification?.body.orEmpty()
-        (application as MensajuApp).container.notifier.showMessage(conversationId, title, body)
+        val own = message.data["url"]?.contains("/received/") == true
+        (application as MensajuApp).container.notifier.showMessage(conversationId, title, body, own)
     }
 }
