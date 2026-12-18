@@ -67,6 +67,8 @@ export const pt: Record<Text, string> = {
     "Tentativas demais seguidas. Espere um momento e tente de novo.",
   "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.":
     "Foram criadas contas novas demais em pouco tempo. Espere alguns minutos e tente de novo.",
+  "La comprobación de que no eres un robot no responde. Inténtalo de nuevo en unos minutos.":
+    "A verificação de que você não é um robô não está respondendo. Tente de novo em alguns minutos.",
   "Todavía no podemos enviar códigos a números de ese país.":
     "Ainda não podemos enviar códigos para números desse país.",
   "Para agregar tu teléfono tienes que confirmar que eres tú.":

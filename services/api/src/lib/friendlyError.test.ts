@@ -42,6 +42,13 @@ describe("friendlyError", () => {
     );
   });
 
+  it("tells a token Cloudflare refused from a check that didn't answer", () => {
+    const failed = friendlyError(t, apiError("/auth/otp/request", 403, '{"error":"captcha_failed"}'));
+    const unavailable = friendlyError(t, apiError("/auth/otp/request", 502, '{"error":"captcha_unavailable"}'));
+    expect(failed).toBe("No pudimos confirmar que no eres un robot. Inténtalo de nuevo.");
+    expect(unavailable).not.toBe(failed);
+  });
+
   it("gives every 429 the API sends its own message, not the hourly one", () => {
     const src = new URL("../", import.meta.url);
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(

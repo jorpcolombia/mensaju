@@ -254,7 +254,8 @@ export function CustomerLogin({
       className="acceso-telefono"
       onSubmit={(e) => {
         e.preventDefault();
-        if (senders[0] && checked(senders[0])) void sendCode(senders[0]);
+        // Enter while a code is on its way would send the same one-use token again, which Cloudflare refuses.
+        if (!busy && senders[0] && checked(senders[0])) void sendCode(senders[0]);
       }}
     >
       <div className="field">

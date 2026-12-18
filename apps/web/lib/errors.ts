@@ -57,7 +57,7 @@ const MESSAGES: [code: string, text: Text][] = [
   ["too_many_attempts", "Demasiados intentos. Espera unos minutos y pide un código nuevo."],
   ["captcha_required", "Confirma que no eres un robot antes de pedir el código."],
   ["captcha_failed", "No pudimos confirmar que no eres un robot. Inténtalo de nuevo."],
-  ["captcha_unavailable", "No pudimos confirmar que no eres un robot. Inténtalo de nuevo."],
+  ["captcha_unavailable", "La comprobación de que no eres un robot no responde. Inténtalo de nuevo en unos minutos."],
   ["login_expired", "El código ya venció. Pide uno nuevo."],
   ["phone_in_use", "Otra persona entra a Mensaju con ese número. Usa otro número."],
   ["login_taken", "Otro celular ya escaneó este código. Muestra uno nuevo."],

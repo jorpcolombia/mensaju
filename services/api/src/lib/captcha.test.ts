@@ -39,9 +39,26 @@ describe("assertHuman", () => {
     expect(sent).toEqual({ secret: "secret", response: "tok", remoteip: "203.0.113.7" });
   });
 
-  it("refuses a token Cloudflare does not accept", async () => {
-    answer({ success: false, "error-codes": ["timeout-or-duplicate"] });
+  it("refuses a token Cloudflare does not accept, and logs why", async () => {
+    answer({ success: false, "error-codes": ["timeout-or-duplicate"], hostname: "localhost" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(assertHuman(req, "tok")).rejects.toMatchObject({ status: 403, code: "captcha_failed" });
+    expect(warn).toHaveBeenCalledWith(expect.any(String), {
+      errorCodes: ["timeout-or-duplicate"],
+      hostname: "localhost",
+    });
+  });
+
+  it("doesn't give Cloudflare the server's own address as the visitor's", async () => {
+    for (const ip of ["::1", "127.0.0.1", "::ffff:127.0.0.1", "192.168.1.20", "10.0.0.4", "fd12:459a::1"]) {
+      const fetch = answer({ success: true });
+      await assertHuman({ ip, headers: {} } as unknown as Request, "tok");
+      expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body)).remoteip, ip).toBeUndefined();
+      vi.restoreAllMocks();
+    }
+    const fetch = answer({ success: true });
+    await assertHuman({ ip: "::ffff:203.0.113.9", headers: {} } as unknown as Request, "tok");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body)).remoteip).toBe("203.0.113.9");
   });
 
   it("says so when Cloudflare cannot be reached", async () => {

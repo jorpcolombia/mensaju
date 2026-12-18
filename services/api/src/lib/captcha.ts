@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { isIP } from "node:net";
 import { env } from "../env.js";
 import { HttpError } from "./httpError.js";
 import { clientIp } from "./httpRateLimit.js";
@@ -17,8 +18,8 @@ export function captchaSiteKey(): string | undefined {
 export async function assertHuman(req: Request, token: string | undefined): Promise<void> {
   if (!captchaSiteKey()) return;
   if (!token) throw new HttpError(403, "captcha_required");
-  const remoteip = clientIp(req);
-  let success: boolean;
+  const remoteip = publicAddress(clientIp(req));
+  let answer: { success?: boolean; "error-codes"?: string[]; hostname?: string };
   try {
     const res = await fetch(SITEVERIFY_URL, {
       method: "POST",
@@ -26,10 +27,25 @@ export async function assertHuman(req: Request, token: string | undefined): Prom
       body: JSON.stringify({ secret: env.turnstileSecretKey, response: token, remoteip }),
       signal: AbortSignal.timeout(10_000),
     });
-    success = res.ok && ((await res.json()) as { success?: boolean }).success === true;
+    answer = res.ok ? ((await res.json()) as typeof answer) : { "error-codes": [`http_${res.status}`] };
   } catch (err) {
     console.error("Turnstile check failed", err);
     throw new HttpError(502, "captcha_unavailable");
   }
-  if (!success) throw new HttpError(403, "captcha_failed");
+  if (answer.success !== true) {
+    // Cloudflare says why (an expired or reused token, a wrong secret…); without it a refusal can't be explained.
+    console.warn("Turnstile refused a token", { errorCodes: answer["error-codes"], hostname: answer.hostname });
+    throw new HttpError(403, "captcha_failed");
+  }
+}
+
+/**
+ * The address to tell Cloudflare, only when it can be the visitor's: on a local server it is the
+ * machine's own (::1), never the one that solved the check.
+ */
+function publicAddress(ip: string | undefined): string | undefined {
+  const plain = ip?.replace(/^::ffff:/, "");
+  if (!plain || !isIP(plain)) return undefined;
+  const local = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd]|fe80:)/i;
+  return local.test(plain) ? undefined : plain;
 }
