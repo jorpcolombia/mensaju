@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -223,6 +224,7 @@ private fun DeleteDataDialog(container: AppContainer, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 enabled = sure && !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 onClick = {
                     busy = true
                     error = null
@@ -237,7 +239,7 @@ private fun DeleteDataDialog(container: AppContainer, onDismiss: () -> Unit) {
                     }
                 },
             ) {
-                Text(stringResource(if (busy) R.string.delete_data_busy else R.string.delete_data_button), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (busy) R.string.delete_data_busy else R.string.delete_data_button))
             }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
