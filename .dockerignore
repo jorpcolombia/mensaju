@@ -13,3 +13,5 @@ packages/e2e/playwright-report
 # Native apps: not part of the server image
 apps/android
 apps/ios
+# Claude Code worktrees and settings: not part of the image
+.claude
