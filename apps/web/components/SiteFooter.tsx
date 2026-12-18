@@ -2,7 +2,7 @@
 
 import { APP_NAME } from "@messages/shared-types";
 import Link from "next/link";
-import { LEGAL_EMAIL } from "../lib/legal";
+import { LEGAL_EMAIL } from "../lib/legalEmail";
 import { Brand } from "./Brand";
 import { useT } from "./I18n";
 

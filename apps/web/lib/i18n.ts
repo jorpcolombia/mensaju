@@ -1,10 +1,16 @@
 import { LANGUAGES, LOCALES, type Language } from "@messages/shared-types";
 import { createElement, Fragment, type ReactNode } from "react";
 import type { en } from "./texts/en";
+import type { enServer } from "./texts/en.server";
 
+/** A text that client components show: it reaches the browser in the dictionary of `I18nProvider`. */
+export type ClientText = keyof typeof en;
+/** A text only server components show (`lib/texts/en.server.ts`); it never reaches the browser. */
+export type ServerText = keyof typeof enServer;
 /** A text of the app, as it is written in the code: in Spanish. TypeScript asks for its translations in `lib/texts`. */
-export type Text = keyof typeof en;
-export type Dictionary = Record<Text, string>;
+export type Text = ClientText | ServerText;
+/** A language's translations: all of them on the server, the client ones in the browser. */
+export type Dictionary = Partial<Record<Text, string>>;
 
 /** Puts a text in the reader's language. `{0}`, `{1}`… are replaced by the values, in order. */
 export interface T {

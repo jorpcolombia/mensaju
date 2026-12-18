@@ -1,7 +1,6 @@
 import type { Text } from "./i18n";
 
-/** Where people send data requests (consultas y reclamos) and legal questions. */
-export const LEGAL_EMAIL = "datos@mensaju.com";
+export { LEGAL_EMAIL } from "./legalEmail";
 /** When the terms and the data policy last changed. Update it with every change to their text. */
 export const LEGAL_UPDATED = new Date(2026, 11, 14);
 
