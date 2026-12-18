@@ -235,7 +235,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     fun setVisible(value: Boolean) {
         visible = value
         listener?.setPresent(value)
-        container.notifier.openConversationId = if (value) conversationId else null
+        if (value) container.notifier.opened(conversationId) else container.notifier.closed(conversationId)
         if (value) {
             container.notifier.clear(conversationId)
             viewModelScope.launch { markReadIfVisible() }
@@ -541,7 +541,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     override fun onCleared() {
         recorder.cancel()
-        container.notifier.openConversationId = null
+        container.notifier.closed(conversationId)
         listener?.close()
     }
 
