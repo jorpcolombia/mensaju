@@ -29,3 +29,9 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - `AttachmentView` renews a download link that is missing or expired.
 - Ably: the browser loads the v3 device build from Ably's CDN and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
 - Web Push uses the service worker in `public/sw.js`.
+
+## Security headers
+
+- `next.config.mjs` (`headers()`) sends on every page `X-Frame-Options: DENY` with `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, a `Permissions-Policy` that allows only camera, microphone and geolocation (photos, voice notes, locations) for the site itself, and HSTS outside the dev server; `poweredByHeader` is off. `/api` is Express's and sets its own.
+- The full Content-Security-Policy is built per request in `middleware.ts` from `lib/contentSecurityPolicy.ts`: a nonce that Next.js puts on its own inline scripts (it reads it from the request header), the SHA-256 of `THEME_SCRIPT` (computed from the source, so editing the script needs nothing else), `'strict-dynamic'`, and the hosts of Clerk (the Frontend API decoded from the publishable key, `*.clerk.accounts.dev`, `img.clerk.com`), Ably, S3/R2, KLIPY and Turnstile. A new external host (a script, an image, a `fetch`, a frame) must be added there.
+- It goes out as `Content-Security-Policy-Report-Only`: browsers only log what it would block. To enforce it, open the main pages (login with Google and phone, inbox with a voice note, photo, GIF and location, settings, `/admin`, `/docs`) in production with the console open, add whatever was reported, and then rename `CSP_HEADER` in `middleware.ts` to `Content-Security-Policy`. An `S3_ENDPOINT` on a host other than AWS or R2 needs its host added first.
