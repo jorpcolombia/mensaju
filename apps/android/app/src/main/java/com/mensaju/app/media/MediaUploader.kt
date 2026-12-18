@@ -127,7 +127,11 @@ class MediaUploader(private val context: Context, private val api: Api) {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri) ?: guessMime(uri) ?: "image/jpeg"
         // GIFs keep their movement; they are sent as they are.
-        if (mime == "image/gif") return PreparedMedia(uri, "image", mime, sizeOf(uri), null, null)
+        if (mime == "image/gif") {
+            val size = sizeOf(uri)
+            if (size > MAX_IMAGE_BYTES) throw ApiException(413, "attachment_too_large")
+            return PreparedMedia(uri, "image", mime, size, null, null)
+        }
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -245,7 +249,8 @@ class MediaUploader(private val context: Context, private val api: Api) {
         const val CHUNK = 64 * 1024L
         /** The folders of `cacheDir` where the app puts files it sends: [preparePhoto], [VoiceRecorder], [newCaptureUri]. */
         val OWN_DIRS = listOf("uploads", "voice", "captures")
-        // MAX_ATTACHMENT_BYTES.video in packages/shared-types/src/limits.ts.
+        // MAX_ATTACHMENT_BYTES of packages/shared-types/src/limits.ts (androidParity.test.ts checks them).
+        const val MAX_IMAGE_BYTES = 15L * 1024 * 1024
         const val MAX_VIDEO_BYTES = 100L * 1024 * 1024
         const val MAX_AUDIO_BYTES = 25L * 1024 * 1024
         const val MAX_DOCUMENT_BYTES = 100L * 1024 * 1024

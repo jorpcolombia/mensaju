@@ -65,6 +65,14 @@
     <string name="error_unsupported_country">We can\'t send codes to numbers of that country yet.</string>
     <string name="error_upload">The file couldn\'t be uploaded. Try again.</string>
     <string name="error_with_code">Something went wrong (%1$s). Try again.</string>
+    <string name="error_sticker_not_available">That sticker is no longer available.</string>
+    <string name="error_option_not_found">That option no longer exists.</string>
+    <string name="error_payload_too_large">What you sent is too large.</string>
+    <string name="error_invalid_json">We couldn\'t read what you sent. Try again.</string>
+    <string name="error_form_identifier_exists">Another user already has that number. Sign in as that user, or use another number.</string>
+    <string name="error_signup_rate_limit">Too many new accounts were created in a short time. Wait a few minutes and try again.</string>
+    <string name="error_reverification_cancelled">To add your phone, you have to confirm it\'s you.</string>
+    <string name="error_too_many_searches">Too many searches in a row. Wait a minute and try again.</string>
     <string name="forwarded">Forwarded</string>
     <string name="from_account">From account</string>
     <string name="gallery">Photos and videos</string>

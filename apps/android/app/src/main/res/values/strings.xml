@@ -66,6 +66,14 @@
     <string name="error_unsupported_country">Todavía no podemos enviar códigos a números de ese país.</string>
     <string name="error_upload">El archivo no se pudo subir. Inténtalo de nuevo.</string>
     <string name="error_with_code">Algo salió mal (%1$s). Inténtalo de nuevo.</string>
+    <string name="error_sticker_not_available">Ese sticker ya no está disponible.</string>
+    <string name="error_option_not_found">Esa opción ya no existe.</string>
+    <string name="error_payload_too_large">Lo que enviaste es demasiado grande.</string>
+    <string name="error_invalid_json">No pudimos leer lo que enviaste. Inténtalo de nuevo.</string>
+    <string name="error_form_identifier_exists">Ese número ya lo usa otro usuario. Entra con ese usuario, o usa otro número.</string>
+    <string name="error_signup_rate_limit">Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="error_reverification_cancelled">Para agregar tu teléfono tienes que confirmar que eres tú.</string>
+    <string name="error_too_many_searches">Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo.</string>
     <string name="forwarded">Reenviado</string>
     <string name="from_account">Desde la cuenta</string>
     <string name="gallery">Fotos y videos</string>

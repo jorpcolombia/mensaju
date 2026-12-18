@@ -108,6 +108,14 @@ fun errorText(context: Context, error: Throwable): String {
         "already_viewed" -> R.string.error_already_viewed
         "not_for_you" -> R.string.error_not_for_you
         "only_one_option" -> R.string.error_only_one_option
+        "sticker_not_available" -> R.string.error_sticker_not_available
+        "option_not_found" -> R.string.error_option_not_found
+        "payload_too_large" -> R.string.error_payload_too_large
+        "invalid_json" -> R.string.error_invalid_json
+        "form_identifier_exists" -> R.string.error_form_identifier_exists
+        "signup_rate_limit_exceeded" -> R.string.error_signup_rate_limit
+        "reverification_cancelled" -> R.string.error_reverification_cancelled
+        "too_many_searches" -> R.string.error_too_many_searches
         "app_outdated" -> R.string.update_required_title
         "forbidden", "http_403" -> R.string.error_forbidden
         "not_found", "http_404" -> R.string.error_not_found
