@@ -418,6 +418,12 @@ export const requestOtpSchema = z.object({
 });
 
 export const verifyOtpSchema = phoneProof;
+export const changePhoneSchema = phoneProof;
+
+/** The secret of a QR login: 32 random bytes in base64url. */
+const qrSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const qrLoginScanSchema = z.object({ secret: qrSecret, device: z.string().max(200) });
+export const qrLoginStatusSchema = z.object({ secret: qrSecret });
 
 export const oauthCallbackSchema = z.object({
   providerToken: z.string().min(1),

@@ -9,7 +9,7 @@ import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
 import { useCustomerSession } from "../../lib/customerAuth";
 
-/** The one way in, for people and for teams: with their phone, or with Google or their email. */
+/** The one way in, for people and for teams: with their phone, or with Google or their email. A phone code also opens a Clerk session (`signInTicket`), so both end up the same. */
 export default function EnterPage() {
   const t = useT();
   const router = useRouter();
@@ -36,7 +36,7 @@ export default function EnterPage() {
           <CustomerLogin onDone={() => router.replace("/conversations")}>
             <h1>{t("Entra a tus mensajes")}</h1>
             <p className="muted">
-              {t("Con tu número de celular, o con Google o tu correo si tienes una organización.")}
+              {t("Con tu número de celular, con Google o con tu correo. Es la misma entrada para personas y organizaciones.")}
             </p>
           </CustomerLogin>
         )}

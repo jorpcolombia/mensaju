@@ -22,7 +22,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `services/api/src/server.ts` (monolito Express + Next.js), `apps/web`.
 
 ### App Android
-- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. El cliente entra con WhatsApp o con un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide); el equipo, con Clerk (código por correo o Google). Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
+- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y la app muestra el lado del equipo a quien tiene cuentas. Cambiar de teléfono en Ajustes. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
 - **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/stickers/klipy`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
@@ -163,17 +163,33 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - El documento no se puede verificar todavía: un mensaje enviado solo por documento no lo ve nadie, y el formulario, la API y la herramienta MCP lo advierten.
 - **Código:** modelos `customer` y `customerIdentifier`.
 
-### Entrar como cliente
-- **Qué hace:** una sola puerta, `/login`, con varias formas de entrar:
+### Entrar (personas y organizaciones)
+- **Qué hace:** una sola puerta, `/login`, igual para personas y para quienes trabajan en una organización, con varias formas de entrar:
   - Clerk (Google o código por correo) más un teléfono confirmado la primera vez.
   - Código por SMS (Onurix) o por WhatsApp (Atria), donde estén configurados.
   - Escribir al WhatsApp de Mensaju el código `MJ-…` que muestra la página.
+  - En la app Android, escanear el código QR que muestra la web (ver "Entrar en el celular con QR").
 - **Reglas:**
+  - Quien entra con un código a su teléfono también queda con sesión de Clerk (`signInTicket` en `POST /auth/otp/verify`): se busca el usuario de Clerk que tiene ese teléfono verificado o se crea uno, así que después puede crear una organización sin otra cuenta. Si Clerk no lo permite, o ese usuario ya es otro cliente, sigue solo con la sesión de cliente, como antes.
+  - Un teléfono que otro usuario de Clerk todavía tiene no se le quita a quien entra con él.
   - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.
 - **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `GET /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
-- **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`.
+- **Android:** una sola pantalla, sin pestañas: teléfono primero, luego QR, correo o Google. Al entrar con Clerk, la app abre el lado del equipo si la persona tiene cuentas, y si no, sus propios mensajes.
+- **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/clerkUsers.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`, `lib/clerkTicket.ts` (web), `auth/LoginViewModel.kt` y `AppContainer.enterWithClerk` (Android).
+
+### Cambiar de teléfono
+- **Qué hace:** cada persona tiene un teléfono con el que entra y la encuentran las cuentas; lo puede cambiar por otro desde `/account` (web) o Ajustes (Android, sin sesión de equipo). Se envía un código al número nuevo y, al confirmarlo, reemplaza al anterior.
+- **Reglas:** el número viejo deja de llevar a la persona (quien lo tenga después no ve sus conversaciones, que se quedan con ella) y se quita también de Clerk. Lo que las cuentas le escribieron al número nuevo antes de que alguien entrara con él pasa a la persona. Un número con el que otra persona ya entra se rechaza (`409 phone_in_use`).
+- **API:** `GET /customers/me/phone`, `POST /customers/me/phone` (con `phone` + `code` o `whatsappLoginId`).
+- **Código:** `changeCustomerPhone` en `lib/customerClerk.ts`, `replaceClerkPhone` en `lib/clerkUsers.ts`, `components/ChangePhone.tsx`, `settings/ChangePhoneDialog.kt`.
+
+### Entrar en el celular con QR
+- **Qué hace:** en `/account`, quien tiene sesión en la web toca "Mostrar código QR"; en la app Android, "Entrar con código QR" abre la cámara (de Google Play services, sin pedir permiso). Cuando la app lo escanea, la web pregunta "¿Dejar entrar a <celular> como tú?" y solo con el sí la app recibe la sesión.
+- **Reglas:** el código vence a los 3 minutos, se escanea una sola vez (`409 login_taken`) y la sesión se entrega una sola vez. Una foto del código no basta: hace falta aprobarlo en la web. El QR es un enlace a `/qr#<secreto>`; abierto con otra cámara, la página explica que se escanea desde la app, y el secreto nunca llega al servidor por esa vía.
+- **API:** `POST /auth/qr` y `GET /auth/qr/:id`, `POST /auth/qr/:id/approve|reject` (sesión de Clerk); `POST /auth/qr/scan` y `POST /auth/qr/status` (la app, con el secreto).
+- **Código:** `lib/qrLogin.ts`, `components/PhoneQr.tsx`, `app/qr/page.tsx`, `LoginViewModel.scanQr` (Android).
 
 ### Aviso a clientes nuevos
 - **Qué hace:** cuando un equipo escribe a alguien que nunca ha entrado, le llega un correo o SMS en el idioma de la cuenta.

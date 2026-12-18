@@ -57,7 +57,8 @@ class Api(
     suspend fun authorization(): String? = when (val session = sessions.session.value) {
         is Session.Customer -> session.token
         Session.Staff -> staffToken()
-        Session.SignedOut -> null
+        // Signing in: Clerk may already have a session (LoginViewModel asks who they are before choosing).
+        Session.SignedOut -> staffToken()
     }
 
     suspend inline fun <reified T> get(path: String, query: Map<String, String?> = emptyMap()): T =

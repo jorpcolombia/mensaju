@@ -665,6 +665,8 @@ button.cita { cursor: pointer; }
 .panel main > .alert, .panel main > .ok { margin-top: 16px; }
 .panel .cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 10px; }
 .panel .cabeza .muted { margin-top: 4px; }
+.codigo-qr { width: 232px; max-width: 100%; }
+.codigo-qr svg { display: block; width: 100%; height: auto; border-radius: 12px; }
 .panel .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .panel .row > .field { flex: 1 1 220px; max-width: 380px; }
 .panel .row > .field.corto { flex: 0 1 170px; }

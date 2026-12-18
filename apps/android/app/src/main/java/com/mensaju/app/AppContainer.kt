@@ -3,6 +3,9 @@ package com.mensaju.app
 import android.content.Context
 import com.mensaju.app.auth.StaffAuth
 import com.mensaju.app.data.Api
+import com.mensaju.app.data.ApiException
+import com.mensaju.app.data.clerkCustomerSession
+import com.mensaju.app.data.me
 import com.mensaju.app.data.AppUpdate
 import com.mensaju.app.data.DEFAULT_UPDATE_URL
 import com.mensaju.app.data.appConfig
@@ -97,6 +100,30 @@ class AppContainer(private val context: Context) {
             val config = runCatching { api.appConfig().android }.getOrNull() ?: return@launch
             update.value = appUpdate(config, BuildConfig.VERSION_CODE)
         }
+    }
+
+    /**
+     * Someone just signed in to Clerk (a code to their email, Google, a QR, or their phone with the ticket
+     * the server gave): the team side if they work in an account, their own messages otherwise. The team
+     * side doesn't show what is written to them yet (apps/android/CLAUDE.md). `customerToken` is the
+     * session they already have, from a phone code.
+     */
+    suspend fun enterWithClerk(customerToken: String? = null) {
+        val me = api.me()
+        if (me.accounts.isNotEmpty() || me.memberships.isNotEmpty()) {
+            sessions.signInStaff()
+            return
+        }
+        val token = customerToken ?: try {
+            api.clerkCustomerSession().token
+        } catch (e: ApiException) {
+            // Without a phone they have no messages of their own: the team side, as before.
+            if (e.code != "phone_required") throw e
+            sessions.signInStaff()
+            return
+        }
+        runCatching { staffAuth.signOut() }
+        sessions.signInCustomer(token)
     }
 
     suspend fun signOut() {

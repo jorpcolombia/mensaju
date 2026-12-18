@@ -81,9 +81,6 @@
     <string name="location_name">Nome do lugar (opcional)</string>
     <string name="location_unknown">Não conseguimos saber onde você está. Verifique se a localização do telefone está ativada.</string>
     <string name="login_subtitle">Suas conversas com as organizações que escrevem para você, em um só lugar.</string>
-    <string name="login_tab_phone">Com meu telefone</string>
-    <string name="login_tab_team">Sou de uma equipe</string>
-    <string name="login_team_explanation">Se você trabalha em uma organização no Mensaju, entre com o e-mail do seu usuário.</string>
     <string name="login_with_google">Entrar com Google</string>
     <string name="login_with_whatsapp">Entrar com WhatsApp</string>
     <string name="mark_unread">Marcar como não lida</string>
@@ -179,4 +176,17 @@
     <string name="write_message">Escreva uma mensagem</string>
     <string name="yesterday">Ontem</string>
     <string name="you">Você</string>
+    <string name="login_other_ways">ou entre de outra forma</string>
+    <string name="login_with_qr">Entrar com código QR</string>
+    <string name="qr_confirm_on_web">Confirme no seu computador que quer entrar neste celular.</string>
+    <string name="qr_rejected">Este celular não foi autorizado. Mostre outro código na web se foi você.</string>
+    <string name="qr_not_ours">Esse código não é do Mensaju. Na web, abra Sua conta e toque em “Mostrar código QR”.</string>
+    <string name="qr_scanner_unavailable">Não conseguimos abrir a câmera. Verifique se o Google Play services está atualizado.</string>
+    <string name="error_qr_taken">Outro celular já escaneou este código. Mostre um novo na web.</string>
+    <string name="error_phone_in_use">Outra pessoa entra no Mensaju com esse número. Use outro número.</string>
+    <string name="no_phone">Sem telefone</string>
+    <string name="change_phone_title">Trocar de número</string>
+    <string name="change_phone_explanation">Enviamos um código para o número novo. Quando você confirmar, o anterior deixa de levar a você; suas conversas continuam com você.</string>
+    <string name="new_phone">Número novo</string>
+    <string name="confirm_phone">Confirmar</string>
 </resources>

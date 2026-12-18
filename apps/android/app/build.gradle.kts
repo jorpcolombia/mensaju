@@ -100,6 +100,8 @@ dependencies {
 
     implementation(libs.ably.device)
     implementation(libs.clerk.api)
+    // Scans the QR of `/account` to sign in; Google Play services shows the camera, so no permission is asked.
+    implementation(libs.code.scanner)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)

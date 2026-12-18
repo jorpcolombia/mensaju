@@ -12,6 +12,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import { Brand } from "../../components/Brand";
+import { ChangePhone } from "../../components/ChangePhone";
+import { PhoneQr } from "../../components/PhoneQr";
 import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
 import { ThemeOptions } from "../../components/ThemeOptions";
@@ -19,7 +21,10 @@ import { apiFetch } from "../../lib/api";
 import { useCustomerSession } from "../../lib/customerAuth";
 import { friendlyError } from "../../lib/errors";
 
-/** What a customer does with their own data: the accounts they blocked, a copy of everything, deleting it all. */
+/**
+ * What a customer does with their own data: their phone, entering the app with a QR, the accounts they
+ * blocked, a copy of everything, deleting it all.
+ */
 export default function CustomerAccountPage() {
   const t = useT();
   const router = useRouter();
@@ -135,6 +140,9 @@ export default function CustomerAccountPage() {
               {error}
             </p>
           )}
+
+          <ChangePhone getToken={getToken} />
+          <PhoneQr />
 
           <section>
             <h2>{t("Apariencia")}</h2>

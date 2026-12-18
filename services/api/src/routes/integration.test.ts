@@ -217,6 +217,18 @@ vi.mock("../lib/clerkUsers.js", async (importOriginal) => ({
     if (!profile) throw Object.assign(new Error("not found"), { status: 404 });
     return { phones: [], ...profile };
   },
+  // The Clerk user with a verified phone, or a new one: `ph_<digits>`.
+  clerkUserForPhone: async (phone: string) => {
+    const known = [...clerkProfiles].find(([, p]) => p.phones?.includes(phone));
+    if (known) return { id: known[0], created: false };
+    const id = `ph_${phone.replace(/\D/g, "")}`;
+    clerkProfiles.set(id, { displayName: phone, emails: [], phones: [phone] });
+    return { id, created: true };
+  },
+  createSignInTicket: async (id: string) => `ticket:${id}`,
+  replaceClerkPhone: async (id: string, phone: string) => {
+    clerkProfiles.set(id, { ...clerkProfiles.get(id)!, phones: [phone] });
+  },
 }));
 
 // ---- Test harness ---------------------------------------------------------
@@ -4973,5 +4985,127 @@ describeDb("internal notes", () => {
 
     expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(ana.token))).body.error).toBe("not_your_note");
     expect((await request(app).delete(`/notes/${note.body.note.id}`).set(auth(token))).status).toBe(204);
+  });
+});
+
+describeDb("one way in, changing phone and QR", () => {
+  /** A WhatsApp sign-in already made by `phone`, as if Atria had told us (lib/whatsappLogin.ts). */
+  const proofOf = (phone: string) => {
+    const id = `wa-${phone.replace(/\D/g, "")}-${Math.random().toString(36).slice(2)}`;
+    store.set(`whatsapp-login:id:${id}`, JSON.stringify({ language: "es", phone }));
+    return { whatsappLoginId: id };
+  };
+  const enter = (phone: string) => request(app).post("/auth/otp/verify").send(proofOf(phone));
+
+  it("gives whoever enters with their phone a Clerk session, the same person every time", async () => {
+    const first = await enter("+573005550001");
+    expect(first.status).toBe(200);
+    expect(first.body.signInTicket).toBe("ticket:ph_573005550001");
+    const again = await enter("+573005550001");
+    expect(again.body.signInTicket).toBe("ticket:ph_573005550001");
+    expect(again.body.customer.id).toBe(first.body.customer.id);
+
+    // With that Clerk session they are the same customer, and keep their number.
+    const viaClerk = await request(app).post("/auth/clerk").set(auth("clerk:ph_573005550001")).send();
+    expect(viaClerk.status).toBe(200);
+    expect(viaClerk.body.customer.id).toBe(first.body.customer.id);
+    const phone = await request(app).get("/customers/me/phone").set(auth(viaClerk.body.token));
+    expect(phone.body).toEqual({ phone: "+573005550001" });
+  });
+
+  it("keeps the number with whoever signs in with it when another Clerk user proves it", async () => {
+    const owner = await enter("+573005550009");
+    clerkProfiles.set("otra", { displayName: "Otra", emails: ["otra@example.com"] });
+    const other = await request(app)
+      .post("/auth/clerk")
+      .set(auth("clerk:otra"))
+      .send(proofOf("+573005550009"));
+    expect(other.status).toBe(200);
+    expect(other.body.customer.id).not.toBe(owner.body.customer.id);
+    const back = await enter("+573005550009");
+    expect(back.body.customer.id).toBe(owner.body.customer.id);
+  });
+
+  it("changes the phone: the new one leads to them, the old one to nobody", async () => {
+    const before = await enter("+573005550002");
+    const token = before.body.token as string;
+    const changed = await request(app).post("/customers/me/phone").set(auth(token)).send(proofOf("+573005550003"));
+    expect(changed.status).toBe(200);
+    expect(changed.body).toEqual({ phone: "+573005550003" });
+    expect((await request(app).get("/customers/me/phone").set(auth(token))).body).toEqual({ phone: "+573005550003" });
+    expect(clerkProfiles.get("ph_573005550002")!.phones).toEqual(["+573005550003"]);
+
+    expect((await enter("+573005550003")).body.customer.id).toBe(before.body.customer.id);
+    // Whoever has the old number now is someone else.
+    expect((await enter("+573005550002")).body.customer.id).not.toBe(before.body.customer.id);
+  });
+
+  it("refuses a number someone else signs in with, and needs proof of the new one", async () => {
+    const mine = await enter("+573005550004");
+    await enter("+573005550005");
+    const taken = await request(app)
+      .post("/customers/me/phone")
+      .set(auth(mine.body.token))
+      .send(proofOf("+573005550005"));
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("phone_in_use");
+    const unproven = await request(app)
+      .post("/customers/me/phone")
+      .set(auth(mine.body.token))
+      .send({ whatsappLoginId: "nunca-existio" });
+    expect(unproven.status).toBe(410);
+    expect((await request(app).get("/customers/me/phone").set(auth(mine.body.token))).body).toEqual({
+      phone: "+573005550004",
+    });
+  });
+
+  it("brings along what organizations wrote to the new number", async () => {
+    const { token: apiToken } = await makeOrg("approved");
+    const accountId = accountByToken.get(apiToken);
+    const customer = { type: "phone", value: "+573005550007" };
+    await request(app).post("/messages").set(auth(apiToken)).send({ accountId, customer, text: "hola" });
+
+    const me = await enter("+573005550006");
+    await request(app).post("/customers/me/phone").set(auth(me.body.token)).send(proofOf("+573005550007"));
+    const list = await request(app).get("/conversations?requests=true").set(auth(me.body.token));
+    expect(list.body.conversations.map((c: { accountId: string }) => c.accountId)).toContain(accountId);
+  });
+
+  describe("entering the app with a QR", () => {
+    const start = async (user = "ana") => {
+      const res = await request(app).post("/auth/qr").set(auth(`clerk:${user}`));
+      expect(res.status).toBe(201);
+      const secret = new URL(res.body.content).hash.slice(1);
+      return { id: res.body.id as string, secret };
+    };
+    const web = (id: string, user = "ana") => request(app).get(`/auth/qr/${id}`).set(auth(`clerk:${user}`));
+    const appStatus = (secret: string) => request(app).post("/auth/qr/status").send({ secret });
+
+    it("lets the phone in only after the web approves it, once", async () => {
+      const { id, secret } = await start();
+      expect((await web(id)).body).toEqual({ state: "waiting" });
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:ana"))).status).toBe(409);
+
+      expect((await request(app).post("/auth/qr/scan").send({ secret, device: "Pixel 8" })).status).toBe(204);
+      expect((await request(app).post("/auth/qr/scan").send({ secret, device: "Otro" })).status).toBe(409);
+      expect((await web(id)).body).toEqual({ state: "scanned", device: "Pixel 8" });
+      expect((await web(id, "beto")).status).toBe(410);
+      expect((await appStatus(secret)).body).toEqual({ state: "scanned" });
+
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:beto"))).status).toBe(410);
+      expect((await request(app).post(`/auth/qr/${id}/approve`).set(auth("clerk:ana"))).status).toBe(204);
+      expect((await appStatus(secret)).body).toEqual({ state: "approved", signInTicket: "ticket:ana" });
+      expect((await appStatus(secret)).status).toBe(410);
+    });
+
+    it("tells the phone when the web says no, and refuses what is not a code", async () => {
+      const { id, secret } = await start();
+      await request(app).post("/auth/qr/scan").send({ secret, device: "Pixel 8" });
+      expect((await request(app).post(`/auth/qr/${id}/reject`).set(auth("clerk:ana"))).status).toBe(204);
+      expect((await appStatus(secret)).body).toEqual({ state: "rejected" });
+      expect((await request(app).post("/auth/qr/scan").send({ secret: "x".repeat(43), device: "P" })).status).toBe(410);
+      expect((await request(app).post("/auth/qr/scan").send({ secret: "corto", device: "P" })).status).toBe(400);
+      expect((await request(app).post("/auth/qr")).status).toBe(401);
+    });
   });
 });

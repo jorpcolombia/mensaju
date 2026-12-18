@@ -1,5 +1,6 @@
 import { createClerkClient } from "@clerk/backend";
 import { required } from "../env.js";
+import { HttpError } from "./httpError.js";
 
 function clerk() {
   return createClerkClient({ secretKey: required("CLERK_SECRET_KEY") });
@@ -62,4 +63,51 @@ export async function getClerkProfile(clerkUserId: string): Promise<ClerkProfile
     emails,
     phones: user.phoneNumbers.filter((p) => p.verification?.status === "verified").map((p) => p.phoneNumber),
   };
+}
+
+/**
+ * The Clerk user whose verified phone this is, or a new one with it. People who enter with a code to
+ * their phone get one too, so everyone has the same kind of session and can later open an organization.
+ */
+export async function clerkUserForPhone(phone: string): Promise<{ id: string; created: boolean }> {
+  const { data } = await clerk().users.getUserList({ phoneNumber: [phone], limit: 5 });
+  const known = data.find((u) =>
+    u.phoneNumbers.some((p) => p.phoneNumber === phone && p.verification?.status === "verified"),
+  );
+  if (known) return { id: known.id, created: false };
+  const user = await clerk().users.createUser({ phoneNumber: [phone], skipPasswordRequirement: true });
+  return { id: user.id, created: true };
+}
+
+/** A one-time token the web or the app exchange for a Clerk session (the `ticket` strategy). */
+export async function createSignInTicket(clerkUserId: string): Promise<string> {
+  const { token } = await clerk().signInTokens.createSignInToken({ userId: clerkUserId, expiresInSeconds: 300 });
+  return token;
+}
+
+/**
+ * Makes `phone` the only phone of a Clerk user, verified: we have just checked a code sent to it.
+ * Throws `409 phone_in_use` when another Clerk user has it.
+ */
+export async function replaceClerkPhone(clerkUserId: string, phone: string): Promise<void> {
+  const user = await clerk().users.getUser(clerkUserId);
+  let kept = user.phoneNumbers.find((p) => p.phoneNumber === phone);
+  if (!kept || kept.verification?.status !== "verified") {
+    if (kept) await clerk().phoneNumbers.deletePhoneNumber(kept.id);
+    try {
+      kept = await clerk().phoneNumbers.createPhoneNumber({
+        userId: clerkUserId,
+        phoneNumber: phone,
+        verified: true,
+        primary: true,
+      });
+    } catch (err) {
+      const code = (err as { errors?: { code?: string }[] }).errors?.[0]?.code;
+      if (code === "form_identifier_exists") throw new HttpError(409, "phone_in_use");
+      throw err;
+    }
+  } else if (user.primaryPhoneNumberId !== kept.id) {
+    await clerk().phoneNumbers.updatePhoneNumber(kept.id, { primary: true });
+  }
+  for (const old of user.phoneNumbers) if (old.id !== kept.id) await clerk().phoneNumbers.deletePhoneNumber(old.id);
 }

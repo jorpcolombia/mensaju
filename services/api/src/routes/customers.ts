@@ -3,8 +3,10 @@ import { resolveRequester } from "../middleware/requester.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { deleteCustomer, exportCustomerData } from "../lib/customerData.js";
 import { Customer } from "@messages/db";
-import type { CustomerPrivacy } from "@messages/shared-types";
-import { customerPrivacySchema } from "../lib/schemas.js";
+import type { ChangePhoneRequest, CustomerPhoneResponse, CustomerPrivacy } from "@messages/shared-types";
+import { changePhoneSchema, customerPrivacySchema } from "../lib/schemas.js";
+import { changeCustomerPhone, phoneOfCustomer } from "../lib/customerClerk.js";
+import { provenPhone } from "../lib/phoneProof.js";
 import { validateBody } from "../lib/validate.js";
 
 /** What a signed-in customer does with their own data. */
@@ -38,6 +40,29 @@ customersRouter.put(
     if (sendReadReceipts !== undefined) set.hideReadReceipts = !sendReadReceipts;
     await Customer.updateOne({ _id: req.customerId }, { $set: set });
     res.json(await privacyOf(req.customerId!));
+  }),
+);
+
+/** The number they are reached at and sign in with. */
+customersRouter.get(
+  "/me/phone",
+  asyncHandler(async (req, res) => {
+    const body: CustomerPhoneResponse = { phone: await phoneOfCustomer(req.customerId!) };
+    res.json(body);
+  }),
+);
+
+/** Moves them to a new number, once they prove it; the old one stops leading to them. */
+customersRouter.post(
+  "/me/phone",
+  validateBody(changePhoneSchema),
+  asyncHandler(async (req, res) => {
+    const phone = await provenPhone(req.body as ChangePhoneRequest);
+    const customer = await Customer.findById(req.customerId);
+    if (!customer) return res.status(404).json({ error: "not_found" });
+    await changeCustomerPhone(customer, phone);
+    const body: CustomerPhoneResponse = { phone };
+    res.json(body);
   }),
 );
 

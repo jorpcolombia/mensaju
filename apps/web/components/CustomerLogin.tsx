@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { apiFetch } from "../lib/api";
 import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
+import { signInWithTicket } from "../lib/clerkTicket";
 import { friendlyError } from "../lib/errors";
 import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
 import { PhoneCountryPicker } from "./PhoneCountryPicker";
@@ -192,7 +193,10 @@ export function CustomerLogin({
       method: "POST",
       body: JSON.stringify(proof),
     });
-    saveCustomerSession({ token: res.token, customerId: res.customer.id });
+    // The same session as everyone else's, so a person and a team enter the same way; without the
+    // ticket, or if Clerk refuses it, they go on with the customer session alone.
+    const withClerk = res.signInTicket ? await signInWithTicket(clerk, res.signInTicket) : false;
+    saveCustomerSession({ token: res.token, customerId: res.customer.id, clerk: withClerk || undefined });
     onDone();
   }
 

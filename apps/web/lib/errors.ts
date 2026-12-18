@@ -60,6 +60,9 @@ const MESSAGES: [code: string, text: Text][] = [
   ["captcha_failed", "No pudimos confirmar que no eres un robot. Inténtalo de nuevo."],
   ["captcha_unavailable", "No pudimos confirmar que no eres un robot. Inténtalo de nuevo."],
   ["login_expired", "El código ya venció. Pide uno nuevo."],
+  ["phone_in_use", "Otra persona entra a Mensaju con ese número. Usa otro número."],
+  ["login_taken", "Otro celular ya escaneó este código. Muestra uno nuevo."],
+  ["login_not_ready", "Todavía no se ha escaneado el código."],
   ["invalid_code", "El código no es correcto o ya venció."],
   ["missing_country_code", "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567."],
   // These come from Clerk.

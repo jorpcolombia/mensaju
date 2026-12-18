@@ -85,6 +85,8 @@ fun errorText(context: Context, error: Throwable): String {
         null -> if (error is java.io.IOException) R.string.error_network else R.string.error_generic
         "invalid_code", "form_code_incorrect" -> R.string.error_invalid_code
         "login_expired", "verification_expired" -> R.string.error_code_expired
+        "login_taken" -> R.string.error_qr_taken
+        "phone_in_use" -> R.string.error_phone_in_use
         "too_many_attempts", "too_many_requests", "http_429" -> R.string.error_too_many
         "captcha_required", "captcha_failed", "captcha_unavailable" -> R.string.error_captcha
         "missing_country_code" -> R.string.error_missing_country_code
