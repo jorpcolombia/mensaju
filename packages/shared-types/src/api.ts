@@ -10,7 +10,6 @@ import type {
   AttachmentType,
   Conversation,
   Customer,
-  CustomerAuthProviderName,
   IdentifierType,
   AutoReplies,
   Label,
