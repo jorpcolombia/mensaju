@@ -14,6 +14,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Next.js inlines NEXT_PUBLIC_* vars at build time and the Clerk
+      # provider throws during prerender if it's unset — a placeholder
+      # is sufficient for CI since no real Clerk calls happen at build
+      # time. Deploys must supply the real key as a build-time secret.
+      # Job-wide because the web's typecheck runs `next build` first (for the
+      # route types it generates), and the same env lets Build reuse it from
+      # turbo's cache.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIta2V5LmNsZXJrLmFjY291bnRzLmRldiQ
     steps:
       - uses: actions/checkout@v4
 
@@ -58,12 +67,6 @@ jobs:
 
       - name: Build
         run: pnpm build
-        env:
-          # Next.js inlines NEXT_PUBLIC_* vars at build time and the Clerk
-          # provider throws during prerender if it's unset — a placeholder
-          # is sufficient for CI since no real Clerk calls happen at build
-          # time. Deploys must supply the real key as a build-time secret.
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIta2V5LmNsZXJrLmFjY291bnRzLmRldiQ
 
       - name: Test
         run: pnpm test
