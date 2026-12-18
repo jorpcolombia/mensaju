@@ -6,6 +6,7 @@ import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
 import { enqueueOrThrow } from "./jobs.js";
 import { InvalidPushTokenError } from "./pushErrors.js";
+import { logger } from "./logger.js";
 
 export interface PushPayload {
   title: string;
@@ -31,7 +32,7 @@ export interface PushTransport {
 /** Stands in for a provider with no credentials. The content of messages stays out of the logs. */
 export class LoggingPushTransport implements PushTransport {
   async send(device: PushDevice) {
-    console.log(`[push:${device.platform}] ${device.token.slice(0, 8)}…`);
+    logger.info({ platform: device.platform, token: `${device.token.slice(0, 8)}…` }, "push (not sent: no transport)");
   }
 }
 

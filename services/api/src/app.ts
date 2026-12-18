@@ -29,6 +29,7 @@ import { appConfigRouter } from "./routes/appConfig.js";
 import { rejectOutdatedApps } from "./lib/appVersion.js";
 import { errorHandler } from "./lib/errorHandler.js";
 import { healthCheck } from "./lib/lifecycle.js";
+import { logger } from "./lib/logger.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
 export function createApp(): Express {
@@ -36,7 +37,7 @@ export function createApp(): Express {
 
   app.use(helmet());
   app.use(cors({ origin: env.corsOrigins }));
-  app.use(pinoHttp({ redact: ["req.headers.authorization"] }));
+  app.use(pinoHttp({ logger }));
 
   // Webhook routes need the raw body for signature verification, so they're
   // mounted before the global express.json() parser.

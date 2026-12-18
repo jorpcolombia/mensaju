@@ -40,6 +40,7 @@ import { normalizeIdentifier } from "./identity.js";
 import { sendMessage } from "./messages.js";
 import { broadcastMemberLimit } from "./plans.js";
 import { buildBroadcastAttachmentKey, copyObject, deleteObject, getObjectSize, presignUpload } from "./s3.js";
+import { logger } from "./logger.js";
 
 // Broadcast lists: one account writes the same message to many of its customers (as many as its
 // plan allows), each in their own conversation, so nobody in the list sees the others. Only staff
@@ -335,7 +336,7 @@ function copiesFor(list: List, conversationId: string, attachments: Attachment[]
 async function dropUnsentCopies(copies: Attachment[]): Promise<void> {
   for (const { s3Key } of copies) {
     if (await Message.exists({ "attachments.s3Key": s3Key })) continue;
-    await deleteObject(s3Key).catch((err) => console.error("could not delete a broadcast copy", err));
+    await deleteObject(s3Key).catch((err: unknown) => logger.error({ err, s3Key }, "could not delete a broadcast copy"));
   }
 }
 

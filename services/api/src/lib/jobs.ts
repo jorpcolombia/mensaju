@@ -2,6 +2,8 @@ import { Queue, Worker, type JobsOptions } from "bullmq";
 import type { IdentifierType, Language, WebhookPayload } from "@messages/shared-types";
 import { env } from "../env.js";
 import type { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import { captureError } from "./errorTracking.js";
+import { logger } from "./logger.js";
 import type { PushPayload } from "./push.js";
 import { redis } from "./redis.js";
 import type { DecisionNotice, RequestNotice } from "./verification.js";
@@ -78,7 +80,8 @@ export async function enqueue(...jobs: NewJob[]): Promise<void> {
   try {
     await enqueueOrThrow(...jobs);
   } catch (err) {
-    console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
+    logger.error({ err, jobs: jobs.map((job) => job.name) }, "jobs could not be queued");
+    captureError(err, { jobs: jobs.map((job) => job.name) });
   }
 }
 
@@ -107,9 +110,16 @@ export function startWorker(handlers: JobHandlers): () => Promise<void> {
     { connection, prefix: PREFIX, concurrency: CONCURRENCY },
   );
   worker.on("failed", (job, err) => {
-    console.error(`[jobs] ${job?.name} failed, try ${job?.attemptsMade} of ${job?.opts.attempts}`, err);
+    const fields = { job: job?.name, jobId: job?.id, attempt: job?.attemptsMade, attempts: job?.opts.attempts };
+    const last = !job || job.attemptsMade >= (job.opts.attempts ?? 1);
+    logger[last ? "error" : "warn"]({ err, ...fields }, last ? "job failed for good" : "job failed, will be tried again");
+    // Only the last try, and not the webhooks: those fail when an account's server does.
+    if (last && job?.name !== "webhookDelivery") captureError(err, fields);
   });
-  worker.on("error", (err) => console.error("[jobs]", err));
+  worker.on("error", (err) => {
+    logger.error({ err }, "job worker error");
+    captureError(err, { kind: "worker" });
+  });
   return async () => {
     await worker.close();
     connection.disconnect();

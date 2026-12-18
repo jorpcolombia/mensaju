@@ -4,6 +4,7 @@ import type { Webhook as WebhookDto, WebhookDelivery as WebhookDeliveryDto, Webh
 import type { HydratedDocument, Types } from "mongoose";
 import { enqueue } from "./jobs.js";
 import { postWebhook } from "./webhookTransport.js";
+import { logger } from "./logger.js";
 
 // Each account can have its own server told what happens in its conversations. One job per
 // webhook and event, retried by the queue; every try is logged for a week.
@@ -78,7 +79,7 @@ export async function emitWebhookEvent(
       })),
     );
   } catch (err) {
-    console.error("[webhooks] could not queue", type, err);
+    logger.error({ err, event: type }, "webhook event could not be queued");
   }
 }
 

@@ -78,7 +78,34 @@ export const env = {
   androidLatestVersionCode: versionCode(process.env.ANDROID_LATEST_VERSION_CODE),
   androidUpdateUrl:
     process.env.ANDROID_UPDATE_URL?.trim() || "https://play.google.com/store/apps/details?id=com.mensaju.app",
+
+  /** Error tracking (lib/errorTracking.ts); unset = off. */
+  sentryDsn: process.env.SENTRY_DSN?.trim() || undefined,
+  /** Set by Railway on its deploys (e.g. "production"). */
+  railwayEnvironment: process.env.RAILWAY_ENVIRONMENT_NAME?.trim() || undefined,
 };
+
+/**
+ * What production can't run without. Elsewhere they have local defaults or are only needed by the
+ * feature that uses them (`required()`), but a production server missing one would start and then
+ * fail on the first request that needs it, so server.ts refuses to start instead.
+ */
+export const REQUIRED_IN_PRODUCTION = [
+  "MONGODB_URI",
+  "REDIS_URL",
+  "WEB_BASE_URL",
+  "CLERK_SECRET_KEY",
+  "CUSTOMER_JWT_SECRET",
+  "ABLY_API_KEY",
+  "S3_BUCKET",
+  "S3_REGION",
+] as const;
+
+/** The variables of `REQUIRED_IN_PRODUCTION` that are not set (always none outside production). */
+export function missingInProduction(environment: NodeJS.ProcessEnv = process.env): string[] {
+  if (environment.NODE_ENV !== "production") return [];
+  return REQUIRED_IN_PRODUCTION.filter((name) => !environment[name]?.trim());
+}
 
 /** A versionCode from the environment; unset or not a whole number = 0, which asks no build to update. */
 function versionCode(value: string | undefined): number {

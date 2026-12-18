@@ -7,6 +7,7 @@ import { salesContactRateLimit } from "../lib/httpRateLimit.js";
 import { salesContactSchema } from "../lib/schemas.js";
 import { validateBody } from "../lib/validate.js";
 import { adminRecipients } from "../lib/verification.js";
+import { logger } from "../lib/logger.js";
 
 export const contactRouter: ExpressRouter = Router();
 
@@ -23,10 +24,10 @@ contactRouter.post(
     const recipients = await adminRecipients();
     const results = await Promise.allSettled(recipients.map((recipient) => sendSalesContactEmail({ ...contact, ...recipient })));
     for (const result of results) {
-      if (result.status === "rejected") console.error("[contact] email not sent", result.reason);
+      if (result.status === "rejected") logger.error({ err: result.reason }, "sales contact email not sent");
     }
     if (!results.some((result) => result.status === "fulfilled")) {
-      if (!recipients.length) console.error("[contact] nobody to notify (set ADMIN_NOTIFY_EMAILS)");
+      if (!recipients.length) logger.error("sales contact: nobody to notify (set ADMIN_NOTIFY_EMAILS)");
       throw new HttpError(502, "contact_not_sent");
     }
     res.status(202).json({ ok: true });

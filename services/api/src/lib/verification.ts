@@ -9,6 +9,7 @@ import type { Recipient } from "./email.js";
 import { relinkOrganizationAccounts } from "./accountLinks.js";
 import { HttpError } from "./httpError.js";
 import { enqueue, enqueueOrThrow } from "./jobs.js";
+import { logger } from "./logger.js";
 
 /**
  * What can be verified: an organization (which covers all its accounts) or an individual
@@ -208,7 +209,7 @@ async function ownerRecipients({ kind, id }: DecisionNotice): Promise<Recipient[
 export async function notifyAdminsOfRequest(notice: RequestNotice): Promise<void> {
   const recipients = await adminRecipients();
   if (recipients.length === 0) {
-    console.warn("[verification] request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
+    logger.warn("verification request received but there is nobody to notify (set ADMIN_NOTIFY_EMAILS)");
   }
   // Inside the verificationRequest job, as below: if this can't be queued, that job is tried again.
   await enqueueOrThrow(
