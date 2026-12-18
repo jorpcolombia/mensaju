@@ -22,6 +22,16 @@ import com.mensaju.app.R
 class Notifier(private val context: Context) {
     /** The conversation on screen right now: nothing is shown for it. */
     @Volatile var openConversationId: String? = null
+        private set
+
+    @Synchronized fun opened(conversationId: String) {
+        openConversationId = conversationId
+    }
+
+    /** Only if it is still that one: the next conversation's screen may already have said it is open. */
+    @Synchronized fun closed(conversationId: String) {
+        if (openConversationId == conversationId) openConversationId = null
+    }
 
     fun createChannels() {
         val manager = context.getSystemService(NotificationManager::class.java)

@@ -84,7 +84,7 @@ If nothing in the API needs to change, say so and why.
 - `packages/e2e` — Playwright end-to-end tests (above).
 - `packages/db` — Mongoose models and connection, shared by services/apps that talk to MongoDB directly (e.g. `services/api`).
 
-Workspace packages (`@messages/*`) are built via `tsc` and consumed as `workspace:*` deps, so after editing `packages/db` or `packages/shared-types` you generally need to rebuild them (`pnpm --filter @messages/db build`) before a dependent app picks up the change (`pnpm dev:doppler` builds both before starting; turbo's `build`, `typecheck` and `test` tasks build them through `^build`).
+Workspace packages (`@messages/*`) are built via `tsc` and consumed as `workspace:*` deps, so after editing `packages/db` or `packages/shared-types` you generally need to rebuild them (`pnpm --filter @messages/db build`) before a dependent app picks up the change (`pnpm dev` and `pnpm dev:doppler` build both before starting; turbo's `build`, `typecheck` and `test` tasks build them through `^build`).
 
 ### The rules that cross workspaces
 
