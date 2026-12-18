@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { PhotoField } from "../../../../components/PhotoField";
 import { SearchSelect } from "../../../../components/SearchSelect";
 import { useAccountSettings } from "../../../../components/settings/AccountSettings";
+import { NameReviewNotice } from "../../../../components/settings/NameReviewNotice";
 import { syncProfile } from "../../../../lib/me";
 import { countryOptions, likelyTimeZone, timeZoneOptions } from "../../../../lib/places";
 import { assertPhoto, uploadAvatar } from "../../../../lib/upload";
@@ -42,6 +43,7 @@ export default function AccountProfilePage() {
   return (
     <section>
       <h2>{t("Perfil")}</h2>
+      <NameReviewNotice review={account.nameReview} />
       <p className="muted">{t("Es lo que ven tus clientes cuando les escribes.")}</p>
       <div className="perfil">
         <PhotoField

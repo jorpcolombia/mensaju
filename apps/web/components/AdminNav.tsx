@@ -8,6 +8,7 @@ import { useT } from "./I18n";
 const SECTIONS: { href: string; label: Text }[] = [
   { href: "/admin/organizations", label: "Organizaciones" },
   { href: "/admin/accounts", label: "Cuentas personales" },
+  { href: "/admin/names", label: "Nombres" },
   { href: "/admin/reports", label: "Reportes" },
   { href: "/admin/search", label: "Buscar" },
 ];

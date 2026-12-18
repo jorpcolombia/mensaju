@@ -3,6 +3,9 @@ import { Types } from "mongoose";
 import { z } from "zod";
 import { Account, AccountReport, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
 import type {
+  AdminNameReview,
+  ListNameReviewsResponse,
+  NameReviewDecisionRequest,
   AccountReportResponse,
   AdminSearchResponse,
   ApprovalDecision,
@@ -18,7 +21,8 @@ import type {
 import { requireAdminSession } from "../middleware/auth.js";
 import { loadAdmin } from "../middleware/userContext.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
-import { toAuditLogDto } from "../lib/dto.js";
+import { toAuditLogDto, toNameReviewDto } from "../lib/dto.js";
+import { decideName, type NameDecision, type NameTarget } from "../lib/nameReview.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { planStatus, setPlan, type PlanOwner } from "../lib/plans.js";
 import { applyDecision, type VerificationTarget } from "../lib/verification.js";
@@ -315,6 +319,82 @@ adminRouter.get(
     res.json(body);
   }),
 );
+
+// ---- Names that matched a brand or an insult -------------------------------------
+
+const nameReviewsQuerySchema = z.object({ status: z.enum(["pending", "rejected"]).default("pending") });
+
+/** Waiting ones oldest first, so nobody waits forever; rejected ones newest first. */
+adminRouter.get(
+  "/name-reviews",
+  asyncHandler(async (req, res) => {
+    const { status } = nameReviewsQuerySchema.parse(req.query);
+    const filter = { "nameReview.status": status };
+    const sort = { "nameReview.requestedAt": status === "pending" ? 1 : -1 } as const;
+    const [organizations, accounts] = await Promise.all([
+      Organization.find(filter).sort(sort).limit(200),
+      Account.find(filter).sort(sort).limit(200),
+    ]);
+    const organizationIds = accounts.flatMap((a) => (a.organizationId ? [a.organizationId] : []));
+    const userIds = [...organizations, ...accounts].flatMap((d) => (d.nameReview?.requestedBy ? [d.nameReview.requestedBy] : []));
+    const [owners, users] = await Promise.all([
+      organizationIds.length ? Organization.find({ _id: { $in: organizationIds } }).select("name") : [],
+      userIds.length ? User.find({ _id: { $in: userIds } }).select("displayName") : [],
+    ]);
+    const orgName = new Map(owners.map((o) => [String(o._id), o.name]));
+    const userName = new Map(users.map((u) => [String(u._id), u.displayName]));
+    const requester = (id?: Types.ObjectId) => (id ? userName.get(String(id)) : undefined);
+
+    const reviews: AdminNameReview[] = [
+      ...organizations.map((o) => ({
+        kind: "organization" as const,
+        id: String(o._id),
+        currentName: o.name,
+        requestedByName: requester(o.nameReview!.requestedBy),
+        review: toNameReviewDto(o.nameReview)!,
+      })),
+      ...accounts.map((a) => ({
+        kind: "account" as const,
+        id: String(a._id),
+        currentName: a.name,
+        linkName: a.linkName,
+        organizationId: a.organizationId ? String(a.organizationId) : undefined,
+        organizationName: a.organizationId ? orgName.get(String(a.organizationId)) : undefined,
+        requestedByName: requester(a.nameReview!.requestedBy),
+        review: toNameReviewDto(a.nameReview)!,
+      })),
+    ].sort((x, y) => (status === "pending" ? 1 : -1) * x.review.requestedAt.localeCompare(y.review.requestedAt));
+    const body: ListNameReviewsResponse = { reviews };
+    res.json(body);
+  }),
+);
+
+async function findNameTarget(kind: string | undefined, id: string | undefined): Promise<NameTarget | null> {
+  if (!id || !Types.ObjectId.isValid(id)) return null;
+  if (kind === "organizations") {
+    const doc = await Organization.findById(id);
+    return doc && { kind: "organization", doc };
+  }
+  if (kind === "accounts") {
+    const doc = await Account.findById(id);
+    return doc && { kind: "account", doc };
+  }
+  return null;
+}
+
+for (const action of ["approve", "reject"] as NameDecision[]) {
+  adminRouter.post(
+    `/name-reviews/:kind/:id/${action}`,
+    validateBody(organizationApprovalActionSchema),
+    asyncHandler(async (req, res) => {
+      const target = await findNameTarget(req.params.kind, req.params.id);
+      if (!target) return res.status(404).json({ error: "not_found" });
+      const { note } = req.body as NameReviewDecisionRequest;
+      await decideName(target, action, req.admin!._id, note);
+      res.json({ ok: true });
+    }),
+  );
+}
 
 // ---- Reports -----------------------------------------------------------------
 

@@ -75,6 +75,12 @@ const MESSAGES: [code: string, text: Text][] = [
   ["reverification_cancelled", "Para agregar tu teléfono tienes que confirmar que eres tú."],
   ["account_limit_reached", "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra."],
   ["invalid_website", "Revisa las direcciones web: deben verse como miempresa.com."],
+  [
+    "email_not_verified",
+    "Ese nombre coincide con una marca conocida o una palabra ofensiva: para pedirlo necesitas un correo verificado en tu usuario.",
+  ],
+  ["name_needs_review", "Ese nombre necesita aprobación. Pídelo desde el panel de Mensaju."],
+  ["no_name_review", "Ese nombre ya se decidió. Recarga la página."],
   ["link_name_taken", "Otra cuenta ya usa ese nombre. Prueba con otro."],
   ["link_name_requires_verification", "Para elegir el enlace, primero verifica la organización."],
   ["invalid_link_name", "Usa solo letras sin tilde, números y guiones, entre 3 y 30."],

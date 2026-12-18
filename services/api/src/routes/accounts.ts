@@ -55,7 +55,8 @@ import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
-import { applyLinkName, checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
+import { checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
+import { announceNameReview, applyNameChange, provisionalName, reviewForNewName } from "../lib/nameReview.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -150,13 +151,20 @@ accountsRouter.post(
   validateBody(createAccountSchema),
   asyncHandler(async (req, res) => {
     const { name, description } = req.body as CreateAccountRequest;
+    if (await Account.exists({ ownerType: "individual", ownerUserId: req.user!._id })) {
+      return res.status(409).json({ error: "individual_account_exists" });
+    }
+    // A brand or an insult waits for a platform admin; meanwhile it goes by a provisional name.
+    const nameReview = await reviewForNewName(name, { userId: req.user!._id, clerkUserId: req.clerkUserId! });
     try {
       const account = await Account.create({
         ownerType: "individual",
         ownerUserId: req.user!._id,
-        name,
+        name: nameReview ? provisionalName("account", req.user!.language) : name,
         description,
+        nameReview,
       });
+      if (nameReview) await announceNameReview({ kind: "account", doc: account });
       const [dto] = await toAccountDtos([account]);
       const body: CreateAccountResponse = {
         account: { ...dto!, permissions: [...ACCOUNT_PERMISSIONS], canManage: true },
@@ -194,10 +202,11 @@ accountsRouter.patch(
     const account = req.account!;
 
     if (avatarKey !== undefined) assertUploadsPhoto(account);
+    const target = { kind: "account" as const, doc: account };
+    const requester = { userId: req.user!._id, clerkUserId: req.clerkUserId! };
+    const announce = await applyNameChange(target, { name, linkName }, requester);
     await applyAvatarKey(account, avatarKey);
-    if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
@@ -208,6 +217,7 @@ accountsRouter.patch(
       if ((err as { code?: number }).code === 11000) return res.status(409).json({ error: "link_name_taken" });
       throw err;
     }
+    if (announce) await announceNameReview(target);
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };

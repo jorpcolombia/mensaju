@@ -22,6 +22,8 @@ import type {
   MessageReactions,
   MessageSenderType,
   MyAccount,
+  NameReview,
+  ObjectIdString,
   Organization,
   OrganizationMember,
   OrgRole,
@@ -711,6 +713,28 @@ export interface PlanResponse {
 }
 
 export interface OrganizationApprovalActionRequest {
+  note?: string;
+}
+
+/** GET /admin/name-reviews: names and links that matched a brand or an insult. */
+export interface AdminNameReview {
+  kind: "organization" | "account";
+  id: ObjectIdString;
+  /** The name it has now, which customers see until the new one is approved. */
+  currentName: string;
+  linkName?: string;
+  /** For accounts of an organization. */
+  organizationId?: ObjectIdString;
+  organizationName?: string;
+  /** Who asked for it. */
+  requestedByName?: string;
+  review: NameReview;
+}
+export interface ListNameReviewsResponse {
+  reviews: AdminNameReview[];
+}
+/** POST /admin/name-reviews/:kind/:id/{approve,reject}. */
+export interface NameReviewDecisionRequest {
   note?: string;
 }
 
