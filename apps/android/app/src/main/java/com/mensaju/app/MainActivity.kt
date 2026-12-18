@@ -71,11 +71,22 @@ class MainActivity : ComponentActivity() {
         }
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.let { lifecycleScope.launch { container.sharedMedia.emit(listOf(it)) } }
+                ?.let { shared(listOf(it)) }
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.let { lifecycleScope.launch { container.sharedMedia.emit(it) } }
+                ?.let { shared(it) }
             Intent.ACTION_VIEW -> lifecycleScope.launch { container.staffAuth.handle(intent.data) }
         }
+    }
+
+    /**
+     * Any app can share with this activity: only `content://` links are taken, the kind another app grants to
+     * read. A `file://` one could point at the app's own private files and send them in a message, and
+     * so could one of the app's own FileProvider (which this app reads without any grant).
+     */
+    private fun shared(uris: List<Uri>) {
+        val readable = uris.filter { it.scheme == "content" && it.authority != "$packageName.files" }
+        if (readable.isEmpty()) return
+        lifecycleScope.launch { (application as MensajuApp).container.sharedMedia.emit(readable) }
     }
 
     fun consumeOpenConversation() {
