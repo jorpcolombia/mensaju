@@ -650,8 +650,11 @@ export interface AccountDirectoryEntry {
   description?: string;
   avatarUrl?: string;
 }
+/** `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. */
 export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */

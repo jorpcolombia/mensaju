@@ -2000,6 +2000,23 @@ describeDb("account directory", () => {
     expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Open support"]);
   });
 
+  it("comes in pages by name when asked, the same accounts as in one", async () => {
+    for (const name of ["Delta", "Alfa", "Charlie", "Bravo"]) await makeOrg("approved", name);
+    await makeOrg("pending", "Aaa");
+    const all = (await request(app).get("/accounts/directory")).body;
+    expect(all.nextCursor).toBeUndefined();
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = (await request(app).get("/accounts/directory").query({ limit: 3, ...(cursor ? { cursor } : {}) })).body;
+      names.push(...page.accounts.map((a: { name: string }) => a.name));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(all.accounts.map((a: { name: string }) => a.name));
+    expect(names).toEqual(["Alfa support", "Bravo support", "Charlie support", "Delta support"]);
+    expect((await request(app).get("/accounts/directory?cursor=nope")).status).toBe(400);
+  });
+
   it("lets a customer start a conversation with an account, but not a blocked one", async () => {
     const open = await makeOrg("approved", "Open");
     const gone = await makeOrg("suspended", "Gone");
