@@ -64,6 +64,8 @@ export const en = {
   "El código ya venció. Pide uno nuevo.": "The code has expired. Ask for a new one.",
   "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
     "Too many attempts in a row. Wait a moment and try again.",
+  "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.":
+    "Too many new accounts were created in a short time. Wait a few minutes and try again.",
   "Todavía no podemos enviar códigos a números de ese país.":
     "We can't send codes to numbers in that country yet.",
   "Para agregar tu teléfono tienes que confirmar que eres tú.":

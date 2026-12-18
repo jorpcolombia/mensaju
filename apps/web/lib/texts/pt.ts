@@ -65,6 +65,8 @@ export const pt: Record<Text, string> = {
   "El código ya venció. Pide uno nuevo.": "O código já venceu. Peça um novo.",
   "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.":
     "Tentativas demais seguidas. Espere um momento e tente de novo.",
+  "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo.":
+    "Foram criadas contas novas demais em pouco tempo. Espere alguns minutos e tente de novo.",
   "Todavía no podemos enviar códigos a números de ese país.":
     "Ainda não podemos enviar códigos para números desse país.",
   "Para agregar tu teléfono tienes que confirmar que eres tú.":

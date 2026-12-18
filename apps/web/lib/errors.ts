@@ -11,7 +11,6 @@ const MESSAGES: [code: string, text: Text][] = [
     "monthly_contacts_exceeded",
     "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.",
   ],
-  // Before account_blocked, which is inside it.
   ["account_blocked_by_you", "Bloqueaste esta cuenta. Desbloquéala para escribirle."],
   ["blocked_by_customer", "Esta persona bloqueó la cuenta. No puedes escribirle."],
   [
@@ -70,6 +69,8 @@ const MESSAGES: [code: string, text: Text][] = [
   ["form_code_incorrect", "El código no es correcto o ya venció."],
   ["verification_expired", "El código ya venció. Pide uno nuevo."],
   ["too_many_requests", "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo."],
+  // Clerk's own limit on new users, not the messages one.
+  ["signup_rate_limit_exceeded", "Se crearon demasiadas cuentas nuevas en poco tiempo. Espera unos minutos e inténtalo de nuevo."],
   ["unsupported_country_code", "Todavía no podemos enviar códigos a números de ese país."],
   ["reverification_cancelled", "Para agregar tu teléfono tienes que confirmar que eres tú."],
   ["account_limit_reached", "Tu plan no permite más cuentas en esta organización. Cambia de plan para agregar otra."],
@@ -116,6 +117,15 @@ export function friendlyError(
   const { errors, code } = (err ?? {}) as { errors?: { code: string }[]; code?: string };
   // Clerk's errors carry their code apart from the message.
   const raw = [(err as Error)?.message ?? err, code, ...(errors ?? []).map((e) => e.code)].join(" ");
-  const known = MESSAGES.find(([code]) => raw.includes(code));
+  const known = MESSAGES.find(([code]) => matches(raw, code));
   return known ? t(known[1]) : fallback;
+}
+
+/**
+ * A code such as `rate_limit_exceeded` only counts as a whole word: Clerk's `signup_rate_limit_exceeded`
+ * is another limit. Phrases (" 429 ", "Failed to fetch") are looked for as they are.
+ */
+function matches(raw: string, code: string): boolean {
+  if (!/^\w+$/.test(code)) return raw.includes(code);
+  return new RegExp(`(?<!\\w)${code}(?!\\w)`).test(raw);
 }
