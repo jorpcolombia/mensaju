@@ -535,7 +535,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ## 8. Sitio público
 
-- `/`: inicio.
+- `/`: inicio, con una lista de industrias y sus casos de uso (`#industries`; `INDUSTRIES` en `apps/web/app/page.tsx`).
+- `/compare/<app>`: Mensaju frente a WhatsApp, Telegram, Slack, Microsoft Teams, Signal, Messenger y SMS, enlazadas desde el pie de página: una tabla por aspecto (para qué está hecho, cómo entra el cliente, quién atiende, verificación, escribir primero, integraciones, precio), cuándo conviene cada una y una nota de que lo dicho de las otras sale de su información pública (`apps/web/lib/comparisons.ts`, `apps/web/app/compare/[app]/page.tsx`). Una dirección que no está en la lista da 404.
 - `/pricing`: planes, con un formulario de contacto que avisa por correo a los administradores (también para ONG y organizaciones de impacto social).
 - `/terms` y `/privacy`: términos y política de datos.
 - `/docs`: documentación de la API.

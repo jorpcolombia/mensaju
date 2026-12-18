@@ -2,11 +2,12 @@
 
 import { APP_NAME } from "@messages/shared-types";
 import Link from "next/link";
+import { COMPARISONS } from "../lib/comparisons";
 import { LEGAL_EMAIL } from "../lib/legal";
 import { Brand } from "./Brand";
 import { useT } from "./I18n";
 
-/** Bottom of the public pages: sections, legal documents and contact. */
+/** Bottom of the public pages: sections, comparisons with other apps, legal documents and contact. */
 export function SiteFooter() {
   const t = useT();
   return (
@@ -26,11 +27,24 @@ export function SiteFooter() {
               <Link href="/#organizations">{t("Organizaciones")}</Link>
             </li>
             <li>
+              <Link href="/#industries">{t("Industrias")}</Link>
+            </li>
+            <li>
               <Link href="/pricing">{t("Precios")}</Link>
             </li>
             <li>
               <Link href="/docs">{t("Documentación de la API")}</Link>
             </li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="pie-comparaciones">
+          <h2 id="pie-comparaciones">{t("Comparaciones")}</h2>
+          <ul>
+            {COMPARISONS.map(({ slug, name }) => (
+              <li key={slug}>
+                <Link href={`/compare/${slug}`}>{t("{0} o {1}", APP_NAME, name)}</Link>
+              </li>
+            ))}
           </ul>
         </nav>
         <nav aria-labelledby="pie-legal">

@@ -1233,6 +1233,340 @@ export const pt: Record<Text, string> = {
   "Registro o NIT (opcional)": "Registro ou CNPJ (opcional)",
   "¿Qué impacto generan?": "Que impacto vocês geram?",
   "A quiénes atienden, dónde y cuántas personas se benefician.": "Quem vocês atendem, onde e quantas pessoas se beneficiam.",
+  // app/page.tsx (industries)
+  "Industrias y casos de uso":
+    "Setores e casos de uso",
+  "{0} Lo que tu organización puede resolver por mensaje.":
+    "{0} O que sua organização pode resolver por mensagem.",
+  "Algunas formas de usar {0}, según a qué se dedique tu organización.":
+    "Algumas formas de usar o {0}, conforme a atividade da sua organização.",
+  "Salud":
+    "Saúde",
+  "Clínicas, consultorios y laboratorios":
+    "Clínicas, consultórios e laboratórios",
+  "Confirmar y recordar citas":
+    "Confirmar e lembrar consultas",
+  "Enviar resultados y órdenes en PDF":
+    "Enviar resultados e pedidos de exame em PDF",
+  "Resolver dudas después de la consulta":
+    "Tirar dúvidas depois da consulta",
+  "Veterinarias":
+    "Veterinárias",
+  "Clínicas veterinarias y tiendas de mascotas":
+    "Clínicas veterinárias e pet shops",
+  "Avisar que la mascota ya está lista":
+    "Avisar que o pet já está pronto",
+  "Recordar vacunas y desparasitaciones":
+    "Lembrar vacinas e vermifugação",
+  "Mandar fotos durante una hospitalización":
+    "Mandar fotos durante uma internação",
+  "Educación":
+    "Educação",
+  "Colegios, universidades y academias":
+    "Escolas, universidades e cursos",
+  "Circulares y permisos en PDF":
+    "Circulares e autorizações em PDF",
+  "Avisos a todo un curso con una lista de difusión":
+    "Avisos para uma turma inteira com uma lista de transmissão",
+  "Inscripciones y pagos de matrícula":
+    "Inscrições e pagamento de matrícula",
+  "Banca y seguros":
+    "Bancos e seguros",
+  "Bancos, cooperativas y aseguradoras":
+    "Bancos, cooperativas e seguradoras",
+  "Avisos de pago y de vencimiento":
+    "Avisos de pagamento e de vencimento",
+  "Solicitudes y reclamaciones con documentos":
+    "Solicitações e reclamações com documentos",
+  "Que el cliente reconozca a su banco verdadero por el sello":
+    "O cliente reconhece o banco verdadeiro pelo selo",
+  "Comercio":
+    "Comércio",
+  "Tiendas físicas y en línea":
+    "Lojas físicas e on-line",
+  "Confirmar pedidos desde tu tienda con la API":
+    "Confirmar pedidos da sua loja com a API",
+  "Avisar el envío y la entrega":
+    "Avisar o envio e a entrega",
+  "Cambios y devoluciones con fotos":
+    "Trocas e devoluções com fotos",
+  "Logística y domicilios":
+    "Logística e entregas",
+  "Transportadoras, mensajería y restaurantes":
+    "Transportadoras, entregadores e restaurantes",
+  "Avisar que el pedido va en camino":
+    "Avisar que o pedido está a caminho",
+  "Pedir o compartir la ubicación de entrega":
+    "Pedir ou compartilhar o local de entrega",
+  "Confirmar la entrega con una foto":
+    "Confirmar a entrega com uma foto",
+  "Inmobiliario":
+    "Imobiliário",
+  "Inmobiliarias y administraciones de edificios":
+    "Imobiliárias e administradoras de condomínios",
+  "Fotos y videos de los inmuebles":
+    "Fotos e vídeos dos imóveis",
+  "Agendar visitas":
+    "Agendar visitas",
+  "Avisos a los residentes y cobro de la administración":
+    "Avisos aos moradores e cobrança do condomínio",
+  "Turismo y hotelería":
+    "Turismo e hotelaria",
+  "Hoteles, agencias de viaje y restaurantes":
+    "Hotéis, agências de viagem e restaurantes",
+  "Confirmar reservas":
+    "Confirmar reservas",
+  "Indicaciones y ubicación para llegar":
+    "Indicações e localização para chegar",
+  "Atender a los huéspedes durante su estadía":
+    "Atender os hóspedes durante a estadia",
+  "Gobierno y servicios públicos":
+    "Governo e serviços públicos",
+  "Alcaldías, entidades y empresas de servicios":
+    "Prefeituras, órgãos públicos e concessionárias",
+  "Avisos de cortes y mantenimientos":
+    "Avisos de interrupções e manutenções",
+  "Trámites con documentos adjuntos":
+    "Processos com documentos anexados",
+  "Encuestas de satisfacción":
+    "Pesquisas de satisfação",
+  "ONG y fundaciones":
+    "ONGs e fundações",
+  "Organizaciones sociales y comunitarias":
+    "Organizações sociais e comunitárias",
+  "Avisos a voluntarios y beneficiarios":
+    "Avisos para voluntários e beneficiários",
+  "Convocatorias con encuestas":
+    "Convocações com enquetes",
+  "El seguimiento de cada persona en su propia conversación":
+    "O acompanhamento de cada pessoa em sua própria conversa",
+  "Belleza y bienestar":
+    "Beleza e bem-estar",
+  "Peluquerías, spas y gimnasios":
+    "Salões de beleza, spas e academias",
+  "Reservas y recordatorios":
+    "Reservas e lembretes",
+  "Promociones para quienes ya son clientes":
+    "Promoções para quem já é cliente",
+  "Respuestas rápidas a las preguntas de siempre":
+    "Respostas rápidas para as perguntas de sempre",
+  "Servicios profesionales":
+    "Serviços profissionais",
+  "Abogados, contadores y consultores":
+    "Advogados, contadores e consultores",
+  "Pedir y recibir documentos":
+    "Pedir e receber documentos",
+  "Notas internas que el cliente no ve":
+    "Notas internas que o cliente não vê",
+  "Mensajes programados para las fechas de vencimiento":
+    "Mensagens agendadas para as datas de vencimento",
+  // components/SiteFooter.tsx (comparisons)
+  "Industrias":
+    "Setores",
+  "Comparaciones":
+    "Comparações",
+  "{0} o {1}":
+    "{0} ou {1}",
+  // app/compare/[app]/page.tsx
+  "Comparación":
+    "Comparação",
+  "Lo que cambia":
+    "O que muda",
+  "Te conviene {0} si…":
+    "O {0} é para você se…",
+  "Pruébalo con tus clientes":
+    "Experimente com seus clientes",
+  "El plan gratis incluye {0} contactos al mes, la API y el MCP.":
+    "O plano grátis inclui {0} contatos por mês, a API e o MCP.",
+  "Otras comparaciones":
+    "Outras comparações",
+  "Lo que decimos de cada aplicación sale de su información pública a diciembre de 2026 y puede cambiar. Sus nombres y marcas son de sus dueños, que no tienen relación con {0}.":
+    "O que dizemos de cada aplicativo vem das informações públicas dele em dezembro de 2026 e pode mudar. Os nomes e marcas pertencem aos seus donos, que não têm relação com o {0}.",
+  // lib/comparisons.ts
+  "Conversaciones entre organizaciones y sus clientes.":
+    "Conversas entre organizações e seus clientes.",
+  "Con un código a su teléfono, desde el navegador o la app Android. No tiene que instalar nada.":
+    "Com um código no celular, pelo navegador ou pelo app Android. Não precisa instalar nada.",
+  "Todo el equipo, con permisos por cuenta y sin compartir un teléfono.":
+    "Toda a equipe, com permissões por conta e sem compartilhar um celular.",
+  "Una persona de nuestro equipo revisa cada organización antes de darle el sello.":
+    "Uma pessoa da nossa equipe analisa cada organização antes de dar o selo.",
+  "Con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje.":
+    "Com o celular ou o e-mail do cliente. Se ele nunca entrou, avisamos que tem uma mensagem.",
+  "API, webhooks y MCP en todos los planes, también en el gratis.":
+    "API, webhooks e MCP em todos os planos, inclusive no grátis.",
+  "Gratis hasta {0} contactos al mes; los planes pagos crecen con tus contactos.":
+    "Grátis até {0} contatos por mês; os planos pagos crescem com seus contatos.",
+  "Para qué está hecho":
+    "Para que foi feito",
+  "Cómo entra tu cliente":
+    "Como seu cliente entra",
+  "Quién atiende":
+    "Quem atende",
+  "Cómo sabe tu cliente que eres tú":
+    "Como seu cliente sabe que é você",
+  "Escribir primero":
+    "Escrever primeiro",
+  "Conectar tus sistemas":
+    "Conectar seus sistemas",
+  "Precio":
+    "Preço",
+  "Varias personas atienden y cada área tiene su propia cuenta.":
+    "Várias pessoas atendem e cada área tem sua própria conta.",
+  "Quieres que tus clientes distingan tu cuenta verificada de una que se hace pasar por ti.":
+    "Você quer que seus clientes diferenciem sua conta verificada de uma que se passa por você.",
+  "Quieres escribirle primero a un cliente con solo su teléfono o su correo.":
+    "Você quer escrever primeiro para um cliente só com o celular ou o e-mail dele.",
+  "Quieres conectar tus sistemas y tu IA con la API y el MCP desde el plan gratis.":
+    "Você quer conectar seus sistemas e sua IA com a API e o MCP desde o plano grátis.",
+  "Tus clientes son personas que no van a crear una cuenta de trabajo.":
+    "Seus clientes são pessoas que não vão criar uma conta de trabalho.",
+  "Quieres pagar por los clientes que atiendes, no por cada persona del equipo.":
+    "Você quer pagar pelos clientes que atende, não por cada pessoa da equipe.",
+  "Meta Verified muestra una insignia a las empresas que pagan la suscripción y confirman su identidad.":
+    "O Meta Verified mostra um selo para as empresas que pagam a assinatura e confirmam sua identidade.",
+  "Está pensado para equipos que ya se conocen, no para atender al público.":
+    "Foi pensado para equipes que já se conhecem, não para atender o público.",
+  "WhatsApp es donde ya están casi todos tus clientes. Mensaju es para cuando atiendes en equipo y quieres que sepan que de verdad eres tú.":
+    "O WhatsApp é onde quase todos os seus clientes já estão. O Mensaju é para quando você atende em equipe e quer que eles saibam que é você de verdade.",
+  "Chats personales y de grupo; WhatsApp Business agrega un perfil de empresa.":
+    "Conversas pessoais e em grupo; o WhatsApp Business adiciona um perfil de empresa.",
+  "Necesita la app de WhatsApp y una cuenta con su número.":
+    "Precisa do app do WhatsApp e de uma conta com o número dele.",
+  "La app Business comparte un número entre pocos dispositivos; para más personas hace falta la API y un proveedor.":
+    "O app Business compartilha um número entre poucos aparelhos; para mais pessoas é preciso a API e um provedor.",
+  "Con la API, pasadas 24 horas desde el último mensaje del cliente, solo con plantillas aprobadas por Meta.":
+    "Com a API, passadas 24 horas da última mensagem do cliente, só com modelos aprovados pela Meta.",
+  "La API de WhatsApp Business se contrata con Meta o con un proveedor.":
+    "A API do WhatsApp Business é contratada com a Meta ou com um provedor.",
+  "La app es gratis; con la API se paga cada mensaje de plantilla, según el país.":
+    "O app é grátis; com a API se paga cada mensagem de modelo, conforme o país.",
+  "Necesitas llegar a personas que no van a usar otra aplicación.":
+    "Você precisa chegar a pessoas que não vão usar outro aplicativo.",
+  "Atiendes tú solo y te basta con un celular.":
+    "Você atende sozinho e um celular basta.",
+  "Quieres escribir primero sin plantillas aprobadas ni pagar cada mensaje.":
+    "Você quer escrever primeiro sem modelos aprovados nem pagar cada mensagem.",
+  "Telegram es muy bueno para grupos, canales y bots. Mensaju está hecho para que un equipo atienda a sus clientes, uno a uno.":
+    "O Telegram é ótimo para grupos, canais e bots. O Mensaju foi feito para uma equipe atender seus clientes, um a um.",
+  "Chats personales, grupos grandes, canales y bots.":
+    "Conversas pessoais, grupos grandes, canais e bots.",
+  "Necesita la app o la web de Telegram y una cuenta.":
+    "Precisa do app ou do site do Telegram e de uma conta.",
+  "Cada chat es de una persona; atender en equipo pide bots o herramientas de terceros.":
+    "Cada conversa é de uma pessoa; atender em equipe exige bots ou ferramentas de terceiros.",
+  "Marca como verificadas algunas cuentas, canales y bots conocidos.":
+    "Marca como verificados alguns perfis, canais e bots conhecidos.",
+  "Un bot solo puede escribirle a quien le escribió antes.":
+    "Um bot só pode escrever para quem escreveu para ele antes.",
+  "La API de bots es gratis y muy completa.":
+    "A API de bots é gratuita e muito completa.",
+  "Gratis; las funciones para negocios vienen con Telegram Premium.":
+    "Grátis; os recursos para empresas vêm com o Telegram Premium.",
+  "Quieres un canal para publicar a mucha gente a la vez.":
+    "Você quer um canal para publicar para muita gente ao mesmo tempo.",
+  "Tu comunidad ya conversa en grupos de Telegram.":
+    "Sua comunidade já conversa em grupos do Telegram.",
+  "Slack es para que tu equipo hable por dentro. Mensaju es para que hable con sus clientes.":
+    "O Slack é para sua equipe conversar internamente. O Mensaju é para ela conversar com os clientes.",
+  "Comunicación interna por canales, y con otras empresas con Slack Connect.":
+    "Comunicação interna por canais, e com outras empresas pelo Slack Connect.",
+  "Necesita una cuenta en tu espacio de trabajo o aceptar una invitación.":
+    "Precisa de uma conta no seu espaço de trabalho ou aceitar um convite.",
+  "Cada persona es un usuario del espacio de trabajo.":
+    "Cada pessoa é um usuário do espaço de trabalho.",
+  "Solo con quien ya está en tu espacio de trabajo o aceptó una invitación.":
+    "Só com quem já está no seu espaço de trabalho ou aceitou um convite.",
+  "API y apps para automatizar dentro del espacio de trabajo.":
+    "API e apps para automatizar dentro do espaço de trabalho.",
+  "Un plan gratis limitado; los planes pagos se cobran por usuario.":
+    "Um plano grátis limitado; os planos pagos são cobrados por usuário.",
+  "Buscas ordenar las conversaciones internas de tu equipo.":
+    "Você quer organizar as conversas internas da sua equipe.",
+  "Trabajas a diario con otras empresas que ya usan Slack.":
+    "Você trabalha todo dia com outras empresas que já usam o Slack.",
+  "Microsoft Teams reúne el chat, las reuniones y los archivos de tu organización. Mensaju lleva las conversaciones con tus clientes.":
+    "O Microsoft Teams reúne o chat, as reuniões e os arquivos da sua organização. O Mensaju cuida das conversas com seus clientes.",
+  "Chat, reuniones y archivos de una organización, dentro de Microsoft 365.":
+    "Chat, reuniões e arquivos de uma organização, dentro do Microsoft 365.",
+  "Necesita una cuenta de Microsoft; los invitados entran si la organización lo permite.":
+    "Precisa de uma conta Microsoft; convidados entram se a organização permitir.",
+  "Cada persona es un usuario con su licencia.":
+    "Cada pessoa é um usuário com sua licença.",
+  "Con personas de otras organizaciones, si sus administradores lo permiten.":
+    "Com pessoas de outras organizações, se os administradores permitirem.",
+  "Microsoft Graph y bots, dentro de Microsoft 365.":
+    "Microsoft Graph e bots, dentro do Microsoft 365.",
+  "Viene con los planes de Microsoft 365, por usuario; hay una versión gratis limitada.":
+    "Vem com os planos do Microsoft 365, por usuário; há uma versão grátis limitada.",
+  "Tu organización ya trabaja en Microsoft 365.":
+    "Sua organização já trabalha no Microsoft 365.",
+  "Necesitas reuniones y archivos compartidos con tu equipo.":
+    "Você precisa de reuniões e arquivos compartilhados com sua equipe.",
+  "Signal pone la privacidad por encima de todo y es ideal entre personas. Mensaju está hecho para organizaciones que atienden a sus clientes en equipo.":
+    "O Signal coloca a privacidade acima de tudo e é ideal entre pessoas. O Mensaju foi feito para organizações que atendem seus clientes em equipe.",
+  "Conversaciones privadas entre personas y grupos.":
+    "Conversas privadas entre pessoas e grupos.",
+  "Necesita la app de Signal y un número de teléfono.":
+    "Precisa do app do Signal e de um número de telefone.",
+  "Una cuenta por persona; no tiene herramientas para atender en equipo.":
+    "Uma conta por pessoa; não tem ferramentas para atender em equipe.",
+  "Los números de seguridad confirman que hablas con el mismo dispositivo, no quién es una empresa.":
+    "Os números de segurança confirmam que você fala com o mesmo aparelho, não quem é uma empresa.",
+  "Los mensajes se guardan para que el equipo de la organización vea el historial; no tienen cifrado de extremo a extremo.":
+    "As mensagens ficam guardadas para que a equipe da organização veja o histórico; não têm criptografia de ponta a ponta.",
+  "Todo va cifrado de extremo a extremo; ni Signal puede leer los mensajes.":
+    "Tudo tem criptografia de ponta a ponta; nem o Signal consegue ler as mensagens.",
+  "No tiene una API oficial para empresas.":
+    "Não tem uma API oficial para empresas.",
+  "Gratis, sostenido con donaciones.":
+    "Grátis, mantido por doações.",
+  "Lo que más te importa es el cifrado de extremo a extremo.":
+    "O que mais importa para você é a criptografia de ponta a ponta.",
+  "Hablas con amigos, familia o un grupo pequeño.":
+    "Você conversa com amigos, família ou um grupo pequeno.",
+  "Messenger conecta tu página de Facebook con quienes te siguen. Mensaju no depende de una red social: tu cliente entra con su teléfono.":
+    "O Messenger conecta sua página do Facebook com quem segue você. O Mensaju não depende de uma rede social: seu cliente entra com o celular.",
+  "Chats de Facebook y de las páginas de empresas.":
+    "Conversas do Facebook e das páginas de empresas.",
+  "Necesita una cuenta de Facebook o de Messenger.":
+    "Precisa de uma conta do Facebook ou do Messenger.",
+  "Quienes tienen acceso a la página responden desde las herramientas de Meta.":
+    "Quem tem acesso à página responde pelas ferramentas da Meta.",
+  "Una página responde a quien le escribió; pasadas 24 horas, solo en los casos que Meta permite.":
+    "Uma página responde a quem escreveu para ela; passadas 24 horas, só nos casos que a Meta permite.",
+  "La plataforma de Messenger permite bots y automatizaciones.":
+    "A plataforma do Messenger permite bots e automações.",
+  "Gratis para responder; se pagan los anuncios que abren una conversación.":
+    "Grátis para responder; paga-se pelos anúncios que abrem uma conversa.",
+  "Tus clientes te encuentran por Facebook o Instagram.":
+    "Seus clientes encontram você pelo Facebook ou Instagram.",
+  "Vendes con anuncios que abren una conversación.":
+    "Você vende com anúncios que abrem uma conversa.",
+  "El SMS llega a cualquier teléfono, pero casi nadie lo responde y cualquiera puede hacerse pasar por ti. En Mensaju tus clientes te responden y ven tu sello.":
+    "O SMS chega a qualquer celular, mas quase ninguém responde e qualquer um pode se passar por você. No Mensaju seus clientes respondem e veem seu selo.",
+  "Avisos cortos de texto a cualquier teléfono.":
+    "Avisos curtos de texto para qualquer celular.",
+  "No tiene que hacer nada: llega a cualquier celular.":
+    "Não precisa fazer nada: chega a qualquer celular.",
+  "Las respuestas, si las hay, llegan a un número o a una plataforma aparte.":
+    "As respostas, se houver, chegam a um número ou a uma plataforma à parte.",
+  "El nombre del remitente se puede falsificar, y así llegan muchas estafas.":
+    "O nome do remetente pode ser falsificado, e é assim que chegam muitos golpes.",
+  "A cualquier número.":
+    "Para qualquer número.",
+  "Lo envían proveedores, cada uno con su propia API.":
+    "É enviado por provedores, cada um com sua própria API.",
+  "Se paga cada mensaje, según el país y el operador.":
+    "Paga-se cada mensagem, conforme o país e a operadora.",
+  "Necesitas llegar a teléfonos sin internet.":
+    "Você precisa chegar a celulares sem internet.",
+  "Solo mandas un aviso corto que no espera respuesta.":
+    "Você só manda um aviso curto que não espera resposta.",
+  "Quieres que te respondan con texto, fotos, documentos o notas de voz.":
+    "Você quer respostas com texto, fotos, documentos ou mensagens de voz.",
+  "Quieres pagar por los clientes que atiendes, no por cada mensaje.":
+    "Você quer pagar pelos clientes que atende, não por cada mensagem.",
   // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Planos para organizações: grátis até {0} contatos por mês, Premium até {1} e Enterprise sob medida.",

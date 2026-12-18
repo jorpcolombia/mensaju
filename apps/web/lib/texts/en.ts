@@ -1230,6 +1230,340 @@ export const en = {
   "Registro o NIT (opcional)": "Registration or tax ID (optional)",
   "¿Qué impacto generan?": "What impact do you make?",
   "A quiénes atienden, dónde y cuántas personas se benefician.": "Whom you serve, where, and how many people benefit.",
+  // app/page.tsx (industries)
+  "Industrias y casos de uso":
+    "Industries and use cases",
+  "{0} Lo que tu organización puede resolver por mensaje.":
+    "{0} What your organization can sort out by message.",
+  "Algunas formas de usar {0}, según a qué se dedique tu organización.":
+    "Some ways to use {0}, depending on what your organization does.",
+  "Salud":
+    "Health",
+  "Clínicas, consultorios y laboratorios":
+    "Clinics, practices and laboratories",
+  "Confirmar y recordar citas":
+    "Confirm appointments and send reminders",
+  "Enviar resultados y órdenes en PDF":
+    "Send results and prescriptions as PDFs",
+  "Resolver dudas después de la consulta":
+    "Answer questions after the visit",
+  "Veterinarias":
+    "Veterinary care",
+  "Clínicas veterinarias y tiendas de mascotas":
+    "Vet clinics and pet shops",
+  "Avisar que la mascota ya está lista":
+    "Let owners know their pet is ready",
+  "Recordar vacunas y desparasitaciones":
+    "Remind owners of vaccines and deworming",
+  "Mandar fotos durante una hospitalización":
+    "Send photos during a hospital stay",
+  "Educación":
+    "Education",
+  "Colegios, universidades y academias":
+    "Schools, universities and academies",
+  "Circulares y permisos en PDF":
+    "Notices and permission slips as PDFs",
+  "Avisos a todo un curso con una lista de difusión":
+    "Notices to a whole class with a broadcast list",
+  "Inscripciones y pagos de matrícula":
+    "Enrollment and tuition payments",
+  "Banca y seguros":
+    "Banking and insurance",
+  "Bancos, cooperativas y aseguradoras":
+    "Banks, credit unions and insurers",
+  "Avisos de pago y de vencimiento":
+    "Payment and due-date notices",
+  "Solicitudes y reclamaciones con documentos":
+    "Requests and claims with documents",
+  "Que el cliente reconozca a su banco verdadero por el sello":
+    "Customers recognize their real bank by the seal",
+  "Comercio":
+    "Retail",
+  "Tiendas físicas y en línea":
+    "Physical and online stores",
+  "Confirmar pedidos desde tu tienda con la API":
+    "Confirm orders from your store with the API",
+  "Avisar el envío y la entrega":
+    "Shipping and delivery updates",
+  "Cambios y devoluciones con fotos":
+    "Exchanges and returns with photos",
+  "Logística y domicilios":
+    "Logistics and delivery",
+  "Transportadoras, mensajería y restaurantes":
+    "Carriers, couriers and restaurants",
+  "Avisar que el pedido va en camino":
+    "Let customers know the order is on its way",
+  "Pedir o compartir la ubicación de entrega":
+    "Ask for or share the delivery location",
+  "Confirmar la entrega con una foto":
+    "Confirm delivery with a photo",
+  "Inmobiliario":
+    "Real estate",
+  "Inmobiliarias y administraciones de edificios":
+    "Real estate agencies and building management",
+  "Fotos y videos de los inmuebles":
+    "Photos and videos of properties",
+  "Agendar visitas":
+    "Schedule viewings",
+  "Avisos a los residentes y cobro de la administración":
+    "Notices to residents and building fee collection",
+  "Turismo y hotelería":
+    "Tourism and hospitality",
+  "Hoteles, agencias de viaje y restaurantes":
+    "Hotels, travel agencies and restaurants",
+  "Confirmar reservas":
+    "Confirm bookings",
+  "Indicaciones y ubicación para llegar":
+    "Directions and location to get there",
+  "Atender a los huéspedes durante su estadía":
+    "Look after guests during their stay",
+  "Gobierno y servicios públicos":
+    "Government and utilities",
+  "Alcaldías, entidades y empresas de servicios":
+    "City halls, agencies and utility companies",
+  "Avisos de cortes y mantenimientos":
+    "Outage and maintenance notices",
+  "Trámites con documentos adjuntos":
+    "Paperwork with attached documents",
+  "Encuestas de satisfacción":
+    "Satisfaction surveys",
+  "ONG y fundaciones":
+    "Nonprofits and foundations",
+  "Organizaciones sociales y comunitarias":
+    "Social and community organizations",
+  "Avisos a voluntarios y beneficiarios":
+    "Notices to volunteers and beneficiaries",
+  "Convocatorias con encuestas":
+    "Calls for participation with polls",
+  "El seguimiento de cada persona en su propia conversación":
+    "Follow-up with each person in their own conversation",
+  "Belleza y bienestar":
+    "Beauty and wellness",
+  "Peluquerías, spas y gimnasios":
+    "Hair salons, spas and gyms",
+  "Reservas y recordatorios":
+    "Bookings and reminders",
+  "Promociones para quienes ya son clientes":
+    "Promotions for existing customers",
+  "Respuestas rápidas a las preguntas de siempre":
+    "Quick replies to the usual questions",
+  "Servicios profesionales":
+    "Professional services",
+  "Abogados, contadores y consultores":
+    "Lawyers, accountants and consultants",
+  "Pedir y recibir documentos":
+    "Request and receive documents",
+  "Notas internas que el cliente no ve":
+    "Internal notes the customer doesn't see",
+  "Mensajes programados para las fechas de vencimiento":
+    "Scheduled messages for due dates",
+  // components/SiteFooter.tsx (comparisons)
+  "Industrias":
+    "Industries",
+  "Comparaciones":
+    "Comparisons",
+  "{0} o {1}":
+    "{0} vs. {1}",
+  // app/compare/[app]/page.tsx
+  "Comparación":
+    "Comparison",
+  "Lo que cambia":
+    "What's different",
+  "Te conviene {0} si…":
+    "{0} is right for you if…",
+  "Pruébalo con tus clientes":
+    "Try it with your customers",
+  "El plan gratis incluye {0} contactos al mes, la API y el MCP.":
+    "The free plan includes {0} contacts a month, the API and MCP.",
+  "Otras comparaciones":
+    "Other comparisons",
+  "Lo que decimos de cada aplicación sale de su información pública a diciembre de 2026 y puede cambiar. Sus nombres y marcas son de sus dueños, que no tienen relación con {0}.":
+    "What we say about each app comes from its public information as of December 2026 and may change. Their names and trademarks belong to their owners, who have no relationship with {0}.",
+  // lib/comparisons.ts
+  "Conversaciones entre organizaciones y sus clientes.":
+    "Conversations between organizations and their customers.",
+  "Con un código a su teléfono, desde el navegador o la app Android. No tiene que instalar nada.":
+    "With a code sent to their phone, from the browser or the Android app. They don't have to install anything.",
+  "Todo el equipo, con permisos por cuenta y sin compartir un teléfono.":
+    "Your whole team, with permissions per account and no shared phone.",
+  "Una persona de nuestro equipo revisa cada organización antes de darle el sello.":
+    "A person on our team reviews each organization before giving it the seal.",
+  "Con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje.":
+    "With the customer's phone or email. If they've never signed in, we let them know they have a message.",
+  "API, webhooks y MCP en todos los planes, también en el gratis.":
+    "API, webhooks and MCP on every plan, including the free one.",
+  "Gratis hasta {0} contactos al mes; los planes pagos crecen con tus contactos.":
+    "Free up to {0} contacts a month; paid plans grow with your contacts.",
+  "Para qué está hecho":
+    "What it's made for",
+  "Cómo entra tu cliente":
+    "How your customer gets in",
+  "Quién atiende":
+    "Who replies",
+  "Cómo sabe tu cliente que eres tú":
+    "How your customer knows it's you",
+  "Escribir primero":
+    "Writing first",
+  "Conectar tus sistemas":
+    "Connecting your systems",
+  "Precio":
+    "Price",
+  "Varias personas atienden y cada área tiene su propia cuenta.":
+    "Several people reply and each area has its own account.",
+  "Quieres que tus clientes distingan tu cuenta verificada de una que se hace pasar por ti.":
+    "You want your customers to tell your verified account from one pretending to be you.",
+  "Quieres escribirle primero a un cliente con solo su teléfono o su correo.":
+    "You want to write first to a customer with just their phone or email.",
+  "Quieres conectar tus sistemas y tu IA con la API y el MCP desde el plan gratis.":
+    "You want to connect your systems and your AI with the API and MCP from the free plan.",
+  "Tus clientes son personas que no van a crear una cuenta de trabajo.":
+    "Your customers are people who won't create a work account.",
+  "Quieres pagar por los clientes que atiendes, no por cada persona del equipo.":
+    "You want to pay for the customers you serve, not for each person on your team.",
+  "Meta Verified muestra una insignia a las empresas que pagan la suscripción y confirman su identidad.":
+    "Meta Verified shows a badge for businesses that pay for the subscription and confirm their identity.",
+  "Está pensado para equipos que ya se conocen, no para atender al público.":
+    "It's made for teams that already know each other, not for serving the public.",
+  "WhatsApp es donde ya están casi todos tus clientes. Mensaju es para cuando atiendes en equipo y quieres que sepan que de verdad eres tú.":
+    "WhatsApp is where almost all your customers already are. Mensaju is for when you serve them as a team and want them to know it's really you.",
+  "Chats personales y de grupo; WhatsApp Business agrega un perfil de empresa.":
+    "Personal and group chats; WhatsApp Business adds a business profile.",
+  "Necesita la app de WhatsApp y una cuenta con su número.":
+    "They need the WhatsApp app and an account with their number.",
+  "La app Business comparte un número entre pocos dispositivos; para más personas hace falta la API y un proveedor.":
+    "The Business app shares one number across a few devices; for more people you need the API and a provider.",
+  "Con la API, pasadas 24 horas desde el último mensaje del cliente, solo con plantillas aprobadas por Meta.":
+    "With the API, once 24 hours have passed since the customer's last message, only with templates approved by Meta.",
+  "La API de WhatsApp Business se contrata con Meta o con un proveedor.":
+    "The WhatsApp Business API is contracted through Meta or a provider.",
+  "La app es gratis; con la API se paga cada mensaje de plantilla, según el país.":
+    "The app is free; with the API you pay for each template message, depending on the country.",
+  "Necesitas llegar a personas que no van a usar otra aplicación.":
+    "You need to reach people who won't use another app.",
+  "Atiendes tú solo y te basta con un celular.":
+    "You reply on your own and a phone is enough.",
+  "Quieres escribir primero sin plantillas aprobadas ni pagar cada mensaje.":
+    "You want to write first without approved templates or paying per message.",
+  "Telegram es muy bueno para grupos, canales y bots. Mensaju está hecho para que un equipo atienda a sus clientes, uno a uno.":
+    "Telegram is great for groups, channels and bots. Mensaju is made for a team to serve its customers, one by one.",
+  "Chats personales, grupos grandes, canales y bots.":
+    "Personal chats, large groups, channels and bots.",
+  "Necesita la app o la web de Telegram y una cuenta.":
+    "They need the Telegram app or website and an account.",
+  "Cada chat es de una persona; atender en equipo pide bots o herramientas de terceros.":
+    "Each chat belongs to one person; serving as a team takes bots or third-party tools.",
+  "Marca como verificadas algunas cuentas, canales y bots conocidos.":
+    "It marks some well-known accounts, channels and bots as verified.",
+  "Un bot solo puede escribirle a quien le escribió antes.":
+    "A bot can only write to someone who wrote to it first.",
+  "La API de bots es gratis y muy completa.":
+    "The bot API is free and very complete.",
+  "Gratis; las funciones para negocios vienen con Telegram Premium.":
+    "Free; business features come with Telegram Premium.",
+  "Quieres un canal para publicar a mucha gente a la vez.":
+    "You want a channel to post to many people at once.",
+  "Tu comunidad ya conversa en grupos de Telegram.":
+    "Your community already talks in Telegram groups.",
+  "Slack es para que tu equipo hable por dentro. Mensaju es para que hable con sus clientes.":
+    "Slack is for your team to talk internally. Mensaju is for it to talk with its customers.",
+  "Comunicación interna por canales, y con otras empresas con Slack Connect.":
+    "Internal communication in channels, and with other companies through Slack Connect.",
+  "Necesita una cuenta en tu espacio de trabajo o aceptar una invitación.":
+    "They need an account in your workspace or to accept an invitation.",
+  "Cada persona es un usuario del espacio de trabajo.":
+    "Each person is a workspace user.",
+  "Solo con quien ya está en tu espacio de trabajo o aceptó una invitación.":
+    "Only with people already in your workspace or who accepted an invitation.",
+  "API y apps para automatizar dentro del espacio de trabajo.":
+    "An API and apps to automate inside the workspace.",
+  "Un plan gratis limitado; los planes pagos se cobran por usuario.":
+    "A limited free plan; paid plans are charged per user.",
+  "Buscas ordenar las conversaciones internas de tu equipo.":
+    "You want to organize your team's internal conversations.",
+  "Trabajas a diario con otras empresas que ya usan Slack.":
+    "You work every day with other companies that already use Slack.",
+  "Microsoft Teams reúne el chat, las reuniones y los archivos de tu organización. Mensaju lleva las conversaciones con tus clientes.":
+    "Microsoft Teams brings together your organization's chat, meetings and files. Mensaju carries the conversations with your customers.",
+  "Chat, reuniones y archivos de una organización, dentro de Microsoft 365.":
+    "An organization's chat, meetings and files, inside Microsoft 365.",
+  "Necesita una cuenta de Microsoft; los invitados entran si la organización lo permite.":
+    "They need a Microsoft account; guests get in if the organization allows it.",
+  "Cada persona es un usuario con su licencia.":
+    "Each person is a user with their own license.",
+  "Con personas de otras organizaciones, si sus administradores lo permiten.":
+    "With people from other organizations, if their administrators allow it.",
+  "Microsoft Graph y bots, dentro de Microsoft 365.":
+    "Microsoft Graph and bots, inside Microsoft 365.",
+  "Viene con los planes de Microsoft 365, por usuario; hay una versión gratis limitada.":
+    "It comes with Microsoft 365 plans, per user; there's a limited free version.",
+  "Tu organización ya trabaja en Microsoft 365.":
+    "Your organization already works in Microsoft 365.",
+  "Necesitas reuniones y archivos compartidos con tu equipo.":
+    "You need meetings and shared files with your team.",
+  "Signal pone la privacidad por encima de todo y es ideal entre personas. Mensaju está hecho para organizaciones que atienden a sus clientes en equipo.":
+    "Signal puts privacy above everything and is ideal between people. Mensaju is made for organizations that serve their customers as a team.",
+  "Conversaciones privadas entre personas y grupos.":
+    "Private conversations between people and groups.",
+  "Necesita la app de Signal y un número de teléfono.":
+    "They need the Signal app and a phone number.",
+  "Una cuenta por persona; no tiene herramientas para atender en equipo.":
+    "One account per person; it has no tools for serving as a team.",
+  "Los números de seguridad confirman que hablas con el mismo dispositivo, no quién es una empresa.":
+    "Safety numbers confirm you're talking to the same device, not who a business is.",
+  "Los mensajes se guardan para que el equipo de la organización vea el historial; no tienen cifrado de extremo a extremo.":
+    "Messages are stored so the organization's team can see the history; they aren't end-to-end encrypted.",
+  "Todo va cifrado de extremo a extremo; ni Signal puede leer los mensajes.":
+    "Everything is end-to-end encrypted; not even Signal can read the messages.",
+  "No tiene una API oficial para empresas.":
+    "It has no official API for businesses.",
+  "Gratis, sostenido con donaciones.":
+    "Free, funded by donations.",
+  "Lo que más te importa es el cifrado de extremo a extremo.":
+    "End-to-end encryption is what matters most to you.",
+  "Hablas con amigos, familia o un grupo pequeño.":
+    "You talk with friends, family or a small group.",
+  "Messenger conecta tu página de Facebook con quienes te siguen. Mensaju no depende de una red social: tu cliente entra con su teléfono.":
+    "Messenger connects your Facebook page with your followers. Mensaju doesn't depend on a social network: your customer gets in with their phone.",
+  "Chats de Facebook y de las páginas de empresas.":
+    "Facebook chats and chats with business pages.",
+  "Necesita una cuenta de Facebook o de Messenger.":
+    "They need a Facebook or Messenger account.",
+  "Quienes tienen acceso a la página responden desde las herramientas de Meta.":
+    "People with access to the page reply from Meta's tools.",
+  "Una página responde a quien le escribió; pasadas 24 horas, solo en los casos que Meta permite.":
+    "A page replies to whoever wrote to it; after 24 hours, only in the cases Meta allows.",
+  "La plataforma de Messenger permite bots y automatizaciones.":
+    "The Messenger platform allows bots and automations.",
+  "Gratis para responder; se pagan los anuncios que abren una conversación.":
+    "Free to reply; you pay for ads that open a conversation.",
+  "Tus clientes te encuentran por Facebook o Instagram.":
+    "Your customers find you through Facebook or Instagram.",
+  "Vendes con anuncios que abren una conversación.":
+    "You sell with ads that open a conversation.",
+  "El SMS llega a cualquier teléfono, pero casi nadie lo responde y cualquiera puede hacerse pasar por ti. En Mensaju tus clientes te responden y ven tu sello.":
+    "SMS reaches any phone, but hardly anyone replies and anyone can pretend to be you. On Mensaju your customers reply and see your seal.",
+  "Avisos cortos de texto a cualquier teléfono.":
+    "Short text notices to any phone.",
+  "No tiene que hacer nada: llega a cualquier celular.":
+    "Nothing to do: it reaches any phone.",
+  "Las respuestas, si las hay, llegan a un número o a una plataforma aparte.":
+    "Replies, if any, arrive at a number or a separate platform.",
+  "El nombre del remitente se puede falsificar, y así llegan muchas estafas.":
+    "The sender's name can be faked, which is how many scams arrive.",
+  "A cualquier número.":
+    "To any number.",
+  "Lo envían proveedores, cada uno con su propia API.":
+    "Providers send it, each with its own API.",
+  "Se paga cada mensaje, según el país y el operador.":
+    "You pay for each message, depending on the country and carrier.",
+  "Necesitas llegar a teléfonos sin internet.":
+    "You need to reach phones without internet.",
+  "Solo mandas un aviso corto que no espera respuesta.":
+    "You only send a short notice that expects no reply.",
+  "Quieres que te respondan con texto, fotos, documentos o notas de voz.":
+    "You want replies with text, photos, documents or voice notes.",
+  "Quieres pagar por los clientes que atiendes, no por cada mensaje.":
+    "You want to pay for the customers you serve, not for each message.",
   // app/pricing/page.tsx
   "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
     "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",
