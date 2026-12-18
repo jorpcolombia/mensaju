@@ -20,7 +20,10 @@ import com.mensaju.app.push.Notifier
 import com.mensaju.app.push.PushRegistrar
 import com.mensaju.app.push.firebaseConfigured
 import com.mensaju.app.realtime.Realtime
+import com.mensaju.app.thread.ApiOutboxSender
+import com.mensaju.app.thread.Outbox
 import com.mensaju.app.ui.conversationTitle
+import com.mensaju.app.ui.errorText
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +84,12 @@ class AppContainer(private val context: Context) {
     /** The conversations seen lately, to name the ones a notification is about. */
     val conversations = ConcurrentHashMap<String, Conversation>()
 
+    /**
+     * The messages on their way out, of every conversation: they keep going when the conversation's screen
+     * closes (`ThreadViewModel` only shows them). `own` ones go with the member of a team's customer token.
+     */
+    val outbox = Outbox(scope, ApiOutboxSender(context) { own -> if (own) ownApi else api }) { errorText(context, it) }
+
     /** Photos and videos another app shared with Mensaju, waiting for a conversation to go to. */
     val sharedMedia = MutableSharedFlow<List<android.net.Uri>>(replay = 1)
 
@@ -91,6 +100,7 @@ class AppContainer(private val context: Context) {
                 if (session == Session.SignedOut) {
                     realtime.stop()
                     ownRealtime.stop()
+                    outbox.clear()
                     ownCustomer.value = OwnCustomer.Loading
                     conversations.clear()
                     ownConversationIds.clear()
