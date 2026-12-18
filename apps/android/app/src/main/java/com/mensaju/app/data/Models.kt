@@ -121,6 +121,8 @@ data class Message(
     val reactions: Map<String, String> = emptyMap(),
     val clientId: String? = null,
     val status: String = "sent",
+    val deliveredAt: String? = null,
+    val readAt: String? = null,
     val expiresAt: String? = null,
     val viewOnce: ViewOnce? = null,
     val interactive: MessageInteractive? = null,
@@ -148,13 +150,21 @@ data class Conversation(
     val customerProfileName: String? = null,
     /** The phone the team wrote to in this thread, if it did (staff only). */
     val customerPhone: String? = null,
+    /** The account's own identifier for this contact (a customer code…), unique in the account (staff only). */
+    val externalId: String? = null,
     val lastMessageAt: String? = null,
     val lastMessagePreview: String? = null,
+    /** In search results, the latest message that contains the search: shown instead of the preview. */
+    val matchedText: String? = null,
     val lastMessage: LastMessage? = null,
     val pinned: Boolean = false,
     val archived: Boolean = false,
     val muted: Boolean = false,
     val markedUnread: Boolean = false,
+    /** Marked unread from this message on (the web shows its unread divider there). */
+    val unreadFromMessageId: String? = null,
+    /** The account's labels on it (staff only). */
+    val labelIds: List<String> = emptyList(),
     val customerLastSeenAt: String? = null,
     val disappearAfterMs: Long? = null,
     val unreadCount: Int = 0,

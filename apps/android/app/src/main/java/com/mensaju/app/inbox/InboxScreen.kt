@@ -321,7 +321,9 @@ private fun ConversationRow(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val mine = conversation.lastMessage?.senderType == (if (staff) "agent" else "customer")
-                    if (typing == null && mine) {
+                    // A search result shows the message that matched, not the last one (whose ticks these are).
+                    val matched = conversation.matchedText?.takeIf { it.isNotBlank() }
+                    if (typing == null && matched == null && mine) {
                         Ticks(conversation.lastMessage!!.status)
                         Spacer(Modifier.width(4.dp))
                     }
@@ -329,6 +331,7 @@ private fun ConversationRow(
                         when {
                             typing == "audio" -> stringResource(R.string.recording)
                             typing != null -> stringResource(R.string.typing)
+                            matched != null -> matched
                             else -> translatePreview(conversation.lastMessagePreview.orEmpty(), appLanguage())
                         },
                         color = if (typing != null) Verde else MaterialTheme.colorScheme.onSurfaceVariant,
