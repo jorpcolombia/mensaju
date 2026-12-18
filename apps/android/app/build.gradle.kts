@@ -45,7 +45,10 @@ android {
             resValue("string", "app_name", "Mensaju Dev")
         }
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates; proguard-rules.pro keeps what reflection needs and drops Log.d/i/v.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "BASE_URL", "\"${setting("mensaju.release.baseUrl")}\"")
             buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"${setting("mensaju.release.clerkPublishableKey")}\"")
             resValue("string", "app_name", "Mensaju")

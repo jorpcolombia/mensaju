@@ -43,9 +43,11 @@ The app reads `GET /app-config` at start and each time it comes back to the fron
 | debug | `com.mensaju.app.dev` ("Mensaju Dev") | `http://10.0.2.2:3000` (the PC's localhost, seen from the emulator) | development instance (`pk_test_…`) |
 | release | `com.mensaju.app` ("Mensaju") | `https://mensaju.com` | production instance (`pk_live_…`) |
 
-Both live in `gradle.properties` (`mensaju.debug.*`, `mensaju.release.*`) and reach the code as `BuildConfig.BASE_URL` and `BuildConfig.CLERK_PUBLISHABLE_KEY`. Publishable keys are public; never put a secret there. To use the debug build on a real phone against the PC, change `mensaju.debug.baseUrl` to the PC's LAN address and add it to `res/xml/network_security_config.xml` (only those hosts may use plain `http`).
+Both live in `gradle.properties` (`mensaju.debug.*`, `mensaju.release.*`) and reach the code as `BuildConfig.BASE_URL` and `BuildConfig.CLERK_PUBLISHABLE_KEY`. Publishable keys are public; never put a secret there. To use the debug build on a real phone against the PC, change `mensaju.debug.baseUrl` to the PC's LAN address and add it to `src/debug/res/xml/network_security_config.xml` (only those hosts may use plain `http`, and only in debug builds: release's, in `src/main`, allows no cleartext at all).
 
 The two builds install side by side. Release is signed with the debug key unless `mensaju.signing.storeFile`, `storePassword`, `keyAlias` and `keyPassword` are set in `~/.gradle/gradle.properties`: before publishing to Play Store make a real key and keep it out of the repo (`*.jks` is ignored). A copy of the last release APK can be left in `dist/` (ignored) for the user to install.
+
+Release builds go through R8 (`isMinifyEnabled`, `isShrinkResources`): `app/proguard-rules.pro` keeps what reflection needs (kotlinx.serialization's serializers, Ably, Clerk, `@JavascriptInterface`; OkHttp, Media3 and Firebase bring their own rules) and removes `Log.d`/`Log.i`/`Log.v` calls. A new library that reads its classes by reflection needs its rules there, and a release build tried on a phone: a missing rule only fails at run time. Crashes from Play come obfuscated; `build/outputs/mapping/release/mapping.txt` of that build reads them.
 
 ## Try it on the emulator
 
