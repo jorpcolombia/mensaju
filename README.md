@@ -6,7 +6,7 @@ Mensaju is a WhatsApp-style messaging platform that lets **approved organization
 
 - **Web** app — in production: the staff console, the customer inbox (one door at `/login`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
 - **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos, videos, documents, voice notes, stickers, location and contacts, notifications. See [apps/android](apps/android/README.md).
-- **iOS** app — source skeleton only, not buildable yet.
+- **iOS** app — a frozen source skeleton, not buildable and far behind the API ([apps/ios](apps/ios/README.md)).
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
 
@@ -222,8 +222,7 @@ Resend (email), Cloudflare Turnstile (production only) and KLIPY (GIFs) credenti
 ```bash
 pnpm install
 bash scripts/setup-local-env.sh   # copies .env files + starts Mongo/Redis via docker compose
-pnpm --filter @messages/db --filter @messages/shared-types build
-pnpm --filter @messages/api dev   # the monolith on :3000 (or `pnpm dev:doppler`, below)
+pnpm dev                          # builds the packages and runs the monolith on :3000 (or `pnpm dev:doppler`, below)
 ```
 
 `scripts/setup-local-env.sh` prints which env vars still need to be
@@ -284,7 +283,7 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 - Organizations with several accounts, members, invites and per-account permissions; personal accounts.
 - Customers signing in with Clerk plus a verified phone, a phone code (SMS via Onurix or WhatsApp via
-  Atria) or by writing a code to Mensaju's WhatsApp; a Google/Apple token exchange (`/auth/oauth/:provider/callback`) that no client uses.
+  Atria) or by writing a code to Mensaju's WhatsApp; Google and Apple through Clerk.
 - Staff- and customer-initiated conversations, attachments, voice notes, stickers, replies, reactions,
   edit/delete/forward, delivery/read status, presence and typing, pin/mute/archive, inbox search.
 - Verification requests and decisions, plans with daily/monthly limits, the 20/hour cap for the unverified.
@@ -295,12 +294,13 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 Not done / not verifiable without more tooling:
 
-- **iOS app** is source only: there is no Xcode project and the sign-in SDKs are stubs.
+- **iOS app** is a frozen skeleton: no Xcode project, and it no longer matches the API.
 - **Android app** builds and was tried on an emulator against the local server (sign-in,
   inbox, text, photos, videos, documents, voice notes, stickers, location, contacts, reactions,
   realtime, notifications). Push with the app closed needs a Firebase project
   (`google-services.json`, `FCM_SERVICE_ACCOUNT_JSON`), and it doesn't yet create polls,
-  forward, or have the team tools; see
+  forward, or have the team tools. Team sign-in in release builds needs Clerk's Native API turned on
+  in the production instance, and the R8 release build hasn't been tried end to end on a phone; see
   [apps/android/CLAUDE.md](apps/android/CLAUDE.md).
 - **Push** works in browsers (Web Push, checked with Chrome). For the native apps it is
   implemented server-side but has not been exercised against real Firebase/Apple credentials.
@@ -345,4 +345,4 @@ Next.js app from `apps/web` (org console, customer inbox, admin panel at
 `services/api/railway.json` / `Dockerfile`) with **MongoDB Atlas** (`MONGODB_URI`),
 Railway Redis (keep its `maxmemory-policy` at `noeviction`: it holds the queue of notifications and emails), and S3 on AWS or Cloudflare R2 (`S3_ENDPOINT=https://<account_id>.r2.cloudflarestorage.com`, `S3_REGION=auto`). Clerk webhook: `POST /api/webhooks/clerk`.
 
-The Railway service `Mensaju-App` builds `services/api/Dockerfile` from the repo root. Its health check, draining time and restart policy are set on the service itself, with the same values as `railway.json` (Railway no longer reads that file for new services).
+The Railway service `Mensaju-App` builds `services/api/Dockerfile` from the repo root: an image with production dependencies only, run as the `node` user, with a `HEALTHCHECK` on `/health`. In production the server refuses to start while a required variable is missing, and logs through pino; errors also go to Sentry when `SENTRY_DSN` is set. Its health check, draining time and restart policy are set on the service itself, with the same values as `railway.json` (Railway no longer reads that file for new services).

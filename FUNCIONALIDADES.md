@@ -22,8 +22,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `services/api/src/server.ts` (monolito Express + Next.js), `apps/web`.
 
 ### App Android
-- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y con Clerk la bandeja es una sola, como en la web: las conversaciones de sus cuentas y las que le escriben las organizaciones (ver "El equipo como cliente"). Cambiar de teléfono en Ajustes, o confirmar el primero a quien entró sin él. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
-- **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
+- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y con Clerk la bandeja es una sola, como en la web: las conversaciones de sus cuentas y las que le escriben las organizaciones (ver "El equipo como cliente"). Cambiar de teléfono en Ajustes, o confirmar el primero a quien entró sin él. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. En Ajustes, el cliente borra sus datos desde la app (como en `/account`) y abre la política de datos. Español, inglés y portugués según el teléfono.
+- **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica; lo que se está enviando sigue aunque se salga de la conversación (la cola es de la app, no de la pantalla). La sesión se guarda cifrada con una clave del Keystore y no entra en copias de seguridad. Solo se aceptan archivos compartidos por `content://`. La versión release pasa por R8 y no permite `http`. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/stickers/klipy`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
 
@@ -34,7 +34,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`.
 
 ### iOS
-- **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
+- **Estado:** solo un esqueleto de código en `apps/ios`, congelado: no compila y está muy atrás de la API (detalle en `apps/ios/README.md`). La API ya acepta sus tokens de push (APNs).
 
 ### Modo claro y modo oscuro
 - **Qué hace:** la web se ve en claro u oscuro. Se elige en las opciones de la cuenta: el equipo en el menú de su usuario, «Administrar cuenta» → «Apariencia» (una página dentro de la ventana de Clerk); el cliente en «Tu cuenta» (`/account`) → «Apariencia». Opciones: Claro, Oscuro o Como el dispositivo. Hasta que la persona elige, la web se ve en claro, también en las páginas públicas. El cambio se aplica al instante sin recargar, y las pantallas de Clerk siguen el mismo tema.
@@ -197,7 +197,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Directorio de cuentas
 - **Qué hace:** el cliente encuentra en su bandeja las cuentas verificadas y les puede escribir primero.
-- **API:** `GET /accounts/directory`, pública.
+- **API:** `GET /accounts/directory`, pública, por páginas (`cursor`, `limit` hasta 500).
 
 ### El equipo como cliente
 - **Qué hace:** quien trabaja en una organización también ve en su bandeja las conversaciones donde es cliente de otras cuentas, una vez verificado su teléfono.
@@ -214,7 +214,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/messageRequests.ts`, `InboxTabs`, `RequestBanner`.
 
 ### Bloquear una cuenta
-- **Qué hace:** el cliente bloquea una cuenta y deja de recibir sus mensajes; los envíos de esa cuenta responden `403 blocked_by_customer`. Se desbloquea desde `/account`.
+- **Qué hace:** el cliente bloquea una cuenta y deja de recibir sus mensajes; los envíos de esa cuenta responden `403 blocked_by_customer`, y también sus ediciones, reacciones, votos y reenvíos; borrar sus propios mensajes sí puede. Se desbloquea desde `/account`.
 - **API:** `POST|DELETE /conversations/:id/block`; `GET /conversations?blocked=true`.
 - **Webhook:** `conversation.blocked`, `conversation.unblocked`.
 
@@ -231,10 +231,10 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `toMessageDto(doc, { revealReceipt })`, `Customer.hideReadReceipts`.
 
 ### Datos del cliente: descargar y borrar
-- **Qué hace:** desde `/account`, el cliente descarga en JSON todo lo que guardamos de él, o lo borra: teléfonos, correos, dispositivos, preferencias y sus conversaciones con todas las cuentas, archivos incluidos.
+- **Qué hace:** desde `/account` (y, para borrar, también desde los Ajustes de la app Android), el cliente descarga en JSON todo lo que guardamos de él, o lo borra: teléfonos, correos, dispositivos, preferencias y sus conversaciones con todas las cuentas, archivos incluidos.
 - **Reglas:**
   - Sus sesiones terminan en el acto.
-  - Las conversaciones se borran por la cola de trabajos.
+  - Las conversaciones se borran por la cola de trabajos; si la cola no responde, el borrado falla sin haber borrado nada, y se puede reintentar.
   - Los reportes que hizo quedan, sin sus datos.
   - Las notas internas del equipo no se exportan, pero se borran con la conversación.
 - **API:** `GET /customers/me/export`, `DELETE /customers/me`.
@@ -319,6 +319,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - Un mensaje borrado conserva su lugar con `deletedAt` y nada más.
   - No se reenvían mensajes de ver una vez.
+  - Reenviar responde lo mismo que enviar a cada conversación (bloqueo, solicitud pendiente, plan) y llega a todas o a ninguna. Con un `clientId` opcional, un reintento devuelve las copias ya hechas.
+  - No se puede responder citando un mensaje borrado.
 - **API:** `PATCH /messages/:id`, `DELETE /messages/:id`, `POST /messages/:id/forward`.
 - **MCP:** `edit_message`.
 - **Webhook:** `message.updated`.
@@ -388,6 +390,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Buscar
 - **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, identificador del contacto (completo), texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
+- **Reglas:** hasta 30 búsquedas de toda la bandeja por minuto por persona o token (`429 too_many_searches`); el teléfono solo se busca entre los clientes de las conversaciones de sus cuentas.
 - **API:** `GET /conversations?q=`, `GET /conversations/:id/messages/search`.
 - **MCP:** `search_messages`.
 - **Código:** `lib/conversationSearch.ts`.
@@ -521,7 +524,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 - **Quién entra:** los usuarios de Clerk listados en `config/admins.ts` (más `ADMIN_CLERK_USER_IDS`).
 - **Qué hace:**
-  - Revisa organizaciones y cuentas personales que pidieron verificación, primero las solicitudes más antiguas.
+  - Revisa organizaciones y cuentas personales que pidieron verificación, primero las solicitudes más antiguas, por páginas de 100 ("Cargar más").
   - Aprueba, rechaza (con una nota que llega por correo), suspende y restablece.
   - Asigna planes, con límites propios para Enterprise.
   - Retira stickers que incumplen las reglas.
@@ -540,6 +543,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - `/pricing`: planes, con un formulario de contacto que avisa por correo a los administradores (también para ONG y organizaciones de impacto social).
 - `/terms` y `/privacy`: términos y política de datos.
 - `/docs`: documentación de la API.
+- `/robots.txt` deja fuera de los buscadores lo que pide sesión y `/api`; `/sitemap.xml` lista las páginas públicas, comparaciones incluidas (`app/robots.ts`, `app/sitemap.ts`). Las páginas con sesión dicen `noindex`.
+- **Cabeceras de seguridad** en todas las páginas: no se pueden incrustar en otro sitio (`frame-ancestors 'none'`), HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy` (solo cámara, micrófono y ubicación para el propio sitio). La CSP completa va por ahora como `Report-Only` (`apps/web/middleware.ts`, `lib/contentSecurityPolicy.ts`). El SDK de Ably se carga en una versión fija con su hash (SRI).
 - `/m/<nombre>`: enlace público de cada cuenta.
 
 ---
@@ -552,7 +557,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Cada trabajo se reintenta hasta 5 veces; las entregas de webhooks, 10 veces en unas 8 h y media.
   - Código: `lib/jobs.ts`, `lib/jobHandlers.ts`.
 - **Salud y apagado:**
-  - `/health` responde 503 si MongoDB o Redis no responden.
+  - `/health` y `/api/health` hacen la misma prueba: 503 si MongoDB o Redis no responden. La imagen de Docker trae su `HEALTHCHECK`.
+  - En producción el servidor no arranca si falta una variable obligatoria (`REQUIRED_IN_PRODUCTION`), y dice cuál.
   - Al recibir `SIGTERM`, el servidor termina sus peticiones y trabajos antes de salir (25 s). Código: `lib/lifecycle.ts`.
 - **Límites HTTP:**
   - 600 por minuto por usuario, cliente o token; `/auth`, 20 cada 15 minutos por IP; `/contact/sales`, 5 por hora; el servidor MCP, 300 por minuto por token.
@@ -561,3 +567,6 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Despliegue:**
   - Un servicio en Railway, con MongoDB Atlas, Redis de Railway y S3 o R2.
   - Secretos en Doppler.
+  - La imagen (`services/api/Dockerfile`) lleva solo dependencias de producción y corre con el usuario `node`.
+- **Errores y registros:** todo se registra con pino (`lib/logger.ts`); los errores 500, el último intento fallido de un trabajo (salvo webhooks) y los errores no atrapados van a Sentry cuando `SENTRY_DSN` está puesto (`lib/errorTracking.ts`).
+- **Dependencias:** CI corre `pnpm audit --prod --audit-level=high`, y Dependabot propone actualizaciones de npm, Gradle y GitHub Actions cada semana.

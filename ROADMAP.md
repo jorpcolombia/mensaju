@@ -26,7 +26,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 
 | # | Funcionalidad | Por qué |
 |---|---|---|
-| 1 | **Operación**: seguimiento de errores (Sentry o similar), alertas sobre `/health` y la cola, copias de seguridad de Atlas verificadas, y separar desarrollo y producción en clústeres distintos. | Desarrollo y producción comparten clúster; un error en `mensaju_dev` puede afectar el rendimiento de producción, y hoy los fallos de trabajos solo quedan en los registros. |
+| 1 | **Operación**: crear el proyecto de Sentry y poner `SENTRY_DSN` en `prd` (el código ya está), alertas sobre `/health` y sobre los trabajos fallidos, copias de seguridad de Atlas verificadas, y separar desarrollo y producción en clústeres distintos. | Desarrollo y producción comparten clúster; un error en `mensaju_dev` puede afectar el rendimiento de producción. |
 | 2 | **Verificar el documento de identidad**, o quitar esa opción. | Hoy solo se avisa: un mensaje por cédula no lo ve nadie. Verificarlo exige una fuente confiable (por ejemplo, un proveedor de validación de identidad). |
 | 3 | **Que el equipo pueda borrar una conversación**, y un plazo de conservación de los mensajes. | Lo pide la política de datos para la información que la organización ya no necesita. Falta decidir si borrarla también la quita para el cliente. |
 | 4 | **Cola de reportes con medidas automáticas**: suspender temporalmente una cuenta con varios reportes abiertos hasta que un administrador la revise. | Hoy un administrador tiene que verlos a tiempo. |
@@ -60,35 +60,22 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 - Onurix exige una IP de salida fija registrada: documentar cómo se obtiene en Railway y qué pasa si cambia.
 - La documentación de la API (`/docs`, `components/ApiDocs.tsx`) se escribe a mano: generar al menos la lista de rutas desde los esquemas de `lib/schemas.ts` para que no se desactualice.
 
-## Hallazgos de la revisión del 18 de diciembre de 2026
+## Revisión del 18 de diciembre de 2026
 
-Revisión de todo el código. Primero lo que es un error hoy; luego lo que conviene antes de crecer.
+Se revisó todo el código y se corrigió lo encontrado: el reenvío ya respeta el bloqueo y las solicitudes (y no duplica), el equipo bloqueado no edita ni reacciona, `enqueueOrThrow` para lo que no puede perderse, `CastError` → 404, búsqueda de la bandeja limitada y acotada, filtros SSRF de IPv6, paginación del panel de administración y del directorio, registros con pino y Sentry opcional, revisión de variables al arrancar, `/api/health` real, ruta OAuth sin uso eliminada; en la web, cabeceras de seguridad y CSP en modo informe, Ably con SRI, token nuevo en cada subida, `ApiError` tipado, textos para todos los códigos de error, pruebas unitarias (vitest), robots y sitemap, accesibilidad y rendimiento del hilo, documentación de la API en el servidor y diccionarios del servidor aparte; en Android, `versionCode` 2, cola de envíos de la app, sesión cifrada, R8, borrar los datos desde la app, intents seguros; en la infraestructura, dependencias sin vulnerabilidades conocidas (mongoose 9), Dockerfile de producción, CI con auditoría y Dependabot, y `pnpm dev` que construye y arranca solo el monolito.
 
-**Errores**
+**Queda, y necesita a alguien fuera del código**
 
-| # | Qué | Dónde |
+| # | Qué | Por qué |
 |---|---|---|
-| R1 | **Reenviar se salta el bloqueo y el límite de las solicitudes**: no llama a `assertTeamMayWrite` (ni a `assertCustomerMayWrite`) y no usa `clientId`, así que un reintento duplica. Pasarlo por `sendMessage`. | `services/api/src/routes/messages.ts` (`POST /messages/:id/forward`) |
-| R2 | **`enqueue` nunca falla**: si Redis no acepta el trabajo, `DELETE /customers/me` responde bien sin haber puesto en cola el borrado de las conversaciones, y los trabajos que reparten a otros terminan sin reintentar. | `lib/jobs.ts`, `lib/customerData.ts` |
-| R3 | **Las páginas no tienen cabeceras de seguridad** (CSP, `frame-ancestors`, HSTS, `nosniff`): `helmet()` solo cubre `/api`. El token del cliente vive en `localStorage`. | `services/api/src/server.ts`, `apps/web/next.config.mjs` |
-| R4 | **Ably se carga de su CDN sin versión fija ni `integrity`.** | `apps/web/lib/ably.ts` |
-| R5 | **Dependencias con vulnerabilidades conocidas** (`pnpm audit --prod`: mongoose, el driver de MongoDB, proxy-addr, body-parser, zod…). `mongoose` está fijado en `8.24.2` en `services/api`. | `services/api/package.json`, `packages/db/package.json` |
-| R6 | **Android: `versionCode` sigue en 1**, igual que las versiones anteriores al retiro de versiones, así que el servidor no las distingue. | `apps/android/app/build.gradle.kts` |
-| R7 | **Android: lo que se está enviando se pierde al salir de la conversación** (la cola vive en `viewModelScope`), y al cerrar una sesión vencida el token de FCM queda registrado. | `ThreadViewModel.kt`, `PushRegistrar.kt` |
-| R8 | **Web: un video que tarda más de un minuto en subir falla la primera vez**: el token de Clerk se pide una sola vez por envío. | `apps/web/lib/outbox.ts` |
-| R9 | Varios códigos de error de la API no tienen texto en la web (`too_many_websites`, `otp_send_failed`, `channel_not_available`, `photo_too_large`…) ni en Android (`sticker_not_available`, `option_not_found`…). | `apps/web/lib/errors.ts`, `ui/Common.kt` |
-| R10 | Un id mal formado en `/messages/:id/status` responde 500 (`CastError` sin manejar). | `routes/messages.ts`, `lib/errorHandler.ts` |
+| R1 | **Activar Native API en la instancia de producción de Clerk.** | La versión release de Android recibe `native_api_disabled`: el equipo no puede entrar en la app publicada. |
+| R2 | **Revisar en Doppler `prd` las variables obligatorias** (`MONGODB_URI`, `REDIS_URL`, `WEB_BASE_URL`, `CLERK_SECRET_KEY`, `CUSTOMER_JWT_SECRET`, `ABLY_API_KEY`, `S3_BUCKET`, `S3_REGION`) antes de desplegar. | Con `NODE_ENV=production` el servidor ya no arranca si falta una. Quitar también `GOOGLE_OAUTH_CLIENT_ID` y `APPLE_OAUTH_CLIENT_ID`, que ya no se leen. |
+| R3 | **Pasar la CSP de `Report-Only` a obligatoria** tras revisar la consola en producción (pasos en `apps/web/CLAUDE.md`). | Una CSP equivocada rompería Clerk; por eso salió en modo informe. |
+| R4 | **Probar la imagen de Docker** (`docker build -f services/api/Dockerfile .`) antes del próximo despliegue. | Se cambió por completo y no había Docker en la máquina donde se hizo. |
+| R5 | **Android en la Play Store:** clave de firma real y AAB, proyecto de Firebase, probar la versión release con R8 en un teléfono (Clerk, Ably, Media3), y después `ANDROID_MIN_VERSION_CODE=2`. | R8 solo falla en tiempo de ejecución si falta una regla. |
 
-**Antes de crecer**
+**Pendiente en el código**
 
-- Seguimiento de errores y alertas (ya es P0-1): hoy los fallos de trabajos y webhooks solo van a `console.error`; tampoco hay manejadores de `unhandledRejection`.
-- Revisar al arrancar en producción que estén todas las variables de entorno obligatorias (hoy `required()` falla en el primer uso).
-- Límite propio para la búsqueda de la bandeja por REST (MCP ya lo tiene) y una búsqueda que no recorra toda la colección de identificadores.
-- Paginar las listas del panel de administración (`GET /admin/organizations`, `/admin/accounts`).
-- Dockerfile: imagen solo con dependencias de producción, usuario sin privilegios y capa de dependencias en caché.
-- CI: `pnpm audit`, Dependabot, `concurrency`, caché de turbo y del binario de MongoDB; lint de Android.
-- `pnpm dev` arranca dos `next dev` y no construye los paquetes: dejar uno solo y que dependa de `^build`.
-- Web: pruebas unitarias de `lib/messageList.ts`, `lib/conversationList.ts`, `lib/errors.ts` y `lib/outbox.ts`, y una prueba de paridad de códigos de error como la de Android; diccionarios de idioma por área (hoy cada página carga entero `en.ts` o `pt.ts`, ~185 KB); `ApiDocs.tsx` como componente de servidor; `robots.ts` y `sitemap.ts`.
-- Android para la Play Store: R8, clave de firma real y AAB, borrar la cuenta dentro de la app, sesión cifrada, `network_security_config` sin `http` en release.
-- Quitar o documentar `POST /auth/oauth/:provider/callback` (Google/Apple), que ningún cliente usa y no pide teléfono.
-- `apps/ios` está muy atrás de la API (sin `clientId`, sin documentos, usa `ably-cocoa`): marcarlo como abandonado o rehacerlo desde Android.
+- Dividir el diccionario del navegador por área (bandeja, panel, administración); hoy solo se separaron los textos del servidor.
+- Las pruebas de extremo a extremo siguen fuera de CI (ver *Deuda técnica*).
+- Los límites de los packs de stickers (30 stickers, 20 packs) viven solo en `services/api`; pasarlos a `limits.ts` para que los textos de la web no los escriban a mano.
