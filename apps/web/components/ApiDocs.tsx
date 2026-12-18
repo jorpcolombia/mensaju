@@ -1,11 +1,9 @@
-"use client";
-
 import type { Text } from "../lib/i18n";
+import { getT } from "../lib/i18nServer";
 import Link from "next/link";
 import { CodeBlock } from "./CodeBlock";
 import { Fields } from "./settings/Fields";
 import { McpGuide } from "./settings/McpGuide";
-import { useT } from "./I18n";
 
 const SECTIONS: [id: string, label: Text][] = [
   ["empezar", "Primer mensaje"],
@@ -23,8 +21,8 @@ const SECTIONS: [id: string, label: Text][] = [
   ["errores", "Errores"],
 ];
 
-function Endpoint({ method, path, needs }: { method: string; path: string; needs: string }) {
-  const t = useT();
+async function Endpoint({ method, path, needs }: { method: string; path: string; needs: string }) {
+  const t = await getT();
   return (
     <h3 className="ruta">
       <span className="badge">{method}</span> <code>{path}</code>
@@ -35,10 +33,11 @@ function Endpoint({ method, path, needs }: { method: string; path: string; needs
 
 /**
  * The API documentation, public at /docs and nowhere else, written by hand: update it whenever a route usable
- * with an API token changes. Its links go to the panel and the plans.
+ * with an API token changes. Its links go to the panel and the plans. A server component: its texts never
+ * reach the browser; only the code blocks' copy buttons (CodeBlock) and the MCP guide are client ones.
  */
-export function ApiDocs() {
-  const t = useT();
+export async function ApiDocs() {
+  const t = await getT();
   const panel = "/panel";
   return (
     <div className="docs">
