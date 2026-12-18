@@ -166,7 +166,7 @@ export interface DecisionNotice extends NoticeTarget {
   action: ApprovalDecision;
 }
 
-async function firstVerifiedEmail(clerkUserId: string): Promise<string | undefined> {
+export async function firstVerifiedEmail(clerkUserId: string): Promise<string | undefined> {
   try {
     return (await getVerifiedEmails(clerkUserId))[0];
   } catch (err) {

@@ -6,6 +6,7 @@ import { SearchSelect } from "../../../../../components/SearchSelect";
 import { LANGUAGE_OPTIONS } from "../../../../../lib/i18n";
 import { PhotoField } from "../../../../../components/PhotoField";
 import { useOrganizationSettings } from "../../../../../components/settings/OrganizationSettings";
+import { NameReviewNotice } from "../../../../../components/settings/NameReviewNotice";
 import { uploadAvatar } from "../../../../../lib/upload";
 import { useT } from "../../../../../components/I18n";
 import { filledWebsites, WebsitesField } from "../../../../../components/settings/WebsitesField";
@@ -21,6 +22,7 @@ export default function OrganizationProfilePage() {
   return (
     <section>
       <h2>{t("Perfil de la organización")}</h2>
+      <NameReviewNotice review={organization.nameReview} />
       <div className="perfil">
         <PhotoField
           name={organization.name}

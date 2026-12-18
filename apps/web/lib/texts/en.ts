@@ -2328,7 +2328,30 @@ export const en = {
   "El código venció.": "The code expired.",
   "Mostrar código QR": "Show QR code",
   "Mostrar otro código": "Show another code",
-
-
-
+  // lib/errors.ts, components/settings/NameReviewNotice.tsx, app/admin/names
+  "Ese nombre coincide con una marca conocida o una palabra ofensiva: para pedirlo necesitas un correo verificado en tu usuario.": "That name matches a well-known brand or an offensive word: to ask for it you need a verified email on your user.",
+  "Ese nombre necesita aprobación. Pídelo desde el panel de Mensaju.": "That name needs approval. Ask for it from the Mensaju panel.",
+  "Ese nombre ya se decidió. Recarga la página.": "That name was already decided. Reload the page.",
+  "No aprobamos el nombre que pediste": "We didn't approve the name you asked for",
+  "Nombre en revisión": "Name under review",
+  "Nombre: {0}": "Name: {0}",
+  "Enlace: /m/{0}": "Link: /m/{0}",
+  "Coincide con: {0}": "Matches: {0}",
+  "Sigues con el nombre y el enlace actuales. Puedes pedir otro.": "You keep your current name and link. You can ask for another one.",
+  "Como coincide con una marca conocida o una palabra ofensiva, lo aprueba el equipo de Mensaju. Mientras tanto sigues con el nombre y el enlace actuales.": "Because it matches a well-known brand or an offensive word, the Mensaju team approves it. Meanwhile you keep your current name and link.",
+  "Nota de quien lo revisó: {0}": "Note from the reviewer: {0}",
+  "Nombres": "Names",
+  "Rechazados": "Rejected",
+  "No pudimos cargar los nombres. Recarga la página.": "We couldn't load the names. Reload the page.",
+  "Nombres y enlaces que coinciden con una marca conocida o una palabra ofensiva. Hasta que los apruebes, la organización o la cuenta sigue con el nombre que tenía.": "Names and links that match a well-known brand or an offensive word. Until you approve them, the organization or account keeps the name it had.",
+  "No hay nombres por revisar.": "There are no names to review.",
+  "No hay nombres rechazados.": "There are no rejected names.",
+  "Pide llamarse: {0}": "Wants to be called: {0}",
+  "Pide el enlace: /m/{0}": "Wants the link: /m/{0}",
+  "Lo pidió {0} el {1}": "Asked for by {0} on {1}",
+  "Pedido el {0}": "Asked for on {0}",
+  "Nota para quien lo pidió (opcional)": "Note for whoever asked for it (optional)",
+  "Rechazar": "Reject",
+  "Aprobar": "Approve",
+  // components/ApiDocs.tsx
 };

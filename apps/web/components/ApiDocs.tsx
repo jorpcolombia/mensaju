@@ -1245,6 +1245,10 @@ function fromMensaju(rawBody, header, secret) {
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
             ["409 link_name_requires_verification", t("La organización aún no está verificada: su enlace es al azar.")],
             [
+              "403 name_needs_review",
+              t("El nombre o el enlace coincide con una marca conocida o una palabra ofensiva: pídelo desde el panel, donde lo aprueba el equipo de Mensaju."),
+            ],
+            [
               "409 broadcast_members_limit",
               <>{t.rich("La lista pasaría las personas que permite el plan, que vienen en {0}.", <code>limit</code>)}</>,
             ],

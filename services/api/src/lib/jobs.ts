@@ -1,9 +1,16 @@
 import { Queue, Worker, type JobsOptions } from "bullmq";
 import type { IdentifierType, Language, WebhookPayload } from "@messages/shared-types";
 import { env } from "../env.js";
-import type { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import type {
+  sendNameReviewDecisionEmail,
+  sendNameReviewRequestEmail,
+  sendReportEmail,
+  sendVerificationDecisionEmail,
+  sendVerificationRequestEmail,
+} from "./email.js";
 import { captureError } from "./errorTracking.js";
 import { logger } from "./logger.js";
+import type { NameDecisionNotice, NameReviewNotice } from "./nameReview.js";
 import type { PushPayload } from "./push.js";
 import { redis } from "./redis.js";
 import type { DecisionNotice, RequestNotice } from "./verification.js";
@@ -18,6 +25,12 @@ export interface Jobs {
   verificationRequestEmail: Parameters<typeof sendVerificationRequestEmail>[0];
   verificationDecision: DecisionNotice;
   verificationDecisionEmail: Parameters<typeof sendVerificationDecisionEmail>[0];
+  /** Tells the platform admins that a name waits for them, one `nameReviewRequestEmail` each. */
+  nameReviewRequest: NameReviewNotice;
+  nameReviewRequestEmail: Parameters<typeof sendNameReviewRequestEmail>[0];
+  /** Tells the owners what was decided about the name they asked for. */
+  nameReviewDecision: NameDecisionNotice;
+  nameReviewDecisionEmail: Parameters<typeof sendNameReviewDecisionEmail>[0];
   /** Tells the platform admins about a new report, one `reportEmail` each. */
   reportNotice: { reportId: string };
   reportEmail: Parameters<typeof sendReportEmail>[0];

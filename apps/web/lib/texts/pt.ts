@@ -2332,7 +2332,30 @@ export const pt: Record<ClientText, string> = {
   "El código venció.": "O código venceu.",
   "Mostrar código QR": "Mostrar código QR",
   "Mostrar otro código": "Mostrar outro código",
-
-
-
+  // lib/errors.ts, components/settings/NameReviewNotice.tsx, app/admin/names
+  "Ese nombre coincide con una marca conocida o una palabra ofensiva: para pedirlo necesitas un correo verificado en tu usuario.": "Esse nome coincide com uma marca conhecida ou uma palavra ofensiva: para pedi-lo você precisa de um e-mail verificado no seu usuário.",
+  "Ese nombre necesita aprobación. Pídelo desde el panel de Mensaju.": "Esse nome precisa de aprovação. Peça pelo painel do Mensaju.",
+  "Ese nombre ya se decidió. Recarga la página.": "Esse nome já foi decidido. Recarregue a página.",
+  "No aprobamos el nombre que pediste": "Não aprovamos o nome que você pediu",
+  "Nombre en revisión": "Nome em análise",
+  "Nombre: {0}": "Nome: {0}",
+  "Enlace: /m/{0}": "Link: /m/{0}",
+  "Coincide con: {0}": "Coincide com: {0}",
+  "Sigues con el nombre y el enlace actuales. Puedes pedir otro.": "Você continua com o nome e o link atuais. Pode pedir outro.",
+  "Como coincide con una marca conocida o una palabra ofensiva, lo aprueba el equipo de Mensaju. Mientras tanto sigues con el nombre y el enlace actuales.": "Como coincide com uma marca conhecida ou uma palavra ofensiva, a equipe do Mensaju precisa aprová-lo. Enquanto isso, você continua com o nome e o link atuais.",
+  "Nota de quien lo revisó: {0}": "Nota de quem analisou: {0}",
+  "Nombres": "Nomes",
+  "Rechazados": "Rejeitados",
+  "No pudimos cargar los nombres. Recarga la página.": "Não conseguimos carregar os nomes. Recarregue a página.",
+  "Nombres y enlaces que coinciden con una marca conocida o una palabra ofensiva. Hasta que los apruebes, la organización o la cuenta sigue con el nombre que tenía.": "Nomes e links que coincidem com uma marca conhecida ou uma palavra ofensiva. Até você aprová-los, a organização ou a conta continua com o nome que tinha.",
+  "No hay nombres por revisar.": "Não há nomes para analisar.",
+  "No hay nombres rechazados.": "Não há nomes rejeitados.",
+  "Pide llamarse: {0}": "Quer se chamar: {0}",
+  "Pide el enlace: /m/{0}": "Quer o link: /m/{0}",
+  "Lo pidió {0} el {1}": "Pedido por {0} em {1}",
+  "Pedido el {0}": "Pedido em {0}",
+  "Nota para quien lo pidió (opcional)": "Nota para quem pediu (opcional)",
+  "Rechazar": "Rejeitar",
+  "Aprobar": "Aprovar",
+  // components/ApiDocs.tsx
 };

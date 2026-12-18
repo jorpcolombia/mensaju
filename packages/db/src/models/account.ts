@@ -2,9 +2,11 @@ import { Schema, model, Types } from "mongoose";
 import {
   LANGUAGE_NAMES,
   PLAN_NAMES,
+  nameReviewSchema,
   planLimitsSchema,
   type ApprovalStatus,
   type Language,
+  type NameReviewDoc,
   type Plan,
   type PlanLimits,
 } from "./organization.js";
@@ -86,6 +88,10 @@ export interface AccountDoc {
   /** Agreed with an Enterprise customer. */
   planLimits?: PlanLimits;
   autoReplies?: AutoRepliesDoc;
+  /** A name or link waiting for (or refused by) a platform admin. */
+  nameReview?: NameReviewDoc;
+  /** Brands or words a platform admin let it use, besides its organization's. */
+  approvedNameTerms?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -117,6 +123,8 @@ const accountSchema = new Schema<AccountDoc>(
     plan: { type: String, enum: PLAN_NAMES, default: "free" },
     planLimits: { type: planLimitsSchema },
     autoReplies: { type: autoRepliesSchema },
+    nameReview: { type: nameReviewSchema },
+    approvedNameTerms: { type: [String], default: undefined },
   },
   { timestamps: true },
 );
@@ -125,6 +133,7 @@ accountSchema.index({ organizationId: 1 });
 // The public directory, by name.
 accountSchema.index({ name: 1, _id: 1 });
 accountSchema.index({ linkName: 1 }, { unique: true, sparse: true });
+accountSchema.index({ "nameReview.status": 1, "nameReview.requestedAt": 1 }, { sparse: true });
 accountSchema.index({ formerLinkNames: 1 }, { sparse: true });
 // A user can own at most one individual account.
 accountSchema.index(

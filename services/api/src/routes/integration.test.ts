@@ -212,6 +212,8 @@ vi.mock("../lib/email.js", () => {
     sendVerificationRequestEmail: capture("verification_request"),
     sendVerificationDecisionEmail: capture("verification_decision"),
     sendReportEmail: capture("report"),
+    sendNameReviewRequestEmail: capture("name_review_request"),
+    sendNameReviewDecisionEmail: capture("name_review_decision"),
   };
 });
 
@@ -5336,5 +5338,114 @@ describeDb("one way in, changing phone and QR", () => {
       expect((await request(app).post("/auth/qr/scan").send({ secret: "corto", device: "P" })).status).toBe(400);
       expect((await request(app).post("/auth/qr")).status).toBe(401);
     });
+  });
+});
+
+describeDb("names with a brand or an insult", () => {
+  const admin = auth("clerk:admin_1");
+  const reviews = async () => (await request(app).get("/admin/name-reviews").set(admin)).body.reviews;
+
+  async function newUser(name: string, email?: string) {
+    await db.User.create({ clerkUserId: `user_${name}`, displayName: name });
+    if (email) clerkEmails.set(`user_${name}`, [email]);
+    return auth(`clerk:user_${name}`);
+  }
+
+  it("asks for a verified email, then keeps the name for a platform admin", async () => {
+    const unverified = await newUser("nomail");
+    const refused = await request(app).post("/organizations").set(unverified).send({ name: "Bancolombia" });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("email_not_verified");
+    expect(await db.Organization.countDocuments()).toBe(0);
+    // Ordinary names need nothing.
+    expect((await request(app).post("/organizations").set(unverified).send({ name: "Panadería Norte" })).status).toBe(201);
+
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    const owner = await newUser("owner", "owner@example.com");
+    const created = await request(app).post("/organizations").set(owner).send({ name: "B4nc0lombia Oficial" });
+    expect(created.status).toBe(201);
+    const { organization } = created.body;
+    expect(organization.name).toBe("Organización nueva");
+    expect(organization.nameReview).toMatchObject({ name: "B4nc0lombia Oficial", terms: ["Bancolombia"], status: "pending" });
+    await vi.waitFor(() =>
+      expect(sentEmails.find((e) => e.kind === "name_review_request")).toMatchObject({ to: "reviewer@example.com" }),
+    );
+
+    // Saving the profile with the name it has keeps the request.
+    await request(app).patch(`/organizations/${organization.id}`).set(owner).send({ name: "Organización nueva", description: "Banco" });
+    expect((await db.Organization.findById(organization.id))!.nameReview?.status).toBe("pending");
+
+    expect((await request(app).get("/admin/name-reviews").set(owner)).status).toBe(403);
+    const waiting = await reviews();
+    expect(waiting.map((r: { kind: string }) => r.kind).sort()).toEqual(["account", "organization"]);
+
+    clerkEmails.set("user_owner", ["owner@example.com"]);
+    const approved = await request(app).post(`/admin/name-reviews/organizations/${organization.id}/approve`).set(admin).send({});
+    expect(approved.status).toBe(200);
+    const org = await db.Organization.findById(organization.id);
+    expect(org!.name).toBe("B4nc0lombia Oficial");
+    expect(org!.nameReview).toBeUndefined();
+    // Its first account waited for the same brand, which the organization has now.
+    const [account] = await db.Account.find({ organizationId: organization.id });
+    expect(account!.name).toBe("B4nc0lombia Oficial");
+    expect(account!.nameReview).toBeUndefined();
+    expect(await reviews()).toEqual([]);
+    await vi.waitFor(() =>
+      expect(sentEmails.find((e) => e.kind === "name_review_decision")).toMatchObject({ to: "owner@example.com", action: "approve" }),
+    );
+
+    // An approved brand stays approved for the organization and its accounts.
+    const renamed = await request(app).patch(`/accounts/${account!._id}`).set(owner).send({ name: "Bancolombia Pagos" });
+    expect(renamed.body.account.name).toBe("Bancolombia Pagos");
+    expect(renamed.body.account.nameReview).toBeUndefined();
+  });
+
+  it("holds a rename until it is decided, and a rejection until another name is asked for", async () => {
+    const { account, token } = await makeOrg("approved");
+    clerkEmails.set("user_Acme", ["acme@example.com"]);
+    const held = await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ name: "Nequi Soporte" });
+    expect(held.status).toBe(200);
+    expect(held.body.account.name).toBe("Acme support");
+    expect(held.body.account.nameReview).toMatchObject({ name: "Nequi Soporte", terms: ["Nequi"] });
+
+    await request(app).post(`/admin/name-reviews/accounts/${account._id}/reject`).set(admin).send({ note: "No es Nequi" });
+    const rejected = (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
+    expect(rejected.name).toBe("Acme support");
+    expect(rejected.nameReview).toMatchObject({ status: "rejected", decisionNote: "No es Nequi" });
+    expect((await request(app).post(`/admin/name-reviews/accounts/${account._id}/approve`).set(admin).send({})).status).toBe(409);
+    expect(await reviews()).toEqual([]);
+
+    const renamed = await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ name: "Acme ayuda" });
+    expect(renamed.body.account.name).toBe("Acme ayuda");
+    expect(renamed.body.account.nameReview).toBeUndefined();
+  });
+
+  it("holds an insult and a personal account's link too", async () => {
+    const owner = await newUser("solo", "solo@example.com");
+    const created = await request(app).post("/accounts/individual").set(owner).send({ name: "Los hijueputas" });
+    expect(created.body.account.name).toBe("Cuenta nueva");
+    expect(created.body.account.nameReview.terms).toContain("hijueputa");
+    const id = created.body.account.id;
+
+    const linked = await request(app).patch(`/accounts/${id}`).set(owner).send({ linkName: "rappi-domicilios" });
+    expect(linked.status).toBe(200);
+    expect(linked.body.account.linkName).toBeUndefined();
+    expect(linked.body.account.nameReview).toMatchObject({ name: "Los hijueputas", linkName: "rappi-domicilios" });
+
+    await request(app).post(`/admin/name-reviews/accounts/${id}/approve`).set(admin).send({});
+    const account = await db.Account.findById(id);
+    expect(account!.name).toBe("Los hijueputas");
+    expect(account!.linkName).toBe("rappi-domicilios");
+  });
+
+  it("refuses such a name through an API token, which has no email to check", async () => {
+    const { account, token } = await makeOrg("approved");
+    const secret = (
+      await request(app).post(`/accounts/${account._id}/tokens`).set(auth(token)).send({ name: "srv", scopes: ["profile:write"] })
+    ).body.secret as string;
+    const refused = await request(app).patch("/account").set(auth(secret)).send({ name: "Mercado Libre" });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("name_needs_review");
+    expect((await db.Account.findById(account._id))!.name).toBe("Acme support");
   });
 });

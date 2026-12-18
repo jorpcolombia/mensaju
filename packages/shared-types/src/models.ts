@@ -5,6 +5,24 @@ export type ObjectIdString = string;
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "suspended";
 
+/**
+ * A name or public link that matched a well-known brand or an insult. It is not used until a
+ * platform admin approves it; meanwhile the organization or account keeps its current one.
+ */
+export interface NameReview {
+  /** The name asked for. */
+  name?: string;
+  /** The public link asked for (accounts only). */
+  linkName?: string;
+  /** The brands or words it matched. */
+  terms: string[];
+  /** A rejected one stays until another name is asked for, so its note can be read. */
+  status: "pending" | "rejected";
+  requestedAt: string;
+  decisionNote?: string;
+  decidedAt?: string;
+}
+
 export interface Organization {
   id: ObjectIdString;
   name: string;
@@ -24,6 +42,8 @@ export interface Organization {
   /** The reviewer note of the latest admin decision. */
   decisionNote?: string;
   decidedAt?: string;
+  /** A name waiting for a platform admin, or refused by one. */
+  nameReview?: NameReview;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,6 +109,8 @@ export interface Account {
   /** The reviewer note of the latest admin decision. */
   decisionNote?: string;
   decidedAt?: string;
+  /** A name or link waiting for a platform admin, or refused by one. */
+  nameReview?: NameReview;
   createdAt: string;
   updatedAt: string;
 }

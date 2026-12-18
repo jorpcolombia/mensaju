@@ -134,6 +134,18 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `POST /organizations/:id/verification`, `POST /accounts/:id/verification`.
 - **Código:** `lib/verification.ts`, modelo `approvalAuditLog`.
 
+### Nombres con marcas o insultos
+- **Qué hace:** un nombre de organización o de cuenta, o el nombre del enlace de una cuenta (el canal, en las de una organización), que coincide con una marca conocida de Latinoamérica o del mundo o con un insulto, no se usa hasta que lo aprueba un administrador de la plataforma. Mientras tanto la organización o la cuenta sigue con el nombre y el enlace que tenía; una nueva se llama «Organización nueva» o «Cuenta nueva».
+- **Reglas:**
+  - Para pedir uno de esos nombres hace falta un correo verificado en el usuario (`403 email_not_verified`); una clave de API no puede pedirlo (`403 name_needs_review`).
+  - La comparación ignora tildes, mayúsculas, separadores, letras repetidas y números en lugar de letras (`B4nc0l0mb1a`). Los insultos y las marcas cortas cuentan solo como palabra completa.
+  - Se avisa por correo a los administradores de la plataforma, y la decisión llega por correo a los dueños, con su nota. Un nombre rechazado se ve en el perfil hasta que se pide otro.
+  - Una marca aprobada queda aprobada para esa organización y sus cuentas; al aprobar el nombre de una organización también se aplica el de las cuentas que esperaban la misma marca.
+  - La lista está en `config/restrictedNames.ts` (unas 400 marcas y 150 insultos en español, portugués e inglés).
+- **Web:** el aviso sale en el perfil de la organización, en el de la cuenta y en su enlace; se decide en `/admin/names`.
+- **API:** `GET /admin/name-reviews?status=pending|rejected`, `POST /admin/name-reviews/{organizations,accounts}/:id/{approve,reject}`. `nameReview` en `Organization` y `Account`.
+- **Código:** `lib/nameReview.ts`, `lib/restrictedNames.ts`, `config/restrictedNames.ts`.
+
 ### Planes
 - **Qué hace:** cada organización, o cada cuenta personal, tiene un plan que limita lo que envía el equipo.
 
@@ -529,9 +541,10 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Asigna planes, con límites propios para Enterprise.
   - Retira stickers que incumplen las reglas.
   - Revisa las cuentas reportadas, y descarta el reporte o actúa.
+  - Aprueba o rechaza los nombres y enlaces que coinciden con una marca o un insulto (`/admin/names`).
   - Muestra el registro de auditoría de solicitudes, decisiones y cambios de plan.
   - Busca en un solo cuadro (`/admin/search`) organizaciones, cuentas personales y de organizaciones, y reportes: por nombre, enlace, sitio web, nombre del dueño, nota del reporte o id.
-- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `GET /admin/search?q=`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
+- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `GET /admin/search?q=`, `GET /admin/name-reviews`, `POST /admin/name-reviews/{organizations,accounts}/:id/{approve,reject}`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
 - **Código:** `routes/admin.ts`, `lib/verification.ts`, `lib/reports.ts`.
 
 ---
