@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Ties this phone's Firebase token to whoever is signed in (`POST /devices/register`), so the server
@@ -49,11 +50,17 @@ class PushRegistrar(
         sessions.pushToken = token
     }
 
-    /** Before signing out, while the session can still prove whose token it is. */
+    /**
+     * Before signing out, while the session can still prove whose token it is. That call fails when the
+     * session already expired (a 401 signs out), so the token is also deleted in Firebase: the server's
+     * next push to it fails and it forgets it, and this phone stops getting the old session's messages.
+     */
     suspend fun unregister() {
-        val token = sessions.pushToken ?: return
-        runCatching { api.unregisterDevice(token) }
+        sessions.pushToken?.let { token -> runCatching { api.unregisterDevice(token) } }
         sessions.pushToken = null
+        if (!available) return
+        runCatching { withTimeoutOrNull(10_000) { FirebaseMessaging.getInstance().deleteToken().await() } }
+            .onFailure { Log.w(TAG, "Could not delete the push token", it) }
     }
 
     private companion object {

@@ -22,6 +22,7 @@ import com.mensaju.app.push.firebaseConfigured
 import com.mensaju.app.realtime.Realtime
 import com.mensaju.app.ui.conversationTitle
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -168,10 +169,18 @@ class AppContainer(private val context: Context) {
         sessions.signInStaff()
     }
 
+    private val signingOut = AtomicBoolean(false)
+
+    /** Once at a time: several calls failing with 401 together all ask for it. */
     suspend fun signOut() {
-        push.unregister()
-        if (sessions.session.value == Session.Staff) runCatching { staffAuth.signOut() }
-        notifier.clearAll()
-        sessions.clear()
+        if (!signingOut.compareAndSet(false, true)) return
+        try {
+            push.unregister()
+            if (sessions.session.value == Session.Staff) runCatching { staffAuth.signOut() }
+            notifier.clearAll()
+            sessions.clear()
+        } finally {
+            signingOut.set(false)
+        }
     }
 }

@@ -93,6 +93,7 @@ class Api(
         val url = "$baseUrl/api$path".toHttpUrl().newBuilder().apply {
             query.forEach { (key, value) -> if (value != null) addQueryParameter(key, value) }
         }.build()
+        val auth = authorization()
         val request = Request.Builder()
             .url(url)
             .method(method, body?.toRequestBody(JSON))
@@ -100,7 +101,7 @@ class Api(
             .header("Cookie", "lang=$language")
             // Which build is calling: installed apps lag behind the server, and this is how it can tell.
             .header("User-Agent", USER_AGENT)
-            .apply { authorization()?.let { header("Authorization", "Bearer $it") } }
+            .apply { auth?.let { header("Authorization", "Bearer $it") } }
             .build()
         return withContext(Dispatchers.IO) {
             http.newCall(request).await().use { response ->
@@ -108,7 +109,8 @@ class Api(
                 if (!response.isSuccessful) {
                     val error = runCatching { json.decodeFromString<ApiErrorBody>(text) }.getOrNull()
                     val code = error?.error ?: "http_${response.code}"
-                    if (response.code == 401 && (fixedToken != null || sessions.session.value is Session.Customer)) onUnauthorized()
+                    // Only for the token still in use: an answer to an older one (already replaced, or signed out) changes nothing.
+                    if (response.code == 401 && (fixedToken != null || (auth != null && (sessions.session.value as? Session.Customer)?.token == auth))) onUnauthorized()
                     if (response.code == 426 && code == "app_outdated") {
                         onOutdated(runCatching { json.decodeFromString<AppOutdatedBody>(text).updateUrl }.getOrNull())
                     }
