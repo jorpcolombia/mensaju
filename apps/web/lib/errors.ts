@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import type { T, Text } from "./i18n";
 
 /** API error codes (and the thrown messages of `lib/upload.ts`) in the reader's words. */
@@ -109,13 +110,31 @@ const MESSAGES: [code: string, text: Text][] = [
   [" 404 ", "No lo encontramos, o no tienes acceso."],
 ];
 
+/** What a status means when its code has no text of its own. */
+const BY_STATUS: Record<number, Text> = {
+  429: "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.",
+  403: "No tienes permiso para hacer esto.",
+  404: "No lo encontramos, o no tienes acceso.",
+};
+
+const BY_CODE = new Map(MESSAGES.filter(([code]) => /^\w+$/.test(code)));
+
 export function friendlyError(
   t: T,
   err: unknown,
   fallback = t("Algo falló de nuestro lado. Inténtalo de nuevo."),
 ): string {
+  // The API's code, the codes of a refused request's fields, and Clerk's, which carry theirs apart.
+  if (err instanceof ApiError) {
+    for (const code of [err.code, ...(err.issues ?? []).map((issue) => issue.message)]) {
+      const text = BY_CODE.get(code);
+      if (text) return t(text);
+    }
+    const byStatus = BY_STATUS[err.status];
+    if (byStatus) return t(byStatus);
+  }
   const { errors, code } = (err ?? {}) as { errors?: { code: string }[]; code?: string };
-  // Clerk's errors carry their code apart from the message.
+  // Anything else (Clerk's errors, the thrown messages of lib/upload.ts, a message kept as text): by its words.
   const raw = [(err as Error)?.message ?? err, code, ...(errors ?? []).map((e) => e.code)].join(" ");
   const known = MESSAGES.find(([code]) => matches(raw, code));
   return known ? t(known[1]) : fallback;

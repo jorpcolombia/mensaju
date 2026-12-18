@@ -11,7 +11,7 @@ import type {
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError } from "../lib/api";
 import { useCustomerSession } from "../lib/customerAuth";
 import { mergeLoaded, withConversation } from "../lib/conversationList";
 import { reportDelivered } from "../lib/delivered";
@@ -94,7 +94,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
         setDirectory(dir.accounts);
         setLoaded(true);
       } catch (err) {
-        if (String(err).includes(" 401 ")) {
+        if (isApiError(err, 401)) {
           // An expired or revoked session: send the customer back to sign in.
           signOut();
           router.replace("/login");

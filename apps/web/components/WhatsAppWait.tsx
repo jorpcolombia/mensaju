@@ -2,7 +2,7 @@
 
 import type { WhatsAppLogin, WhatsAppLoginStatusResponse } from "@messages/shared-types";
 import { useEffect, useRef } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiError, apiFetch } from "../lib/api";
 import { useT } from "./I18n";
 
 const CHECK_EVERY_MS = 3000;
@@ -44,7 +44,7 @@ export function WhatsAppWait({
         }
       } catch (err) {
         // Anything else may be the connection, so it keeps trying.
-        if (!done && String(err).includes("login_expired")) {
+        if (!done && err instanceof ApiError && err.code === "login_expired") {
           done = true;
           latest.current.onExpired();
         }

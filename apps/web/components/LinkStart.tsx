@@ -3,7 +3,7 @@
 import type { LinkVisitInput, StartConversationResponse } from "@messages/shared-types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiFetch } from "../lib/api";
+import { apiFetch, isApiError } from "../lib/api";
 import { clearCustomerSession, useCustomerSession } from "../lib/customerAuth";
 import { startDraft } from "../lib/drafts";
 import { friendlyError } from "../lib/errors";
@@ -50,7 +50,7 @@ export function LinkStart({
       router.push(receivedHref(conversation.id));
     } catch (err) {
       setBusy(false);
-      if (String(err).includes(" 401 ")) {
+      if (isApiError(err, 401)) {
         clearCustomerSession();
         setSignedIn(false);
       } else {
