@@ -39,6 +39,11 @@
       "PowerShell(git add *)",
       "PowerShell(git commit *)"
     ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)"
+    ],
     "ask": [
       "Bash(pnpm test:e2e *)",
       "Bash(git push *)",

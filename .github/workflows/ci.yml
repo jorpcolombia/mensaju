@@ -5,15 +5,29 @@ on:
     branches: [main, develop]
   pull_request:
 
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Next.js inlines NEXT_PUBLIC_* vars at build time and the Clerk
+      # provider throws during prerender if it's unset — a placeholder
+      # is sufficient for CI since no real Clerk calls happen at build
+      # time. Deploys must supply the real key as a build-time secret.
+      # Job-wide because the web's typecheck runs `next build` first (for the
+      # route types it generates), and the same env lets Build reuse it from
+      # turbo's cache.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIta2V5LmNsZXJrLmFjY291bnRzLmRldiQ
     steps:
       - uses: actions/checkout@v4
 
+      # Reads the version from `packageManager` in package.json.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.20.0
 
       - uses: actions/setup-node@v4
         with:
@@ -23,6 +37,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high
+
+      # Turbo's local cache: unchanged workspaces skip build/lint/typecheck/test.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - name: mongodb-memory-server version
+        id: mms
+        working-directory: services/api
+        run: echo "version=$(node -p "require('mongodb-memory-server/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # mongodb-memory-server downloads mongod (~100 MB) to ~/.cache/mongodb-binaries on the
+      # first test run; the binary depends only on the mongodb-memory-server version.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ steps.mms.outputs.version }}
+
       - name: Lint
         run: pnpm lint
 
@@ -31,12 +67,6 @@ jobs:
 
       - name: Build
         run: pnpm build
-        env:
-          # Next.js inlines NEXT_PUBLIC_* vars at build time and the Clerk
-          # provider throws during prerender if it's unset — a placeholder
-          # is sufficient for CI since no real Clerk calls happen at build
-          # time. Deploys must supply the real key as a build-time secret.
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIta2V5LmNsZXJrLmFjY291bnRzLmRldiQ
 
       - name: Test
         run: pnpm test
