@@ -61,6 +61,7 @@ export function ThreadSearch({
   const found = matches && (matches.length ? t("{0} de {1}", index + 1, matches.length) : t("Sin resultados"));
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and Enter from any of its fields
     <div
       className="buscar-hilo"
       role="search"

@@ -41,6 +41,10 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - The full Content-Security-Policy is built per request in `middleware.ts` from `lib/contentSecurityPolicy.ts`: a nonce that Next.js puts on its own inline scripts (it reads it from the request header), the SHA-256 of `THEME_SCRIPT` (computed from the source, so editing the script needs nothing else), `'strict-dynamic'`, and the hosts of Clerk (the Frontend API decoded from the publishable key, `*.clerk.accounts.dev`, `img.clerk.com`), Ably, S3/R2, KLIPY and Turnstile. A new external host (a script, an image, a `fetch`, a frame) must be added there.
 - It goes out as `Content-Security-Policy-Report-Only`: browsers only log what it would block. To enforce it, open the main pages (login with Google and phone, inbox with a voice note, photo, GIF and location, settings, `/admin`, `/docs`) in production with the console open, add whatever was reported, and then rename `CSP_HEADER` in `middleware.ts` to `Content-Security-Policy`. An `S3_ENDPOINT` on a host other than AWS or R2 needs its host added first.
 
+## Lint
+
+- The root `eslint.config.mjs` applies, to `apps/web`, React's hook rules, `jsx-a11y`'s recommended rules and Next.js's (`@next/eslint-plugin-next`, core web vitals). Rules that don't fit the app are turned off there with the reason (captions on people's media, autoFocus in what was just opened, `next/image` for uploads); a single exception goes on its line with `-- reason`.
+
 ## Tests
 
 - Unit tests run with vitest in Node (`pnpm --filter @messages/web test`, and in `pnpm test`/CI through turbo); they sit beside what they test as `*.test.ts` (`vitest.config.mts`). They cover the logic that has no screen: `messageList`, `conversationList`, `outbox` (with `apiFetch` and the upload mocked), `errors`, `peopleImport`, `contentSecurityPolicy` and `parseRichText` (rendered with `react-dom/server`). There are no component tests in a browser; the end-to-end suite (`packages/e2e`) covers the pages.

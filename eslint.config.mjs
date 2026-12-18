@@ -1,6 +1,8 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import nextPlugin from "@next/eslint-plugin-next";
 import prettierConfig from "eslint-config-prettier";
 
 export default tseslint.config(
@@ -41,11 +43,36 @@ export default tseslint.config(
     languageOptions: { globals: { Buffer: "readonly", console: "readonly", process: "readonly", URL: "readonly" } },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
+    files: ["apps/web/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+    },
+  },
+  {
+    files: ["apps/web/**/*.{ts,tsx}"],
+    ...jsxA11y.flatConfigs.recommended,
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // Voice notes and videos are what people send each other: there are no captions to give them.
+      "jsx-a11y/media-has-caption": "off",
+      // autoFocus is only used in what the person just opened (a dialog, a menu, the search, the code
+      // field after asking for a code), where moving the focus there is what they expect.
+      "jsx-a11y/no-autofocus": "off",
+    },
+  },
+  {
+    files: ["apps/web/**/*.{ts,tsx,js,mjs}"],
+    plugins: { "@next/next": nextPlugin },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs["core-web-vitals"].rules,
+      // Images are people's uploads (presigned S3/R2 links, blob: while sending), KLIPY's and Clerk's:
+      // next/image would proxy and resize each through this server for no gain.
+      "@next/next/no-img-element": "off",
+      // It checks links against a pages/ directory; the web only has app/ routes.
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
 );

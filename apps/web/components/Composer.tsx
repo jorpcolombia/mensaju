@@ -292,6 +292,7 @@ export function Composer({
           }}
         />
       ) : (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from any of its fields closes the panel or the reply
         <form
           className="redactar"
           onSubmit={(e) => {

@@ -127,6 +127,7 @@ export function SearchSelect({
           <div className="buscable-lista">
             <ul ref={listRef} id={`${id}-lista`} role="listbox" aria-label={label}>
               {shown.map((option, i) => (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the keyboard stays in the search field, which moves through the options (aria-activedescendant)
                 <li
                   key={option.value}
                   id={`${id}-${option.value}`}
