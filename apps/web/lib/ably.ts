@@ -4,8 +4,10 @@ import { API_BASE_URL } from "./api";
 // client-component build (a known upstream parse issue in recent ably-js
 // releases), so we load it from Ably's CDN at runtime instead of bundling
 // the npm package — this is also Ably's own documented approach for plain
-// browser usage.
-const ABLY_CDN_URL = "https://cdn.ably.com/lib/ably.min-3.js";
+// browser usage. The exact version is pinned and checked (Subresource Integrity), so a change on the CDN
+// can't run in our pages; how to move to a newer one is in apps/web/CLAUDE.md.
+const ABLY_CDN_URL = "https://cdn.ably.com/lib/ably.min-3.3.0.js";
+const ABLY_SRI = "sha384-hFyDrEjj2ztWwUZiLBx6nrlRfTQXepgMSrAZtSIEdgyRuEPV9yOSh7Oc/9XwMWqa";
 
 declare global {
   interface Window {
@@ -45,9 +47,16 @@ function loadAblySdk(): Promise<void> {
     sdkPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = ABLY_CDN_URL;
+      script.integrity = ABLY_SRI;
+      script.crossOrigin = "anonymous";
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load Ably SDK"));
+      script.onerror = () => {
+        // Let the next attempt try again instead of failing forever.
+        sdkPromise = null;
+        script.remove();
+        reject(new Error("Failed to load Ably SDK"));
+      };
       document.head.appendChild(script);
     });
   }

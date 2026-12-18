@@ -27,7 +27,8 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - `POST /conversations/:id/read` is only called while the tab is visible. Inboxes report `POST /conversations/delivered` for unread threads each time they load (`lib/delivered.ts`).
 - `lib/upload.ts` shrinks photos before sending, which also drops their location data. File limits and accepted document types come from `packages/shared-types/src/limits.ts`, shared with the API.
 - `AttachmentView` renews a download link that is missing or expired.
-- Ably: the browser loads the v3 device build from Ably's CDN and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
+- Ably: the browser loads the v3 device build from Ably's CDN, at an exact version with its SRI hash (`ABLY_CDN_URL` and `ABLY_SRI` in `lib/ably.ts`), and only subscribes; it asks `POST /ably/token` for one open conversation (`conversationId`) or for notifications only (`null`). "En línea" is Ably presence on the open conversation.
+- To move Ably to a newer version: read the version in the first lines of `https://cdn.ably.com/lib/ably.min-3.js`, download `https://cdn.ably.com/lib/ably.min-3.<x>.<y>.js`, hash it with `openssl dgst -sha384 -binary <file> | openssl base64 -A`, and set both constants; check in the browser that realtime and presence still work (a wrong hash blocks the script and live updates stop).
 - Web Push uses the service worker in `public/sw.js`.
 
 ## Security headers
