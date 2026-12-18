@@ -1,4 +1,5 @@
 import type { Server } from "node:http";
+import type { Request, Response } from "express";
 import { disconnectDb, pingDb } from "@messages/db";
 import { redis } from "./redis.js";
 
@@ -21,6 +22,15 @@ export async function isHealthy(): Promise<boolean> {
     console.error("[health]", err);
     return false;
   }
+}
+
+/**
+ * `GET /health` and `GET /api/health`: 200 only while MongoDB and Redis answer, 503 otherwise. Both
+ * are this one, so a monitor pointed at either sees the truth.
+ */
+export async function healthCheck(_req: Request, res: Response): Promise<void> {
+  const ok = await isHealthy();
+  res.status(ok ? 200 : 503).json({ ok });
 }
 
 /** Answers the requests at hand, finishes the jobs at hand and lets go of the databases, in that order. */

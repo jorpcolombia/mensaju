@@ -6,7 +6,7 @@ import { createApp } from "./app.js";
 import { env } from "./env.js";
 import { jobHandlers } from "./lib/jobHandlers.js";
 import { startWorker } from "./lib/jobs.js";
-import { isHealthy, shutDown } from "./lib/lifecycle.js";
+import { healthCheck, shutDown } from "./lib/lifecycle.js";
 import { setPushTransport } from "./lib/push.js";
 import { createPushTransport } from "./lib/pushTransports.js";
 
@@ -31,10 +31,7 @@ async function main() {
   await web.prepare();
 
   const server = express();
-  server.get("/health", async (_req, res) => {
-    const ok = await isHealthy();
-    res.status(ok ? 200 : 503).json({ ok });
-  });
+  server.get("/health", healthCheck);
   // REST API under /api (also used by the mobile apps); everything else is the web app.
   server.use("/api", createApp());
   server.all("*", (req, res) => handleWeb(req, res));

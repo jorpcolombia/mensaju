@@ -2,7 +2,6 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { pinoHttp } from "pino-http";
-import { APP_NAME } from "@messages/shared-types";
 import { env } from "./env.js";
 import { authRouter } from "./routes/auth.js";
 import { webhooksRouter } from "./routes/webhooks.js";
@@ -29,6 +28,7 @@ import { linkVisitsRouter } from "./routes/linkVisits.js";
 import { appConfigRouter } from "./routes/appConfig.js";
 import { rejectOutdatedApps } from "./lib/appVersion.js";
 import { errorHandler } from "./lib/errorHandler.js";
+import { healthCheck } from "./lib/lifecycle.js";
 import { authRateLimit, generalRateLimit } from "./lib/httpRateLimit.js";
 
 export function createApp(): Express {
@@ -50,9 +50,8 @@ export function createApp(): Express {
   app.use("/mcp", mcpRouter);
   app.use(generalRateLimit);
 
-  app.get("/health", (_req, res) => {
-    res.json({ ok: true, service: `${APP_NAME} API` });
-  });
+  // The same check as /health at the root: MongoDB and Redis must answer.
+  app.get("/health", healthCheck);
 
   // Before the version check: builds too old to be served still read it, to tell their user to update.
   app.use("/app-config", appConfigRouter);

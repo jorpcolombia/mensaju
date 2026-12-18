@@ -32,6 +32,7 @@ Some endpoints (conversations, messages, Ably token issuance) are shared between
 
 Routes live in `routes/*` and are mounted in [app.ts](src/app.ts) (the whole app is mounted under `/api` by `server.ts`):
 
+- `GET /health` (at the root, outside `/api`) and `GET /api/health` are the same check (`healthCheck` in `lib/lifecycle.ts`): 200 `{ ok: true }` only while MongoDB and Redis answer, 503 otherwise.
 - `GET /app-config` (`routes/appConfig.ts`) is public and mounted before `rejectOutdatedApps` (`lib/appVersion.ts`), which answers `426 app_outdated` to every other call from an Android build whose `User-Agent` versionCode is below `ANDROID_MIN_VERSION_CODE`. Other clients are never affected.
 - `GET /accounts/directory` is public (customers browse approved accounts) and is declared before the authenticated `/accounts/:id` routes.
 - `webhooks` is mounted **before** `express.json()` because signature verification needs the raw request body — keep any new webhook-style route above the JSON body parser.

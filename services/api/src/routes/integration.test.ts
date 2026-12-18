@@ -21,8 +21,13 @@ const store = vi.hoisted(() => new Map<string, string>());
 /** Redis sets: who was written to this month. */
 const contacts = vi.hoisted(() => new Map<string, Set<string>>());
 
+const redisDown = vi.hoisted(() => ({ on: false }));
 vi.mock("../lib/redis.js", () => ({
   redis: {
+    ping: async () => {
+      if (redisDown.on) throw new Error("redis down");
+      return "PONG";
+    },
     get: async (k: string) => store.get(k) ?? null,
     set: async (k: string, v: string) => {
       store.set(k, v);
@@ -294,6 +299,7 @@ beforeEach(async () => {
   store.clear();
   contacts.clear();
   queueDown.on = false;
+  redisDown.on = false;
   clerkEmails.clear();
   clerkProfiles.clear();
   sentEmails.length = 0;
@@ -533,6 +539,17 @@ describeDb("access control", () => {
   it("rejects unauthenticated requests", async () => {
     const res = await request(app).get("/conversations");
     expect(res.status).toBe(401);
+  });
+});
+
+describeDb("health", () => {
+  it("checks MongoDB and Redis under /api too", async () => {
+    const ok = await request(app).get("/health");
+    expect([ok.status, ok.body]).toEqual([200, { ok: true }]);
+    redisDown.on = true;
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const down = await request(app).get("/health");
+    expect([down.status, down.body]).toEqual([503, { ok: false }]);
   });
 });
 
@@ -4449,6 +4466,7 @@ describeDb("deleting a customer's data with the queue down", () => {
     expect((await request(app).get("/conversations?requests=true").set(auth(customer))).status).toBe(200);
 
     queueDown.on = false;
+  redisDown.on = false;
     expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(204);
     await vi.waitFor(async () => expect(await db.Conversation.countDocuments()).toBe(0));
     expect(await db.Customer.countDocuments()).toBe(0);
