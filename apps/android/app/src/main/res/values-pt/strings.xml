@@ -100,6 +100,14 @@
     <string name="muted">Silenciada</string>
     <string name="my_data">Meus dados</string>
     <string name="my_data_explanation">Privacidade, baixar ou apagar seus dados (na web)</string>
+    <string name="delete_data_title">Apague seus dados</string>
+    <string name="delete_data_body">Apagamos seus telefones e e-mails e suas conversas com todas as contas e os arquivos delas, também para essas contas. Não dá para desfazer.</string>
+    <string name="delete_data_note">As denúncias que você fez continuam, sem seus dados. Se uma conta voltar a escrever para você, chegará como uma nova solicitação.</string>
+    <string name="delete_data_understand">Entendo que isto apaga todas as minhas mensagens</string>
+    <string name="delete_data_button">Apagar meus dados</string>
+    <string name="delete_data_busy">Apagando…</string>
+    <string name="delete_data_failed">Não conseguimos apagar seus dados. Tente novamente.</string>
+    <string name="privacy_policy">Política de dados</string>
     <string name="new_conversation">Nova conversa</string>
     <string name="no_archived">Você não tem conversas arquivadas.</string>
     <string name="no_camera">Não encontramos uma câmera neste telefone.</string>

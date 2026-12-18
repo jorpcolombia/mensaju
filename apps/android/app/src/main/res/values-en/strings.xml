@@ -100,6 +100,14 @@
     <string name="muted">Muted</string>
     <string name="my_data">My data</string>
     <string name="my_data_explanation">Privacy, download or delete your data (on the web)</string>
+    <string name="delete_data_title">Delete your data</string>
+    <string name="delete_data_body">We delete your phone numbers and emails, and your conversations with every account and their files, for those accounts too. It can\'t be undone.</string>
+    <string name="delete_data_note">The reports you made stay, without your data. If an account writes to you again, it will arrive as a new request.</string>
+    <string name="delete_data_understand">I understand this deletes all my messages</string>
+    <string name="delete_data_button">Delete my data</string>
+    <string name="delete_data_busy">Deleting…</string>
+    <string name="delete_data_failed">We couldn\'t delete your data. Try again.</string>
+    <string name="privacy_policy">Data policy</string>
     <string name="new_conversation">New conversation</string>
     <string name="no_archived">You have no archived conversations.</string>
     <string name="no_camera">We couldn\'t find a camera on this phone.</string>

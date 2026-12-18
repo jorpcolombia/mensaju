@@ -101,6 +101,14 @@
     <string name="muted">Silenciada</string>
     <string name="my_data">Mis datos</string>
     <string name="my_data_explanation">Privacidad, descargar o borrar tus datos (en la web)</string>
+    <string name="delete_data_title">Borra tus datos</string>
+    <string name="delete_data_body">Borramos tus teléfonos y correos, tus conversaciones con todas las cuentas y sus archivos, también para esas cuentas. No se puede deshacer.</string>
+    <string name="delete_data_note">Los reportes que hiciste se quedan, sin tus datos. Si una cuenta vuelve a escribirte, te llegará como una solicitud nueva.</string>
+    <string name="delete_data_understand">Entiendo que esto borra todos mis mensajes</string>
+    <string name="delete_data_button">Borrar mis datos</string>
+    <string name="delete_data_busy">Borrando…</string>
+    <string name="delete_data_failed">No pudimos borrar tus datos. Inténtalo de nuevo.</string>
+    <string name="privacy_policy">Política de datos</string>
     <string name="new_conversation">Nueva conversación</string>
     <string name="no_archived">No tienes conversaciones archivadas.</string>
     <string name="no_camera">No encontramos una cámara en este teléfono.</string>

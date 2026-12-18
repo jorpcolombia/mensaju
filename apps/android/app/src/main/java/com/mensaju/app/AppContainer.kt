@@ -15,6 +15,7 @@ import com.mensaju.app.data.ownCustomerFrom
 import com.mensaju.app.data.Session
 import com.mensaju.app.data.SessionStore
 import com.mensaju.app.data.conversation
+import com.mensaju.app.data.deleteCustomerData
 import com.mensaju.app.data.translatePreview
 import com.mensaju.app.push.Notifier
 import com.mensaju.app.push.PushRegistrar
@@ -177,6 +178,15 @@ class AppContainer(private val context: Context) {
         withTimeoutOrNull(10_000) { while (staffAuth.token() == null) delay(200) }
         if (own != null) ownCustomer.value = OwnCustomer.Ready(own.token, own.customer.id)
         sessions.signInStaff()
+    }
+
+    /**
+     * A customer deletes everything Mensaju keeps of them (`DELETE /customers/me`, what Play asks apps to
+     * offer inside them), then signs out. Throws if the server refused, and nothing changed then.
+     */
+    suspend fun deleteCustomerData() {
+        api.deleteCustomerData()
+        signOut()
     }
 
     private val signingOut = AtomicBoolean(false)
