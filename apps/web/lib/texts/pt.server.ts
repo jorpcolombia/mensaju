@@ -751,4 +751,5 @@ export const ptServer: Record<ServerText, string> = {
     "Outras comparações",
   "Lo que decimos de cada aplicación sale de su información pública a diciembre de 2026 y puede cambiar. Sus nombres y marcas son de sus dueños, que no tienen relación con {0}.":
     "O que dizemos de cada aplicativo vem das informações públicas dele em dezembro de 2026 e pode mudar. Os nomes e marcas pertencem aos seus donos, que não têm relação com o {0}.",
+  "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Buscas demais em toda a caixa de entrada: até 30 por minuto.",
 };

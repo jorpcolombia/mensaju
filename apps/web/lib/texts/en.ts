@@ -2331,5 +2331,4 @@ export const en = {
 
 
 
-  "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Too many searches of the whole inbox: up to 30 a minute.",
 };

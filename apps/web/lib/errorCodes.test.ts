@@ -22,7 +22,6 @@ const NOT_FOR_THE_WEB: Record<string, string> = {
   photo_of_the_owner: "/account route of API tokens",
   invalid_api_token: "API tokens",
   app_outdated: "Android builds retired by ANDROID_MIN_VERSION_CODE",
-  invalid_provider_token: "Android's Google sign-in",
   webhook_verification_failed: "Clerk/Atria webhooks",
   webhook_handler_failed: "Clerk/Atria webhooks",
   unauthorized: "providers' webhooks",
