@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { COMPARISONS } from "../lib/comparisons";
 import { siteUrl } from "../lib/siteUrl";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const PAGES: { path: string; priority: number }[] = [
   { path: "/docs", priority: 0.6 },
   { path: "/terms", priority: 0.3 },
   { path: "/privacy", priority: 0.3 },
+  ...COMPARISONS.map((comparison) => ({ path: `/compare/${comparison.slug}`, priority: 0.5 })),
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

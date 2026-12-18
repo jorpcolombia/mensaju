@@ -258,10 +258,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Mensaju beside another messaging app (/compare/<app>) */
 .comparar .barra { width: 100%; max-width: 1240px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 48px); }
 .comparar { background: linear-gradient(var(--marca) 0 200px, transparent 200px); }
-.comparar-portada { padding: clamp(32px, 5vw, 64px) max(clamp(16px, 4vw, 48px), calc((100% - 1040px) / 2 + 48px)) clamp(40px, 5vw, 64px); background: var(--marca); color: #fff; }
+.comparar-portada { padding: clamp(32px, 5vw, 64px) max(clamp(16px, 4vw, 48px), calc((100% - 1040px) / 2 + 48px)) clamp(40px, 5vw, 64px); background: var(--marca); color: var(--sobre-marca); }
 .comparar-antetitulo { color: var(--mango); font-weight: 700; }
 .comparar h1 { margin-top: 6px; font-size: clamp(2.5rem, 5.8vw, 4.6rem); font-weight: 800; letter-spacing: -.035em; line-height: .98; }
-.comparar-portada .bajada { max-width: 36em; margin-top: 20px; font-size: 1.15rem; color: #d5e5e1; }
+.comparar-portada .bajada { max-width: 36em; margin-top: 20px; font-size: 1.15rem; color: var(--sobre-marca-suave); }
 .comparar-cuerpo { display: grid; gap: clamp(48px, 7vw, 80px); max-width: 1040px; margin: 0 auto; padding: clamp(40px, 6vw, 72px) clamp(16px, 4vw, 48px) clamp(56px, 8vw, 104px); }
 .comparar-cuerpo h2 { font-size: clamp(1.6rem, 3.2vw, 2.3rem); letter-spacing: -.025em; }
 .comparar-tabla { width: 100%; margin-top: 24px; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--linea); border-radius: 20px; background: var(--papel); }
