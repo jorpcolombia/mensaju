@@ -687,12 +687,17 @@ export interface StartConversationResponse {
 
 // ---- Admin-scoped ----
 
+/** `GET /admin/organizations` takes `cursor` (this `nextCursor`) and `limit` (1–200, 100 by default). */
 export interface ListPendingOrganizationsResponse {
   organizations: Organization[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
+/** `GET /admin/accounts` takes the same `cursor` and `limit`; `/admin/organizations/:id/accounts` is not paged. */
 export interface ListAdminAccountsResponse {
   accounts: Account[];
+  nextCursor?: string;
 }
 
 /**

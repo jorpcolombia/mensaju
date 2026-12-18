@@ -2572,6 +2572,41 @@ describeDb("verification requests", () => {
     expect((await search("acme", "clerk:user_Acme")).status).toBe(403);
   });
 
+  it("pages organizations and accounts, requests first, without skipping or repeating any", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    const orgs = [];
+    for (let i = 1; i <= 5; i++) {
+      orgs.push(await db.Organization.create({ name: `Org ${i}`, approvalStatus: "pending", createdAt: day(i) }));
+    }
+    // Two asked, the older request first; then the rest, newest first.
+    await db.Organization.updateOne({ _id: orgs[1]!._id }, { verificationRequestedAt: day(20) });
+    await db.Organization.updateOne({ _id: orgs[3]!._id }, { verificationRequestedAt: day(10) });
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await request(app)
+        .get("/admin/organizations")
+        .query({ limit: 2, ...(cursor ? { cursor } : {}) })
+        .set(auth(adminToken));
+      expect(page.status).toBe(200);
+      expect(page.body.organizations.length).toBeLessThanOrEqual(2);
+      names.push(...page.body.organizations.map((o: { name: string }) => o.name));
+      cursor = page.body.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(["Org 4", "Org 2", "Org 5", "Org 3", "Org 1"]);
+    expect((await request(app).get("/admin/organizations?cursor=nope").set(auth(adminToken))).status).toBe(400);
+
+    for (let i = 1; i <= 3; i++) {
+      const owner = await db.User.create({ clerkUserId: `user_solo${i}`, displayName: `Solo ${i}` });
+      await db.Account.create({ ownerType: "individual", ownerUserId: owner._id, name: `Solo ${i}`, createdAt: day(i) });
+    }
+    const first = await request(app).get("/admin/accounts?limit=2").set(auth(adminToken));
+    expect(first.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 3", "Solo 2"]);
+    const rest = await request(app).get("/admin/accounts").query({ limit: 2, cursor: first.body.nextCursor }).set(auth(adminToken));
+    expect(rest.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 1"]);
+    expect(rest.body.nextCursor).toBeUndefined();
+  });
+
   it("rejects malformed admin queries and unknown ids cleanly", async () => {
     expect((await request(app).get("/admin/organizations?status=bogus").set(auth(adminToken))).status).toBe(400);
     expect((await request(app).get("/admin/organizations/not-an-id").set(auth(adminToken))).status).toBe(404);

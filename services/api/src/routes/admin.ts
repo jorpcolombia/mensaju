@@ -36,11 +36,12 @@ const listQuerySchema = z.object({
   status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
   /** Only the ones waiting for a decision after an explicit verification request. */
   requested: z.enum(["true"]).optional(),
+  /** The `nextCursor` of the page before. */
+  cursor: z.string().regex(/^[rc]_\d+_[0-9a-f]{24}$/i).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 
-/** Requests first (oldest request first, so nobody waits forever), then the rest by recency. */
-function listFilter(query: unknown) {
-  const { status, requested } = listQuerySchema.parse(query);
+function listFilter({ status, requested }: z.output<typeof listQuerySchema>) {
   const filter: Record<string, unknown> = {};
   if (status) filter.approvalStatus = status;
   if (requested) {
@@ -50,15 +51,72 @@ function listFilter(query: unknown) {
   return filter;
 }
 
-function sortRequestsFirst<T extends { verificationRequestedAt?: Date; createdAt: Date }>(docs: T[]): T[] {
-  return [...docs].sort((a, b) => {
-    const ar = a.verificationRequestedAt?.getTime();
-    const br = b.verificationRequestedAt?.getTime();
-    if (ar && br) return ar - br;
-    if (ar) return -1;
-    if (br) return 1;
-    return b.createdAt.getTime() - a.createdAt.getTime();
-  });
+interface Queued {
+  _id: Types.ObjectId;
+  verificationRequestedAt?: Date;
+  createdAt: Date;
+}
+
+/**
+ * One page of organizations or individual accounts: requests first (oldest request first, so
+ * nobody waits forever), then the rest by recency. The cursor says which of the two parts it is
+ * in (`r` or `c`), and the date and id of the last one shown.
+ */
+async function pageRequestsFirst<T extends Queued>(
+  find: (filter: object, sort: Record<string, 1 | -1>, limit: number) => PromiseLike<T[]>,
+  query: unknown,
+  base: Record<string, unknown> = {},
+): Promise<{ docs: T[]; nextCursor?: string }> {
+  const parsed = listQuerySchema.parse(query);
+  const filter = { ...listFilter(parsed), ...base };
+  const { limit } = parsed;
+  const [part, ms, id] = parsed.cursor?.split("_") ?? [];
+  const after = ms && id ? { at: new Date(Number(ms)), id: new Types.ObjectId(id) } : undefined;
+
+  const docs: T[] = [];
+  if (part !== "c") {
+    const page = await find(
+      {
+        $and: [
+          filter,
+          { verificationRequestedAt: { $type: "date" } },
+          after
+            ? {
+                $or: [
+                  { verificationRequestedAt: { $gt: after.at } },
+                  { verificationRequestedAt: after.at, _id: { $gt: after.id } },
+                ],
+              }
+            : {},
+        ],
+      },
+      { verificationRequestedAt: 1, _id: 1 },
+      limit + 1,
+    );
+    docs.push(...page);
+  }
+  if (docs.length <= limit) {
+    const own = part === "c" ? after : undefined;
+    const page = await find(
+      {
+        $and: [
+          filter,
+          { verificationRequestedAt: { $not: { $type: "date" } } },
+          own ? { $or: [{ createdAt: { $lt: own.at } }, { createdAt: own.at, _id: { $lt: own.id } }] } : {},
+        ],
+      },
+      { createdAt: -1, _id: -1 },
+      limit + 1 - docs.length,
+    );
+    docs.push(...page);
+  }
+  const shown = docs.slice(0, limit);
+  const last = shown.at(-1);
+  if (docs.length <= limit || !last) return { docs: shown };
+  const nextCursor = last.verificationRequestedAt
+    ? `r_${last.verificationRequestedAt.getTime()}_${last._id}`
+    : `c_${last.createdAt.getTime()}_${last._id}`;
+  return { docs: shown, nextCursor };
 }
 
 async function withOwnerNames<T extends { ownerUserId?: string }>(accounts: T[]): Promise<(T & { ownerName?: string })[]> {
@@ -77,9 +135,13 @@ async function findOrganization(id: string | undefined) {
 adminRouter.get(
   "/organizations",
   asyncHandler(async (req, res) => {
-    const organizations = sortRequestsFirst(await Organization.find(listFilter(req.query)));
+    const { docs, nextCursor } = await pageRequestsFirst(
+      (filter, sort, limit) => Organization.find(filter).sort(sort).limit(limit),
+      req.query,
+    );
     const body: ListPendingOrganizationsResponse = {
-      organizations: await Promise.all(organizations.map(presentOrganization)),
+      organizations: await Promise.all(docs.map(presentOrganization)),
+      nextCursor,
     };
     res.json(body);
   }),
@@ -155,11 +217,14 @@ async function findIndividualAccount(id: string | undefined) {
 adminRouter.get(
   "/accounts",
   asyncHandler(async (req, res) => {
-    const accounts = sortRequestsFirst(
-      await Account.find({ ...listFilter(req.query), ownerType: "individual" }),
+    const { docs, nextCursor } = await pageRequestsFirst(
+      (filter, sort, limit) => Account.find(filter).sort(sort).limit(limit),
+      req.query,
+      { ownerType: "individual" },
     );
     const body: ListAdminAccountsResponse = {
-      accounts: await withOwnerNames(await toAccountDtos(accounts)),
+      accounts: await withOwnerNames(await toAccountDtos(docs)),
+      nextCursor,
     };
     res.json(body);
   }),
