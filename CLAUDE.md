@@ -15,7 +15,7 @@ pnpm install
 
 # Run a task across all workspaces (turbo)
 pnpm build
-pnpm dev
+pnpm dev        # builds packages/db and shared-types, then runs the monolith on :3000 (with .env files)
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -24,6 +24,7 @@ pnpm test
 pnpm --filter @messages/api dev        # Monolith on :3000: Next.js (web+admin) + REST API under /api (tsx watch)
 pnpm --filter @messages/api typecheck  # tsc --noEmit
 pnpm --filter @messages/api build      # tsc -p tsconfig.json
+pnpm --filter @messages/web dev:web    # Next.js alone (`next dev`, no API), rarely needed: the monolith already serves it
 
 # One test file, or the tests whose name matches
 pnpm --filter @messages/api exec vitest run src/lib/rateLimit.test.ts
