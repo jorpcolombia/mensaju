@@ -34,7 +34,7 @@ When a build can no longer be served (an API change it can't survive, a security
 2. Set `ANDROID_LATEST_VERSION_CODE` to its `versionCode` (Doppler `prd`, synced to Railway): older builds show a banner on the inbox asking to update, and keep working.
 3. When the old builds must stop, set `ANDROID_MIN_VERSION_CODE`: every API call from a build below it answers `426 app_outdated` and the app shows a screen that only lets the user update (`ui/Update.kt`). Only `GET /app-config` and `/health` still answer them.
 
-The app reads `GET /app-config` at start and each time it comes back to the front (`AppContainer.checkVersion`), and reacts to `426 app_outdated` from any call (`Api.onOutdated`). Builds older than this mechanism (`versionCode` 1, `0.1.0`) only show "Algo salió mal (app_outdated)" when retired: they can't learn the screen after the fact.
+The app reads `GET /app-config` at start and each time it comes back to the front (`AppContainer.checkVersion`), and reacts to `426 app_outdated` from any call (`Api.onOutdated`). Builds older than this mechanism are `versionCode` 1 (`0.1.0`); the first one with it is 2 (`0.2.0`). Setting `ANDROID_MIN_VERSION_CODE` to 2 retires the old ones, which only show "Algo salió mal (app_outdated)": they can't learn the screen after the fact. Never publish a build with `versionCode` 1 again.
 
 ### Build types
 
