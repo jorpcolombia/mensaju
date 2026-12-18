@@ -3,8 +3,40 @@ import type { Text } from "../i18n";
 /** The same texts as `en.ts`, in Brazilian Portuguese. */
 export const pt: Record<Text, string> = {
   // lib/errors.ts
-  "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.":
-    "Você chegou ao limite de 20 mensagens por hora. Verifique a organização para removê-lo.",
+  "Puedes agregar hasta {0} direcciones web.":
+    "Você pode adicionar até {0} endereços web.",
+  "Usa una foto JPG, PNG, WebP o GIF.":
+    "Use uma foto JPG, PNG, WebP ou GIF.",
+  "No pudimos enviar el código. Inténtalo de nuevo en unos minutos.":
+    "Não conseguimos enviar o código. Tente novamente em alguns minutos.",
+  "Ahora no podemos enviar el código por ese medio. Elige otro.":
+    "Agora não podemos enviar o código por esse meio. Escolha outro.",
+  "Esta cuenta es de una organización: pide la verificación para la organización.":
+    "Esta conta é de uma organização: solicite a verificação para a organização.",
+  "Esta cuenta usa el plan de su organización. Míralo en la organización.":
+    "Esta conta usa o plano da sua organização. Veja-o na organização.",
+  "Esta persona administra la organización: ya tiene todos los permisos en todas sus cuentas.":
+    "Esta pessoa administra a organização: já tem todas as permissões em todas as suas contas.",
+  "El contacto necesita al menos un teléfono o un correo.":
+    "O contato precisa de pelo menos um telefone ou um e-mail.",
+  "Un mensaje puede tener hasta {0} botones. Usa una lista para ofrecer más opciones.":
+    "Uma mensagem pode ter até {0} botões. Use uma lista para oferecer mais opções.",
+  "Esa zona horaria no existe. Elige una de la lista.":
+    "Esse fuso horário não existe. Escolha um da lista.",
+  "Hay dos opciones iguales. Cambia una.":
+    "Há duas opções iguais. Mude uma.",
+  "Elige un solo emoji.":
+    "Escolha um único emoji.",
+  "Solo se pueden editar los mensajes con texto.":
+    "Só é possível editar mensagens com texto.",
+  "Un sticker se envía solo, sin texto ni archivos.":
+    "Um sticker é enviado sozinho, sem texto nem arquivos.",
+  "Para que se vea una sola vez, envía solo una foto o un video.":
+    "Para ser vista uma única vez, envie só uma foto ou um vídeo.",
+  "Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo.":
+    "Muitas buscas seguidas. Espere um minuto e tente novamente.",
+  "Llegaste al límite de {0} mensajes por hora. Verifica la organización para quitarlo.":
+    "Você chegou ao limite de {0} mensagens por hora. Verifique a organização para removê-lo.",
   "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.":
     "As mensagens de hoje do seu plano acabaram. Amanhã você terá mais, ou pode mudar de plano.",
   "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.":
@@ -31,8 +63,8 @@ export const pt: Record<Text, string> = {
   "El mensaje al que respondes ya no existe.":
     "A mensagem que você está respondendo não existe mais.",
   "Ya pasó el tiempo para cambiar este mensaje.": "O prazo para alterar esta mensagem já passou.",
-  "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
-    "Você pode fixar até 5 conversas. Desafixe uma para fixar outra.",
+  "Puedes fijar hasta {0} conversaciones. Quita una para fijar otra.":
+    "Você pode fixar até {0} conversas. Desafixe uma para fixar outra.",
   "La foto debe pesar 5 MB o menos.": "A foto deve ter no máximo 5 MB.",
   "La foto no terminó de subir. Inténtalo de nuevo.":
     "A foto não terminou de ser enviada. Tente de novo.",
@@ -1391,8 +1423,8 @@ export const pt: Record<Text, string> = {
   // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "Alguma dessas pessoas não tem mais conversa com esta conta. Recarregue a lista.",
-  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
-    "Esta conta já tem 50 listas. Exclua alguma para criar outra.",
+  "Esta cuenta ya tiene {0} listas. Elimina alguna para crear otra.":
+    "Esta conta já tem {0} listas. Exclua alguma para criar outra.",
   "La lista está vacía. Agrega personas antes de enviar.":
     "A lista está vazia. Adicione pessoas antes de enviar.",
   "Difusión": "Transmissão",
@@ -1713,8 +1745,8 @@ export const pt: Record<Text, string> = {
     "Você bloqueou esta conta. Desbloqueie-a para escrever.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "Esta pessoa bloqueou a conta. Você não pode escrever para ela.",
-  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
-    "Esta pessoa já recebeu hoje solicitações de 2 empresas. Você poderá escrever para ela amanhã.",
+  "Esta persona ya recibió hoy solicitudes de {0} empresas. Podrás escribirle mañana.":
+    "Esta pessoa já recebeu hoje solicitações de {0} empresas. Você poderá escrever para ela amanhã.",
   "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
     "Cada pessoa (telefone ou e-mail) recebe solicitações novas de até {0} contas diferentes por dia, no horário da Colômbia. Depois disso, iniciar outra responde {1}; as mensagens em conversas que já existem não contam.",
   "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
@@ -1727,8 +1759,8 @@ export const pt: Record<Text, string> = {
     "Esse endereço não é público. Use o de um servidor acessível pela internet.",
   "Revisa la dirección: debe verse como https://miempresa.com/webhooks.":
     "Confira o endereço: deve ser como https://minhaempresa.com/webhooks.",
-  "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro.":
-    "Esta conta já tem 5 webhooks. Exclua algum para criar outro.",
+  "Esta cuenta ya tiene {0} webhooks. Elimina alguno para crear otro.":
+    "Esta conta já tem {0} webhooks. Exclua algum para criar outro.",
   "Solicitudes y bloqueos":
     "Solicitações e bloqueios",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
@@ -1972,14 +2004,14 @@ export const pt: Record<Text, string> = {
     "Excluir a resposta /{0}?",
   "Ya hay una etiqueta con ese nombre.":
     "Já existe uma etiqueta com esse nome.",
-  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
-    "Uma conta pode ter até 20 etiquetas. Exclua alguma para criar outra.",
+  "Una cuenta puede tener hasta {0} etiquetas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até {0} etiquetas. Exclua alguma para criar outra.",
   "Esa etiqueta ya no existe. Recarga la página.":
     "Essa etiqueta não existe mais. Recarregue a página.",
   "Ya hay una respuesta rápida con ese atajo.":
     "Já existe uma resposta rápida com esse atalho.",
-  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
-    "Uma conta pode ter até 100 respostas rápidas. Exclua alguma para criar outra.",
+  "Una cuenta puede tener hasta {0} respuestas rápidas. Elimina alguna para crear otra.":
+    "Uma conta pode ter até {0} respostas rápidas. Exclua alguma para criar outra.",
   "Alguna etiqueta no existe o es de otra cuenta.":
     "Alguma etiqueta não existe ou é de outra conta.",
   "Cambiar las etiquetas de una conversación.":
@@ -2152,8 +2184,8 @@ export const pt: Record<Text, string> = {
     "{0} programadas",
   "Elige una hora entre un minuto y 90 días desde ahora.":
     "Escolha um horário entre um minuto e 90 dias a partir de agora.",
-  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
-    "Esta conversa já tem 20 mensagens programadas. Cancele alguma.",
+  "Esta conversación ya tiene {0} mensajes programados. Cancela alguno.":
+    "Esta conversa já tem {0} mensagens programadas. Cancele alguma.",
   "Ese mensaje ya salió.":
     "Essa mensagem já saiu.",
   "Programar un mensaje para más tarde.":

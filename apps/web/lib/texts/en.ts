@@ -4,8 +4,40 @@
  */
 export const en = {
   // lib/errors.ts
-  "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.":
-    "You've reached the limit of 20 messages per hour. Verify the organization to remove it.",
+  "Puedes agregar hasta {0} direcciones web.":
+    "You can add up to {0} websites.",
+  "Usa una foto JPG, PNG, WebP o GIF.":
+    "Use a JPG, PNG, WebP or GIF photo.",
+  "No pudimos enviar el código. Inténtalo de nuevo en unos minutos.":
+    "We couldn't send the code. Try again in a few minutes.",
+  "Ahora no podemos enviar el código por ese medio. Elige otro.":
+    "We can't send the code that way right now. Choose another.",
+  "Esta cuenta es de una organización: pide la verificación para la organización.":
+    "This account belongs to an organization: request verification for the organization.",
+  "Esta cuenta usa el plan de su organización. Míralo en la organización.":
+    "This account uses its organization's plan. See it in the organization.",
+  "Esta persona administra la organización: ya tiene todos los permisos en todas sus cuentas.":
+    "This person administers the organization: they already have every permission on all its accounts.",
+  "El contacto necesita al menos un teléfono o un correo.":
+    "The contact needs at least a phone number or an email.",
+  "Un mensaje puede tener hasta {0} botones. Usa una lista para ofrecer más opciones.":
+    "A message can have up to {0} buttons. Use a list to offer more options.",
+  "Esa zona horaria no existe. Elige una de la lista.":
+    "That time zone doesn't exist. Choose one from the list.",
+  "Hay dos opciones iguales. Cambia una.":
+    "Two options are the same. Change one.",
+  "Elige un solo emoji.":
+    "Choose a single emoji.",
+  "Solo se pueden editar los mensajes con texto.":
+    "Only messages with text can be edited.",
+  "Un sticker se envía solo, sin texto ni archivos.":
+    "A sticker is sent on its own, without text or files.",
+  "Para que se vea una sola vez, envía solo una foto o un video.":
+    "To be viewed only once, send a single photo or video on its own.",
+  "Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo.":
+    "Too many searches in a row. Wait a minute and try again.",
+  "Llegaste al límite de {0} mensajes por hora. Verifica la organización para quitarlo.":
+    "You've reached the limit of {0} messages per hour. Verify the organization to remove it.",
   "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.":
     "You've used all of today's messages in your plan. You'll have more tomorrow, or you can change plans.",
   "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.":
@@ -30,8 +62,8 @@ export const en = {
     "We couldn't read what you sent. Reload the page and try again.",
   "El mensaje al que respondes ya no existe.": "The message you're replying to no longer exists.",
   "Ya pasó el tiempo para cambiar este mensaje.": "It's too late to change this message.",
-  "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
-    "You can pin up to 5 conversations. Unpin one to pin another.",
+  "Puedes fijar hasta {0} conversaciones. Quita una para fijar otra.":
+    "You can pin up to {0} conversations. Unpin one to pin another.",
   "La foto debe pesar 5 MB o menos.": "The photo must be 5 MB or smaller.",
   "La foto no terminó de subir. Inténtalo de nuevo.":
     "The photo didn't finish uploading. Try again.",
@@ -1386,8 +1418,8 @@ export const en = {
   // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "One of those people no longer has a conversation with this account. Reload the list.",
-  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
-    "This account already has 50 lists. Delete one to create another.",
+  "Esta cuenta ya tiene {0} listas. Elimina alguna para crear otra.":
+    "This account already has {0} lists. Delete one to create another.",
   "La lista está vacía. Agrega personas antes de enviar.":
     "The list is empty. Add people before sending.",
   "Difusión": "Broadcast",
@@ -1708,8 +1740,8 @@ export const en = {
     "You blocked this account. Unblock it to write to it.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "This person blocked the account. You can't write to them.",
-  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
-    "This person has already received requests from 2 companies today. You can write to them tomorrow.",
+  "Esta persona ya recibió hoy solicitudes de {0} empresas. Podrás escribirle mañana.":
+    "This person has already received requests from {0} companies today. You can write to them tomorrow.",
   "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
     "Each person (phone or email) gets new requests from up to {0} different accounts a day, Colombian time. After that, starting another answers {1}; messages in conversations that already exist don't count.",
   "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
@@ -1722,8 +1754,8 @@ export const en = {
     "That address isn't public. Use one of a server reachable from the internet.",
   "Revisa la dirección: debe verse como https://miempresa.com/webhooks.":
     "Check the address: it should look like https://mycompany.com/webhooks.",
-  "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro.":
-    "This account already has 5 webhooks. Delete one to create another.",
+  "Esta cuenta ya tiene {0} webhooks. Elimina alguno para crear otro.":
+    "This account already has {0} webhooks. Delete one to create another.",
   "Solicitudes y bloqueos":
     "Requests and blocks",
   "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
@@ -1967,14 +1999,14 @@ export const en = {
     "Delete the reply /{0}?",
   "Ya hay una etiqueta con ese nombre.":
     "There is already a label with that name.",
-  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
-    "An account can have up to 20 labels. Delete one to create another.",
+  "Una cuenta puede tener hasta {0} etiquetas. Elimina alguna para crear otra.":
+    "An account can have up to {0} labels. Delete one to create another.",
   "Esa etiqueta ya no existe. Recarga la página.":
     "That label no longer exists. Reload the page.",
   "Ya hay una respuesta rápida con ese atajo.":
     "There is already a quick reply with that shortcut.",
-  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
-    "An account can have up to 100 quick replies. Delete one to create another.",
+  "Una cuenta puede tener hasta {0} respuestas rápidas. Elimina alguna para crear otra.":
+    "An account can have up to {0} quick replies. Delete one to create another.",
   "Alguna etiqueta no existe o es de otra cuenta.":
     "A label doesn't exist or belongs to another account.",
   "Cambiar las etiquetas de una conversación.":
@@ -2147,8 +2179,8 @@ export const en = {
     "{0} scheduled",
   "Elige una hora entre un minuto y 90 días desde ahora.":
     "Choose a time between one minute and 90 days from now.",
-  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
-    "This conversation already has 20 scheduled messages. Cancel one.",
+  "Esta conversación ya tiene {0} mensajes programados. Cancela alguno.":
+    "This conversation already has {0} scheduled messages. Cancel one.",
   "Ese mensaje ya salió.":
     "That message already went out.",
   "Programar un mensaje para más tarde.":
