@@ -203,13 +203,16 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** What is on its way out in a conversation, as `useOutbox` shows it. */
+export const outgoingMessages = (conversationId: string): OutgoingMessage[] => outbox.get(conversationId) ?? EMPTY;
+
 export function useOutbox(conversationId: string): OutgoingMessage[] {
   return useSyncExternalStore(
     (notify) => {
       listeners.add(notify);
       return () => void listeners.delete(notify);
     },
-    () => outbox.get(conversationId) ?? EMPTY,
+    () => outgoingMessages(conversationId),
     () => EMPTY,
   );
 }

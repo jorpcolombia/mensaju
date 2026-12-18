@@ -136,11 +136,21 @@ const MESSAGES: [code: string, text: Text, value?: number][] = [
   ["sticker_goes_alone", "Un sticker se envía solo, sin texto ni archivos."],
   ["view_once_needs_one_photo_or_video", "Para que se vea una sola vez, envía solo una foto o un video."],
   ["too_many_searches", "Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo."],
+  ["token_revoked", "Esa clave ya estaba revocada."],
+  ["scopes_required", "Elige al menos un permiso para la clave."],
+  ["list_button_required", "Escribe el texto del botón que abre la lista."],
+  ["text_required", "Escribe el mensaje antes de activarlo."],
+  ["invalid_shortcut", "El atajo solo puede tener letras sin tilde, números, - y _, hasta 30."],
+  ["invalid_time", "Revisa las horas: deben verse como 08:30."],
+  ["no_user_record", "Tu usuario aún no está listo. Recarga la página en unos segundos."],
   ["Failed to fetch", "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo."],
   [" 429 ", "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo."],
   [" 403 ", "No tienes permiso para hacer esto."],
   [" 404 ", "No lo encontramos, o no tienes acceso."],
 ];
+
+/** Whether an API code has a text of its own (for the test that checks them all). */
+export const hasText = (code: string) => MESSAGES.some(([known]) => known === code);
 
 /** What a status means when its code has no text of its own. */
 const BY_STATUS: Record<number, Text> = {

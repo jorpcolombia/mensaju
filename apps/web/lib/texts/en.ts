@@ -4,6 +4,20 @@
  */
 export const en = {
   // lib/errors.ts
+  "Esa clave ya estaba revocada.":
+    "That key was already revoked.",
+  "Elige al menos un permiso para la clave.":
+    "Choose at least one permission for the key.",
+  "Escribe el texto del botón que abre la lista.":
+    "Write the text of the button that opens the list.",
+  "Escribe el mensaje antes de activarlo.":
+    "Write the message before turning it on.",
+  "El atajo solo puede tener letras sin tilde, números, - y _, hasta 30.":
+    "The shortcut can only have unaccented letters, numbers, - and _, up to 30.",
+  "Revisa las horas: deben verse como 08:30.":
+    "Check the times: they should look like 08:30.",
+  "Tu usuario aún no está listo. Recarga la página en unos segundos.":
+    "Your user isn't ready yet. Reload the page in a few seconds.",
   "Puedes agregar hasta {0} direcciones web.":
     "You can add up to {0} websites.",
   "Usa una foto JPG, PNG, WebP o GIF.":

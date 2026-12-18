@@ -3,6 +3,20 @@ import type { Text } from "../i18n";
 /** The same texts as `en.ts`, in Brazilian Portuguese. */
 export const pt: Record<Text, string> = {
   // lib/errors.ts
+  "Esa clave ya estaba revocada.":
+    "Essa chave já estava revogada.",
+  "Elige al menos un permiso para la clave.":
+    "Escolha pelo menos uma permissão para a chave.",
+  "Escribe el texto del botón que abre la lista.":
+    "Escreva o texto do botão que abre a lista.",
+  "Escribe el mensaje antes de activarlo.":
+    "Escreva a mensagem antes de ativá-la.",
+  "El atajo solo puede tener letras sin tilde, números, - y _, hasta 30.":
+    "O atalho só pode ter letras sem acento, números, - e _, até 30.",
+  "Revisa las horas: deben verse como 08:30.":
+    "Confira os horários: devem ser como 08:30.",
+  "Tu usuario aún no está listo. Recarga la página en unos segundos.":
+    "Seu usuário ainda não está pronto. Recarregue a página em alguns segundos.",
   "Puedes agregar hasta {0} direcciones web.":
     "Você pode adicionar até {0} endereços web.",
   "Usa una foto JPG, PNG, WebP o GIF.":
