@@ -40,7 +40,7 @@ Routes live in `routes/*` and are mounted in [app.ts](src/app.ts) (the whole app
 - `/mcp` (`routes/mcp.ts`, tools in `lib/mcp.ts`) is a stateless MCP server on the official SDK v2 (`@modelcontextprotocol/server`). It accepts only API tokens and builds one server per request with the tools the token's scopes allow. It is mounted before `generalRateLimit` and has its own limits: 300/min per token, failed tokens per IP, and 10 inbox-wide searches/min per token. Anything customers wrote must be returned through `fromCustomers()`, which marks it as data; never return storage keys or signed links. Update the guide when the tools change: `apps/web/components/settings/McpGuide.tsx`, shown in the organization's API docs and in each account's settings (`/panel/accounts/:id/mcp`).
 - Cross-cutting logic (rate limiting, S3 presign, Ably, OTP providers, email, identity resolution) lives in `lib/*`, not inline in routes.
 - HTTP limits (`lib/httpRateLimit.ts`): 600/min per verified user, customer or API token (`limitIdentity`, called by the auth middlewares); requests that never authenticate count per IP. A new way to authenticate must call `limitIdentity`.
-- API errors are codes; the web turns them into text in `apps/web/lib/errors.ts`, so a new code needs its text there.
+- API errors are codes; the web turns them into text in `apps/web/lib/errors.ts`, so a new code needs its text there. `lib/errorHandler.ts` answers `HttpError`s with their code, Zod errors `400 invalid_request`, and a Mongoose `CastError` (an id that can't be one) `404 not_found`; anything else is `500 internal_error`.
 
 ## Messaging flow notes
 

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import mongoose from "mongoose";
 import { ZodError } from "zod";
 import { HttpError } from "./httpError.js";
 
@@ -12,6 +13,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
   if (err instanceof HttpError) {
     return res.status(err.status).json({ ...err.details, error: err.code });
+  }
+
+  // An id that can't be one (`Message.findById("x")`): nothing has it.
+  if (err instanceof mongoose.Error.CastError) {
+    return res.status(404).json({ error: "not_found" });
   }
 
   // Thrown by the body parsers.
