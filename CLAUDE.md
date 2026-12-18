@@ -53,7 +53,7 @@ Requires local MongoDB and Redis (or hosted, via `MONGODB_URI`/`REDIS_URL`), plu
 - **Always commit** when a task is done (tests, typecheck and lint passing), without waiting to be asked: one commit per task, with a message that says what changed and why. Stage only the files of that task: other work may be in progress in the same checkout, so never `git add -A` and never commit someone else's changes inside yours.
 - Commit on `develop`, or on a branch that is merged into `develop`. `main` is production: never commit or merge into it unless a production release is asked for.
 - Do not push unless asked.
-- `.claude/settings.json` lets the routine commands (lint, typecheck, test, build, git status/diff/log/add/commit) run without a prompt and always asks before pushing, switching to `main`, `git add -A` or the e2e suite.
+- `.claude/settings.json` lets the routine commands (lint, typecheck, test, build, git status/diff/log/add/commit) run without a prompt, always asks before pushing, switching to `main`, `git add -A` or the e2e suite, and denies reading the env files that hold secrets (`.env`, `.env.local`, `.env.*.local`; the `.env.example` files stay readable). Secrets live in Doppler: don't print them through the shell either.
 
 ## New features: check the API and its documentation
 
