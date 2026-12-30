@@ -30,7 +30,7 @@ The Next.js app, served by the monolith in `services/api` and calling its API sa
 - KLIPY (`lib/klipy.ts`) is searched straight from the browser, as its terms require. Turnstile is `components/Captcha.tsx`: a new `key` for each code asked.
 - Sending goes through `lib/outbox.ts`: the message shows at once, one per conversation goes out at a time, and a failed one waits for a retry. Every send carries a `clientId`, unique per sender, so a retry returns the stored message instead of a copy.
 - `lib/messageList.ts` merges pages, responses and realtime events; never replace the list.
-- Inbox events carry what a row shows (`ConversationChangedEvent`): `lib/conversationList.ts` updates that row and never reloads the list per message. The shared inbox behavior is `lib/inboxEvents.ts`.
+- Inbox events carry what a row shows (`ConversationChangedEvent`): `lib/conversationList.ts` updates that row and never reloads the list per message. The shared inbox behavior is `lib/inboxEvents.ts`, which loads the list once more when a channel attaches without `resumed`: what happened before it was listening sends no event.
 - `POST /conversations/:id/read` is only called while the tab is visible. Inboxes report `POST /conversations/delivered` for unread threads each time they load (`lib/delivered.ts`).
 - `lib/upload.ts` shrinks photos before sending, which also drops their location data. File limits and accepted document types come from `packages/shared-types/src/limits.ts`, shared with the API.
 - `AttachmentView` renews a download link that is missing or expired.

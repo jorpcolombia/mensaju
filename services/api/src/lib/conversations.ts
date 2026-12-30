@@ -29,6 +29,22 @@ export function externalIdTaken(err: unknown): never {
   throw err;
 }
 
+/** Longer than storing a message and then its conversation (`storeMessage`) ever takes. */
+const STORING_MS = 10_000;
+
+/**
+ * Leaves out of the unread count a message just stored whose conversation does not say so yet: the
+ * row would go out with the old `lastMessageAt`, and the realtime event would count it again.
+ */
+function alreadyInConversation(conversations: HydratedDocument<ConversationDoc>[]) {
+  return [
+    { createdAt: { $lt: new Date(Date.now() - STORING_MS) } },
+    ...conversations.flatMap((c) =>
+      c.lastMessageAt ? { conversationId: c._id, createdAt: { $lte: c.lastMessageAt } } : [],
+    ),
+  ];
+}
+
 /**
  * Adds what each side needs to recognise a thread: unread count, account, how far the last message
  * got, their own preferences and (staff only) the customer's name.
@@ -51,6 +67,7 @@ export async function presentConversations(
           senderType: staff ? "customer" : "agent",
           status: { $ne: "read" },
           deletedAt: { $exists: false },
+          $or: alreadyInConversation(conversations),
         },
       },
       { $group: { _id: "$conversationId", count: { $sum: 1 } } },

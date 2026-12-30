@@ -479,6 +479,29 @@ describeDb("agent outreach and customer view", () => {
     expect(agentView.body.messages.every((m: { status: string }) => m.status === "read")).toBe(true);
   });
 
+  it("counts a message as unread only once its conversation says it arrived", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token, "cust@example.com", "welcome");
+    const { conversationId } = sent.body.message;
+    const customerToken = await customerTokenFor("cust@example.com");
+    const unread = async () =>
+      (await request(app).get("/conversations").set(auth(customerToken))).body.conversations[0].unreadCount;
+    const { accountId } = await db.Conversation.findById(conversationId).orFail();
+    const store = (createdAt: Date) =>
+      db.Message.create({ conversationId, accountId, senderType: "agent", senderId: accountId, text: "next", status: "sent", createdAt });
+
+    // Between storing the message and its conversation: its event is still to come and will count it.
+    const message = await store(new Date(Date.now() + 1));
+    expect(await unread()).toBe(1);
+    await db.Conversation.updateOne({ _id: conversationId }, { lastMessageAt: message.createdAt });
+    expect(await unread()).toBe(2);
+
+    // Two stored at once can leave the older date in the conversation: the count catches up.
+    await db.Conversation.updateOne({ _id: conversationId }, { lastMessageAt: new Date(Date.now() - 120_000) });
+    await store(new Date(Date.now() - 60_000));
+    expect(await unread()).toBe(1);
+  });
+
   it("lets the customer reply into the same thread", async () => {
     const { token } = await makeOrg("approved");
     const sent = await outreach(token);

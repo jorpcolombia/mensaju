@@ -152,17 +152,15 @@ export function useInboxEvents({
       .then((ably) => {
         if (closed) return ably.close();
         client = ably;
-        // Connected again: the list may have changed meanwhile.
-        let connected = false;
-        ably.connection.on("connected", () => {
-          if (connected) {
-            wantsList = true;
-            syncSoon();
-          }
-          connected = true;
-        });
         for (const name of channels.split(",")) {
           const channel = ably.channels.get(name);
+          // Not resumed: the list may have changed while this client was not listening, either between
+          // loading it and first connecting or during a long disconnection.
+          channel.on("attached", ({ resumed }) => {
+            if (resumed) return;
+            wantsList = true;
+            syncSoon();
+          });
           channel.subscribe("conversation.created", onChange);
           channel.subscribe("conversation.updated", onChange);
           channel.subscribe("conversation.read", ({ data }) => {

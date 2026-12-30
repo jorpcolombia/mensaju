@@ -32,7 +32,6 @@ export interface AblyChannel {
 
 export interface AblyRealtimeInstance {
   channels: { get(name: string): AblyChannel };
-  connection: { on(event: "connected", callback: () => void): void };
   close(): void;
 }
 
