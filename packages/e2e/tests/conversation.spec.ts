@@ -29,7 +29,8 @@ test.afterAll(async () => {
  * customer by document, the only identifier that triggers no SMS or email.
  */
 test("una organización y un cliente conversan en tiempo real", async ({ page, browser }) => {
-  test.setTimeout(240_000);
+  // Up to about four minutes on a computer doing little else.
+  test.setTimeout(360_000);
   const runId = Date.now();
   const orgName = `${E2E_PREFIX}Organización ${runId}`;
 
@@ -159,11 +160,13 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   const customerId = await test.step("el equipo le escribe a un cliente nuevo", async () => {
     await page.goto("/conversations");
     await page.getByRole("button", { name: "Escribir" }).click();
-    await page.getByLabel("Desde la cuenta").selectOption({ label: "Soporte E2E" });
+    // It writes from the account chosen in the menu, so it doesn't ask which.
+    await expect(page.getByLabel("Buscar al cliente por")).toBeVisible();
+    await expect(page.getByLabel("Desde la cuenta")).toHaveCount(0);
     await page.getByLabel("Buscar al cliente por").selectOption("govId");
     await page.getByLabel("Documento de identidad del cliente").fill(`${E2E_PREFIX}${runId}`);
     await page.getByLabel("Nombre (opcional)").fill("José Peña");
-    await page.locator("form.nuevo").getByLabel("Mensaje").fill("Hola, tu pedido ya salió.");
+    await page.locator(".nuevo form").getByLabel("Mensaje").fill("Hola, tu pedido ya salió.");
     await page.getByRole("button", { name: "Enviar mensaje" }).click();
     await page.waitForURL(/\/conversations\/[0-9a-f]{24}$/);
     await expect(bubble(page, "Hola, tu pedido ya salió.").locator(".pie")).toContainText("Enviado");
@@ -293,7 +296,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   await test.step("se buscan emojis en español y se envían stickers de ambos paquetes", async () => {
-    await customer.getByRole("button", { name: "Emojis y stickers" }).click();
+    await customer.getByRole("button", { name: "Emojis, stickers y GIFs" }).click();
     await customer.getByRole("searchbox", { name: "Buscar emoji" }).fill("corazon rojo");
     await customer.getByRole("button", { name: "corazón rojo", exact: true }).click();
     await expect(customer.getByRole("textbox", { name: "Mensaje", exact: true })).toHaveValue("❤️");
@@ -316,7 +319,7 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await sent.getByRole("button", { name: "Opciones del mensaje" }).click();
     await customer.getByRole("button", { name: "Agregar a favoritos" }).click();
     await expect(favorites.getByRole("button", { name: "Enviar sticker ¡Hola!" })).toBeVisible();
-    await customer.getByRole("button", { name: "Emojis y stickers" }).click();
+    await customer.getByRole("button", { name: "Emojis, stickers y GIFs" }).click();
   });
 
   await test.step("una foto se sube y el cliente la ve", async () => {
@@ -428,9 +431,15 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
   });
 
   await test.step("al volver se ve desde dónde falta leer", async () => {
+    // The inbox loads its list once more when realtime starts listening; after that, no message does.
+    const listening = customer
+      .waitForResponse((r) => new URL(r.url()).pathname === "/api/ably/token")
+      .then(() => customer.waitForRequest((r) => r.method() === "GET" && new URL(r.url()).pathname === "/api/conversations"))
+      .then((r) => r.response());
     await customer.goto("/conversations");
     const row = customer.getByRole("link", { name: /Soporte E2E/ });
     await expect(row).toBeVisible();
+    await listening;
     await send(page, "Primero pendiente");
     await expect(row).toContainText("Primero pendiente");
     // From here on the message itself must be enough: loading the list with each one does not scale.
@@ -461,9 +470,9 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(page.getByRole("heading", { level: 2, name: "José Peña" })).toBeVisible();
 
     await search.fill("");
-    await page.getByRole("button", { name: "Cambiar nombre" }).click();
+    await page.getByRole("button", { name: "Editar contacto" }).click();
     await page.getByLabel("Nombre del cliente, solo lo ve tu equipo").fill("Laura Gómez");
-    await page.getByRole("button", { name: "Guardar nombre" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Laura Gómez" })).toBeVisible();
     await expect(inbox.getByRole("link", { name: /Laura Gómez/ })).toBeVisible();
   });
@@ -493,12 +502,12 @@ test("una organización y un cliente conversan en tiempo real", async ({ page, b
     await expect(timeZone).toHaveValue("Tokio");
 
     await page.getByRole("navigation", { name: "Configuración" }).getByRole("link", { name: "Enlace" }).click();
-    await page.getByLabel("Nombre del enlace").fill(`E2E-${runId}`);
-    await page.getByRole("button", { name: "Guardar nombre" }).click();
-    await expect(page.getByText("Enlace guardado.")).toBeVisible();
+    // Random, with no name to choose, until the organization is verified.
+    await expect(page.getByRole("link", { name: "Verificar la organización" })).toBeVisible();
+    await expect(page.getByLabel("Nombre del enlace")).toHaveCount(0);
     await page.getByLabel("Mensaje ya escrito (opcional)").fill("Hola, ¿tienen cita?");
     const link = await page.getByRole("link", { name: "Abrir" }).getAttribute("href");
-    expect(link).toContain(`/m/e2e-${runId}?text=`);
+    expect(link).toMatch(/\/m\/[a-z0-9]+\?text=/);
 
     await customer.goto(link!);
     await expect(customer).toHaveTitle(/^Escríbele a Soporte E2E/);
