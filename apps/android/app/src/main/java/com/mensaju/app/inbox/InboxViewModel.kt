@@ -31,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 enum class InboxTab { Chats, Requests, Archived }
@@ -40,7 +41,7 @@ enum class InboxTab { Chats, Requests, Archived }
  * requests), or for someone signed in to Clerk the conversations of the accounts they can read, with an
  * account filter and search, merged with what organizations write to them (`own` rows, read with their
  * customer token: `AppContainer.ownApi`). Realtime events update the row they are about; the list is never
- * reloaded per message.
+ * reloaded per message, only when a channel starts listening and may have missed something.
  */
 class InboxViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as MensajuApp).container
@@ -104,6 +105,14 @@ class InboxViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         if (staff) viewModelScope.launch { runCatching { api.me() }.onSuccess { me = it } }
+        // Collected before the first load, so a channel that attaches during it is not missed.
+        viewModelScope.launch {
+            merge(container.realtime.inboxReattached, container.ownRealtime.inboxReattached).collectSettled(REATTACH_QUIET_MS) {
+                // Let a load under way show its rows first instead of cancelling it.
+                while (loadJob?.isActive == true) loadJob?.join()
+                reload()
+            }
+        }
         // The first value loads the list; a token that arrives later (or a phone just confirmed) loads it again.
         viewModelScope.launch {
             container.ownCustomer.collect { next ->
