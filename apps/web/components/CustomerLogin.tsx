@@ -13,12 +13,12 @@ import type {
   WhatsAppLogin,
 } from "@messages/shared-types";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiError, apiFetch } from "../lib/api";
 import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { signInWithTicket } from "../lib/clerkTicket";
 import { friendlyError } from "../lib/errors";
-import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
+import { editPhone, guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
 import { PhoneCountryPicker } from "./PhoneCountryPicker";
 import { ChatIcon, PhoneIcon } from "./Icons";
 import { useT } from "./I18n";
@@ -127,7 +127,7 @@ export function CustomerLogin({
       saveCustomerSession({ token: res.token, customerId: res.customer.id, clerk: true });
       onDone();
     } catch (err) {
-      if (!String(err).includes("phone_required")) throw err;
+      if (!(err instanceof ApiError && err.code === "phone_required")) throw err;
       setStep({ name: "phone" });
     }
   }
@@ -269,7 +269,11 @@ export function CustomerLogin({
             autoComplete="tel-national"
             placeholder={country === "CO" ? "300 123 4567" : undefined}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              const edited = editPhone(phone, e.target.value, country);
+              setPhone(edited.phone);
+              setCountry(edited.country);
+            }}
           />
         </div>
       </div>

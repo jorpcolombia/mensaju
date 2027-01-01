@@ -4,8 +4,9 @@ import type { HydratedDocument } from "mongoose";
 import type { AccountDoc } from "@messages/db";
 import { listUserIdsWithReadAccess } from "./accessControl.js";
 import type { Types } from "mongoose";
-import { enqueue } from "./jobs.js";
+import { enqueueOrThrow } from "./jobs.js";
 import { InvalidPushTokenError } from "./pushErrors.js";
+import { logger } from "./logger.js";
 
 export interface PushPayload {
   title: string;
@@ -31,7 +32,7 @@ export interface PushTransport {
 /** Stands in for a provider with no credentials. The content of messages stays out of the logs. */
 export class LoggingPushTransport implements PushTransport {
   async send(device: PushDevice) {
-    console.log(`[push:${device.platform}] ${device.token.slice(0, 8)}…`);
+    logger.info({ platform: device.platform, token: `${device.token.slice(0, 8)}…` }, "push (not sent: no transport)");
   }
 }
 
@@ -79,7 +80,8 @@ async function queueForDevices(
     const language = languages.get(String(ownerId)) ?? DEFAULT_LANGUAGE;
     return { title: title(language), body: body(language), data: { conversationId, url } };
   };
-  await enqueue(
+  // Inside the messageNotification job: if this can't be queued, that job is tried again.
+  await enqueueOrThrow(
     ...devices.map((d) => ({
       name: "push" as const,
       data: { deviceId: String(d._id), payload: payload(d.ownerId) },

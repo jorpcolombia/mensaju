@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,8 +47,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChangePhoneDialog(container: AppContainer, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val team = container.sessions.session.value == Session.Staff
-    val confirming = team && container.ownCustomer.value !is OwnCustomer.Ready
+    val session by container.sessions.session.collectAsState()
+    val team = session == Session.Staff
+    val ownNow by container.ownCustomer.collectAsState()
+    // Decided when the dialog opens: confirming a first phone makes them Ready, and that must not change its steps.
+    val confirming = remember { team && ownNow !is OwnCustomer.Ready }
+    val captchaError = stringResource(R.string.error_captcha)
     val scope = rememberCoroutineScope()
     var methods by remember { mutableStateOf<AuthMethods?>(null) }
     var phone by remember { mutableStateOf("") }
@@ -166,7 +171,7 @@ fun ChangePhoneDialog(container: AppContainer, onDone: (String?) -> Unit, onDism
     if (captchaPending && siteKey != null) {
         TurnstileDialog(siteKey, BuildConfig.BASE_URL) { token ->
             captchaPending = false
-            if (token != null) send(token) else error = context.getString(R.string.error_captcha)
+            if (token != null) send(token) else error = captchaError
         }
     }
 }

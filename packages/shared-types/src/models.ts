@@ -5,6 +5,24 @@ export type ObjectIdString = string;
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "suspended";
 
+/**
+ * A name or public link that matched a well-known brand or an insult. It is not used until a
+ * platform admin approves it; meanwhile the organization or account keeps its current one.
+ */
+export interface NameReview {
+  /** The name asked for. */
+  name?: string;
+  /** The public link asked for (accounts only). */
+  linkName?: string;
+  /** The brands or words it matched. */
+  terms: string[];
+  /** A rejected one stays until another name is asked for, so its note can be read. */
+  status: "pending" | "rejected";
+  requestedAt: string;
+  decisionNote?: string;
+  decidedAt?: string;
+}
+
 export interface Organization {
   id: ObjectIdString;
   name: string;
@@ -15,6 +33,8 @@ export interface Organization {
   avatarUrl?: string;
   /** What the app is shown in to its team; its accounts speak it unless they choose another. */
   language?: Language;
+  /** Whether its accounts show in the public directory while it is verified. */
+  inDirectory: boolean;
   approvalStatus: ApprovalStatus;
   approvedAt?: string;
   approvedBy?: ObjectIdString;
@@ -24,6 +44,8 @@ export interface Organization {
   /** The reviewer note of the latest admin decision. */
   decisionNote?: string;
   decidedAt?: string;
+  /** A name waiting for a platform admin, or refused by one. */
+  nameReview?: NameReview;
   createdAt: string;
   updatedAt: string;
 }
@@ -77,6 +99,8 @@ export interface Account {
   language?: Language;
   /** At most MAX_WEBSITES; customers see them in its public link. */
   websites: string[];
+  /** Individual accounts only: whether it shows in the public directory while it is verified. */
+  inDirectory?: boolean;
   /** The photo is the organization's, because the account has none of its own. */
   avatarInherited?: boolean;
   /** Only in admin responses: the display name of an individual account's owner. */
@@ -89,6 +113,8 @@ export interface Account {
   /** The reviewer note of the latest admin decision. */
   decisionNote?: string;
   decidedAt?: string;
+  /** A name or link waiting for a platform admin, or refused by one. */
+  nameReview?: NameReview;
   createdAt: string;
   updatedAt: string;
 }
@@ -158,6 +184,8 @@ export interface Conversation {
   /** Display info of the account, so a customer can label the thread. */
   accountName?: string;
   accountAvatarUrl?: string;
+  /** The account is verified: it earns the seal. */
+  accountVerified?: boolean;
   customerId: ObjectIdString;
   /** What the account's team calls this customer; only in staff responses. */
   customerName?: string;
@@ -291,6 +319,8 @@ export interface Attachment {
   fileName?: string;
   /** Loudness over time, 0 to 100. Only voice notes have it: it is what tells them from other audio. */
   waveform?: number[];
+  /** What is said in a voice note, added by the server shortly after it is sent. */
+  transcript?: string;
   /** Short-lived presigned download URL; only populated on message list responses. */
   url?: string;
 }

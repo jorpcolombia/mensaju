@@ -3,6 +3,7 @@ import type { AccountDoc } from "@messages/db";
 import type { Account, MyAccount } from "@messages/shared-types";
 import { getApprovalStatuses, type AccountAccessInfo } from "./accessControl.js";
 import { accountAvatars } from "./avatars.js";
+import { toNameReviewDto } from "./dto.js";
 
 /** Builds account DTOs with their effective approval status and a fresh photo URL. */
 export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): Promise<Account[]> {
@@ -22,6 +23,7 @@ export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): P
     timeZone: a.timeZone,
     language: a.language,
     websites: [...(a.websites ?? [])],
+    inDirectory: a.ownerType === "individual" ? !a.hiddenFromDirectory : undefined,
     avatarUrl: avatars[i]!.url,
     avatarInherited: avatars[i]!.inherited || undefined,
     approvalStatus: statuses[i]!,
@@ -29,6 +31,7 @@ export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): P
     verificationNote: a.verificationNote,
     decisionNote: a.decisionNote,
     decidedAt: a.decidedAt?.toISOString(),
+    nameReview: toNameReviewDto(a.nameReview),
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }));

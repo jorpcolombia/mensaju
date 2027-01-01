@@ -12,6 +12,7 @@ import io.ably.pubsub.types.Message as AblyMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -33,6 +34,14 @@ class Realtime(private val api: Api) {
 
     /** What happens in any of the conversations of whoever is signed in. */
     val inboxEvents: SharedFlow<RealtimeEvent> = inbox.asSharedFlow()
+
+    private val reattached = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * A notifications channel started listening without continuity (the first time, or after a long
+     * disconnection): what happened before is not in `inboxEvents`. One per channel, so several at once.
+     */
+    val inboxReattached: SharedFlow<Unit> = reattached.asSharedFlow()
 
     private fun client(conversationId: String?): AblyRealtime {
         // The device build of Ably's SDK: the account's per-user (MAU) pricing refuses any other.
@@ -67,7 +76,12 @@ class Realtime(private val api: Api) {
             for (name in names) {
                 if (!subscribed.add(name)) continue
                 Log.i(TAG, "Listening to $name")
-                ably.channels.get(name).subscribe { message -> inbox.tryEmit(message.toEvent()) }
+                val channel = ably.channels.get(name)
+                // Before subscribing, which attaches the channel.
+                channel.on(ChannelState.attached) { change ->
+                    if (change.resumed.not()) reattached.tryEmit(Unit)
+                }
+                channel.subscribe { message -> inbox.tryEmit(message.toEvent()) }
             }
         }
     }

@@ -22,19 +22,23 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `services/api/src/server.ts` (monolito Express + Next.js), `apps/web`.
 
 ### App Android
-- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y con Clerk la bandeja es una sola, como en la web: las conversaciones de sus cuentas y las que le escriben las organizaciones (ver "El equipo como cliente"). Cambiar de teléfono en Ajustes, o confirmar el primero a quien entró sin él. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. Español, inglés y portugués según el teléfono.
-- **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
+- **Qué hace:** app nativa (Kotlin, Jetpack Compose) para clientes y para el equipo, sobre la misma API que la web. Una sola pantalla para entrar: con WhatsApp o un código por WhatsApp o SMS (con Turnstile cuando el servidor lo pide), con el QR que muestra la web, o con Clerk (código por correo o Google); el teléfono también abre sesión de Clerk, y con Clerk la bandeja es una sola, como en la web: las conversaciones de sus cuentas y las que le escriben las organizaciones (ver "El equipo como cliente"). Cambiar de teléfono en Ajustes, o confirmar el primero a quien entró sin él. Bandeja con pestañas Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar, marcar como no leída, aceptar o bloquear solicitudes. Conversación con todos los tipos de mensaje (adjuntos, stickers, ubicación, contactos, encuestas con voto, botones, ver una vez, respuestas, reacciones, editado, borrado, temporales), estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería, cámara o compartidos desde otra app, hasta 10, con opción de ver una vez), documentos (selector de archivos del sistema), notas de voz (botón de micrófono cuando no hay nada escrito, con su onda), stickers (los de la organización de la cuenta, favoritos y recientes), GIFs y stickers de KLIPY, la ubicación actual (con nombre y dirección opcionales) y contactos (escritos o elegidos de la agenda del teléfono), responde, reacciona, edita y borra. Escribir a una cuenta del directorio (cliente) o empezar una conversación por teléfono o correo (equipo). Notificaciones de mensajes nuevos que abren la conversación. En Ajustes, el cliente borra sus datos desde la app (como en `/account`) y abre la política de datos. Español, inglés y portugués según el teléfono.
+- **Reglas:** las fotos se reducen a 2048 px como en la web; los límites de tamaño son los de `limits.ts`. Cada envío lleva su `clientId` y un reintento no duplica; lo que se está enviando sigue aunque se salga de la conversación (la cola es de la app, no de la pantalla). La sesión se guarda cifrada con una clave del Keystore y no entra en copias de seguridad. Solo se aceptan archivos compartidos por `content://`. La versión release pasa por R8 y no permite `http`. Con la app abierta o en segundo plano las notificaciones llegan por Ably; con la app cerrada solo por push (FCM), que necesita un proyecto de Firebase (`google-services.json` y `FCM_SERVICE_ACCOUNT_JSON`). Los documentos solo de los tipos de `DOCUMENT_TYPES`, por la extensión del nombre; las notas de voz van como `audio/mp4` con `waveform`, y las de menos de medio segundo se descartan. Micrófono y ubicación se piden la primera vez que se usan; la agenda no necesita permiso (el selector presta solo el contacto elegido). Aún no crea encuestas ni reenvía, ni tiene las herramientas del equipo; el panel y "mis datos" se abren en la web.
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/stickers/klipy`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
 
-### Versiones de la app Android que el servidor atiende
+### Versiones de las apps que el servidor atiende
 - **Qué hace:** el servidor puede retirar versiones viejas de la app. Por debajo de la mínima, la app muestra una pantalla que solo deja actualizar (con o sin sesión); por debajo de la más reciente, un aviso que se puede cerrar en la bandeja con un botón para actualizar.
-- **Reglas:** la app manda su `versionCode` en el `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`). `ANDROID_MIN_VERSION_CODE` y `ANDROID_LATEST_VERSION_CODE` (sin definir = 0, nadie debe actualizar) y `ANDROID_UPDATE_URL` (sin definir = la página de Play Store). Las llamadas de una versión por debajo de la mínima responden `426 app_outdated` con `minVersionCode` y `updateUrl`; la web, los servidores con clave de API y las demás apps no se ven afectados. La app pregunta al abrirse y cada vez que vuelve al frente.
-- **API:** `GET /app-config` (pública, responde también a versiones retiradas) → `{ android: { minVersionCode, latestVersionCode, updateUrl } }`; error `426 app_outdated`.
-- **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`.
+- **Reglas:** la app manda su `versionCode` en el `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`). `ANDROID_MIN_VERSION_CODE` y `ANDROID_LATEST_VERSION_CODE` (sin definir = 0, nadie debe actualizar) y `ANDROID_UPDATE_URL` (sin definir = la página de Play Store). Las llamadas de una versión por debajo de la mínima responden `426 app_outdated` con `minVersionCode` y `updateUrl`; la web y los servidores con clave de API no se ven afectados. La app de iPhone funciona igual, con su número de compilación (`Mensaju-iOS/<versión> (<compilación>)`), `IOS_MIN_BUILD`, `IOS_LATEST_BUILD` y `IOS_UPDATE_URL` (sin definir = mensaju.com, hasta que tenga página en la App Store); su `426` trae `minBuild`. La app pregunta al abrirse y cada vez que vuelve al frente.
+- **API:** `GET /app-config` (pública, responde también a versiones retiradas) → `{ android: { minVersionCode, latestVersionCode, updateUrl }, ios: { minBuild, latestBuild, updateUrl } }`; error `426 app_outdated`.
+- **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`; `apps/ios/Mensaju/Data/AppVersion.swift`, `UI/Update.swift`.
 
-### iOS
-- **Estado:** solo un esqueleto de código en `apps/ios`; no compila. La API ya acepta sus tokens de push (APNs) y el intercambio de Google/Apple (`POST /auth/oauth/:provider/callback`).
+### App iOS (sin publicar)
+- **Qué hace:** app nativa (Swift, SwiftUI, iOS 17 o posterior) para clientes y para el equipo, que sigue a la de Android. Entrar con WhatsApp, un código por WhatsApp o SMS, el QR de la web, un código por correo o Google. Bandeja con Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar y marcar como no leída. Conversación con todos los tipos de mensaje, estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería o cámara, hasta 10, con ver una vez), documentos y notas de voz; responde, reacciona, edita y borra. Escribir a una cuenta del directorio o empezar una conversación. En Ajustes, cambiar de teléfono, borrar los datos y cerrar sesión. Modo claro y oscuro según el teléfono. Español, inglés y portugués.
+- **Reglas:** las mismas de Android en tamaños, `clientId`, cola de envíos y notas de voz. Los videos se convierten a MP4 (H.264) y, como las fotos, pierden la ubicación. La sesión del cliente se guarda en el Llavero, solo en ese teléfono. Las notificaciones llegan con la app abierta; con la app cerrada necesitan push (APNs) y la cuenta de Apple Developer. Aún no envía stickers, GIFs, ubicación ni contactos (sí los muestra).
+- **Estado:** compila y sus pantallas de cliente se prueban en un simulador en GitHub Actions, contra una API de mentira. Falta probarla en un iPhone y con los servicios reales, y lo que pide la App Store (lista en `apps/ios/CLAUDE.md`).
+- **API:** las mismas rutas que Android (`/devices/register` con plataforma `ios`).
+- **Código:** `apps/ios` (guía en `apps/ios/CLAUDE.md`), `.github/workflows/ios.yml`.
 
 ### Modo claro y modo oscuro
 - **Qué hace:** la web se ve en claro u oscuro. Se elige en las opciones de la cuenta: el equipo en el menú de su usuario, «Administrar cuenta» → «Apariencia» (una página dentro de la ventana de Clerk); el cliente en «Tu cuenta» (`/account`) → «Apariencia». Opciones: Claro, Oscuro o Como el dispositivo. Hasta que la persona elige, la web se ve en claro, también en las páginas públicas. El cambio se aplica al instante sin recargar, y las pantallas de Clerk siguen el mismo tema.
@@ -60,7 +64,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Organizaciones
 - **Qué hace:** una empresa con nombre, foto, sitios web (hasta 5) e idioma. Al crearla se crea también su primera cuenta, con el mismo nombre.
-- **Web:** `/panel/organizations/:id` (perfil, equipo, stickers, plan, verificación, API).
+- **Web:** `/panel/organizations/:id` (perfil, equipo, stickers, plan, verificación); la documentación de la API está en `/docs` (`/panel/organizations/:id/api` redirige allí).
 - **API:** `POST /organizations`, `GET|PATCH /organizations/:id`, `POST /organizations/:id/avatar/presign`, `GET|POST /organizations/:id/accounts`.
 - **Límites:** cuentas por organización según el plan (Free 1, Premium 5, Enterprise sin límite). Las que ya existen nunca se quitan.
 - **Código:** `routes/organizations.ts`, `lib/avatars.ts`, modelo `organization`.
@@ -134,6 +138,18 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `POST /organizations/:id/verification`, `POST /accounts/:id/verification`.
 - **Código:** `lib/verification.ts`, modelo `approvalAuditLog`.
 
+### Nombres con marcas o insultos
+- **Qué hace:** un nombre de organización o de cuenta, o el nombre del enlace de una cuenta (el canal, en las de una organización), que coincide con una marca conocida de Latinoamérica o del mundo o con un insulto, no se usa hasta que lo aprueba un administrador de la plataforma. Mientras tanto la organización o la cuenta sigue con el nombre y el enlace que tenía; una nueva se llama «Organización nueva» o «Cuenta nueva».
+- **Reglas:**
+  - Para pedir uno de esos nombres hace falta un correo verificado en el usuario (`403 email_not_verified`); una clave de API no puede pedirlo (`403 name_needs_review`).
+  - La comparación ignora tildes, mayúsculas, separadores, letras repetidas y números en lugar de letras (`B4nc0l0mb1a`). Los insultos y las marcas cortas cuentan solo como palabra completa.
+  - Se avisa por correo a los administradores de la plataforma, y la decisión llega por correo a los dueños, con su nota. Un nombre rechazado se ve en el perfil hasta que se pide otro.
+  - Una marca aprobada queda aprobada para esa organización y sus cuentas; al aprobar el nombre de una organización también se aplica el de las cuentas que esperaban la misma marca.
+  - La lista está en `config/restrictedNames.ts` (unas 400 marcas y 150 insultos en español, portugués e inglés).
+- **Web:** el aviso sale en el perfil de la organización, en el de la cuenta y en su enlace; se decide en `/admin/names`.
+- **API:** `GET /admin/name-reviews?status=pending|rejected`, `POST /admin/name-reviews/{organizations,accounts}/:id/{approve,reject}`. `nameReview` en `Organization` y `Account`.
+- **Código:** `lib/nameReview.ts`, `lib/restrictedNames.ts`, `config/restrictedNames.ts`.
+
 ### Planes
 - **Qué hace:** cada organización, o cada cuenta personal, tiene un plan que limita lo que envía el equipo.
 
@@ -172,10 +188,11 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - Quien entra con un código a su teléfono también queda con sesión de Clerk (`signInTicket` en `POST /auth/otp/verify`): se busca el usuario de Clerk que tiene ese teléfono verificado o se crea uno, así que después puede crear una organización sin otra cuenta. Si Clerk no lo permite, o ese usuario ya es otro cliente, sigue solo con la sesión de cliente, como antes.
   - Un teléfono que otro usuario de Clerk todavía tiene no se le quita a quien entra con él.
+  - En la web, al pegar un número con su indicativo (`+1 212 555 0147`) en el campo de teléfono, se elige ese país y el indicativo se quita del número. Igual al cambiar de teléfono. Si el país no está en la lista, el número queda completo.
   - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado y solo en producción (`NODE_ENV=production`); en desarrollo no se pide.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.
-- **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `GET /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
+- **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `POST /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
 - **Android:** una sola pantalla, sin pestañas: teléfono primero, luego QR, correo o Google. Al entrar con Clerk, la app abre la bandeja del equipo, con sus propios mensajes en ella, tenga cuentas o no.
 - **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/clerkUsers.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`, `lib/clerkTicket.ts` (web), `auth/LoginViewModel.kt` y `AppContainer.enterWithClerk` (Android).
 
@@ -202,8 +219,13 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/customerNotify.ts`, enviado por la cola de trabajos.
 
 ### Directorio de cuentas
-- **Qué hace:** el cliente encuentra en su bandeja las cuentas verificadas y les puede escribir primero.
-- **API:** `GET /accounts/directory`, pública.
+- **Qué hace:** página pública con las cuentas verificadas, que se busca por nombre o descripción (sin importar tildes ni mayúsculas). Cada una abre su enlace público, donde se le escribe. La bandeja, la del cliente y la del equipo, termina en un enlace al directorio; ya no sugiere organizaciones.
+- **Quién aparece:** cada organización decide en su perfil, para todas sus cuentas, si sale en el directorio; una cuenta personal, en el suyo. Salen mientras no digan lo contrario. Quien no sale conserva el sello y su enlace.
+- **Reglas:** la visita que llega desde el directorio queda en las visitas del enlace con `utm_source=mensaju` y `utm_medium=directory`.
+- **Web:** `/directory` (`?q=` lleva la búsqueda); `/panel/organizations/[id]/profile`, `/panel/accounts/[id]`.
+- **API:** `GET /accounts/directory`, pública, por páginas (`q`, `cursor`, `limit` hasta 500); `inDirectory` en `PATCH /organizations/:id` y `PATCH /accounts/:id` (en una cuenta de organización responde `400 directory_of_the_organization`). Cada conversación dice si la cuenta está verificada (`accountVerified`).
+- **Apps:** Android y iOS usan la misma lista, así que quien se oculta tampoco sale ahí.
+- **Código:** `components/Directory.tsx`, `components/DirectoryLink.tsx`, `routes/accounts.ts`; `src/scripts/hideFromDirectory.ts` oculta cuentas por su id.
 
 ### El equipo como cliente
 - **Qué hace:** quien trabaja en una organización también ve en su bandeja las conversaciones donde es cliente de otras cuentas, una vez verificado su teléfono.
@@ -220,7 +242,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/messageRequests.ts`, `InboxTabs`, `RequestBanner`.
 
 ### Bloquear una cuenta
-- **Qué hace:** el cliente bloquea una cuenta y deja de recibir sus mensajes; los envíos de esa cuenta responden `403 blocked_by_customer`. Se desbloquea desde `/account`.
+- **Qué hace:** el cliente bloquea una cuenta y deja de recibir sus mensajes; los envíos de esa cuenta responden `403 blocked_by_customer`, y también sus ediciones, reacciones, votos y reenvíos; borrar sus propios mensajes sí puede. Se desbloquea desde `/account`.
 - **API:** `POST|DELETE /conversations/:id/block`; `GET /conversations?blocked=true`.
 - **Webhook:** `conversation.blocked`, `conversation.unblocked`.
 
@@ -237,10 +259,10 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `toMessageDto(doc, { revealReceipt })`, `Customer.hideReadReceipts`.
 
 ### Datos del cliente: descargar y borrar
-- **Qué hace:** desde `/account`, el cliente descarga en JSON todo lo que guardamos de él, o lo borra: teléfonos, correos, dispositivos, preferencias y sus conversaciones con todas las cuentas, archivos incluidos.
+- **Qué hace:** desde `/account` (y, para borrar, también desde los Ajustes de la app Android), el cliente descarga en JSON todo lo que guardamos de él, o lo borra: teléfonos, correos, dispositivos, preferencias y sus conversaciones con todas las cuentas, archivos incluidos.
 - **Reglas:**
   - Sus sesiones terminan en el acto.
-  - Las conversaciones se borran por la cola de trabajos.
+  - Las conversaciones se borran por la cola de trabajos; si la cola no responde, el borrado falla sin haber borrado nada, y se puede reintentar.
   - Los reportes que hizo quedan, sin sus datos.
   - Las notas internas del equipo no se exportan, pero se borran con la conversación.
 - **API:** `GET /customers/me/export`, `DELETE /customers/me`.
@@ -304,6 +326,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Notas de voz
 - **Qué hace:** se graban en el chat y se envían como audio con su forma de onda. Mientras se graba, el otro lado ve "grabando".
+- **Transcripción:** unos segundos después del envío aparece debajo lo que se dice, en el idioma en que se habla, para los dos lados (en la web; la app Android aún no la muestra). La hace Whisper en Cloudflare Workers AI: unos 214 minutos gratis al día y después US$0,03 por hora (con el plan pago de Workers; sin él, el resto del día quedan solo en audio). Solo notas de voz de hasta 10 MB (cerca de media hora), no otros audios. Un reenvío o una difusión no se vuelve a pagar. Se activa con `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_AI_TOKEN`.
+- **API:** `transcript` en el adjunto, con un webhook `message.updated`; también en `get_messages` del MCP y en los datos que descarga el cliente.
 
 ### Stickers
 - **Qué hace:** se pueden enviar el pack de Mensaju, los packs de la organización de la cuenta y los favoritos de cada persona. Un sticker va siempre solo, sin texto ni adjuntos.
@@ -325,6 +349,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - Un mensaje borrado conserva su lugar con `deletedAt` y nada más.
   - No se reenvían mensajes de ver una vez.
+  - Reenviar responde lo mismo que enviar a cada conversación (bloqueo, solicitud pendiente, plan) y llega a todas o a ninguna. Con un `clientId` opcional, un reintento devuelve las copias ya hechas.
+  - No se puede responder citando un mensaje borrado.
 - **API:** `PATCH /messages/:id`, `DELETE /messages/:id`, `POST /messages/:id/forward`.
 - **MCP:** `edit_message`.
 - **Webhook:** `message.updated`.
@@ -394,6 +420,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Buscar
 - **Qué hace:** en la bandeja, el equipo busca por nombre del cliente, identificador del contacto (completo), texto de los mensajes o teléfono (7 dígitos o más). Dentro de una conversación, por texto.
+- **Reglas:** hasta 30 búsquedas de toda la bandeja por minuto por persona o token (`429 too_many_searches`); el teléfono solo se busca entre los clientes de las conversaciones de sus cuentas.
 - **API:** `GET /conversations?q=`, `GET /conversations/:id/messages/search`.
 - **MCP:** `search_messages`.
 - **Código:** `lib/conversationSearch.ts`.
@@ -527,24 +554,28 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 - **Quién entra:** los usuarios de Clerk listados en `config/admins.ts` (más `ADMIN_CLERK_USER_IDS`).
 - **Qué hace:**
-  - Revisa organizaciones y cuentas personales que pidieron verificación, primero las solicitudes más antiguas.
+  - Revisa organizaciones y cuentas personales que pidieron verificación, primero las solicitudes más antiguas, por páginas de 100 ("Cargar más").
   - Aprueba, rechaza (con una nota que llega por correo), suspende y restablece.
   - Asigna planes, con límites propios para Enterprise.
   - Retira stickers que incumplen las reglas.
   - Revisa las cuentas reportadas, y descarta el reporte o actúa.
+  - Aprueba o rechaza los nombres y enlaces que coinciden con una marca o un insulto (`/admin/names`).
   - Muestra el registro de auditoría de solicitudes, decisiones y cambios de plan.
   - Busca en un solo cuadro (`/admin/search`) organizaciones, cuentas personales y de organizaciones, y reportes: por nombre, enlace, sitio web, nombre del dueño, nota del reporte o id.
-- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `GET /admin/search?q=`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
+- **API:** `GET /admin/organizations`, `GET /admin/organizations/:id` (y sus cuentas, packs de stickers y registro), `GET /admin/accounts`, `GET /admin/accounts/:id` (y su registro), `DELETE /admin/stickers/:id`, `GET /admin/reports`, `PUT /admin/reports/:id`, `GET /admin/search?q=`, `GET /admin/name-reviews`, `POST /admin/name-reviews/{organizations,accounts}/:id/{approve,reject}`, `POST /admin/{organizations,accounts}/:id/{approve,reject,suspend,reinstate}` y `PUT /admin/{organizations,accounts}/:id/plan`.
 - **Código:** `routes/admin.ts`, `lib/verification.ts`, `lib/reports.ts`.
 
 ---
 
 ## 8. Sitio público
 
-- `/`: inicio.
+- `/`: inicio, con una lista de industrias y sus casos de uso (`#industries`; `INDUSTRIES` en `apps/web/app/page.tsx`).
+- `/compare/<app>`: Mensaju frente a WhatsApp, Telegram, Slack, Microsoft Teams, Signal, Messenger y SMS, enlazadas desde el pie de página: una tabla por aspecto (para qué está hecho, cómo entra el cliente, quién atiende, verificación, escribir primero, integraciones, precio), cuándo conviene cada una y una nota de que lo dicho de las otras sale de su información pública (`apps/web/lib/comparisons.ts`, `apps/web/app/compare/[app]/page.tsx`). Una dirección que no está en la lista da 404.
 - `/pricing`: planes, con un formulario de contacto que avisa por correo a los administradores (también para ONG y organizaciones de impacto social).
 - `/terms` y `/privacy`: términos y política de datos.
 - `/docs`: documentación de la API.
+- `/robots.txt` deja fuera de los buscadores lo que pide sesión y `/api`; `/sitemap.xml` lista las páginas públicas, comparaciones incluidas (`app/robots.ts`, `app/sitemap.ts`). Las páginas con sesión dicen `noindex`.
+- **Cabeceras de seguridad** en todas las páginas: no se pueden incrustar en otro sitio (`frame-ancestors 'none'`), HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy` (solo cámara, micrófono y ubicación para el propio sitio). La CSP completa va por ahora como `Report-Only` (`apps/web/middleware.ts`, `lib/contentSecurityPolicy.ts`). El SDK de Ably se carga en una versión fija con su hash (SRI).
 - `/m/<nombre>`: enlace público de cada cuenta.
 
 ---
@@ -554,15 +585,19 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Servidor sin estado:** varias copias pueden correr a la vez; el estado está en MongoDB y Redis.
 - **Cola de trabajos (BullMQ en Redis):**
   - Mueve notificaciones, correos, webhooks, avisos a clientes, mensajes programados, respuestas automáticas, expiración de mensajes y borrado de datos.
-  - Cada trabajo se reintenta hasta 5 veces.
+  - Cada trabajo se reintenta hasta 5 veces; las entregas de webhooks, 10 veces en unas 8 h y media.
   - Código: `lib/jobs.ts`, `lib/jobHandlers.ts`.
 - **Salud y apagado:**
-  - `/health` responde 503 si MongoDB o Redis no responden.
+  - `/health` y `/api/health` hacen la misma prueba: 503 si MongoDB o Redis no responden. La imagen de Docker trae su `HEALTHCHECK`.
+  - En producción el servidor no arranca si falta una variable obligatoria (`REQUIRED_IN_PRODUCTION`), y dice cuál.
   - Al recibir `SIGTERM`, el servidor termina sus peticiones y trabajos antes de salir (25 s). Código: `lib/lifecycle.ts`.
 - **Límites HTTP:**
-  - 600 por minuto por usuario, cliente o token.
+  - 600 por minuto por usuario, cliente o token; `/auth`, 20 cada 15 minutos por IP; `/contact/sales`, 5 por hora; el servidor MCP, 300 por minuto por token.
   - Las peticiones sin autenticar cuentan por IP.
   - Código: `lib/httpRateLimit.ts`.
 - **Despliegue:**
   - Un servicio en Railway, con MongoDB Atlas, Redis de Railway y S3 o R2.
   - Secretos en Doppler.
+  - La imagen (`services/api/Dockerfile`) lleva solo dependencias de producción y corre con el usuario `node`.
+- **Errores y registros:** todo se registra con pino (`lib/logger.ts`); los errores 500, el último intento fallido de un trabajo (salvo webhooks) y los errores no atrapados van a Sentry cuando `SENTRY_DSN` está puesto (`lib/errorTracking.ts`).
+- **Dependencias:** CI corre `pnpm audit --prod --audit-level=high`, y Dependabot propone actualizaciones de npm, Gradle y GitHub Actions cada semana.

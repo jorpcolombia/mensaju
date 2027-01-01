@@ -1,5 +1,6 @@
 import { Router, type Router as ExpressRouter } from "express";
 import { Types } from "mongoose";
+import { z } from "zod";
 import {
   Account,
   AccountAccess,
@@ -48,6 +49,8 @@ import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
 import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
+import { searchPattern } from "../lib/conversationSearch.js";
+import { HttpError } from "../lib/httpError.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
 import { toApiTokenDto, websitesOf } from "../lib/dto.js";
@@ -55,7 +58,8 @@ import { accountLanguage } from "../lib/language.js";
 import { planStatus } from "../lib/plans.js";
 import { requestVerification } from "../lib/verification.js";
 import { applyAvatarKey, assertUploadsPhoto, presignAvatar } from "../lib/avatars.js";
-import { applyLinkName, checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
+import { checkLinkName, findAccountByLink } from "../lib/accountLinks.js";
+import { announceNameReview, applyNameChange, provisionalName, reviewForNewName } from "../lib/nameReview.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import {
@@ -74,33 +78,95 @@ import {
 export const accountsRouter: ExpressRouter = Router();
 
 const MAX_ACTIVE_TOKENS_PER_ACCOUNT = 50;
+/** As many as the directory showed in one go before it had pages, so the apps miss nothing. */
+const MAX_DIRECTORY_PAGE = 500;
 
 /**
  * Browsable directory of approved accounts customers can start a conversation with: the
- * accounts of approved organizations plus approved individual accounts. Public, and it must
- * precede the authenticated "/:id" routes.
+ * accounts of approved organizations plus approved individual accounts, except those that chose
+ * to stay out (`hiddenFromDirectory`). Public, and it must the authenticated "/:id" routes.
  */
+const directoryQuerySchema = z.object({
+  /** The `nextCursor` of the page before. */
+  cursor: z.string().max(400).optional(),
+  /** In the name or the description. */
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_DIRECTORY_PAGE).default(MAX_DIRECTORY_PAGE),
+});
+
+/** Where a page of the directory ends: the name and id of its last account, in base64url JSON. */
+function directoryCursor(cursor: string | undefined): { name: string; id: Types.ObjectId } | undefined {
+  if (!cursor) return undefined;
+  try {
+    const [name, id] = JSON.parse(Buffer.from(cursor, "base64url").toString()) as unknown[];
+    if (typeof name === "string" && typeof id === "string" && Types.ObjectId.isValid(id)) {
+      return { name, id: new Types.ObjectId(id) };
+    }
+  } catch {
+    // Falls through to the error below.
+  }
+  throw new HttpError(400, "invalid_request");
+}
+
 accountsRouter.get(
   "/directory",
-  asyncHandler(async (_req, res) => {
-    const approvedOrgs = await Organization.find({ approvalStatus: "approved" }).select("_id");
-    const accounts = await Account.find({
-      $or: [
-        { ownerType: "organization", organizationId: { $in: approvedOrgs.map((o) => o._id) } },
-        { ownerType: "individual", approvalStatus: "approved" },
-      ],
-    })
-      .sort({ name: 1 })
-      .limit(500);
+  asyncHandler(async (req, res) => {
+    const { cursor, q, limit } = directoryQuerySchema.parse(req.query);
+    const after = directoryCursor(cursor);
+    const wanted = q && { $regex: searchPattern(q), $options: "i" };
+    // Each organization account's organization is looked up by its id (indexed), page by page,
+    // never by listing every approved organization.
+    const found = await Account.aggregate<{ _id: Types.ObjectId; name: string }>([
+      {
+        $match: {
+          $and: [
+            {
+              $or: [
+                { ownerType: "organization" },
+                { ownerType: "individual", approvalStatus: "approved", hiddenFromDirectory: { $ne: true } },
+              ],
+            },
+            wanted ? { $or: [{ name: wanted }, { description: wanted }] } : {},
+            after ? { $or: [{ name: { $gt: after.name } }, { name: after.name, _id: { $gt: after.id } }] } : {},
+          ],
+        },
+      },
+      { $sort: { name: 1, _id: 1 } },
+      {
+        $lookup: {
+          from: Organization.collection.name,
+          localField: "organizationId",
+          foreignField: "_id",
+          pipeline: [
+            { $match: { approvalStatus: "approved", hiddenFromDirectory: { $ne: true } } },
+            { $project: { _id: 1 } },
+          ],
+          as: "listedOrganization",
+        },
+      },
+      { $match: { $or: [{ ownerType: "individual" }, { "listedOrganization.0": { $exists: true } }] } },
+      { $limit: limit + 1 },
+      { $project: { _id: 1, name: 1 } },
+    ]);
+    const page = found.slice(0, limit);
+    const docs = await Account.find({ _id: { $in: page.map((a) => a._id) } });
+    const byId = new Map(docs.map((d) => [String(d._id), d]));
+    const accounts = page.flatMap((a) => byId.get(String(a._id)) ?? []);
 
     const dtos = await toAccountDtos(accounts);
+    const last = page.at(-1);
     const body: ListAccountDirectoryResponse = {
       accounts: dtos.map((a) => ({
         id: a.id,
         name: a.name,
         description: a.description,
         avatarUrl: a.avatarUrl,
+        linkName: a.linkName,
       })),
+      nextCursor:
+        found.length > limit && last
+          ? Buffer.from(JSON.stringify([last.name, String(last._id)])).toString("base64url")
+          : undefined,
     };
     res.json(body);
   }),
@@ -150,13 +216,20 @@ accountsRouter.post(
   validateBody(createAccountSchema),
   asyncHandler(async (req, res) => {
     const { name, description } = req.body as CreateAccountRequest;
+    if (await Account.exists({ ownerType: "individual", ownerUserId: req.user!._id })) {
+      return res.status(409).json({ error: "individual_account_exists" });
+    }
+    // A brand or an insult waits for a platform admin; meanwhile it goes by a provisional name.
+    const nameReview = await reviewForNewName(name, { userId: req.user!._id, clerkUserId: req.clerkUserId! });
     try {
       const account = await Account.create({
         ownerType: "individual",
         ownerUserId: req.user!._id,
-        name,
+        name: nameReview ? provisionalName("account", req.user!.language) : name,
         description,
+        nameReview,
       });
+      if (nameReview) await announceNameReview({ kind: "account", doc: account });
       const [dto] = await toAccountDtos([account]);
       const body: CreateAccountResponse = {
         account: { ...dto!, permissions: [...ACCOUNT_PERMISSIONS], canManage: true },
@@ -189,25 +262,31 @@ accountsRouter.patch(
   loadAccount({ manage: true }),
   validateBody(updateAccountSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, avatarKey, linkName, country, timeZone, language, websites } =
+    const { name, description, avatarKey, linkName, country, timeZone, language, websites, inDirectory } =
       req.body as UpdateAccountRequest;
     const account = req.account!;
 
+    if (inDirectory !== undefined && account.ownerType !== "individual") {
+      return res.status(400).json({ error: "directory_of_the_organization" });
+    }
     if (avatarKey !== undefined) assertUploadsPhoto(account);
+    const target = { kind: "account" as const, doc: account };
+    const requester = { userId: req.user!._id, clerkUserId: req.clerkUserId! };
+    const announce = await applyNameChange(target, { name, linkName }, requester);
     await applyAvatarKey(account, avatarKey);
-    if (name !== undefined) account.name = name;
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
     if (websites !== undefined) account.websites = websites;
+    if (inDirectory !== undefined) account.hiddenFromDirectory = inDirectory ? undefined : true;
     try {
       await account.save();
     } catch (err) {
       if ((err as { code?: number }).code === 11000) return res.status(409).json({ error: "link_name_taken" });
       throw err;
     }
+    if (announce) await announceNameReview(target);
 
     const [dto] = await toAccountDtos([account]);
     const body: UpdateAccountResponse = { account: { ...dto!, ...req.accountAccess! } };
@@ -460,7 +539,7 @@ accountsRouter.delete(
 /** Plain http only while developing, to try it against a local server. */
 const urlProblem = (url: string) => webhookUrlProblem(url, { allowHttp: process.env.NODE_ENV !== "production" });
 
-async function loadWebhook(accountId: unknown, webhookId: string | undefined) {
+async function loadWebhook(accountId: Types.ObjectId, webhookId: string | undefined) {
   if (!webhookId || !Types.ObjectId.isValid(webhookId)) return null;
   return Webhook.findOne({ _id: webhookId, accountId });
 }

@@ -3,7 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { MAX_REQUEST_MESSAGES, type ResolveCustomerRequest } from "@messages/shared-types";
 import { useId, useMemo, useState, type DragEvent } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiError, apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { useMe } from "../lib/me";
 import { findPeople, readRows, splitRows, type ImportedPerson, type ReadProblem } from "../lib/peopleImport";
@@ -143,7 +143,8 @@ export function BulkMessage({ accountId, onDone }: { accountId: string; onDone: 
           message === "contact_not_found"
             ? t("Ningún contacto de esta cuenta tiene ese identificador.")
             : friendlyError(t, err, t("No pudimos enviarle el mensaje."));
-        if (STOPS.some((code) => message.includes(code))) {
+        // The whole code: account_blocked_by_you (this person only) does not stop the rest.
+        if (err instanceof ApiError && STOPS.includes(err.code)) {
           state = { ...state, stopped: reason, left: total - state.done };
           break;
         }

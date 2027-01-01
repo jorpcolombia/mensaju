@@ -11,6 +11,8 @@ vi.hoisted(() => {
   process.env.ADMIN_CLERK_USER_IDS = "admin_1";
   process.env.ABLY_API_KEY = "x.y:z";
   process.env.KLIP_API_KEY = "klipy-test-key";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "cf-account";
+  process.env.CLOUDFLARE_AI_TOKEN = "cf-token";
   process.env.S3_BUCKET = "bucket";
   process.env.S3_REGION = "us-east-1";
 });
@@ -21,8 +23,13 @@ const store = vi.hoisted(() => new Map<string, string>());
 /** Redis sets: who was written to this month. */
 const contacts = vi.hoisted(() => new Map<string, Set<string>>());
 
+const redisDown = vi.hoisted(() => ({ on: false }));
 vi.mock("../lib/redis.js", () => ({
   redis: {
+    ping: async () => {
+      if (redisDown.on) throw new Error("redis down");
+      return "PONG";
+    },
     get: async (k: string) => store.get(k) ?? null,
     set: async (k: string, v: string) => {
       store.set(k, v);
@@ -92,9 +99,12 @@ vi.mock("../lib/httpRateLimit.js", () => ({
 
 // The real queue needs a live Redis; here the work starts right away, also without being waited for.
 // Jobs left for later wait in `delayedJobs` until a test runs them.
+// With `queueDown.on`, `enqueueOrThrow` fails as it would without Redis (and `enqueue` drops the jobs).
 const delayedJobs = vi.hoisted(() => [] as { name: string; data: unknown }[]);
-vi.mock("../lib/jobs.js", () => ({
-  enqueue: async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+const queueDown = vi.hoisted(() => ({ on: false }));
+vi.mock("../lib/jobs.js", () => {
+  const enqueueOrThrow = async (...jobs: { name: string; data: unknown; delay?: number }[]) => {
+    if (queueDown.on) throw new Error("queue down");
     const { jobHandlers } = await import("../lib/jobHandlers.js");
     for (const { name, data, delay } of jobs) {
       if (delay) {
@@ -104,8 +114,12 @@ vi.mock("../lib/jobs.js", () => ({
       const handler = jobHandlers[name as keyof typeof jobHandlers] as (data: unknown) => Promise<void>;
       handler(data).catch((err: unknown) => console.error(err));
     }
-  },
-}));
+  };
+  return {
+    enqueueOrThrow,
+    enqueue: (...jobs: { name: string; data: unknown; delay?: number }[]) => enqueueOrThrow(...jobs).catch(() => {}),
+  };
+});
 
 const published = vi.hoisted(() => [] as { channel: string; event: string; data?: unknown }[]);
 vi.mock("../lib/ably.js", async (importOriginal) => ({
@@ -200,6 +214,8 @@ vi.mock("../lib/email.js", () => {
     sendVerificationRequestEmail: capture("verification_request"),
     sendVerificationDecisionEmail: capture("verification_decision"),
     sendReportEmail: capture("report"),
+    sendNameReviewRequestEmail: capture("name_review_request"),
+    sendNameReviewDecisionEmail: capture("name_review_decision"),
   };
 });
 
@@ -286,6 +302,8 @@ beforeEach(async () => {
   if (!mongo) return;
   store.clear();
   contacts.clear();
+  queueDown.on = false;
+  redisDown.on = false;
   clerkEmails.clear();
   clerkProfiles.clear();
   sentEmails.length = 0;
@@ -463,6 +481,29 @@ describeDb("agent outreach and customer view", () => {
     expect(agentView.body.messages.every((m: { status: string }) => m.status === "read")).toBe(true);
   });
 
+  it("counts a message as unread only once its conversation says it arrived", async () => {
+    const { token } = await makeOrg("approved");
+    const sent = await outreach(token, "cust@example.com", "welcome");
+    const { conversationId } = sent.body.message;
+    const customerToken = await customerTokenFor("cust@example.com");
+    const unread = async () =>
+      (await request(app).get("/conversations").set(auth(customerToken))).body.conversations[0].unreadCount;
+    const { accountId } = await db.Conversation.findById(conversationId).orFail();
+    const store = (createdAt: Date) =>
+      db.Message.create({ conversationId, accountId, senderType: "agent", senderId: accountId, text: "next", status: "sent", createdAt });
+
+    // Between storing the message and its conversation: its event is still to come and will count it.
+    const message = await store(new Date(Date.now() + 1));
+    expect(await unread()).toBe(1);
+    await db.Conversation.updateOne({ _id: conversationId }, { lastMessageAt: message.createdAt });
+    expect(await unread()).toBe(2);
+
+    // Two stored at once can leave the older date in the conversation: the count catches up.
+    await db.Conversation.updateOne({ _id: conversationId }, { lastMessageAt: new Date(Date.now() - 120_000) });
+    await store(new Date(Date.now() - 60_000));
+    expect(await unread()).toBe(1);
+  });
+
   it("lets the customer reply into the same thread", async () => {
     const { token } = await makeOrg("approved");
     const sent = await outreach(token);
@@ -528,11 +569,23 @@ describeDb("access control", () => {
   });
 });
 
-describeDb("android versions", () => {
+describeDb("health", () => {
+  it("checks MongoDB and Redis under /api too", async () => {
+    const ok = await request(app).get("/health");
+    expect([ok.status, ok.body]).toEqual([200, { ok: true }]);
+    redisDown.on = true;
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const down = await request(app).get("/health");
+    expect([down.status, down.body]).toEqual([503, { ok: false }]);
+  });
+});
+
+describeDb("app versions", () => {
   it("asks builds below the minimum to update, and still tells them where", async () => {
     const { env } = await import("../env.js");
     const saved = { ...env };
     Object.assign(env, { androidMinVersionCode: 5, androidLatestVersionCode: 7, androidUpdateUrl: "https://example.test/app" });
+    Object.assign(env, { iosMinBuild: 3, iosLatestBuild: 3, iosUpdateUrl: "https://example.test/ios" });
     try {
       const { token } = await makeOrg("approved");
       const old = "Mensaju-Android/0.1.0 (4)";
@@ -540,7 +593,10 @@ describeDb("android versions", () => {
       expect(config.status).toBe(200);
       expect(config.body).toEqual({
         android: { minVersionCode: 5, latestVersionCode: 7, updateUrl: "https://example.test/app" },
+        ios: { minBuild: 3, latestBuild: 3, updateUrl: "https://example.test/ios" },
       });
+      const iphone = await request(app).get("/conversations").set(auth(token)).set("User-Agent", "Mensaju-iOS/0.1.0 (2)");
+      expect([iphone.status, iphone.body]).toEqual([426, { error: "app_outdated", minBuild: 3, updateUrl: "https://example.test/ios" }]);
       const refused = await request(app).get("/conversations").set(auth(token)).set("User-Agent", old);
       expect(refused.status).toBe(426);
       expect(refused.body).toEqual({ error: "app_outdated", minVersionCode: 5, updateUrl: "https://example.test/app" });
@@ -628,6 +684,16 @@ describeDb("finding conversations", () => {
     expect(await find(a.token, { q: "4567" })).toEqual([]);
     expect(await find(a.token, { q: ".*" })).toEqual([]);
     expect((await request(app).get("/conversations?q=a").set(auth(a.token))).status).toBe(400);
+  });
+
+  it("limits inbox-wide searches per person, not listing", async () => {
+    const a = await makeOrg("approved", "Alpha");
+    const b = await makeOrg("approved", "Beta");
+    for (let i = 0; i < 30; i++) await find(a.token, { q: "pedido" });
+    const over = await request(app).get("/conversations").query({ q: "pedido" }).set(auth(a.token));
+    expect([over.status, over.body.error]).toEqual([429, "too_many_searches"]);
+    expect((await request(app).get("/conversations").set(auth(a.token))).status).toBe(200);
+    expect(await find(b.token, { q: "pedido" })).toEqual([]);
   });
 
   it("filters by organization", async () => {
@@ -1867,6 +1933,18 @@ describeDb("signing in by writing to WhatsApp", () => {
     expect((await receive("573001112233", "Hola, ¿qué es MJ?")).body).toEqual({ handled: false });
   });
 
+  it("points to the line in ATRIA_WHATSAPP_NUMBER, Mensaju's by default", async () => {
+    const { env } = await import("../env.js");
+    expect((await start()).url).toMatch(/^https:\/\/wa\.me\/15559115743\?text=/);
+    const line = env.atriaWhatsappNumber;
+    Object.assign(env, { atriaWhatsappNumber: "573005550000" });
+    try {
+      expect((await start()).url).toMatch(/^https:\/\/wa\.me\/573005550000\?text=/);
+    } finally {
+      Object.assign(env, { atriaWhatsappNumber: line });
+    }
+  });
+
   it("believes only Atria, and gives nothing to who only knows the code", async () => {
     const login = await start();
     expect((await receive("573001112233", login.code, "wrong")).status).toBe(401);
@@ -1990,7 +2068,8 @@ describeDb("customers who sign in with Clerk", () => {
       .send({ type: "email", value: "victim@example.com" });
     expect(link.status).toBeGreaterThanOrEqual(400);
     expect(await db.CustomerIdentifier.countDocuments({ type: "email" })).toBe(0);
-    expect((await request(app).post("/auth/oauth/facebook/callback").send({ providerToken: "x" })).status).toBe(401);
+    // No route signs in with a provider token alone, which would skip the phone.
+    expect((await request(app).post("/auth/oauth/google/callback").send({ providerToken: "x" })).status).toBe(404);
   });
 });
 
@@ -2006,6 +2085,72 @@ describeDb("account directory", () => {
     const res = await request(app).get("/accounts/directory");
     expect(res.status).toBe(200);
     expect(res.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Open support"]);
+  });
+
+  it("comes in pages by name when asked, the same accounts as in one", async () => {
+    for (const name of ["Delta", "Alfa", "Charlie", "Bravo"]) await makeOrg("approved", name);
+    await makeOrg("pending", "Aaa");
+    const all = (await request(app).get("/accounts/directory")).body;
+    expect(all.nextCursor).toBeUndefined();
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = (await request(app).get("/accounts/directory").query({ limit: 3, ...(cursor ? { cursor } : {}) })).body;
+      names.push(...page.accounts.map((a: { name: string }) => a.name));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(all.accounts.map((a: { name: string }) => a.name));
+    expect(names).toEqual(["Alfa support", "Bravo support", "Charlie support", "Delta support"]);
+    expect((await request(app).get("/accounts/directory?cursor=nope")).status).toBe(400);
+  });
+
+  it("finds accounts by name or description, whatever the accents", async () => {
+    await makeOrg("approved", "Clínica Norte");
+    const bakery = await makeOrg("approved", "Trigo");
+    await db.Account.updateOne({ _id: bakery.account._id }, { description: "Panadería (artesanal)" });
+    const find = async (q: string) =>
+      (await request(app).get("/accounts/directory").query({ q })).body.accounts.map((a: { name: string }) => a.name);
+    expect(await find("clinica")).toEqual(["Clínica Norte support"]);
+    expect(await find("PANADERIA (")).toEqual(["Trigo support"]);
+    expect(await find(".*")).toEqual([]);
+    expect(await find(" ")).toHaveLength(2);
+  });
+
+  it("leaves out the organizations and personal accounts that chose so, which stay verified", async () => {
+    const names = async () =>
+      (await request(app).get("/accounts/directory")).body.accounts.map((a: { name: string }) => a.name);
+    await makeOrg("approved", "Open");
+    const shy = await makeOrg("approved", "Shy");
+    const solo = await db.Account.create({
+      ownerType: "individual",
+      ownerUserId: shy.user._id,
+      name: "Solo",
+      approvalStatus: "approved",
+    });
+    expect(await names()).toEqual(["Open support", "Shy support", "Solo"]);
+
+    const patch = (path: string, inDirectory: boolean) =>
+      request(app).patch(path).set(auth(shy.token)).send({ inDirectory });
+    const hidden = await patch(`/organizations/${shy.org._id}`, false);
+    expect(hidden.status).toBe(200);
+    expect(hidden.body.organization.inDirectory).toBe(false);
+    expect((await patch(`/accounts/${solo._id}`, false)).body.account.inDirectory).toBe(false);
+    expect(await names()).toEqual(["Open support"]);
+    expect((await request(app).get(`/accounts/link/${shy.account._id}`)).body.account.verified).toBe(true);
+
+    // An organization decides for all its accounts.
+    const own = await patch(`/accounts/${shy.account._id}`, true);
+    expect(own.status).toBe(400);
+    expect(own.body.error).toBe("directory_of_the_organization");
+
+    // Customers still see the seal in their conversations.
+    await outreach(shy.token);
+    const token = await customerTokenFor("cust@example.com");
+    const inbox = await request(app).get("/conversations").set(auth(token));
+    expect(inbox.body.conversations[0].accountVerified).toBe(true);
+
+    await patch(`/organizations/${shy.org._id}`, true);
+    expect(await names()).toEqual(["Open support", "Shy support"]);
   });
 
   it("lets a customer start a conversation with an account, but not a blocked one", async () => {
@@ -2610,6 +2755,41 @@ describeDb("verification requests", () => {
     expect((await search("acme", "clerk:user_Acme")).status).toBe(403);
   });
 
+  it("pages organizations and accounts, requests first, without skipping or repeating any", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    const orgs = [];
+    for (let i = 1; i <= 5; i++) {
+      orgs.push(await db.Organization.create({ name: `Org ${i}`, approvalStatus: "pending", createdAt: day(i) }));
+    }
+    // Two asked, the older request first; then the rest, newest first.
+    await db.Organization.updateOne({ _id: orgs[1]!._id }, { verificationRequestedAt: day(20) });
+    await db.Organization.updateOne({ _id: orgs[3]!._id }, { verificationRequestedAt: day(10) });
+    const names: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await request(app)
+        .get("/admin/organizations")
+        .query({ limit: 2, ...(cursor ? { cursor } : {}) })
+        .set(auth(adminToken));
+      expect(page.status).toBe(200);
+      expect(page.body.organizations.length).toBeLessThanOrEqual(2);
+      names.push(...page.body.organizations.map((o: { name: string }) => o.name));
+      cursor = page.body.nextCursor;
+    } while (cursor);
+    expect(names).toEqual(["Org 4", "Org 2", "Org 5", "Org 3", "Org 1"]);
+    expect((await request(app).get("/admin/organizations?cursor=nope").set(auth(adminToken))).status).toBe(400);
+
+    for (let i = 1; i <= 3; i++) {
+      const owner = await db.User.create({ clerkUserId: `user_solo${i}`, displayName: `Solo ${i}` });
+      await db.Account.create({ ownerType: "individual", ownerUserId: owner._id, name: `Solo ${i}`, createdAt: day(i) });
+    }
+    const first = await request(app).get("/admin/accounts?limit=2").set(auth(adminToken));
+    expect(first.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 3", "Solo 2"]);
+    const rest = await request(app).get("/admin/accounts").query({ limit: 2, cursor: first.body.nextCursor }).set(auth(adminToken));
+    expect(rest.body.accounts.map((a: { name: string }) => a.name)).toEqual(["Solo 1"]);
+    expect(rest.body.nextCursor).toBeUndefined();
+  });
+
   it("rejects malformed admin queries and unknown ids cleanly", async () => {
     expect((await request(app).get("/admin/organizations?status=bogus").set(auth(adminToken))).status).toBe(400);
     expect((await request(app).get("/admin/organizations/not-an-id").set(auth(adminToken))).status).toBe(404);
@@ -2978,6 +3158,39 @@ describeDb("documents and voice notes", () => {
     expect((await list(customerToken)).at(-1).attachments[0]).toMatchObject(voice);
     const inbox = await request(app).get("/conversations").set(auth(customerToken));
     expect(inbox.body.conversations[0].lastMessagePreview).toBe("🎤 Mensaje de voz");
+  });
+
+  it("writes out a voice note once, tells the thread, and keeps the text when it is forwarded", async () => {
+    const { account, token, conversationId, customerToken, send, list } = await makeThread();
+    const other = (await outreach(token, "other@example.com")).body.message.conversationId;
+    const s3Key = `accounts/${account._id}/conversations/${conversationId}/v.mp4`;
+    s3Sizes.set(s3Key, 10);
+    s3Objects.set(s3Key, Buffer.from("recording"));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ result: { text: "Hola, ¿ya salió mi pedido?" } })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const voice = { type: "audio", mimeType: "audio/mp4", sizeBytes: 10, waveform: [3, 90], s3Key };
+      // What a sender claims is said is not believed.
+      const sent = await send(customerToken, { attachments: [{ ...voice, transcript: "falso" }] });
+      expect(sent.body.message.attachments[0].transcript).toBeUndefined();
+      await vi.waitFor(async () =>
+        expect((await list(token)).at(-1).attachments[0].transcript).toBe("Hola, ¿ya salió mi pedido?"),
+      );
+      await vi.waitFor(() =>
+        expect(published).toContainEqual(
+          expect.objectContaining({ channel: `conversation:${conversationId}`, event: "message.updated" }),
+        ),
+      );
+
+      const forwarded = await request(app)
+        .post(`/messages/${sent.body.message.id}/forward`)
+        .set(auth(token))
+        .send({ conversationIds: [other] });
+      expect(forwarded.body.messages[0].attachments[0].transcript).toBe("Hola, ¿ya salió mi pedido?");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -4116,6 +4329,100 @@ describeDb("message requests", () => {
   });
 });
 
+describeDb("forwarding goes through the same checks as sending", () => {
+  const forward = (id: string, token: string, body: object) =>
+    request(app).post(`/messages/${id}/forward`).set(auth(token)).send(body);
+
+  it("refuses a conversation whose customer blocked the account", async () => {
+    const { token, first } = await makeThread();
+    const other = (await outreach(token, "b@example.com")).body.message.conversationId;
+    await request(app).post(`/conversations/${other}/block`).set(auth(await customerTokenFor("b@example.com")));
+    const res = await forward(first.id, token, { conversationIds: [other] });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("blocked_by_customer");
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(0);
+  });
+
+  it("stops at the messages a request allows, and accepts it when the customer forwards", async () => {
+    const { token, first, customerToken } = await makeThread();
+    const pending = (await writeFirst(token, "b@example.com")).body.message.conversationId;
+    for (const text of ["two", "three"]) {
+      await request(app).post("/messages").set(auth(token)).send({ conversationId: pending, text });
+    }
+    const res = await forward(first.id, token, { conversationIds: [pending] });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("request_pending");
+    expect(await db.Message.countDocuments({ conversationId: pending })).toBe(3);
+
+    // A customer who forwards into a request writes back, which accepts it.
+    const own = await makeOrg("approved", "Other");
+    const theirs = (await writeFirst(own.token, "cust@example.com")).body.message.conversationId;
+    const sent = await forward(first.id, customerToken, { conversationIds: [theirs] });
+    expect(sent.status).toBe(201);
+    expect((await db.Conversation.findById(theirs))!.requestedAt).toBeUndefined();
+  });
+
+  it("writes each copy once when retried with the same clientId", async () => {
+    const { org, token, first } = await makeThread();
+    const second = (await outreach(token, "b@example.com")).body.message.conversationId;
+    const third = (await outreach(token, "c@example.com")).body.message.conversationId;
+    const body = { conversationIds: [second, third], clientId: "fwd-1" };
+    const once = await forward(first.id, token, body);
+    const again = await forward(first.id, token, body);
+    expect([once.status, again.status]).toEqual([201, 201]);
+    expect(again.body.messages.map((m: { id: string }) => m.id)).toEqual(once.body.messages.map((m: { id: string }) => m.id));
+    expect(once.body.messages[0].clientId).toBe(`fwd-1:${second}`);
+    expect(await db.Message.countDocuments({ forwarded: true })).toBe(2);
+    // The retry spent nothing of the plan.
+    const plan = (await request(app).get(`/organizations/${org._id}/plan`).set(auth(token))).body.plan;
+    expect(plan.usage.messagesToday).toBe(5);
+    expect((await forward(first.id, token, { conversationIds: [second], clientId: "x".repeat(37) })).status).toBe(400);
+  });
+});
+
+describeDb("a team the customer blocked", () => {
+  it("can't edit, react to or vote on messages, but can take its own back", async () => {
+    const { token, conversationId, customerToken, send } = await makeThread();
+    const poll = (await send(token, { poll: { question: "¿Sí?", options: ["Sí", "No"] } })).body.message;
+    const text = (await send(token, { text: "hola" })).body.message;
+    const theirs = (await send(customerToken, { text: "qué" })).body.message;
+    await request(app).post(`/conversations/${conversationId}/block`).set(auth(customerToken));
+
+    const edit = await request(app).patch(`/messages/${text.id}`).set(auth(token)).send({ text: "otra" });
+    expect([edit.status, edit.body.error]).toEqual([403, "blocked_by_customer"]);
+    const react = await request(app).put(`/messages/${theirs.id}/reaction`).set(auth(token)).send({ emoji: "👍" });
+    expect([react.status, react.body.error]).toEqual([403, "blocked_by_customer"]);
+    const vote = await request(app).put(`/messages/${poll.id}/vote`).set(auth(token)).send({ optionIds: ["1"] });
+    expect([vote.status, vote.body.error]).toEqual([403, "blocked_by_customer"]);
+    expect((await request(app).delete(`/messages/${text.id}`).set(auth(token))).status).toBe(200);
+    // The customer still may.
+    expect((await request(app).put(`/messages/${text.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(404);
+    expect((await request(app).put(`/messages/${poll.id}/reaction`).set(auth(customerToken)).send({ emoji: "👍" })).status).toBe(200);
+  });
+});
+
+describeDb("replies and status of deleted or unknown messages", () => {
+  it("does not quote a deleted message", async () => {
+    const { token, send } = await makeThread();
+    const gone = (await send(token, { text: "borrado" })).body.message;
+    await request(app).delete(`/messages/${gone.id}`).set(auth(token));
+    const reply = await send(token, { text: "re", replyToId: gone.id });
+    expect([reply.status, reply.body.error]).toEqual([400, "reply_not_found"]);
+  });
+
+  it("never takes a status backwards, also when both calls arrive together", async () => {
+    const { first, customerToken } = await makeThread();
+    const mark = (status: string) =>
+      request(app).post(`/messages/${first.id}/status`).set(auth(customerToken)).send({ status });
+    const results = await Promise.all([mark("read"), mark("delivered"), mark("delivered")]);
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    const stored = await db.Message.findById(first.id);
+    expect(stored!.status).toBe("read");
+    expect(stored!.deliveredAt).toBeTruthy();
+    expect((await mark("delivered")).body.message.status).toBe("read");
+  });
+});
+
 describeDb("blocking and reporting", () => {
   it("stops an account the person blocked, until they unblock it", async () => {
     const { token } = await makeOrg("approved");
@@ -4330,6 +4637,25 @@ describeDb("a customer's own data", () => {
     const again = await writeFirst(token);
     expect(again.status).toBe(201);
     expect(again.body.message.conversationId).not.toBe(id);
+  });
+});
+
+describeDb("deleting a customer's data with the queue down", () => {
+  it("fails and deletes nothing, so it can be asked again", async () => {
+    const { token } = await makeOrg("approved");
+    await writeFirst(token);
+    const customer = await customerTokenFor("cust@example.com");
+    queueDown.on = true;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(500);
+    expect(await db.Customer.countDocuments()).toBe(1);
+    expect(await db.CustomerIdentifier.countDocuments()).toBe(1);
+    expect((await request(app).get("/conversations?requests=true").set(auth(customer))).status).toBe(200);
+
+    queueDown.on = false;
+  redisDown.on = false;
+    expect((await request(app).delete("/customers/me").set(auth(customer))).status).toBe(204);
+    await vi.waitFor(async () => expect(await db.Conversation.countDocuments()).toBe(0));
+    expect(await db.Customer.countDocuments()).toBe(0);
   });
 });
 
@@ -5179,5 +5505,114 @@ describeDb("one way in, changing phone and QR", () => {
       expect((await request(app).post("/auth/qr/scan").send({ secret: "corto", device: "P" })).status).toBe(400);
       expect((await request(app).post("/auth/qr")).status).toBe(401);
     });
+  });
+});
+
+describeDb("names with a brand or an insult", () => {
+  const admin = auth("clerk:admin_1");
+  const reviews = async () => (await request(app).get("/admin/name-reviews").set(admin)).body.reviews;
+
+  async function newUser(name: string, email?: string) {
+    await db.User.create({ clerkUserId: `user_${name}`, displayName: name });
+    if (email) clerkEmails.set(`user_${name}`, [email]);
+    return auth(`clerk:user_${name}`);
+  }
+
+  it("asks for a verified email, then keeps the name for a platform admin", async () => {
+    const unverified = await newUser("nomail");
+    const refused = await request(app).post("/organizations").set(unverified).send({ name: "Bancolombia" });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("email_not_verified");
+    expect(await db.Organization.countDocuments()).toBe(0);
+    // Ordinary names need nothing.
+    expect((await request(app).post("/organizations").set(unverified).send({ name: "Panadería Norte" })).status).toBe(201);
+
+    clerkEmails.set("admin_1", ["reviewer@example.com"]);
+    const owner = await newUser("owner", "owner@example.com");
+    const created = await request(app).post("/organizations").set(owner).send({ name: "B4nc0lombia Oficial" });
+    expect(created.status).toBe(201);
+    const { organization } = created.body;
+    expect(organization.name).toBe("Organización nueva");
+    expect(organization.nameReview).toMatchObject({ name: "B4nc0lombia Oficial", terms: ["Bancolombia"], status: "pending" });
+    await vi.waitFor(() =>
+      expect(sentEmails.find((e) => e.kind === "name_review_request")).toMatchObject({ to: "reviewer@example.com" }),
+    );
+
+    // Saving the profile with the name it has keeps the request.
+    await request(app).patch(`/organizations/${organization.id}`).set(owner).send({ name: "Organización nueva", description: "Banco" });
+    expect((await db.Organization.findById(organization.id))!.nameReview?.status).toBe("pending");
+
+    expect((await request(app).get("/admin/name-reviews").set(owner)).status).toBe(403);
+    const waiting = await reviews();
+    expect(waiting.map((r: { kind: string }) => r.kind).sort()).toEqual(["account", "organization"]);
+
+    clerkEmails.set("user_owner", ["owner@example.com"]);
+    const approved = await request(app).post(`/admin/name-reviews/organizations/${organization.id}/approve`).set(admin).send({});
+    expect(approved.status).toBe(200);
+    const org = await db.Organization.findById(organization.id);
+    expect(org!.name).toBe("B4nc0lombia Oficial");
+    expect(org!.nameReview).toBeUndefined();
+    // Its first account waited for the same brand, which the organization has now.
+    const [account] = await db.Account.find({ organizationId: organization.id });
+    expect(account!.name).toBe("B4nc0lombia Oficial");
+    expect(account!.nameReview).toBeUndefined();
+    expect(await reviews()).toEqual([]);
+    await vi.waitFor(() =>
+      expect(sentEmails.find((e) => e.kind === "name_review_decision")).toMatchObject({ to: "owner@example.com", action: "approve" }),
+    );
+
+    // An approved brand stays approved for the organization and its accounts.
+    const renamed = await request(app).patch(`/accounts/${account!._id}`).set(owner).send({ name: "Bancolombia Pagos" });
+    expect(renamed.body.account.name).toBe("Bancolombia Pagos");
+    expect(renamed.body.account.nameReview).toBeUndefined();
+  });
+
+  it("holds a rename until it is decided, and a rejection until another name is asked for", async () => {
+    const { account, token } = await makeOrg("approved");
+    clerkEmails.set("user_Acme", ["acme@example.com"]);
+    const held = await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ name: "Nequi Soporte" });
+    expect(held.status).toBe(200);
+    expect(held.body.account.name).toBe("Acme support");
+    expect(held.body.account.nameReview).toMatchObject({ name: "Nequi Soporte", terms: ["Nequi"] });
+
+    await request(app).post(`/admin/name-reviews/accounts/${account._id}/reject`).set(admin).send({ note: "No es Nequi" });
+    const rejected = (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
+    expect(rejected.name).toBe("Acme support");
+    expect(rejected.nameReview).toMatchObject({ status: "rejected", decisionNote: "No es Nequi" });
+    expect((await request(app).post(`/admin/name-reviews/accounts/${account._id}/approve`).set(admin).send({})).status).toBe(409);
+    expect(await reviews()).toEqual([]);
+
+    const renamed = await request(app).patch(`/accounts/${account._id}`).set(auth(token)).send({ name: "Acme ayuda" });
+    expect(renamed.body.account.name).toBe("Acme ayuda");
+    expect(renamed.body.account.nameReview).toBeUndefined();
+  });
+
+  it("holds an insult and a personal account's link too", async () => {
+    const owner = await newUser("solo", "solo@example.com");
+    const created = await request(app).post("/accounts/individual").set(owner).send({ name: "Los hijueputas" });
+    expect(created.body.account.name).toBe("Cuenta nueva");
+    expect(created.body.account.nameReview.terms).toContain("hijueputa");
+    const id = created.body.account.id;
+
+    const linked = await request(app).patch(`/accounts/${id}`).set(owner).send({ linkName: "rappi-domicilios" });
+    expect(linked.status).toBe(200);
+    expect(linked.body.account.linkName).toBeUndefined();
+    expect(linked.body.account.nameReview).toMatchObject({ name: "Los hijueputas", linkName: "rappi-domicilios" });
+
+    await request(app).post(`/admin/name-reviews/accounts/${id}/approve`).set(admin).send({});
+    const account = await db.Account.findById(id);
+    expect(account!.name).toBe("Los hijueputas");
+    expect(account!.linkName).toBe("rappi-domicilios");
+  });
+
+  it("refuses such a name through an API token, which has no email to check", async () => {
+    const { account, token } = await makeOrg("approved");
+    const secret = (
+      await request(app).post(`/accounts/${account._id}/tokens`).set(auth(token)).send({ name: "srv", scopes: ["profile:write"] })
+    ).body.secret as string;
+    const refused = await request(app).patch("/account").set(auth(secret)).send({ name: "Mercado Libre" });
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toBe("name_needs_review");
+    expect((await db.Account.findById(account._id))!.name).toBe("Acme support");
   });
 });

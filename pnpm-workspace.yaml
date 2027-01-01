@@ -7,3 +7,8 @@ allowBuilds:
   esbuild: true
   mongodb-memory-server: false
   msgpackr-extract: false
+# Transitive versions that a direct upgrade can't reach, for `pnpm audit`.
+# Drop each once the package that pins it allows the fixed version.
+overrides:
+  # next@15 pins postcss 8.4.31 exactly.
+  "next>postcss": ^8.5.35

@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        handle(intent)
+        // Only the intent that started it: a recreation (rotation, theme, language) brings the same one back.
+        if (savedInstanceState == null) handle(intent)
         val container = (application as MensajuApp).container
         setContent {
             MensajuTheme {
@@ -45,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        // Opened again from the recent apps: the intent is the old one (a notification already opened, media already shared).
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val container = (application as MensajuApp).container
         // Debug builds only: sign in from adb without codes, to try the app on an emulator
         // (apps/android/CLAUDE.md, "Probar en el emulador").
@@ -68,11 +71,22 @@ class MainActivity : ComponentActivity() {
         }
         when (intent.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.let { lifecycleScope.launch { container.sharedMedia.emit(listOf(it)) } }
+                ?.let { shared(listOf(it)) }
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                ?.let { lifecycleScope.launch { container.sharedMedia.emit(it) } }
+                ?.let { shared(it) }
             Intent.ACTION_VIEW -> lifecycleScope.launch { container.staffAuth.handle(intent.data) }
         }
+    }
+
+    /**
+     * Any app can share with this activity: only `content://` links are taken, the kind another app grants to
+     * read. A `file://` one could point at the app's own private files and send them in a message, and
+     * so could one of the app's own FileProvider (which this app reads without any grant).
+     */
+    private fun shared(uris: List<Uri>) {
+        val readable = uris.filter { it.scheme == "content" && it.authority != "$packageName.files" }
+        if (readable.isEmpty()) return
+        lifecycleScope.launch { (application as MensajuApp).container.sharedMedia.emit(readable) }
     }
 
     fun consumeOpenConversation() {

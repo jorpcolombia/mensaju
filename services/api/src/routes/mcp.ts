@@ -6,6 +6,7 @@ import { asyncHandler } from "../lib/asyncHandler.js";
 import { mcpFailedAuthRateLimit, mcpRateLimit } from "../lib/httpRateLimit.js";
 import { createMcpServer } from "../lib/mcp.js";
 import { bearerToken, resolveRequester } from "../middleware/requester.js";
+import { logger } from "../lib/logger.js";
 
 export const mcpRouter: ExpressRouter = Router();
 
@@ -21,7 +22,7 @@ function requireApiToken(req: Request, res: Response, next: NextFunction) {
   });
 }
 
-const logError = (err: Error) => console.error("[mcp]", err.message);
+const logError = (err: Error) => logger.error({ err }, "MCP transport error");
 
 // Stateless: every request builds its own server, with the tools its token allows. Nothing is
 // shared between tokens, and revoking one takes effect on its next call.

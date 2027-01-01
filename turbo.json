@@ -7,6 +7,12 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "@messages/api#dev": {
+      "dependsOn": ["@messages/db#build", "@messages/shared-types#build"],
       "cache": false,
       "persistent": true
     },

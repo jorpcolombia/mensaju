@@ -5,6 +5,7 @@ const env = vi.hoisted(() => ({ turnstileSiteKey: "site" as string | undefined, 
 vi.mock("../env.js", () => ({ env }));
 
 import { assertHuman, captchaSiteKey } from "./captcha.js";
+import { logger } from "./logger.js";
 
 const req = { ip: "203.0.113.7", headers: {} } as unknown as Request;
 
@@ -41,12 +42,12 @@ describe("assertHuman", () => {
 
   it("refuses a token Cloudflare does not accept, and logs why", async () => {
     answer({ success: false, "error-codes": ["timeout-or-duplicate"], hostname: "localhost" });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
     await expect(assertHuman(req, "tok")).rejects.toMatchObject({ status: 403, code: "captcha_failed" });
-    expect(warn).toHaveBeenCalledWith(expect.any(String), {
-      errorCodes: ["timeout-or-duplicate"],
-      hostname: "localhost",
-    });
+    expect(warn).toHaveBeenCalledWith(
+      { errorCodes: ["timeout-or-duplicate"], hostname: "localhost" },
+      expect.any(String),
+    );
   });
 
   it("doesn't give Cloudflare the server's own address as the visitor's", async () => {
@@ -63,7 +64,7 @@ describe("assertHuman", () => {
 
   it("says so when Cloudflare cannot be reached", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("down"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(logger, "error").mockImplementation(() => {});
     await expect(assertHuman(req, "tok")).rejects.toMatchObject({ status: 502, code: "captcha_unavailable" });
   });
 });

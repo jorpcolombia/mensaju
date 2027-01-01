@@ -2,13 +2,9 @@
 
 import type { MessageLocation } from "@messages/shared-types";
 import { useEffect, useRef, useState } from "react";
+import { mapUrl } from "../lib/maps";
 import { CloseIcon } from "./Icons";
 import { useT } from "./I18n";
-
-/** Where it is on a map that opens in another tab. Nothing is loaded from the map's site until then. */
-export function mapUrl({ latitude, longitude }: Pick<MessageLocation, "latitude" | "longitude">): string {
-  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
-}
 
 /** Sends where the person is now, with a name for the place if they want. */
 export function LocationDialog({ onSend, onClose }: { onSend: (location: MessageLocation) => void; onClose: () => void }) {

@@ -43,6 +43,12 @@ export function ForwardDialog({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sent with the forward so that a retry after a lost response returns the copies already made instead
+  // of making them again. A new choice of conversations is a new forward.
+  const clientId = useRef<string | null>(null);
+  useEffect(() => {
+    clientId.current = null;
+  }, [chosen]);
 
   useEffect(() => {
     ref.current!.showModal();
@@ -60,7 +66,9 @@ export function ForwardDialog({
     setBusy(true);
     setError(null);
     try {
-      const body: ForwardMessageRequest = { conversationIds: chosen };
+      clientId.current ??= crypto.randomUUID();
+      // `clientId` is optional for the API (older servers ignore it).
+      const body: ForwardMessageRequest = { conversationIds: chosen, clientId: clientId.current };
       const { messages } = await apiFetch<ForwardMessageResponse>(`/messages/${message.id}/forward`, await getToken(), {
         method: "POST",
         body: JSON.stringify(body),

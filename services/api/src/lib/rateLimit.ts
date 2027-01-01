@@ -1,8 +1,9 @@
+import { MAX_UNVERIFIED_MESSAGES_PER_HOUR } from "@messages/shared-types";
 import { redis } from "./redis.js";
 import { incrWithTtl } from "./counter.js";
 
 const WINDOW_SECONDS = 60 * 60;
-const UNAPPROVED_LIMIT = 20;
+const UNAPPROVED_LIMIT = MAX_UNVERIFIED_MESSAGES_PER_HOUR;
 
 function key(scope: string): string {
   return `ratelimit:${scope}`;

@@ -57,6 +57,15 @@ export function mergeLoaded(list: Conversation[], loaded: Conversation[]): Conve
   });
 }
 
+/**
+ * The next page, below what is shown. A row already there (it got a message and moved up while the
+ * page was on its way, or the pages overlap) stays where it is instead of showing twice.
+ */
+export function withOlderPage(list: Conversation[], page: Conversation[]): Conversation[] {
+  const shown = new Set(list.map((c) => c.id));
+  return [...list, ...page.filter((c) => !shown.has(c.id))];
+}
+
 /** A row of the staff inbox: a conversation of one of their accounts, or one where they are the customer. */
 export type InboxRow = { side: MessageSenderType; conversation: Conversation };
 

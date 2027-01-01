@@ -5,6 +5,7 @@ import { isReviewPhone } from "../reviewAccess.js";
 import { clearOtpAttempts, takeOtpAttempt, takeOtpSend } from "../otpAttempts.js";
 import { smsOtpProvider } from "./smsProvider.js";
 import { whatsAppOtpProvider } from "./whatsappProvider.js";
+import { logger } from "../logger.js";
 
 const OTP_PROVIDERS = { sms: smsOtpProvider, whatsapp: whatsAppOtpProvider };
 
@@ -24,7 +25,7 @@ export async function sendOtp(channel: OtpChannel, phoneE164: string, language?:
   try {
     await OTP_PROVIDERS[channel].sendCode(phoneE164, language);
   } catch (err) {
-    console.error("OTP send failed", err);
+    logger.error({ err }, "OTP send failed");
     throw new HttpError(502, "otp_send_failed");
   }
 }

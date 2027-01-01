@@ -152,6 +152,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
           ))}
         </nav>
       )}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates the clicks of its emoji buttons, which take the keyboard themselves */}
       <div
         ref={scrollRef}
         className="expresiones-lista"

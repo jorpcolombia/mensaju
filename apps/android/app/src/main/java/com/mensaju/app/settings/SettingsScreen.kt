@@ -3,16 +3,24 @@ package com.mensaju.app.settings
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,7 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +54,7 @@ import com.mensaju.app.data.OwnCustomer
 import com.mensaju.app.data.customerPhone
 import com.mensaju.app.data.Session
 import com.mensaju.app.data.me
+import com.mensaju.app.ui.errorText
 import kotlinx.coroutines.launch
 
 /**
@@ -58,6 +69,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val staff = container.sessions.session.collectAsState().value == Session.Staff
     var me by remember { mutableStateOf<MeResponse?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf<String?>(null) }
     var changingPhone by remember { mutableStateOf(false) }
     // On the team side, their phone as a customer: what organizations write to it shows in their inbox.
@@ -132,7 +144,20 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     modifier = Modifier.clickable { open("/account") },
                 )
             }
+            ListItem(
+                leadingContent = { Icon(Icons.Default.Policy, null) },
+                headlineContent = { Text(stringResource(R.string.privacy_policy)) },
+                modifier = Modifier.clickable { open("/privacy") },
+            )
             HorizontalDivider()
+            if (!staff) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Default.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
+                    headlineContent = { Text(stringResource(R.string.delete_data_button), color = MaterialTheme.colorScheme.error) },
+                    supportingContent = { Text(stringResource(R.string.delete_data_title)) },
+                    modifier = Modifier.clickable { confirmDelete = true },
+                )
+            }
             ListItem(
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = MaterialTheme.colorScheme.error) },
                 headlineContent = { Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error) },
@@ -156,6 +181,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             onDismiss = { changingPhone = false },
         )
     }
+    if (confirmDelete) DeleteDataDialog(container, onDismiss = { confirmDelete = false })
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
@@ -164,4 +190,58 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/**
+ * Deleting a customer's data, as `/account` on the web: what goes and what stays, a box to tick, and then
+ * `DELETE /customers/me` and signing out. It can't be undone.
+ */
+@Composable
+private fun DeleteDataDialog(container: AppContainer, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var sure by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val failed = stringResource(R.string.delete_data_failed)
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.delete_data_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.delete_data_body))
+                Text(stringResource(R.string.delete_data_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = sure, enabled = !busy, role = Role.Checkbox, onValueChange = { sure = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = sure, onCheckedChange = null, enabled = !busy)
+                    Text(stringResource(R.string.delete_data_understand), Modifier.padding(start = 8.dp))
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = sure && !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        try {
+                            container.deleteCustomerData()
+                        } catch (e: Exception) {
+                            // The server refused: the web's sentence. No connection: say so.
+                            error = if (e is com.mensaju.app.data.ApiException) failed else errorText(context, e)
+                            busy = false
+                        }
+                    }
+                },
+            ) {
+                Text(stringResource(if (busy) R.string.delete_data_busy else R.string.delete_data_button))
+            }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

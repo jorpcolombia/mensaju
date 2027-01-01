@@ -17,7 +17,7 @@ import { PhoneQr } from "../../components/PhoneQr";
 import { useT } from "../../components/I18n";
 import { LanguageMenu } from "../../components/LanguageMenu";
 import { ThemeOptions } from "../../components/ThemeOptions";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, isApiError } from "../../lib/api";
 import { useCustomerSession } from "../../lib/customerAuth";
 import { friendlyError } from "../../lib/errors";
 
@@ -67,7 +67,7 @@ export default function CustomerAccountPage() {
       return;
     }
     loadBlocked().catch((err) => {
-      if (String(err).includes(" 401 ")) {
+      if (isApiError(err, 401)) {
         signOut();
         router.replace("/login");
       } else setError(friendlyError(t, err));

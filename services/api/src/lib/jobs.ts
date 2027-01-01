@@ -1,7 +1,16 @@
 import { Queue, Worker, type JobsOptions } from "bullmq";
 import type { IdentifierType, Language, WebhookPayload } from "@messages/shared-types";
 import { env } from "../env.js";
-import type { sendReportEmail, sendVerificationDecisionEmail, sendVerificationRequestEmail } from "./email.js";
+import type {
+  sendNameReviewDecisionEmail,
+  sendNameReviewRequestEmail,
+  sendReportEmail,
+  sendVerificationDecisionEmail,
+  sendVerificationRequestEmail,
+} from "./email.js";
+import { captureError } from "./errorTracking.js";
+import { logger } from "./logger.js";
+import type { NameDecisionNotice, NameReviewNotice } from "./nameReview.js";
 import type { PushPayload } from "./push.js";
 import { redis } from "./redis.js";
 import type { DecisionNotice, RequestNotice } from "./verification.js";
@@ -16,12 +25,20 @@ export interface Jobs {
   verificationRequestEmail: Parameters<typeof sendVerificationRequestEmail>[0];
   verificationDecision: DecisionNotice;
   verificationDecisionEmail: Parameters<typeof sendVerificationDecisionEmail>[0];
+  /** Tells the platform admins that a name waits for them, one `nameReviewRequestEmail` each. */
+  nameReviewRequest: NameReviewNotice;
+  nameReviewRequestEmail: Parameters<typeof sendNameReviewRequestEmail>[0];
+  /** Tells the owners what was decided about the name they asked for. */
+  nameReviewDecision: NameDecisionNotice;
+  nameReviewDecisionEmail: Parameters<typeof sendNameReviewDecisionEmail>[0];
   /** Tells the platform admins about a new report, one `reportEmail` each. */
   reportNotice: { reportId: string };
   reportEmail: Parameters<typeof sendReportEmail>[0];
   webhookDelivery: { webhookId: string; payload: WebhookPayload };
   /** Reads the page the message links to and adds its card. */
   linkPreview: { messageId: string };
+  /** Writes out what is said in the message's voice note. */
+  transcription: { messageId: string };
   /** Answers a customer's message with the account's greeting or away message. */
   autoReply: { messageId: string };
   /** Removes a disappearing message whose time came. */
@@ -75,15 +92,24 @@ let queue: Queue | undefined;
  * restart, and is tried again when it fails. Never throws: what caused it is already done.
  */
 export async function enqueue(...jobs: NewJob[]): Promise<void> {
-  if (!jobs.length) return;
   try {
-    queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
-    await queue.addBulk(
-      jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { ...RETRIES[name], jobId: id, delay } })),
-    );
+    await enqueueOrThrow(...jobs);
   } catch (err) {
-    console.error("[jobs] could not be queued", jobs.map((job) => job.name).join(), err);
+    logger.error({ err, jobs: jobs.map((job) => job.name) }, "jobs could not be queued");
+    captureError(err, { jobs: jobs.map((job) => job.name) });
   }
+}
+
+/**
+ * The same, but throws when the work could not be queued: for a request that must fail rather than
+ * leave it undone, and for a job that fans out, which is then tried again.
+ */
+export async function enqueueOrThrow(...jobs: NewJob[]): Promise<void> {
+  if (!jobs.length) return;
+  queue ??= new Queue(QUEUE, { connection: redis, prefix: PREFIX, defaultJobOptions: OPTIONS });
+  await queue.addBulk(
+    jobs.map(({ name, data, id, delay }) => ({ name, data, opts: { ...RETRIES[name], jobId: id, delay } })),
+  );
 }
 
 /** Starts doing the queued work in this process. The returned function finishes what is at hand and stops. */
@@ -99,9 +125,16 @@ export function startWorker(handlers: JobHandlers): () => Promise<void> {
     { connection, prefix: PREFIX, concurrency: CONCURRENCY },
   );
   worker.on("failed", (job, err) => {
-    console.error(`[jobs] ${job?.name} failed, try ${job?.attemptsMade} of ${job?.opts.attempts}`, err);
+    const fields = { job: job?.name, jobId: job?.id, attempt: job?.attemptsMade, attempts: job?.opts.attempts };
+    const last = !job || job.attemptsMade >= (job.opts.attempts ?? 1);
+    logger[last ? "error" : "warn"]({ err, ...fields }, last ? "job failed for good" : "job failed, will be tried again");
+    // Only the last try, and not the webhooks: those fail when an account's server does.
+    if (last && job?.name !== "webhookDelivery") captureError(err, fields);
   });
-  worker.on("error", (err) => console.error("[jobs]", err));
+  worker.on("error", (err) => {
+    logger.error({ err }, "job worker error");
+    captureError(err, { kind: "worker" });
+  });
   return async () => {
     await worker.close();
     connection.disconnect();

@@ -107,6 +107,7 @@ export function MediaViewer({
           <small>{formatDateTime(t, message.createdAt)}</small>
         </div>
       </header>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click beside the photo closes it, as Escape and the close button do; swipes are for touch */}
       <div
         className="visor-medio"
         onClick={(e) => {

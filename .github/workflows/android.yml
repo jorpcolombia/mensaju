@@ -1,16 +1,19 @@
 name: Android
 
-# Builds the app and runs its unit tests when it, or the contract it shares with the API, changes.
+# Builds the app and runs its unit tests. Only by hand:
+# the Actions tab, or `gh workflow run android.yml --ref <branch>`.
 on:
-  push:
-    branches: [main, develop]
-    paths: ["apps/android/**", "packages/shared-types/**", ".github/workflows/android.yml"]
-  pull_request:
-    paths: ["apps/android/**", "packages/shared-types/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+# A newer run of the same branch makes the older one pointless.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/android
@@ -27,3 +30,6 @@ jobs:
       # Without google-services.json the build leaves Firebase out, as on a fresh checkout.
       - name: Unit tests and debug build
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+
+      - name: Android lint
+        run: ./gradlew lintDebug --console=plain

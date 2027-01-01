@@ -1,11 +1,9 @@
-"use client";
-
 import type { Text } from "../lib/i18n";
+import { getT } from "../lib/i18nServer";
 import Link from "next/link";
 import { CodeBlock } from "./CodeBlock";
 import { Fields } from "./settings/Fields";
 import { McpGuide } from "./settings/McpGuide";
-import { useT } from "./I18n";
 
 const SECTIONS: [id: string, label: Text][] = [
   ["empezar", "Primer mensaje"],
@@ -23,8 +21,8 @@ const SECTIONS: [id: string, label: Text][] = [
   ["errores", "Errores"],
 ];
 
-function Endpoint({ method, path, needs }: { method: string; path: string; needs: string }) {
-  const t = useT();
+async function Endpoint({ method, path, needs }: { method: string; path: string; needs: string }) {
+  const t = await getT();
   return (
     <h3 className="ruta">
       <span className="badge">{method}</span> <code>{path}</code>
@@ -35,10 +33,11 @@ function Endpoint({ method, path, needs }: { method: string; path: string; needs
 
 /**
  * The API documentation, public at /docs and nowhere else, written by hand: update it whenever a route usable
- * with an API token changes. Its links go to the panel and the plans.
+ * with an API token changes. Its links go to the panel and the plans. A server component: its texts never
+ * reach the browser; only the code blocks' copy buttons (CodeBlock) and the MCP guide are client ones.
  */
-export function ApiDocs() {
-  const t = useT();
+export async function ApiDocs() {
+  const t = await getT();
   const panel = "/panel";
   return (
     <div className="docs">
@@ -271,7 +270,7 @@ curl -X POST {API}/messages \\
         <h3>{t("Solicitudes y bloqueos")}</h3>
         <p>
           {t.rich(
-            "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.",
+            "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío, edición, reacción o voto responde {4}.",
             <code>requestPending: true</code>,
             3,
             <code>409 request_pending</code>,
@@ -298,7 +297,7 @@ curl -X POST {API}/messages \\
             [
               "q",
               t(
-                "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.",
+                "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números. Hasta 30 búsquedas por minuto.",
               ),
             ],
             [
@@ -602,8 +601,9 @@ curl "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/messages?limit=20" \\
         <Endpoint method="POST" path="/messages/:id/forward" needs="messages:send" />
         <p>
           {t.rich(
-            "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.",
+            "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0} y, si quieres, {1} (hasta 36 caracteres): un reintento con el mismo devuelve las copias ya hechas. Cada copia cuenta como un mensaje enviado, y responde lo mismo que un envío a esa conversación.",
             <code>conversationIds</code>,
+            <code>clientId</code>,
           )}
         </p>
 
@@ -943,6 +943,13 @@ curl -X POST {API}/messages \\
             <code>url</code>,
           )}
         </p>
+        <p>
+          {t.rich(
+            "Las notas de voz ganan, unos segundos después del envío, {0}: lo que se dice en ellas, en el idioma en que se habla. Llega con un {1}. No siempre está: falta si no se entiende nada, si la nota es muy larga o si el servicio no está disponible.",
+            <code>transcript</code>,
+            <code>message.updated</code>,
+          )}
+        </p>
         <CodeBlock label={t("Petición")}>{`
 curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-9a0f-1d2e3f4a5b6c.pdf" \\
   -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
@@ -1073,7 +1080,7 @@ curl -X PUT {API}/account/auto-replies \\
           title={t("Evento")}
           rows={[
             ["message.created", t("Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.")],
-            ["message.updated", t("Un mensaje editado o eliminado para todos.")],
+            ["message.updated", t("Un mensaje editado o eliminado para todos, o que ganó la tarjeta de su enlace o la transcripción de su nota de voz.")],
             ["conversation.read", t("El cliente leyó los mensajes de tu cuenta.")],
             ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],
@@ -1245,6 +1252,10 @@ function fromMensaju(rawBody, header, secret) {
             ["409 link_name_taken", t("Otra cuenta ya usa ese nombre de enlace.")],
             ["409 link_name_requires_verification", t("La organización aún no está verificada: su enlace es al azar.")],
             [
+              "403 name_needs_review",
+              t("El nombre o el enlace coincide con una marca conocida o una palabra ofensiva: pídelo desde el panel, donde lo aprueba el equipo de Mensaju."),
+            ],
+            [
               "409 broadcast_members_limit",
               <>{t.rich("La lista pasaría las personas que permite el plan, que vienen en {0}.", <code>limit</code>)}</>,
             ],
@@ -1266,7 +1277,7 @@ function fromMensaju(rawBody, header, secret) {
             [
               "426 app_outdated",
               t(
-                "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
+                "Solo para las apps de Android y iPhone: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
               ),
             ],
             [
@@ -1274,6 +1285,7 @@ function fromMensaju(rawBody, header, secret) {
               t("Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana."),
             ],
             ["429 rate_limit_exceeded", t("Llegaste a los 20 mensajes por hora de una cuenta sin verificar.")],
+            ["429 too_many_searches", t("Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.")],
             [
               "429 daily_messages_exceeded",
               t("Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia."),

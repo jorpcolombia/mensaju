@@ -2,7 +2,7 @@
 
 import type { T, Text } from "../lib/i18n";
 import type { Attachment } from "@messages/shared-types";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { hasExpired, useAttachmentUrl, type AttachmentSource } from "../lib/attachmentUrl";
 import { AudioPlayer } from "./AudioPlayer";
 import { DownloadIcon, FileIcon, PlayIcon } from "./Icons";
@@ -15,6 +15,8 @@ const LABELS: Record<Attachment["type"], Text> = {
   document: "Documento",
 };
 const MAX_HEIGHT = 340;
+/** A transcript longer than this starts folded. */
+const FOLDED_CHARACTERS = 280;
 
 /** Space the picture will take, so the thread does not jump when it loads. */
 function boxFor({ width, height }: Attachment) {
@@ -40,6 +42,27 @@ export function FileCard({ name, size }: { name: string; size: number }) {
         </small>
       </span>
     </>
+  );
+}
+
+/** What is said in a voice note, as the server wrote it out. */
+function Transcript({ text }: { text: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const long = text.length > FOLDED_CHARACTERS;
+  return (
+    <p className="transcripcion">
+      <span className="visually-hidden">{t("Transcripción:")} </span>
+      {long && !open ? `${text.slice(0, FOLDED_CHARACTERS).trimEnd()}…` : text}
+      {long && (
+        <>
+          {" "}
+          <button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? t("Leer menos") : t("Leer todo")}
+          </button>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -80,14 +103,17 @@ export function AttachmentView({ onOpen, ...source }: AttachmentSource & { onOpe
   }
   if (type === "audio") {
     return (
-      <AudioPlayer
-        url={url}
-        durationMs={attachment.durationMs}
-        waveform={attachment.waveform}
-        onError={onError}
-        hasExpired={hasExpired}
-        renew={renew}
-      />
+      <>
+        <AudioPlayer
+          url={url}
+          durationMs={attachment.durationMs}
+          waveform={attachment.waveform}
+          onError={onError}
+          hasExpired={hasExpired}
+          renew={renew}
+        />
+        {attachment.transcript && <Transcript text={attachment.transcript} />}
+      </>
     );
   }
   return (

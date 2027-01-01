@@ -8,7 +8,8 @@ const MARKS =
   /```([\s\S]+?)```|`([^`\n]+)`|((?:https?:\/\/|www\.)[^\s<>"]+)|(?<![\p{L}\p{N}])([*_~])(?=\S)([^\n]*?\S)\4(?![\p{L}\p{N}])/giu;
 const TAGS = { "*": "strong", _: "em", "~": "s" } as const;
 
-function parse(text: string): ReactNode[] {
+/** Exported for its tests. */
+export function parseRichText(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
   let end = 0;
   for (const match of text.matchAll(MARKS)) {
@@ -28,7 +29,7 @@ function parse(text: string): ReactNode[] {
       );
     } else if (mark) {
       const Tag = TAGS[mark as keyof typeof TAGS];
-      parts.push(<Tag key={at}>{parse(marked!)}</Tag>);
+      parts.push(<Tag key={at}>{parseRichText(marked!)}</Tag>);
     } else {
       parts.push(<code key={at}>{block ?? code}</code>);
     }
@@ -47,5 +48,5 @@ try {
 /** The text of a message. It only ever becomes the elements above, never HTML. */
 export const RichText = memo(function RichText({ text }: { text: string }) {
   if (text.length < 40 && emojisOnly?.test(text.replace(/\s/g, ""))) return <p className="emojis-solos">{text}</p>;
-  return <p>{parse(text)}</p>;
+  return <p>{parseRichText(text)}</p>;
 });

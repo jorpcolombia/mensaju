@@ -44,8 +44,6 @@ import com.mensaju.app.data.typing
 import com.mensaju.app.data.unblock
 import com.mensaju.app.data.vote
 import com.mensaju.app.media.MediaUploader
-import com.mensaju.app.media.PreparedMedia
-import com.mensaju.app.media.VoiceInfo
 import com.mensaju.app.media.VoiceRecorder
 import com.mensaju.app.media.documentMimeType
 import com.mensaju.app.realtime.Realtime
@@ -56,44 +54,15 @@ import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-
-/** A photo, video or document chosen to send, shown in the tray above the composer. */
-data class StagedMedia(val uri: Uri, val type: String, val fileName: String? = null)
-
-/** A message on its way out: shown at once, sent in order, and kept to retry if it fails. */
-data class Pending(
-    val clientId: String,
-    val text: String?,
-    val media: List<StagedMedia>,
-    val replyTo: Message?,
-    val viewOnce: Boolean,
-    /** What travels alone instead of text and files (`stickerId`, `location`, `contact`). */
-    val sticker: Sticker? = null,
-    /** A pick from KLIPY: sent as `klipy`, shown meanwhile as `sticker` (`Klipy.asSticker`). */
-    val klipy: KlipyPick? = null,
-    val location: MessageLocation? = null,
-    val contact: MessageContact? = null,
-    /** When the only file is a voice note: its length and waveform. */
-    val voice: VoiceInfo? = null,
-    val progress: Float = 0f,
-    val failed: Boolean = false,
-    val error: String? = null,
-    /** Files already up, so a retry doesn't upload them again. */
-    val uploaded: List<Attachment> = emptyList(),
-    val createdAt: String = Instant.now().toString(),
-)
 
 @Serializable private data class ReactionEvent(val messageId: String, val reactions: Map<String, String> = emptyMap())
 @Serializable private data class StatusEvent(val messageIds: List<String> = emptyList(), val readAt: String? = null, val deliveredAt: String? = null)
 @Serializable private data class ExpiredEvent(val messageId: String)
 
 /**
- * One conversation: its messages (merged, never replaced, as `lib/messageList.ts`), the outbox (as
- * `lib/outbox.ts`: one message at a time, every send with a `clientId` so a retry never duplicates),
- * realtime, presence and read receipts.
+ * One conversation: its messages (merged, never replaced: [mergeMessages]), what it has in the app's
+ * [Outbox] (which keeps sending after the screen closes), realtime, presence and read receipts.
  */
 class ThreadViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
     private val container = (application as MensajuApp).container
@@ -116,7 +85,9 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     var conversation by mutableStateOf(cache[conversationId]); private set
     val messages = mutableStateListOf<Message>()
-    val pending = mutableStateListOf<Pending>()
+    private val outboxKey = OutboxKey(conversationId, own)
+    /** Its messages on their way out, from the app's [Outbox]. */
+    var pending by mutableStateOf(container.outbox.current(outboxKey)); private set
     var hasOlder by mutableStateOf(false); private set
     var loading by mutableStateOf(true); private set
     var error by mutableStateOf<String?>(null)
@@ -134,7 +105,6 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     private var olderCursor: String? = null
     private var listener: Realtime.ConversationListener? = null
-    private val outbox = Mutex()
     private var visible = false
     private var lastTyping = 0L
     private var typingJob: Job? = null
@@ -162,6 +132,14 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
                     delay(6_000)
                     peerTyping = null
                 }
+            }
+        }
+        viewModelScope.launch { container.outbox.pending(outboxKey).collect { pending = it } }
+        viewModelScope.launch {
+            container.outbox.sent.collect { sent ->
+                if (sent.key != outboxKey) return@collect
+                merge(listOf(sent.message))
+                if (!staff && conversation?.requestPending == true) refreshConversation()
             }
         }
         viewModelScope.launch {
@@ -214,20 +192,11 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     private fun merge(incoming: List<Message>) {
         if (incoming.isEmpty()) return
-        val byId = messages.associateBy { it.id }.toMutableMap()
-        for (message in incoming) {
-            val old = byId[message.id]
-            // A copy from realtime has no download links; keep those the list gave.
-            byId[message.id] = if (old != null && message.attachments.any { it.url == null }) {
-                message.copy(attachments = message.attachments.map { a -> a.copy(url = a.url ?: old.attachments.firstOrNull { it.s3Key == a.s3Key }?.url) })
-            } else {
-                message
-            }
-            message.clientId?.let { id -> pending.removeAll { it.clientId == id } }
-        }
-        val sorted = byId.values.sortedWith(compareBy<Message> { it.createdAt }.thenBy { it.id })
+        // Arrived (realtime can be faster than the send's answer): no longer pending.
+        incoming.forEach { message -> message.clientId?.let { container.outbox.remove(outboxKey, it) } }
+        val merged = mergeMessages(messages, incoming)
         messages.clear()
-        messages.addAll(sorted)
+        messages.addAll(merged)
     }
 
     private fun replace(id: String, change: (Message) -> Message) {
@@ -266,7 +235,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
     fun setVisible(value: Boolean) {
         visible = value
         listener?.setPresent(value)
-        container.notifier.openConversationId = if (value) conversationId else null
+        if (value) container.notifier.opened(conversationId) else container.notifier.closed(conversationId)
         if (value) {
             container.notifier.clear(conversationId)
             viewModelScope.launch { markReadIfVisible() }
@@ -364,9 +333,8 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
         enqueue(Pending(UUID.randomUUID().toString(), null, emptyList(), replyTo, false, contact = contact))
 
     private fun enqueue(item: Pending) {
-        pending.add(item)
+        container.outbox.enqueue(outboxKey, item)
         replyTo = null
-        viewModelScope.launch { process(item.clientId) }
     }
 
     // ---- Stickers ----
@@ -464,59 +432,9 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
         recordingMs = 0
     }
 
-    fun retry(clientId: String) {
-        val index = pending.indexOfFirst { it.clientId == clientId }
-        if (index < 0) return
-        pending[index] = pending[index].copy(failed = false, error = null)
-        viewModelScope.launch { process(clientId) }
-    }
+    fun retry(clientId: String) = container.outbox.retry(outboxKey, clientId)
 
-    fun discard(clientId: String) {
-        pending.removeAll { it.clientId == clientId }
-    }
-
-    private fun updatePending(clientId: String, change: (Pending) -> Pending) {
-        val index = pending.indexOfFirst { it.clientId == clientId }
-        if (index >= 0) pending[index] = change(pending[index])
-    }
-
-    /** One at a time per conversation, in the order they were written. */
-    private suspend fun process(clientId: String) = outbox.withLock {
-        val item = pending.firstOrNull { it.clientId == clientId } ?: return@withLock
-        try {
-            val attachments = item.uploaded.toMutableList()
-            val toUpload = item.media.drop(attachments.size)
-            val total = item.media.size.coerceAtLeast(1)
-            for (media in toUpload) {
-                val done = attachments.size
-                val prepared: PreparedMedia = uploader.prepare(media.uri, media.type, media.fileName, item.voice)
-                val attachment = uploader.upload(prepared, conversationId) { fraction ->
-                    viewModelScope.launch { updatePending(clientId) { it.copy(progress = (done + fraction) / total) } }
-                }
-                attachments.add(attachment)
-                updatePending(clientId) { it.copy(uploaded = attachments.toList(), progress = (done + 1f) / total) }
-            }
-            val message = api.send(
-                SendMessageRequest(
-                    conversationId = conversationId,
-                    text = item.text,
-                    attachments = attachments.ifEmpty { null },
-                    viewOnce = if (item.viewOnce) true else null,
-                    replyToId = item.replyTo?.id,
-                    stickerId = if (item.klipy == null) item.sticker?.id else null,
-                    klipy = item.klipy,
-                    location = item.location,
-                    contact = item.contact,
-                    clientId = clientId,
-                ),
-            )
-            pending.removeAll { it.clientId == clientId }
-            merge(listOf(message))
-            if (!staff && conversation?.requestPending == true) refreshConversation()
-        } catch (e: Exception) {
-            updatePending(clientId) { it.copy(failed = true, error = errorText(getApplication(), e)) }
-        }
-    }
+    fun discard(clientId: String) = container.outbox.remove(outboxKey, clientId)
 
     // ---- What one does with a message ----
 
@@ -623,7 +541,7 @@ class ThreadViewModel(application: Application, saved: SavedStateHandle) : Andro
 
     override fun onCleared() {
         recorder.cancel()
-        container.notifier.openConversationId = null
+        container.notifier.closed(conversationId)
         listener?.close()
     }
 

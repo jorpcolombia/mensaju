@@ -3,7 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import type { ClerkSignInResponse } from "@messages/shared-types";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch } from "./api";
+import { ApiError, apiFetch } from "./api";
 
 /**
  * The signed-in person as a customer: what organizations write to them, which the staff inbox shows
@@ -39,8 +39,7 @@ export function useOwnCustomer(): OwnCustomer & { reload: () => void } {
               body: "{}",
             });
           } catch (err) {
-            const text = String(err);
-            if (text.includes("phone_required")) return { waiting: text.includes('"waiting":true') };
+            if (err instanceof ApiError && err.code === "phone_required") return { waiting: err.details?.waiting === true };
             throw err;
           }
         })();

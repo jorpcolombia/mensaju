@@ -2,7 +2,9 @@ package com.mensaju.app.auth
 
 import android.annotation.SuppressLint
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
@@ -33,6 +35,11 @@ fun TurnstileDialog(siteKey: String, siteUrl: String, onResult: (String?) -> Uni
                     WebView(context).apply {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        // The page only loads Cloudflare's widget: no link in it may take the dialog elsewhere.
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                                request.isForMainFrame && request.url.host != CHALLENGE_HOST
+                        }
                         addJavascriptInterface(
                             object {
                                 @JavascriptInterface
@@ -52,6 +59,9 @@ fun TurnstileDialog(siteKey: String, siteUrl: String, onResult: (String?) -> Uni
         dismissButton = { TextButton(onClick = { onResult(null) }) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** Where Turnstile's widget and its challenge come from. */
+private const val CHALLENGE_HOST = "challenges.cloudflare.com"
 
 private fun page(siteKey: String) = """
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">

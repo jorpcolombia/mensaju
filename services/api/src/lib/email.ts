@@ -7,6 +7,7 @@ import {
 } from "@messages/shared-types";
 import { env } from "../env.js";
 import { type EmailBlock, renderEmail } from "./emailLayout.js";
+import { logger } from "./logger.js";
 
 async function sendEmail(params: {
   to: string;
@@ -17,7 +18,7 @@ async function sendEmail(params: {
 }): Promise<void> {
   if (!env.resendApiKey || !env.emailFrom) {
     // No provider configured (local dev): surface the message in the logs instead.
-    console.log(`[email] to=${params.to} subject="${params.subject}"\n${params.text}`);
+    logger.info({ to: params.to, subject: params.subject, text: params.text }, "email (not sent: no provider)");
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {
@@ -66,6 +67,9 @@ interface Texts {
       kinds: Record<SocialImpactKind, string>;
     };
   report(account: string, reason: ReportReason): Email;
+  /** `wanted` is the name or link asked for; `terms` the brands or words it matched. */
+  nameRequest(current: string, wanted: string, terms: string): Email;
+  nameDecision: Record<"approve" | "reject", (wanted: string) => Email>;
 }
 
 const TEXTS: Record<Language, Texts> = {
@@ -115,6 +119,20 @@ const TEXTS: Record<Language, Texts> = {
       subject: `Reportaron la cuenta ${account}`,
       text: `Una persona reportó la cuenta «${account}» por ${{ spam: "spam", scam: "fraude", offensive: "contenido ofensivo", other: "otro motivo" }[reason]}.`,
     }),
+    nameRequest: (current, wanted, terms) => ({
+      subject: `Nombre por aprobar: ${wanted}`,
+      text: `«${current}» quiere llamarse «${wanted}», que coincide con: ${terms}. Mientras lo revisas sigue con el nombre que tenía.`,
+    }),
+    nameDecision: {
+      approve: (wanted) => ({
+        subject: `Aprobamos el nombre ${wanted}`,
+        text: "Ya lo ven así tus clientes.",
+      }),
+      reject: (wanted) => ({
+        subject: `No aprobamos el nombre ${wanted}`,
+        text: "Sigue con el nombre que tenía. Si tienes derecho a usar esa marca, escríbenos o pídelo otra vez con más datos.",
+      }),
+    },
     sales: {
       subject: "quiere el plan",
       company: "Empresa",
@@ -184,6 +202,20 @@ const TEXTS: Record<Language, Texts> = {
       subject: `The account ${account} was reported`,
       text: `Someone reported the account “${account}” for ${{ spam: "spam", scam: "fraud", offensive: "offensive content", other: "another reason" }[reason]}.`,
     }),
+    nameRequest: (current, wanted, terms) => ({
+      subject: `Name to approve: ${wanted}`,
+      text: `"${current}" wants to be called "${wanted}", which matches: ${terms}. It keeps its current name while you review it.`,
+    }),
+    nameDecision: {
+      approve: (wanted) => ({
+        subject: `We approved the name ${wanted}`,
+        text: "Your customers now see it.",
+      }),
+      reject: (wanted) => ({
+        subject: `We didn't approve the name ${wanted}`,
+        text: "It keeps its current name. If you have the right to use that brand, write to us or ask again with more details.",
+      }),
+    },
     sales: {
       subject: "wants the plan",
       company: "Company",
@@ -253,6 +285,20 @@ const TEXTS: Record<Language, Texts> = {
       subject: `A conta ${account} foi denunciada`,
       text: `Uma pessoa denunciou a conta “${account}” por ${{ spam: "spam", scam: "fraude", offensive: "conteúdo ofensivo", other: "outro motivo" }[reason]}.`,
     }),
+    nameRequest: (current, wanted, terms) => ({
+      subject: `Nome para aprovar: ${wanted}`,
+      text: `"${current}" quer se chamar "${wanted}", que coincide com: ${terms}. Enquanto você analisa, continua com o nome que tinha.`,
+    }),
+    nameDecision: {
+      approve: (wanted) => ({
+        subject: `Aprovamos o nome ${wanted}`,
+        text: "Seus clientes já o veem assim.",
+      }),
+      reject: (wanted) => ({
+        subject: `Não aprovamos o nome ${wanted}`,
+        text: "Continua com o nome que tinha. Se você tem direito de usar essa marca, escreva para nós ou peça de novo com mais detalhes.",
+      }),
+    },
     sales: {
       subject: "quer o plano",
       company: "Empresa",
@@ -409,3 +455,29 @@ export async function sendReportEmail(
   ]);
 }
 
+/** Tells a platform admin that a name or link matched a brand or an insult and waits for them. */
+export async function sendNameReviewRequestEmail(
+  params: Recipient & { currentName: string; name?: string; linkName?: string; terms: string[]; link: string },
+): Promise<void> {
+  const texts = textsFor(params);
+  const wanted = params.name ?? `/m/${params.linkName}`;
+  const { subject, text } = texts.nameRequest(params.currentName, wanted, params.terms.join(", "));
+  await send(params, subject, [
+    { type: "paragraph", text },
+    params.name && params.linkName && { type: "small", text: `/m/${params.linkName}` },
+    { type: "button", label: texts.buttons.review, url: params.link },
+  ]);
+}
+
+/** Tells an organization's admins / an account's owner what was decided about the name they asked for. */
+export async function sendNameReviewDecisionEmail(
+  params: Recipient & { name: string; action: "approve" | "reject"; note?: string; link: string },
+): Promise<void> {
+  const texts = textsFor(params);
+  const { subject, text } = texts.nameDecision[params.action](params.name);
+  await send(params, subject, [
+    { type: "paragraph", text },
+    params.note && { type: "quote", label: texts.decisionNote, text: params.note },
+    { type: "button", label: texts.buttons.panel, url: params.link },
+  ]);
+}

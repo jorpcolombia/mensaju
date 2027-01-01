@@ -16,6 +16,7 @@ import com.mensaju.app.data.PresignRequest
 import com.mensaju.app.data.presign
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,9 +64,20 @@ class MediaUploader(private val context: Context, private val api: Api) {
         else -> null
     }
 
+    /**
+     * The file behind a `file://` link if it is one the app made in its cache (a resized photo, a voice
+     * note, a camera capture), else null: no other plain file is read, sent or deleted.
+     */
+    private fun ownFile(uri: Uri): File? {
+        if (uri.scheme != "file") return null
+        val file = File(uri.path ?: return null).canonicalFile
+        val cache = context.cacheDir.canonicalFile
+        return file.takeIf { f -> OWN_DIRS.any { f.parentFile == File(cache, it) } && f.isFile }
+    }
+
     /** The name the file was chosen with, as the file picker gives it. */
     fun displayName(uri: Uri): String? {
-        if (uri.scheme == "file") return uri.lastPathSegment
+        if (uri.scheme == "file") return ownFile(uri)?.name
         return runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
@@ -86,6 +98,7 @@ class MediaUploader(private val context: Context, private val api: Api) {
      */
     suspend fun prepare(uri: Uri, type: String, fileName: String? = null, voice: VoiceInfo? = null): PreparedMedia =
         withContext(Dispatchers.IO) {
+            if (uri.scheme != "content" && ownFile(uri) == null) throw ApiException(400, "attachment_type_mismatch")
             when (type) {
                 "image" -> preparePhoto(uri)
                 "video" -> prepareVideo(uri)
@@ -114,7 +127,11 @@ class MediaUploader(private val context: Context, private val api: Api) {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri) ?: guessMime(uri) ?: "image/jpeg"
         // GIFs keep their movement; they are sent as they are.
-        if (mime == "image/gif") return PreparedMedia(uri, "image", mime, sizeOf(uri), null, null)
+        if (mime == "image/gif") {
+            val size = sizeOf(uri)
+            if (size > MAX_IMAGE_BYTES) throw ApiException(413, "attachment_too_large")
+            return PreparedMedia(uri, "image", mime, size, null, null)
+        }
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -172,7 +189,7 @@ class MediaUploader(private val context: Context, private val api: Api) {
     }
 
     private fun sizeOf(uri: Uri): Long {
-        if (uri.scheme == "file") return File(uri.path!!).length()
+        if (uri.scheme == "file") return ownFile(uri)?.length() ?: throw ApiException(400, "attachment_type_mismatch")
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getLong(0)
         }
@@ -184,7 +201,8 @@ class MediaUploader(private val context: Context, private val api: Api) {
         val presign = api.presign(PresignRequest(media.mimeType, media.sizeBytes, media.type, conversationId, media.fileName))
         val body = ProgressBody(context, media.uri, media.mimeType.toMediaType(), media.sizeBytes, onProgress)
         api.upload(presign.uploadUrl, body)
-        if (media.uri.scheme == "file") File(media.uri.path!!).delete()
+        // Only the copies the app made for sending; never a file of the person's.
+        ownFile(media.uri)?.delete()
         return Attachment(
             type = media.type,
             s3Key = presign.s3Key,
@@ -209,7 +227,10 @@ class MediaUploader(private val context: Context, private val api: Api) {
         override fun contentLength() = length
 
         override fun writeTo(sink: BufferedSink) {
-            context.contentResolver.openInputStream(uri)!!.source().use { source ->
+            // Inside OkHttp's writeTo only an IOException becomes a failed upload (a crash otherwise).
+            val input = runCatching { context.contentResolver.openInputStream(uri) }
+                .getOrElse { throw IOException("Cannot read $uri", it) } ?: throw IOException("Cannot read $uri")
+            input.source().use { source ->
                 var sent = 0L
                 while (true) {
                     val read = source.read(sink.buffer, CHUNK)
@@ -226,7 +247,10 @@ class MediaUploader(private val context: Context, private val api: Api) {
         const val MAX_SIDE = 2048
         const val JPEG_QUALITY = 85
         const val CHUNK = 64 * 1024L
-        // MAX_ATTACHMENT_BYTES.video in packages/shared-types/src/limits.ts.
+        /** The folders of `cacheDir` where the app puts files it sends: [preparePhoto], [VoiceRecorder], [newCaptureUri]. */
+        val OWN_DIRS = listOf("uploads", "voice", "captures")
+        // MAX_ATTACHMENT_BYTES of packages/shared-types/src/limits.ts (androidParity.test.ts checks them).
+        const val MAX_IMAGE_BYTES = 15L * 1024 * 1024
         const val MAX_VIDEO_BYTES = 100L * 1024 * 1024
         const val MAX_AUDIO_BYTES = 25L * 1024 * 1024
         const val MAX_DOCUMENT_BYTES = 100L * 1024 * 1024

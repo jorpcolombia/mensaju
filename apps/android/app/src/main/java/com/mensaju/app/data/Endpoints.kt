@@ -70,6 +70,9 @@ suspend fun Api.customerPhone(): String? = get<CustomerPhone>("/customers/me/pho
 suspend fun Api.changeCustomerPhone(phone: String, code: String): String? =
     post<PhoneCode, CustomerPhone>("/customers/me/phone", PhoneCode(phone, code)).phone
 
+/** Deletes the customer and their conversations, as `/account` on the web; their sessions stop working at once. */
+suspend fun Api.deleteCustomerData() = call("DELETE", "/customers/me")
+
 // ---- Conversations ----
 
 suspend fun Api.conversations(

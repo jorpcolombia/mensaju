@@ -1,9 +1,15 @@
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import type { AndroidAppConfig } from "@messages/shared-types";
+import type { AppConfigResponse } from "@messages/shared-types";
 import { env } from "../env.js";
-import { androidAppConfig, androidVersionCode, rejectOutdatedApps } from "./appVersion.js";
+import {
+  androidAppConfig,
+  androidVersionCode,
+  iosAppConfig,
+  iosBuild,
+  rejectOutdatedApps,
+} from "./appVersion.js";
 
 describe("androidVersionCode", () => {
   it("reads the versionCode the Android app sends", () => {
@@ -19,6 +25,24 @@ describe("androidVersionCode", () => {
   });
 });
 
+describe("iosBuild", () => {
+  it("reads the build number the iOS app sends, and nothing else", () => {
+    expect(iosBuild("Mensaju-iOS/0.1.0 (1)")).toBe(1);
+    expect(iosBuild("Mensaju-iOS/1.4.2 (37)")).toBe(37);
+    expect(iosBuild("Mensaju-Android/0.1.0 (1)")).toBeNull();
+    expect(iosBuild("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBeNull();
+    expect(iosBuild(undefined)).toBeNull();
+    expect(androidVersionCode("Mensaju-iOS/0.1.0 (1)")).toBeNull();
+  });
+});
+
+describe("iosAppConfig", () => {
+  it("never recommends below the minimum", () => {
+    const config = iosAppConfig({ ...env, iosMinBuild: 5, iosLatestBuild: 3 });
+    expect(config).toMatchObject({ minBuild: 5, latestBuild: 5 });
+  });
+});
+
 describe("androidAppConfig", () => {
   it("never recommends below the minimum", () => {
     const config = androidAppConfig({
@@ -31,10 +55,9 @@ describe("androidAppConfig", () => {
 });
 
 describe("rejectOutdatedApps", () => {
-  const config: AndroidAppConfig = {
-    minVersionCode: 3,
-    latestVersionCode: 4,
-    updateUrl: "https://example.test/app",
+  const config: AppConfigResponse = {
+    android: { minVersionCode: 3, latestVersionCode: 4, updateUrl: "https://example.test/app" },
+    ios: { minBuild: 7, latestBuild: 8, updateUrl: "https://example.test/ios" },
   };
   const app = express();
   app.use(rejectOutdatedApps(() => config));
@@ -52,6 +75,17 @@ describe("rejectOutdatedApps", () => {
       minVersionCode: 3,
       updateUrl: "https://example.test/app",
     });
+  });
+
+  it("holds iOS builds to their own minimum", async () => {
+    const res = await ping("Mensaju-iOS/0.1.0 (6)");
+    expect(res.status).toBe(426);
+    expect(res.body).toEqual({
+      error: "app_outdated",
+      minBuild: 7,
+      updateUrl: "https://example.test/ios",
+    });
+    expect((await ping("Mensaju-iOS/0.2.0 (7)")).status).toBe(200);
   });
 
   it("lets through builds at or above it, and every other client", async () => {

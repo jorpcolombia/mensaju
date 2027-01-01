@@ -34,8 +34,10 @@ if [ "$USE_DOPPLER" = 1 ]; then
   cat <<'EOF'
 
 Mongo/Redis are running. Make sure the Doppler config (doppler.yaml → mensaju/dev) has
-MONGODB_URI=mongodb://localhost:27017/messages and REDIS_URL=redis://localhost:6379,
-plus the Clerk, Ably, S3 and SMS/WhatsApp keys. Then:
+MONGODB_URI=mongodb://localhost:27017/messages, MONGODB_DB_NAME=mensaju_dev (the e2e
+suite refuses any other database) and REDIS_URL=redis://localhost:6379, plus the Clerk,
+Ably, S3 and SMS/WhatsApp keys (RESEND_API_KEY for emails, KLIP_API_KEY for GIFs;
+TURNSTILE_SITE_KEY/TURNSTILE_SECRET_KEY only matter in production). Then:
   pnpm install
   pnpm dev:doppler
 EOF
@@ -54,6 +56,9 @@ Still need to fill in manually before auth/messaging works end-to-end:
   - services/api/.env: S3_BUCKET / AWS credentials
   - services/api/.env: ONURIX_* / ATRIA_* (only needed for real sends)
   - services/api/.env: CUSTOMER_JWT_SECRET (any random string works locally)
+  - services/api/.env: MONGODB_DB_NAME=mensaju_dev (the e2e suite refuses any other database)
+  - services/api/.env: RESEND_API_KEY (emails), KLIP_API_KEY (GIF and sticker search), both optional
+  - TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY: production only, local development never asks for it
 
 Then:
   pnpm install

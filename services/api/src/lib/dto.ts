@@ -5,6 +5,7 @@ import type {
   ConversationDoc,
   CustomerDoc,
   MessageDoc,
+  NameReviewDoc,
   OrganizationDoc,
   UserDoc,
 } from "@messages/db";
@@ -15,6 +16,7 @@ import type {
   Customer,
   Message,
   MessageReactions,
+  NameReview,
   Organization,
   User,
 } from "@messages/shared-types";
@@ -31,6 +33,19 @@ export function websitesOf(doc: Pick<OrganizationDoc, "websites" | "websiteUrl">
   return doc.websites ? [...doc.websites] : doc.websiteUrl ? [doc.websiteUrl] : [];
 }
 
+export function toNameReviewDto(doc: NameReviewDoc | undefined): NameReview | undefined {
+  if (!doc) return undefined;
+  return {
+    name: doc.name,
+    linkName: doc.linkName,
+    terms: [...doc.terms],
+    status: doc.status,
+    requestedAt: doc.requestedAt.toISOString(),
+    decisionNote: doc.decisionNote,
+    decidedAt: doc.decidedAt?.toISOString(),
+  };
+}
+
 export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
   return {
     id: id(doc._id),
@@ -38,6 +53,7 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
     description: doc.description,
     websites: websitesOf(doc),
     language: doc.language,
+    inDirectory: !doc.hiddenFromDirectory,
     approvalStatus: doc.approvalStatus,
     approvedAt: doc.approvedAt?.toISOString(),
     approvedBy: doc.approvedBy ? id(doc.approvedBy as unknown as Types.ObjectId) : undefined,
@@ -45,6 +61,7 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
     verificationNote: doc.verificationNote,
     decisionNote: doc.decisionNote,
     decidedAt: doc.decidedAt?.toISOString(),
+    nameReview: toNameReviewDto(doc.nameReview),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -138,6 +155,7 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
       height: a.height,
       fileName: a.fileName,
       waveform: a.waveform?.length ? [...a.waveform] : undefined,
+      transcript: a.transcript,
     })),
     sticker: doc.sticker && toMessageSticker(doc.sticker),
     replyTo: doc.replyTo && {

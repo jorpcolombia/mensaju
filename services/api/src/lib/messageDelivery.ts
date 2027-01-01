@@ -15,6 +15,7 @@ import { toApiMessage } from "./files.js";
 import { enqueue } from "./jobs.js";
 import { firstLink } from "./linkPreview.js";
 import { pushToAccountStaff, pushToCustomer } from "./push.js";
+import { needsTranscript } from "./transcription.js";
 import { emitWebhookEvent } from "./webhooks.js";
 
 type ConversationRef = Pick<ConversationDoc, "accountId" | "customerId"> & { _id: Types.ObjectId };
@@ -56,6 +57,9 @@ export async function storeMessage(
     emitWebhookEvent(conversation.accountId, "message.created", webhookMessage(conversation, message)),
     firstLink(message.text)
       ? enqueue({ name: "linkPreview", data: { messageId }, id: `preview-${messageId}` })
+      : undefined,
+    needsTranscript(message)
+      ? enqueue({ name: "transcription", data: { messageId }, id: `transcript-${messageId}` })
       : undefined,
     message.senderType === "customer"
       ? enqueue({ name: "autoReply", data: { messageId }, id: `auto-${messageId}` })

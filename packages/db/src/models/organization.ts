@@ -15,6 +15,41 @@ export interface PlanLimits {
   broadcastMembers?: number;
 }
 
+/**
+ * A name or link that matched a brand or an insult (`services/api/src/lib/nameReview.ts`): it is
+ * kept here, not used, until a platform admin approves it.
+ */
+export interface NameReviewDoc {
+  /** The name asked for. */
+  name?: string;
+  /** The public link asked for (accounts only). */
+  linkName?: string;
+  /** The brands or words it matched, as the list writes them. */
+  terms: string[];
+  /** Rejected ones stay so the owner sees why, until they ask for another name. */
+  status: "pending" | "rejected";
+  requestedAt: Date;
+  requestedBy?: Types.ObjectId;
+  decisionNote?: string;
+  decidedAt?: Date;
+  decidedBy?: Types.ObjectId;
+}
+
+export const nameReviewSchema = new Schema<NameReviewDoc>(
+  {
+    name: { type: String, maxlength: 200 },
+    linkName: { type: String, maxlength: 30 },
+    terms: { type: [String], default: [] },
+    status: { type: String, enum: ["pending", "rejected"], required: true },
+    requestedAt: { type: Date, required: true },
+    requestedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    decisionNote: { type: String, maxlength: 2000 },
+    decidedAt: { type: Date },
+    decidedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+  },
+  { _id: false },
+);
+
 export interface OrganizationDoc {
   name: string;
   description?: string;
@@ -41,6 +76,12 @@ export interface OrganizationDoc {
   planLimits?: PlanLimits;
   /** What the app is shown in to its team, and its accounts speak unless they choose another. */
   language?: Language;
+  /** Its accounts stay out of the public directory; unset, they are in it once it is verified. */
+  hiddenFromDirectory?: boolean;
+  /** A name waiting for (or refused by) a platform admin. */
+  nameReview?: NameReviewDoc;
+  /** Brands or words a platform admin let it use; its accounts may use them too. */
+  approvedNameTerms?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,11 +118,15 @@ const organizationSchema = new Schema<OrganizationDoc>(
     plan: { type: String, enum: PLAN_NAMES, default: "free" },
     planLimits: { type: planLimitsSchema },
     language: { type: String, enum: LANGUAGE_NAMES },
+    hiddenFromDirectory: { type: Boolean },
+    nameReview: { type: nameReviewSchema },
+    approvedNameTerms: { type: [String], default: undefined },
   },
   { timestamps: true },
 );
 
 organizationSchema.index({ approvalStatus: 1, verificationRequestedAt: -1 });
+organizationSchema.index({ "nameReview.status": 1, "nameReview.requestedAt": 1 }, { sparse: true });
 organizationSchema.index({ linkName: 1 }, { unique: true, sparse: true });
 
 export const Organization = model<OrganizationDoc>("Organization", organizationSchema);

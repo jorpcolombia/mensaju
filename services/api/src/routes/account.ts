@@ -15,7 +15,7 @@ import { resolveRequester } from "../middleware/requester.js";
 import { getApprovalStatus } from "../lib/accessControl.js";
 import { applyAvatarKey, MAX_AVATAR_BYTES } from "../lib/avatars.js";
 import { buildAvatarKey, getObjectStream, putObjectStream } from "../lib/s3.js";
-import { applyLinkName } from "../lib/accountLinks.js";
+import { applyNameChange } from "../lib/nameReview.js";
 import { asyncHandler } from "../lib/asyncHandler.js";
 import { validateBody } from "../lib/validate.js";
 import { updateAccountProfileSchema, updateAutoRepliesSchema } from "../lib/schemas.js";
@@ -96,9 +96,9 @@ accountRouter.patch(
     const { name, description, linkName, country, timeZone, language, websites } =
       req.body as UpdateAccountProfileRequest;
     const account = req.apiAccount!;
-    if (name !== undefined) account.name = name;
+    // A name or link with a brand or an insult needs someone with a verified email: a token gets 403 name_needs_review.
+    await applyNameChange({ kind: "account", doc: account }, { name, linkName }, null);
     if (description !== undefined) account.description = description;
-    if (linkName !== undefined) await applyLinkName(account, linkName);
     if (country !== undefined) account.country = country ?? undefined;
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;

@@ -7,6 +7,7 @@ import { handleClerkEvent } from "../lib/clerkEvents.js";
 import { atriaMessageSchema } from "../lib/schemas.js";
 import { validateBody } from "../lib/validate.js";
 import { receiveWhatsAppMessage } from "../lib/whatsappLogin.js";
+import { logger } from "../lib/logger.js";
 
 export const webhooksRouter: ExpressRouter = Router();
 
@@ -39,7 +40,7 @@ webhooksRouter.post("/clerk", raw({ type: "application/json" }), async (req, res
     res.status(200).json({ ok: true });
   } catch (err) {
     // A non-2xx makes Clerk retry the delivery, which is what we want for a transient DB error.
-    console.error("[clerk webhook] handler failed", err);
+    logger.error({ err }, "Clerk webhook handler failed");
     res.status(500).json({ error: "webhook_handler_failed" });
   }
 });

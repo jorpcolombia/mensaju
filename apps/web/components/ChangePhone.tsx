@@ -10,7 +10,7 @@ import type {
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { friendlyError } from "../lib/errors";
-import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
+import { editPhone, guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
 import { Captcha } from "./Captcha";
 import { useT } from "./I18n";
 import { PhoneCountryPicker } from "./PhoneCountryPicker";
@@ -158,7 +158,11 @@ export function ChangePhone({ getToken }: { getToken: () => Promise<string | nul
                 inputMode="tel"
                 autoComplete="tel-national"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  const edited = editPhone(phone, e.target.value, country);
+                  setPhone(edited.phone);
+                  setCountry(edited.country);
+                }}
               />
             </div>
           </div>

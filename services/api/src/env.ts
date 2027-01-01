@@ -37,6 +37,10 @@ export const env = {
   // KLIPY (GIFs and stickers). The apps search it themselves with this key; unset = no GIFs.
   klipyApiKey: process.env.KLIP_API_KEY,
 
+  // Voice notes written out by Cloudflare Workers AI (lib/transcription.ts); without both = off.
+  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || undefined,
+  cloudflareAiToken: process.env.CLOUDFLARE_AI_TOKEN?.trim() || undefined,
+
   s3Bucket: process.env.S3_BUCKET,
   s3Region: process.env.S3_REGION,
   // Optional S3-compatible endpoint (Cloudflare R2); unset = AWS S3.
@@ -66,21 +70,12 @@ export const env = {
   emailFrom: process.env.EMAIL_FROM,
   webBaseUrl: process.env.WEB_BASE_URL ?? "http://localhost:3000",
 
-  // OAuth audiences (the client ids our apps are registered with); tokens
-  // issued for any other app are rejected.
-  googleClientIds: (process.env.GOOGLE_OAUTH_CLIENT_ID ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
-  appleClientIds: (process.env.APPLE_OAUTH_CLIENT_ID ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
-
   atriaClientId: process.env.ATRIA_CLIENT_ID,
   atriaClientSecret: process.env.ATRIA_CLIENT_SECRET,
   /** What Atria sends to prove that a message the line received comes from it. */
   atriaWebhookSecret: process.env.ATRIA_WEBHOOK_SECRET,
+  /** Mensaju's WhatsApp line, the one people write to sign in (digits only, with country code). */
+  atriaWhatsappNumber: process.env.ATRIA_WHATSAPP_NUMBER?.replace(/\D/g, "") || "15559115743",
 
   // The made-up phone (+1 xxx 555 01xx) and fixed code with which Google and Apple review the apps
   // (lib/reviewAccess.ts); without both = off.
@@ -92,7 +87,39 @@ export const env = {
   androidLatestVersionCode: versionCode(process.env.ANDROID_LATEST_VERSION_CODE),
   androidUpdateUrl:
     process.env.ANDROID_UPDATE_URL?.trim() || "https://play.google.com/store/apps/details?id=com.mensaju.app",
+
+  // The same for iOS builds (their CFBundleVersion). Its App Store page doesn't exist yet: the site meanwhile.
+  iosMinBuild: versionCode(process.env.IOS_MIN_BUILD),
+  iosLatestBuild: versionCode(process.env.IOS_LATEST_BUILD),
+  iosUpdateUrl: process.env.IOS_UPDATE_URL?.trim() || "https://mensaju.com",
+
+  /** Error tracking (lib/errorTracking.ts); unset = off. */
+  sentryDsn: process.env.SENTRY_DSN?.trim() || undefined,
+  /** Set by Railway on its deploys (e.g. "production"). */
+  railwayEnvironment: process.env.RAILWAY_ENVIRONMENT_NAME?.trim() || undefined,
 };
+
+/**
+ * What production can't run without. Elsewhere they have local defaults or are only needed by the
+ * feature that uses them (`required()`), but a production server missing one would start and then
+ * fail on the first request that needs it, so server.ts refuses to start instead.
+ */
+export const REQUIRED_IN_PRODUCTION = [
+  "MONGODB_URI",
+  "REDIS_URL",
+  "WEB_BASE_URL",
+  "CLERK_SECRET_KEY",
+  "CUSTOMER_JWT_SECRET",
+  "ABLY_API_KEY",
+  "S3_BUCKET",
+  "S3_REGION",
+] as const;
+
+/** The variables of `REQUIRED_IN_PRODUCTION` that are not set (always none outside production). */
+export function missingInProduction(environment: NodeJS.ProcessEnv = process.env): string[] {
+  if (environment.NODE_ENV !== "production") return [];
+  return REQUIRED_IN_PRODUCTION.filter((name) => !environment[name]?.trim());
+}
 
 /** A versionCode from the environment; unset or not a whole number = 0, which asks no build to update. */
 function versionCode(value: string | undefined): number {

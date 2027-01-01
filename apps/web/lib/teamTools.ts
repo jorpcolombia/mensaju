@@ -3,6 +3,7 @@
 import type { Label, ListLabelsResponse, ListQuickRepliesResponse, QuickReply } from "@messages/shared-types";
 import { useEffect, useState } from "react";
 import { apiFetch } from "./api";
+import { useStableCallback } from "./useLatest";
 
 // An account's labels and quick replies, loaded once per account for the page's life:
 // every thread and row of the same account shares them.
@@ -25,17 +26,17 @@ function cached<T>(cache: Map<string, Promise<T[]>>, key: string, load: () => Pr
 /** The labels of every account the signed-in user reads, by id. */
 export function useAllLabels(getToken: () => Promise<string | null>, enabled = true): Map<string, Label> {
   const [labels, setLabels] = useState<Map<string, Label>>(() => new Map());
+  const token = useStableCallback(getToken);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    cached(labelCache, "*", async () => (await apiFetch<ListLabelsResponse>("/labels", await getToken())).labels)
+    cached(labelCache, "*", async () => (await apiFetch<ListLabelsResponse>("/labels", await token())).labels)
       .then((list) => live && setLabels(new Map(list.map((l) => [l.id, l]))))
       .catch(() => {});
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled, token]);
   return labels;
 }
 
@@ -46,20 +47,20 @@ export function forgetLabels() {
 
 export function useQuickReplies(accountId: string | undefined, getToken: () => Promise<string | null>): QuickReply[] {
   const [replies, setReplies] = useState<QuickReply[]>([]);
+  const token = useStableCallback(getToken);
   useEffect(() => {
     if (!accountId) return;
     let live = true;
     cached(replyCache, accountId, async () => {
       const path = `/quick-replies?accountId=${accountId}`;
-      return (await apiFetch<ListQuickRepliesResponse>(path, await getToken())).quickReplies;
+      return (await apiFetch<ListQuickRepliesResponse>(path, await token())).quickReplies;
     })
       .then((list) => live && setReplies(list))
       .catch(() => {});
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountId]);
+  }, [accountId, token]);
   return replies;
 }
 

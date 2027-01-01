@@ -10,7 +10,6 @@ import type {
   AttachmentType,
   Conversation,
   Customer,
-  CustomerAuthProviderName,
   IdentifierType,
   AutoReplies,
   Label,
@@ -22,6 +21,8 @@ import type {
   MessageReactions,
   MessageSenderType,
   MyAccount,
+  NameReview,
+  ObjectIdString,
   Organization,
   OrganizationMember,
   OrgRole,
@@ -78,6 +79,8 @@ export interface UpdateOrganizationProfileRequest {
   avatarKey?: string | null;
   /** null: each person's browser decides. */
   language?: Language | null;
+  /** false keeps its accounts out of the public directory; their links still work. */
+  inDirectory?: boolean;
 }
 export interface UpdateOrganizationProfileResponse {
   organization: Organization;
@@ -140,6 +143,11 @@ export interface UpdateAccountRequest {
   language?: Language | null;
   /** At most MAX_WEBSITES. */
   websites?: string[];
+  /**
+   * Individual accounts only: false keeps it out of the public directory. Those of an organization
+   * follow the organization's (400 directory_of_the_organization).
+   */
+  inDirectory?: boolean;
 }
 export interface UpdateAccountResponse {
   account: MyAccount;
@@ -349,6 +357,11 @@ export interface MessageResponse {
 }
 export interface ForwardMessageRequest {
   conversationIds: string[];
+  /**
+   * Unique per forward (at most 36 characters, e.g. a UUID). Each copy is stored with it plus its
+   * conversation id, so a retry returns the copies already made instead of new ones.
+   */
+  clientId?: string;
 }
 export interface ForwardMessageResponse {
   messages: Message[];
@@ -455,14 +468,27 @@ export interface AndroidAppConfig {
   /** Where to update the app (its store page). */
   updateUrl: string;
 }
+/** The same for the iOS app, by its build number (`CFBundleVersion`, from its `User-Agent`). */
+export interface IosAppConfig {
+  /** Builds below this get `426 app_outdated` on every call and must update. 0 = none. */
+  minBuild: number;
+  /** Builds below this still work but are asked to update. Never below `minBuild`. */
+  latestBuild: number;
+  /** Where to update the app (its App Store page). */
+  updateUrl: string;
+}
 /** GET /app-config: public, answered to any build, also those below the minimum. */
 export interface AppConfigResponse {
   android: AndroidAppConfig;
+  ios: IosAppConfig;
 }
-/** The body of `426 app_outdated`, for a call from an Android build below the minimum. */
+/** The body of `426 app_outdated`, for a call from a build of the apps below the minimum. */
 export interface AppOutdatedResponse {
   error: "app_outdated";
-  minVersionCode: number;
+  /** The Android minimum, in answers to Android. */
+  minVersionCode?: number;
+  /** The iOS minimum, in answers to iOS. */
+  minBuild?: number;
   updateUrl: string;
 }
 
@@ -639,29 +665,27 @@ export interface QrLoginAppStatus {
   signInTicket?: string;
 }
 
-export interface OAuthCallbackRequest {
-  provider: Extract<CustomerAuthProviderName, "google" | "apple">;
-  providerToken: string;
-}
-export interface OAuthCallbackResponse {
-  token: string;
-  customer: Customer;
-}
-
 export interface AccountDirectoryEntry {
   id: string;
   name: string;
   description?: string;
   avatarUrl?: string;
+  /** The name in its public link (`accountLinkPath`). */
+  linkName?: string;
 }
+/**
+ * `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. `q`
+ * (at most 100 characters) leaves those with it in the name or description, whatever the case and accents.
+ */
 export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */
 export interface AccountLinkResponse {
   account: AccountDirectoryEntry & {
-    linkName?: string;
     verified: boolean;
     country?: string;
     timeZone?: string;
@@ -682,12 +706,17 @@ export interface StartConversationResponse {
 
 // ---- Admin-scoped ----
 
+/** `GET /admin/organizations` takes `cursor` (this `nextCursor`) and `limit` (1–200, 100 by default). */
 export interface ListPendingOrganizationsResponse {
   organizations: Organization[];
+  /** There are more: ask again with `cursor` set to this. */
+  nextCursor?: string;
 }
 
+/** `GET /admin/accounts` takes the same `cursor` and `limit`; `/admin/organizations/:id/accounts` is not paged. */
 export interface ListAdminAccountsResponse {
   accounts: Account[];
+  nextCursor?: string;
 }
 
 /**
@@ -711,6 +740,28 @@ export interface PlanResponse {
 }
 
 export interface OrganizationApprovalActionRequest {
+  note?: string;
+}
+
+/** GET /admin/name-reviews: names and links that matched a brand or an insult. */
+export interface AdminNameReview {
+  kind: "organization" | "account";
+  id: ObjectIdString;
+  /** The name it has now, which customers see until the new one is approved. */
+  currentName: string;
+  linkName?: string;
+  /** For accounts of an organization. */
+  organizationId?: ObjectIdString;
+  organizationName?: string;
+  /** Who asked for it. */
+  requestedByName?: string;
+  review: NameReview;
+}
+export interface ListNameReviewsResponse {
+  reviews: AdminNameReview[];
+}
+/** POST /admin/name-reviews/:kind/:id/{approve,reject}. */
+export interface NameReviewDecisionRequest {
   note?: string;
 }
 

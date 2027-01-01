@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccountSettings } from "../../../../../components/settings/AccountSettings";
+import { NameReviewNotice } from "../../../../../components/settings/NameReviewNotice";
 import { useT } from "../../../../../components/I18n";
 
 export default function AccountLinkSettingsPage() {
@@ -165,6 +166,7 @@ export default function AccountLinkSettingsPage() {
       ) : (
         <section>
           <h2>{t("Nombre del enlace")}</h2>
+          {account.nameReview?.linkName && <NameReviewNotice review={account.nameReview} />}
           <form
             className="stack"
             onSubmit={(e) => {

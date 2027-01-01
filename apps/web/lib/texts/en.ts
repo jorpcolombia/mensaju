@@ -1,11 +1,58 @@
 /**
- * Every text of the web app, in Spanish as the code has it, with its English translation, under a file
- * that uses it. TypeScript complains about any text missing here.
+ * Every text of the web app that a client component may show, in Spanish as the code has it, with its
+ * English translation, under a file that uses it. TypeScript complains about any text missing here or in
+ * `en.server.ts`, which holds those only server components show (they stay out of the browser).
  */
 export const en = {
   // lib/errors.ts
-  "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.":
-    "You've reached the limit of 20 messages per hour. Verify the organization to remove it.",
+  "Esa clave ya estaba revocada.":
+    "That key was already revoked.",
+  "Elige al menos un permiso para la clave.":
+    "Choose at least one permission for the key.",
+  "Escribe el texto del botón que abre la lista.":
+    "Write the text of the button that opens the list.",
+  "Escribe el mensaje antes de activarlo.":
+    "Write the message before turning it on.",
+  "El atajo solo puede tener letras sin tilde, números, - y _, hasta 30.":
+    "The shortcut can only have unaccented letters, numbers, - and _, up to 30.",
+  "Revisa las horas: deben verse como 08:30.":
+    "Check the times: they should look like 08:30.",
+  "Tu usuario aún no está listo. Recarga la página en unos segundos.":
+    "Your user isn't ready yet. Reload the page in a few seconds.",
+  "Puedes agregar hasta {0} direcciones web.":
+    "You can add up to {0} websites.",
+  "Usa una foto JPG, PNG, WebP o GIF.":
+    "Use a JPG, PNG, WebP or GIF photo.",
+  "No pudimos enviar el código. Inténtalo de nuevo en unos minutos.":
+    "We couldn't send the code. Try again in a few minutes.",
+  "Ahora no podemos enviar el código por ese medio. Elige otro.":
+    "We can't send the code that way right now. Choose another.",
+  "Esta cuenta es de una organización: pide la verificación para la organización.":
+    "This account belongs to an organization: request verification for the organization.",
+  "Esta cuenta usa el plan de su organización. Míralo en la organización.":
+    "This account uses its organization's plan. See it in the organization.",
+  "Esta persona administra la organización: ya tiene todos los permisos en todas sus cuentas.":
+    "This person administers the organization: they already have every permission on all its accounts.",
+  "El contacto necesita al menos un teléfono o un correo.":
+    "The contact needs at least a phone number or an email.",
+  "Un mensaje puede tener hasta {0} botones. Usa una lista para ofrecer más opciones.":
+    "A message can have up to {0} buttons. Use a list to offer more options.",
+  "Esa zona horaria no existe. Elige una de la lista.":
+    "That time zone doesn't exist. Choose one from the list.",
+  "Hay dos opciones iguales. Cambia una.":
+    "Two options are the same. Change one.",
+  "Elige un solo emoji.":
+    "Choose a single emoji.",
+  "Solo se pueden editar los mensajes con texto.":
+    "Only messages with text can be edited.",
+  "Un sticker se envía solo, sin texto ni archivos.":
+    "A sticker is sent on its own, without text or files.",
+  "Para que se vea una sola vez, envía solo una foto o un video.":
+    "To be viewed only once, send a single photo or video on its own.",
+  "Demasiadas búsquedas seguidas. Espera un minuto e inténtalo de nuevo.":
+    "Too many searches in a row. Wait a minute and try again.",
+  "Llegaste al límite de {0} mensajes por hora. Verifica la organización para quitarlo.":
+    "You've reached the limit of {0} messages per hour. Verify the organization to remove it.",
   "Se acabaron los mensajes de hoy de tu plan. Vuelves a tener cupo mañana, o puedes cambiar de plan.":
     "You've used all of today's messages in your plan. You'll have more tomorrow, or you can change plans.",
   "Se acabaron los contactos nuevos de este mes de tu plan. Puedes seguir con quienes ya les escribiste, o cambiar de plan.":
@@ -30,8 +77,8 @@ export const en = {
     "We couldn't read what you sent. Reload the page and try again.",
   "El mensaje al que respondes ya no existe.": "The message you're replying to no longer exists.",
   "Ya pasó el tiempo para cambiar este mensaje.": "It's too late to change this message.",
-  "Puedes fijar hasta 5 conversaciones. Quita una para fijar otra.":
-    "You can pin up to 5 conversations. Unpin one to pin another.",
+  "Puedes fijar hasta {0} conversaciones. Quita una para fijar otra.":
+    "You can pin up to {0} conversations. Unpin one to pin another.",
   "La foto debe pesar 5 MB o menos.": "The photo must be 5 MB or smaller.",
   "La foto no terminó de subir. Inténtalo de nuevo.":
     "The photo didn't finish uploading. Try again.",
@@ -102,8 +149,7 @@ export const en = {
   "Leer y enviar mensajes": "Read and send messages",
   "Sin permisos": "No permissions",
   "Cliente {0}": "Customer {0}",
-  "{0} es el nombre que le puso tu equipo al cliente, {1} el que el cliente tiene en su perfil y {2} el teléfono al que tu equipo le escribió en esa conversación; cada uno solo viene si existe.":
-    "{0} is the name your team gave the customer, {1} the one in the customer's own profile and {2} the phone your team wrote to in that conversation; each comes only when there is one.",
+
   Hoy: "Today",
   Ayer: "Yesterday",
   // lib/plans.ts
@@ -143,90 +189,64 @@ export const en = {
   Ingresar: "Sign in",
   Precios: "Pricing",
   // app/page.tsx
-  "Una cuenta para cada área": "An account for each area",
-  "Ventas, soporte o cobros, cada una con su nombre y su foto. Tus clientes saben con quién hablan.":
-    "Sales, support or billing, each with its own name and photo. Your customers know who they're talking to.",
-  "Tú decides quién lee y quién responde": "You decide who reads and who replies",
-  "Invita a tu equipo y da permisos por cuenta. Nadie tiene que compartir un teléfono ni una contraseña.":
-    "Invite your team and give permissions per account. Nobody has to share a phone or a password.",
-  "Escribe tú primero": "Write first",
-  "Basta con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje tuyo.":
-    "All you need is the customer's phone or email. If they've never signed in, we let them know they have a message from you.",
-  "Entras con tu teléfono": "Sign in with your phone",
-  "Te enviamos un código y listo. No hay que instalar nada ni recordar otra contraseña.":
-    "We send you a code and that's it. Nothing to install, no extra password to remember.",
-  "Reconoces a quien es de verdad": "You know who is real",
-  "El sello aparece junto al nombre de quienes ya revisamos. En el directorio solo están las cuentas verificadas.":
-    "The badge appears next to the name of those we've reviewed. The directory only lists verified accounts.",
-  "Respondes como te quede fácil": "Reply however is easiest for you",
-  "Con texto, notas de voz, fotos, documentos o stickers.":
-    "With text, voice messages, photos, documents or stickers.",
-  "Tú pones el volumen": "You control the volume",
-  "Silencia o archiva las conversaciones que no quieras tener a la vista, y fija las que sí.":
-    "Mute or archive the conversations you don't want in sight, and pin the ones you do.",
-  "¿Tienen cita para el jueves?": "Do you have an opening on Thursday?",
-  Citas: "Appointments",
-  "Ya hice el pago, gracias.": "I've made the payment, thanks.",
-  Cobros: "Billing",
-  "¿Cada cuánto le doy la pastilla?": "How often should I give her the pill?",
-  Consultas: "Questions",
-  "Sabes quién te escribe.": "You know who's writing to you.",
-  "{0} une a las organizaciones y a sus clientes en una sola conversación, con fotos, videos y audios. El sello muestra cuáles ya verificamos.":
-    "{0} brings organizations and their customers together in a single conversation, with photos, videos and audio. The badge shows which ones we've verified.",
-  "Abrir mensajes": "Open messages",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   Cuentas: "Accounts",
-  "Ejemplo de una conversación": "Example of a conversation",
-  "Tu veterinaria": "Your vet",
+
+
   Verificada: "Verified",
-  "Citas y resultados": "Appointments and results",
-  "Hola, Laura. Los exámenes de Canela salieron bien. ¿La recoges hoy?":
-    "Hi, Laura. Canela's tests came back fine. Are you picking her up today?",
-  "¡Qué alivio! Paso a las 5.": "What a relief! I'll come by at 5.",
-  "Perfecto, aquí te espera.": "Perfect, she'll be waiting for you.",
-  "{0} Todo tu equipo atiende desde un mismo lugar.":
-    "{0} Your whole team replies from the same place.",
+
+
+
+
+
   "Para organizaciones": "For organizations",
-  "Los mensajes de tus clientes dejan de vivir en el celular de una sola persona. Cada quien ve las conversaciones que le tocan y el historial se queda contigo.":
-    "Your customers' messages no longer live on one person's phone. Everyone sees the conversations they handle, and the history stays with you.",
+
   "Crear mi organización": "Create my organization",
   "Ir a mis cuentas": "Go to my accounts",
-  "Ver precios": "See pricing",
-  "Ejemplo de la bandeja de un equipo": "Example of a team's inbox",
+
+
   "sin leer": "unread",
-  "Conéctalo con tus sistemas y con tu IA": "Connect it to your systems and your AI",
-  "La API y el MCP vienen con todos los planes, también con el gratis.":
-    "The API and MCP come with every plan, including the free one.",
-  "Tu tienda, tu agenda o tu software escriben solos: confirmaciones, avisos y recordatorios.":
-    "Your store, your calendar or your software writes on its own: confirmations, notices and reminders.",
-  "Ejemplo de un mensaje enviado con la API": "Example of a message sent with the API",
-  "Hola, Laura. Tu pedido ya salió.": "Hi, Laura. Your order is on its way.",
-  "Tu asistente de IA, como Claude o Cursor, lee la bandeja y responde con los permisos que le des.":
-    "Your AI assistant, like Claude or Cursor, reads the inbox and replies with the permissions you give it.",
-  "Ejemplo de una conversación con un asistente de IA":
-    "Example of a conversation with an AI assistant",
-  "¿Quién está esperando respuesta?": "Who's waiting for a reply?",
-  "Laura pregunta si hay cita el jueves. ¿Le respondo que sí, a las 10?":
-    "Laura asks if there's an opening on Thursday. Should I tell her yes, at 10?",
-  "Sí, envíaselo.": "Yes, send it.",
-  "{0} Habla con quien te atiende, sin hacer fila.":
-    "{0} Talk to the people who help you, without waiting in line.",
+
+
+
+
+
+
+
+
+
+
+
   "Para personas": "For people",
-  "Tu veterinaria, tu banco o el colegio de tus hijos, cada uno en su propia conversación. Preguntas cuando puedes y la respuesta te queda escrita.":
-    "Your vet, your bank or your kids' school, each in its own conversation. Ask when you can, and the answer stays in writing.",
-  "Entrar con mi teléfono": "Sign in with my phone",
-  "Ejemplo de una conversación con un documento y una nota de voz":
-    "Example of a conversation with a document and a voice message",
-  "El colegio": "The school",
-  Secretaría: "Front office",
-  "Permiso de salida.pdf": "Permission slip.pdf",
-  "Aquí está el permiso para el paseo del viernes.":
-    "Here's the permission slip for Friday's trip.",
-  "Nota de voz de 9 segundos": "9-second voice message",
-  "Qué significa el sello": "What the badge means",
-  "Cada organización pide su verificación y una persona de nuestro equipo la revisa antes de darle el sello.":
-    "Each organization asks to be verified, and someone on our team reviews it before giving it the badge.",
-  "Mientras no lo tenga, solo puede enviar 20 mensajes por hora y no aparece en el directorio donde los clientes buscan a quién escribir.":
-    "Until it has the badge, it can only send 20 messages per hour and doesn't appear in the directory where customers look for who to write to.",
+
+
+
+
+
+
+
+
+
+
   // components/SignInGate.tsx
   "Entrar o crear usuario": "Sign in or create a user",
   // components/StaffBar.tsx
@@ -235,9 +255,8 @@ export const en = {
   Principal: "Main",
   // app/admin/layout.tsx
   Revisión: "Review",
-  "Revisión de organizaciones": "Organization review",
-  "Solo para el equipo que verifica organizaciones y cuentas.":
-    "Only for the team that verifies organizations and accounts.",
+
+
   // components/StatusBadge.tsx
   "Sin verificar": "Not verified",
   "No aprobada": "Not approved",
@@ -334,12 +353,18 @@ export const en = {
   "Puedes pedir otro en {0} segundos.": "You can ask for another in {0} seconds.",
   "Enviar otro código": "Send another code",
   "Aquí llegan tus mensajes": "Your messages arrive here",
-  "Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.": "When an organization writes to you, you'll see it here. You can also write to one yourself: pick one below.",
-  "Cuando una organización te escriba, lo verás aquí y te avisaremos.": "When an organization writes to you, you'll see it here and we'll let you know.",
-  "¿A quién quieres escribirle?": "Who do you want to write to?",
-  "Toca una organización para empezar a chatear.": "Tap an organization to start chatting.",
+  "Cuando una organización te escriba, lo verás aquí. También puedes buscar una en el directorio y escribirle tú.": "When an organization writes to you, you'll see it here. You can also find one in the directory and write to it yourself.",
+  // app/directory and where to appear in it
+  "Directorio de organizaciones": "Organization directory",
+  "Busca a quién escribirle": "Find someone to write to",
+  "No pudimos cargar el directorio. Recarga la página.": "We couldn't load the directory. Reload the page.",
+  "No encontramos ninguna con «{0}».": "We found none with “{0}”.",
+  "Todavía no hay nadie en el directorio.": "There's no one in the directory yet.",
+  "Mostrar la organización en el directorio": "Show the organization in the directory",
+  "Mostrar la cuenta en el directorio": "Show the account in the directory",
+  "Cualquiera puede buscar y escribir a las verificadas. Si no apareces, tu enlace sigue funcionando.": "Anyone can find and write to verified ones. If you're not in it, your link still works.",
+  "Esta cuenta es de una organización: elige en el perfil de la organización si aparece en el directorio.": "This account belongs to an organization: choose in the organization's profile whether it shows in the directory.",
   "Buscar una organización": "Search for an organization",
-  "No encontramos ninguna con ese nombre.": "We found none with that name.",
   "Entrar con Google o correo": "Sign in with Google or email",
   "¿Prefieres no esperar un código?": "Rather not wait for a code?",
   "Entra escribiendo por WhatsApp": "Sign in by writing on WhatsApp",
@@ -402,7 +427,6 @@ export const en = {
   "No hay conversaciones archivadas.": "There are no archived conversations.",
   "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
     "You don't have any conversations yet. When an organization writes to you, it will show up here.",
-  "Escríbele a alguien más": "Write to someone else",
   // components/EmptyThread.tsx
   "Elige una conversación": "Choose a conversation",
   // components/AudioPlayer.tsx
@@ -419,6 +443,9 @@ export const en = {
   Reintentar: "Try again",
   "Ver el video": "Watch the video",
   "Imagen adjunta, ábrela para verla completa": "Attached image, open it to see it in full",
+  "Transcripción:": "Transcript:",
+  "Leer menos": "Read less",
+  "Leer todo": "Read all",
   // components/EmojiPicker.tsx
   Caritas: "Smileys",
   "Animales y naturaleza": "Animals and nature",
@@ -447,10 +474,10 @@ export const en = {
   "No pudimos cargar los GIFs.": "We couldn't load the GIFs.",
   "No encontramos nada con esa búsqueda.": "Nothing matched that search.",
   "Enviar GIF {0}": "Send GIF {0}",
-  "Un GIF o sticker de KLIPY, solo como un sticker. Mira {0}.": "A GIF or sticker from KLIPY, alone like a sticker. See {0}.",
-  "GIFs de KLIPY": "KLIPY GIFs",
-  "Para enviar un GIF o un sticker de KLIPY, búscalo tú en su API con tu propia llave de KLIPY y manda en {0} lo que te dio: {1} ({2} o {3}), su {4}, su {5} si quieres, y una de sus direcciones de {6} con su {7} y {8}. Solo se aceptan direcciones https de {9}, tal como KLIPY las da: no guardamos copia del archivo.": "To send a GIF or sticker from KLIPY, search their API yourself with your own KLIPY key and send in {0} what it gave you: {1} ({2} or {3}), its {4}, its {5} if you like, and one of its {6} addresses with its {7} and {8}. Only https addresses on {9} are accepted, as KLIPY gives them: we keep no copy of the file.",
-  "El mensaje lo trae en {0}, con {1} {2}, {3} con la dirección de KLIPY y, si es un GIF, {4}. También se puede enviar a una lista de difusión.": "The message carries it in {0}, with {1} {2}, {3} with KLIPY's address and, for a GIF, {4}. It can also be sent to a broadcast list.",
+
+
+
+
   "GIF: {0}": "GIF: {0}",
   // components/VoiceRecorder.tsx
   "Permite el micrófono en tu navegador para grabar una nota de voz.":
@@ -543,6 +570,7 @@ export const en = {
   "Resultado más reciente": "Newer result",
   "Cerrar la búsqueda": "Close search",
   // components/Thread.tsx
+  "Mensaje nuevo de {0}: {1}": "New message from {0}: {1}",
   "No pudimos cargar la conversación. Recarga la página.":
     "We couldn't load the conversation. Reload the page.",
   "No pudimos cambiar el mensaje. Inténtalo de nuevo.":
@@ -627,10 +655,8 @@ export const en = {
     "There are no conversations yet. Press Write to start the first one.",
   "Aún no hay conversaciones en tus cuentas.": "There are no conversations in your accounts yet.",
   "Cargar más": "Load more",
-  // app/conversations/layout.tsx
   // app/conversations/page.tsx
-  "Sus mensajes, fotos y audios aparecerán aquí.":
-    "Its messages, photos and audio will show up here.",
+
   // components/CustomerName.tsx
   "Identificador del contacto, solo lo ve tu equipo": "Contact identifier, only your team sees it",
   "Identificador (código de cliente…)": "Identifier (customer code…)",
@@ -660,20 +686,17 @@ export const en = {
   "Escribirle a {0}": "Write to {0}",
   "Entra para escribirle": "Sign in to write",
   // app/m/[name]/page.tsx
-  "Enlace no disponible": "Link not available",
-  "Escríbele a {0}": "Write to {0}",
-  "Conversa con {0} en {1}.": "Chat with {0} on {1}.",
+
+
+
   "Sitios web": "Websites",
-  "Todavía no hemos verificado quién es. No le envíes contraseñas ni datos bancarios.":
-    "We haven't verified who this is yet. Don't send them passwords or bank details.",
-  "Este enlace no está disponible": "This link isn't available",
-  "Puede tener un error o haber cambiado. Pídele el enlace de nuevo a quien te lo dio.":
-    "It may have a typo or have changed. Ask whoever gave it to you for a new one.",
-  "Ir a mis mensajes": "Go to my messages",
+
+
+
+
   // app/panel/layout.tsx
-  "Entra para administrar tus cuentas": "Sign in to manage your accounts",
-  "Aquí creas organizaciones, invitas a tu equipo y pides la verificación.":
-    "Here you create organizations, invite your team and ask for verification.",
+
+
   // components/ScopeLink.tsx
   "Ver los mensajes de {0}": "View messages for {0}",
   "Ver mensajes": "View messages",
@@ -822,8 +845,8 @@ export const en = {
     "See which account is connected, whether it's verified, its country and time zone, its public link and what permissions the key has.",
   "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
     "See the conversations, or search them by name, phone, text or the contact's identifier.",
-  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
-    "Read a conversation. For files, it only sees details like the type and name.",
+  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre, y de las notas de voz, su transcripción.":
+    "Read a conversation. For files, it only sees details like the type and name, and for voice notes, their transcript.",
   "Buscar un texto dentro de una conversación.": "Search for text within a conversation.",
   "Marcar como leído lo que escribió el cliente.": "Mark what the customer wrote as read.",
   "Responder en una conversación.": "Reply in a conversation.",
@@ -884,8 +907,8 @@ export const en = {
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
     "Until we verify it, it can send 20 messages per hour and doesn't appear in the customers' directory.",
-  "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.":
-    "It has the badge, appears in the customers' directory and sends messages with no hourly limit.",
+  "Tiene el sello, puede aparecer en el directorio de los clientes y envía mensajes sin límite por hora.":
+    "It has the badge, can appear in the customers' directory and sends messages with no hourly limit.",
   "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.":
     "We didn't approve it. Fix what the note says and ask for another review.",
   "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.":
@@ -928,204 +951,112 @@ export const en = {
   "Saliste de la organización.": "You left the organization.",
   "Salir de la organización": "Leave the organization",
   // components/ApiDocs.tsx
-  "Primer mensaje": "First message",
-  "Claves y permisos": "Keys and permissions",
-  Archivos: "Files",
-  Límites: "Limits",
-  Errores: "Errors",
-  "Permiso: {0}": "Permission: {0}",
-  "Envía y lee los mensajes de una cuenta desde tu propio servidor.":
-    "Send and read an account's messages from your own server.",
-  Contenido: "Contents",
-  "En {0}, abre la configuración de la cuenta que va a escribir. Crea una clave en {1} con el permiso «Enviar mensajes» y úsala así:":
-    "In {0}, open the settings of the account that will write. Create a key in {1} with the “Send messages” permission and use it like this:",
-  Petición: "Request",
-  "Si no había una conversación con esa persona, se crea. Si nunca ha entrado, le avisamos por SMS o correo que tiene un mensaje.":
-    "If there was no conversation with that person, it's created. If they've never signed in, we let them know by SMS or email that they have a message.",
-  "Envía la clave en cada petición, en el encabezado {0}. Cada clave pertenece a una sola cuenta: escribe como esa cuenta y solo ve sus conversaciones.":
-    "Send the key with every request, in the {0} header. Each key belongs to a single account: it writes as that account and only sees its conversations.",
-  "Enviar mensajes: escribir, editar, eliminar, reenviar, reaccionar, subir archivos y ponerle nombre a un cliente.":
-    "Send messages: write, edit, delete, forward, react, upload files and give a customer a name.",
-  "Guarda la clave solo en tu servidor. Quien la tenga puede escribir como tu cuenta. Si se filtra, revócala en la configuración y deja de funcionar de inmediato.":
-    "Keep the key only on your server. Whoever has it can write as your account. If it leaks, revoke it in the settings and it stops working immediately.",
-  "Di a quién le escribes con {0} o con {1}.": "Say who you're writing to with {0} or {1}.",
-  Campo: "Field",
-  "Cómo lo identificas: {0}, {1} o {2} (documento).":
-    "How you identify them: {0}, {1} or {2} (ID document).",
-  "Opcional. Cómo lo llama tu equipo; el cliente no lo ve. Reemplaza el nombre anterior.":
-    "Optional. What your team calls them; the customer doesn't see it. It replaces the previous name.",
-  "Para responder en una conversación que ya existe.":
-    "To reply in a conversation that already exists.",
-  "El mensaje, de hasta 4096 caracteres. Es opcional si envías archivos.":
-    "The message, up to 4096 characters. Optional if you send files.",
-  "Hasta 10 archivos, solo con {0}. Mira {1}.": "Up to 10 files, only with {0}. See {1}.",
-  "Un sticker. Va solo, sin {0} ni {1}. Mira {2}.":
-    "A sticker. It goes alone, without {0} or {1}. See {2}.",
-  "Opcional. El mensaje de esa conversación al que respondes; se muestra citado.":
-    "Optional. The message in that conversation you're replying to; it's shown quoted.",
-  "Opcional. Un identificador tuyo, distinto para cada mensaje, de hasta 64 caracteres. Si repites la petición con el mismo, recibes el mensaje que ya se envió (con código 200) en vez de un duplicado.":
-    "Optional. An identifier of your own, different for each message, up to 64 characters. If you repeat the request with the same one, you get the message already sent (with code 200) instead of a duplicate.",
-  "Respuesta 201": "201 response",
-  "{0} pasa de {1} a {2} y a {3} cuando el cliente lo recibe y lo lee.":
-    "{0} goes from {1} to {2} and {3} when the customer receives and reads it.",
-  "Las conversaciones de la cuenta, con la más reciente primero.":
-    "The account's conversations, most recent first.",
-  Parámetro: "Parameter",
-  "Busca por nombre del cliente, teléfono o texto de los mensajes. No distingue mayúsculas ni tildes. Usa de 2 a 100 caracteres y, para un teléfono, al menos sus últimos 7 números.":
-    "Searches by customer name, phone or message text. It ignores case and accents. Use 2 to 100 characters and, for a phone, at least its last 7 digits.",
-  "Cuántas traer, de 1 a 100. Si no lo envías, son 50.":
-    "How many to return, from 1 to 100. If you don't send it, 50.",
-  "El {0} de la respuesta anterior, para traer las que siguen.":
-    "The {0} from the previous response, to get the next ones.",
-  "Respuesta 200": "200 response",
-  "{0} solo viene cuando la búsqueda coincide con un mensaje, y {1} solo cuando hay más resultados. {2} dice quién escribió de último y si ya se leyó.":
-    "{0} only comes when the search matches a message, and {1} only when there are more results. {2} says who wrote last and whether it's been read.",
-  "Una sola conversación, dentro de {0}.": "A single conversation, inside {0}.",
-  "Cambia el nombre del cliente ({0}) o el identificador que le da tu organización ({1}); envía uno o los dos, y {2} para quitarlo. Si otro contacto de la cuenta ya tiene ese identificador, responde {3}.":
-    "Changes the customer's name ({0}) or the identifier your organization gives them ({1}); send one or both, and {2} to remove it. If another contact of the account already has that identifier, it answers {3}.",
-  "Opcional. El identificador que tu organización le da a este contacto (código de cliente, número de afiliado…), de hasta 64 caracteres; el cliente no lo ve. Es único en la cuenta: si otro contacto ya lo tiene, responde {0} y no se envía nada.":
-    "Optional. The identifier your organization gives this contact (customer code, member number…), up to 64 characters; the customer doesn't see it. It's unique in the account: if another contact already has it, it answers {0} and nothing is sent.",
-  "Trae solo el contacto que tiene ese identificador de tu organización, exacto. Así encuentras la conversación para responder con su conversationId.":
-    "Returns only the contact with that identifier of your organization, exactly. That's how you find the conversation to reply with its conversationId.",
-  "{0} es el identificador que tu organización le dio al contacto; la búsqueda con {1} también lo encuentra, completo.":
-    "{0} is the identifier your organization gave the contact; searching with {1} finds it too, whole.",
-  "Otro contacto de la cuenta ya tiene ese identificador.": "Another contact of the account already has that identifier.",
-  "Busca un texto en la conversación, sin distinguir mayúsculas ni tildes. Responde con {0}, del más reciente al más antiguo: {1}, {2}, {3} y {4}.":
-    "Searches for text in the conversation, ignoring case and accents. Responds with {0}, newest to oldest: {1}, {2}, {3} and {4}.",
-  "Marca como leído todo lo que escribió el cliente. Responde con {0}, los mensajes que cambiaron.":
-    "Marks everything the customer wrote as read. Responds with {0}, the messages that changed.",
-  "Marca un solo mensaje del cliente. Envía {0} o {1}.":
-    "Marks a single message from the customer. Send {0} or {1}.",
-  "Marca como entregado lo que escribió el cliente en hasta 100 conversaciones, sin marcarlo como leído. Envía {0}. Responde {1}.":
-    "Marks what the customer wrote in up to 100 conversations as delivered, without marking it as read. Send {0}. Responds {1}.",
-  "Cambia el texto de un mensaje de tu cuenta, con {0}, hasta 15 minutos después de enviarlo.":
-    "Changes the text of a message from your account, with {0}, up to 15 minutes after sending it.",
-  "Elimina para todos un mensaje de tu cuenta, hasta 48 horas después de enviarlo. Borra también sus archivos.":
-    "Deletes a message from your account for everyone, up to 48 hours after sending it. It also deletes its files.",
-  "Reenvía un mensaje a entre 1 y 5 conversaciones. Envía {0}. Cada copia cuenta como un mensaje enviado.":
-    "Forwards a message to 1 to 5 conversations. Send {0}. Each copy counts as a sent message.",
-  "Le muestra al cliente «escribiendo…» durante unos segundos. Envía {0}, o {1} para «grabando audio…».":
-    "Shows the customer “typing…” for a few seconds. Send {0}, or {1} for “recording audio…”.",
-  "Reacciona a un mensaje. La cuenta tiene una sola reacción por mensaje: una nueva reemplaza la anterior, y {0} la quita. Los mensajes traen las de ambas partes en {1}.":
-    "Reacts to a message. The account has a single reaction per message: a new one replaces the previous one, and {0} removes it. Messages include both sides' reactions in {1}.",
-  "Los paquetes que se pueden usar en una conversación: los de tu organización y los de Mensaju. Envía el {0} de un sticker en {1}.":
-    "The packs that can be used in a conversation: your organization's and Mensaju's. Send a sticker's {0} in {1}.",
-  "{0} es relativa a la dirección de este sitio, pública y permanente. Los mensajes con un sticker lo traen en {1}. Crea los tuyos en {2}.":
-    "{0} is relative to this site's address, public and permanent. Messages with a sticker include it in {1}. Create your own in {2}.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   Tipo: "Type",
-  "Hasta 15 MB": "Up to 15 MB",
-  "Hasta 100 MB": "Up to 100 MB",
-  "Hasta 25 MB": "Up to 25 MB",
-  "Hasta 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP y HEIC.":
-    "Up to 100 MB. PDF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ICS, VCF, ZIP and HEIC.",
-  "En {0}, abre la configuración de la cuenta y entra a {1}.":
-    "In {0}, open the account's settings and go to {1}.",
-  "Sin verificar, 20 mensajes por hora entre todas las cuentas de la organización.":
-    "Without verification, 20 messages per hour across all the organization's accounts.",
-  "Los de tu plan, también entre todas las cuentas: mensajes por día y contactos al mes. Un contacto es cada cliente distinto al que le escribes en el mes. {0}.":
-    "Your plan's limits, also across all accounts: messages per day and contacts per month. A contact is each different customer you write to in the month. {0}.",
-  "Ver los planes": "See the plans",
-  "600 peticiones por minuto con cada clave. Las que llegan sin una clave válida se cuentan por dirección IP.":
-    "600 requests per minute with each key. Those that arrive without a valid key are counted by IP address.",
-  "Por MCP, 300 peticiones y 10 búsquedas en toda la bandeja por minuto con cada clave.":
-    "Through MCP, 300 requests and 10 inbox-wide searches per minute with each key.",
-  "Al pasar un límite la respuesta es {0}. Espera antes de intentarlo otra vez.":
-    "When you go over a limit, the response is {0}. Wait before trying again.",
-  "El código HTTP dice qué tipo de error fue y {0} dice cuál:":
-    "The HTTP code says what kind of error it was and {0} says which one:",
-  "Respuesta 403": "403 response",
-  Error: "Error",
-  "Falta un dato o no es válido. {0} dice cuál.":
-    "Something is missing or not valid. {0} says what.",
-  "El cuerpo de la petición no es JSON válido.": "The request body isn't valid JSON.",
-  "El {0} no corresponde al {1}, o ese documento no se permite.":
-    "The {0} doesn't match the {1}, or that document isn't allowed.",
-  "El mensaje no tiene texto que cambiar.": "The message has no text to change.",
-  "Los archivos necesitan {0}.": "Files need {0}.",
-  "Ese sticker no existe, se quitó o es de otra organización.":
-    "That sticker doesn't exist, was removed or belongs to another organization.",
-  "El mensaje de {0} no está en esa conversación.":
-    "The message in {0} isn't in that conversation.",
-  "La clave no existe, venció o fue revocada.": "The key doesn't exist, expired or was revoked.",
-  "La clave no tiene ese permiso, o la conversación es de otra cuenta.":
-    "The key doesn't have that permission, or the conversation belongs to another account.",
-  "Solo puedes cambiar los mensajes que escribió tu cuenta.":
-    "You can only change messages your account wrote.",
-  "La cuenta está suspendida o no fue aprobada.": "The account is suspended or wasn't approved.",
-  "No existe.": "It doesn't exist.",
-  "Ya pasó el tiempo para editar o eliminar ese mensaje.":
-    "It's too late to edit or delete that message.",
-  "El archivo pasa del tamaño permitido.": "The file is over the allowed size.",
-  "Llegaste a los 20 mensajes por hora de una cuenta sin verificar.":
-    "You've reached the 20 messages per hour of an unverified account.",
-  "Se acabaron los mensajes de hoy de tu plan. Se renuevan a la medianoche, hora de Colombia.":
-    "You've used all of today's messages in your plan. They reset at midnight, Colombian time.",
-  "Se acabaron los contactos nuevos del mes. Puedes seguir con los clientes a los que ya les escribiste este mes.":
-    "You've used all of the month's new contacts. You can keep writing to customers you've already messaged this month.",
-  "Perfil de la cuenta":
-    "Account profile",
-  "Leer mensajes: ver conversaciones y mensajes, descargar sus archivos y marcarlos como leídos.":
-    "Read messages: view conversations and messages, download their files and mark them as read.",
-  "Editar el perfil: el nombre, la descripción, la foto, el enlace y los demás datos que ven tus clientes.":
-    "Edit the profile: the name, description, photo, link and the other details your customers see.",
-  "Se envían en una conversación que ya existe, en dos pasos: subes el archivo y envías el mensaje con el {0} que te devolvemos.":
-    "They're sent in a conversation that already exists, in two steps: you upload the file and send the message with the {0} we give you back.",
-  "1. Sube el archivo":
-    "1. Upload the file",
-  "El cuerpo de la petición es el archivo, y {0} dice qué es. Un documento necesita también {1}, con su extensión; si no sabes su tipo, envía {2} y lo tomamos del nombre.":
-    "The request body is the file, and {0} says what it is. A document also needs {1}, with its extension; if you don't know its type, send {2} and we take it from the name.",
-  "2. Envía el mensaje":
-    "2. Send the message",
-  "Aquí está tu factura.":
-    "Here's your invoice.",
-  "El tipo sale de {0}: imagen, video o audio, y documento todo lo demás.":
-    "The type comes from {0}: image, video or audio, and document for everything else.",
-  "Al leer mensajes, cada archivo trae su {0} y una {1} para descargarlo con la misma clave, relativa a la dirección de este sitio. Se puede descargar mientras el mensaje exista.":
-    "When you read messages, each file includes its {0} and a {1} to download it with the same key, relative to this site's address. It can be downloaded as long as the message exists.",
-  "cualquiera":
-    "any",
-  "Lo que ven tus clientes de la cuenta de la clave.":
-    "What your customers see of the key's account.",
-  "Te ayudamos con tus pedidos.":
-    "We help you with your orders.",
-  "{0} y {1} son relativos a la dirección de este sitio. {2} descarga la foto con la misma clave; {3} indica que es la de la organización, porque la cuenta no tiene una propia.":
-    "{0} and {1} are relative to this site's address. {2} downloads the photo with the same key; {3} means it's the organization's, because the account has none of its own.",
-  "Cambia los campos que envíes. En los opcionales, {0} lo quita. Responde con el perfil.":
-    "Changes the fields you send. In the optional ones, {0} removes it. Responds with the profile.",
-  "El nombre, de hasta 200 caracteres.":
-    "The name, up to 200 characters.",
-  "Opcional. Hasta 1000 caracteres.":
-    "Optional. Up to 1000 characters.",
-  "Opcional. El nombre del enlace público ({0}): de 3 a 30 letras minúsculas, números y guiones. En una cuenta de organización solo se elige el canal, {1} o {2}, y solo con la organización verificada; antes, el enlace es al azar. El enlace anterior sigue funcionando.":
-    "Optional. The name of the public link ({0}): 3 to 30 lowercase letters, numbers and hyphens. An organization account chooses only the channel, {1} or {2}, and only once the organization is verified; until then the link is random. The old link keeps working.",
-  "Opcional. El código ISO del país, como {0}.":
-    "Optional. The country's ISO code, like {0}.",
-  "Opcional. La zona horaria, como {0}.":
-    "Optional. The time zone, like {0}.",
-  "Opcional. {0}, {1} o {2}: el idioma de los avisos a quien aún no ha entrado.":
-    "Optional. {0}, {1} or {2}: the language of the notices to people who haven't signed in yet.",
-  "Hasta 5 direcciones.":
-    "Up to 5 addresses.",
-  "El cuerpo de la petición es la foto: JPEG, PNG, WebP o GIF, de hasta 5 MB. Una cuenta personal muestra la foto de su dueño, que no se cambia por aquí.":
-    "The request body is the photo: JPEG, PNG, WebP or GIF, up to 5 MB. A personal account shows its owner's photo, which isn't changed here.",
-  "Quita la foto de la cuenta. Vuelve a verse la de su organización, si tiene.":
-    "Removes the account's photo. Its organization's shows again, if it has one.",
-  "Ese {0} no se subió a esa conversación.":
-    "That {0} wasn't uploaded to that conversation.",
-  "La foto no es JPEG, PNG, WebP ni GIF.":
-    "The photo isn't JPEG, PNG, WebP or GIF.",
-  "Una cuenta personal muestra la foto de su dueño.":
-    "A personal account shows its owner's photo.",
-  "Otra cuenta ya usa ese nombre de enlace.":
-    "Another account already uses that link name.",
-  "La organización aún no está verificada: su enlace es al azar.":
-    "The organization isn't verified yet: its link is random.",
-  "Falta el encabezado {0}.":
-    "The {0} header is missing.",
-  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
-    "Only for the Android app: that version no longer works and must be updated. Your server never gets it.",
-  "La foto pasa de 5 MB.":
-    "The photo is over 5 MB.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   "Editar el perfil":
     "Edit the profile",
   // app/panel/organizations/[id]/profile/page.tsx
@@ -1230,154 +1161,294 @@ export const en = {
   "Registro o NIT (opcional)": "Registration or tax ID (optional)",
   "¿Qué impacto generan?": "What impact do you make?",
   "A quiénes atienden, dónde y cuántas personas se benefician.": "Whom you serve, where, and how many people benefit.",
+  // app/page.tsx (industries)
+  // components/SiteFooter.tsx (comparisons)
+  "Industrias":
+    "Industries",
+  "Comparaciones":
+    "Comparisons",
+  "{0} o {1}":
+    "{0} vs. {1}",
+  // app/compare/[app]/page.tsx
+  // lib/comparisons.ts
+  "Conversaciones entre organizaciones y sus clientes.":
+    "Conversations between organizations and their customers.",
+  "Con un código a su teléfono, desde el navegador o la app Android. No tiene que instalar nada.":
+    "With a code sent to their phone, from the browser or the Android app. They don't have to install anything.",
+  "Todo el equipo, con permisos por cuenta y sin compartir un teléfono.":
+    "Your whole team, with permissions per account and no shared phone.",
+  "Una persona de nuestro equipo revisa cada organización antes de darle el sello.":
+    "A person on our team reviews each organization before giving it the seal.",
+  "Con el teléfono o el correo del cliente. Si nunca ha entrado, le avisamos que tiene un mensaje.":
+    "With the customer's phone or email. If they've never signed in, we let them know they have a message.",
+  "API, webhooks y MCP en todos los planes, también en el gratis.":
+    "API, webhooks and MCP on every plan, including the free one.",
+  "Gratis hasta {0} contactos al mes; los planes pagos crecen con tus contactos.":
+    "Free up to {0} contacts a month; paid plans grow with your contacts.",
+  "Para qué está hecho":
+    "What it's made for",
+  "Cómo entra tu cliente":
+    "How your customer gets in",
+  "Quién atiende":
+    "Who replies",
+  "Cómo sabe tu cliente que eres tú":
+    "How your customer knows it's you",
+  "Escribir primero":
+    "Writing first",
+  "Conectar tus sistemas":
+    "Connecting your systems",
+  "Precio":
+    "Price",
+  "Varias personas atienden y cada área tiene su propia cuenta.":
+    "Several people reply and each area has its own account.",
+  "Quieres que tus clientes distingan tu cuenta verificada de una que se hace pasar por ti.":
+    "You want your customers to tell your verified account from one pretending to be you.",
+  "Quieres escribirle primero a un cliente con solo su teléfono o su correo.":
+    "You want to write first to a customer with just their phone or email.",
+  "Quieres conectar tus sistemas y tu IA con la API y el MCP desde el plan gratis.":
+    "You want to connect your systems and your AI with the API and MCP from the free plan.",
+  "Tus clientes son personas que no van a crear una cuenta de trabajo.":
+    "Your customers are people who won't create a work account.",
+  "Quieres pagar por los clientes que atiendes, no por cada persona del equipo.":
+    "You want to pay for the customers you serve, not for each person on your team.",
+  "Meta Verified muestra una insignia a las empresas que pagan la suscripción y confirman su identidad.":
+    "Meta Verified shows a badge for businesses that pay for the subscription and confirm their identity.",
+  "Está pensado para equipos que ya se conocen, no para atender al público.":
+    "It's made for teams that already know each other, not for serving the public.",
+  "WhatsApp es donde ya están casi todos tus clientes. Mensaju es para cuando atiendes en equipo y quieres que sepan que de verdad eres tú.":
+    "WhatsApp is where almost all your customers already are. Mensaju is for when you serve them as a team and want them to know it's really you.",
+  "Chats personales y de grupo; WhatsApp Business agrega un perfil de empresa.":
+    "Personal and group chats; WhatsApp Business adds a business profile.",
+  "Necesita la app de WhatsApp y una cuenta con su número.":
+    "They need the WhatsApp app and an account with their number.",
+  "La app Business comparte un número entre pocos dispositivos; para más personas hace falta la API y un proveedor.":
+    "The Business app shares one number across a few devices; for more people you need the API and a provider.",
+  "Con la API, pasadas 24 horas desde el último mensaje del cliente, solo con plantillas aprobadas por Meta.":
+    "With the API, once 24 hours have passed since the customer's last message, only with templates approved by Meta.",
+  "La API de WhatsApp Business se contrata con Meta o con un proveedor.":
+    "The WhatsApp Business API is contracted through Meta or a provider.",
+  "La app es gratis; con la API se paga cada mensaje de plantilla, según el país.":
+    "The app is free; with the API you pay for each template message, depending on the country.",
+  "Necesitas llegar a personas que no van a usar otra aplicación.":
+    "You need to reach people who won't use another app.",
+  "Atiendes tú solo y te basta con un celular.":
+    "You reply on your own and a phone is enough.",
+  "Quieres escribir primero sin plantillas aprobadas ni pagar cada mensaje.":
+    "You want to write first without approved templates or paying per message.",
+  "Telegram es muy bueno para grupos, canales y bots. Mensaju está hecho para que un equipo atienda a sus clientes, uno a uno.":
+    "Telegram is great for groups, channels and bots. Mensaju is made for a team to serve its customers, one by one.",
+  "Chats personales, grupos grandes, canales y bots.":
+    "Personal chats, large groups, channels and bots.",
+  "Necesita la app o la web de Telegram y una cuenta.":
+    "They need the Telegram app or website and an account.",
+  "Cada chat es de una persona; atender en equipo pide bots o herramientas de terceros.":
+    "Each chat belongs to one person; serving as a team takes bots or third-party tools.",
+  "Marca como verificadas algunas cuentas, canales y bots conocidos.":
+    "It marks some well-known accounts, channels and bots as verified.",
+  "Un bot solo puede escribirle a quien le escribió antes.":
+    "A bot can only write to someone who wrote to it first.",
+  "La API de bots es gratis y muy completa.":
+    "The bot API is free and very complete.",
+  "Gratis; las funciones para negocios vienen con Telegram Premium.":
+    "Free; business features come with Telegram Premium.",
+  "Quieres un canal para publicar a mucha gente a la vez.":
+    "You want a channel to post to many people at once.",
+  "Tu comunidad ya conversa en grupos de Telegram.":
+    "Your community already talks in Telegram groups.",
+  "Slack es para que tu equipo hable por dentro. Mensaju es para que hable con sus clientes.":
+    "Slack is for your team to talk internally. Mensaju is for it to talk with its customers.",
+  "Comunicación interna por canales, y con otras empresas con Slack Connect.":
+    "Internal communication in channels, and with other companies through Slack Connect.",
+  "Necesita una cuenta en tu espacio de trabajo o aceptar una invitación.":
+    "They need an account in your workspace or to accept an invitation.",
+  "Cada persona es un usuario del espacio de trabajo.":
+    "Each person is a workspace user.",
+  "Solo con quien ya está en tu espacio de trabajo o aceptó una invitación.":
+    "Only with people already in your workspace or who accepted an invitation.",
+  "API y apps para automatizar dentro del espacio de trabajo.":
+    "An API and apps to automate inside the workspace.",
+  "Un plan gratis limitado; los planes pagos se cobran por usuario.":
+    "A limited free plan; paid plans are charged per user.",
+  "Buscas ordenar las conversaciones internas de tu equipo.":
+    "You want to organize your team's internal conversations.",
+  "Trabajas a diario con otras empresas que ya usan Slack.":
+    "You work every day with other companies that already use Slack.",
+  "Microsoft Teams reúne el chat, las reuniones y los archivos de tu organización. Mensaju lleva las conversaciones con tus clientes.":
+    "Microsoft Teams brings together your organization's chat, meetings and files. Mensaju carries the conversations with your customers.",
+  "Chat, reuniones y archivos de una organización, dentro de Microsoft 365.":
+    "An organization's chat, meetings and files, inside Microsoft 365.",
+  "Necesita una cuenta de Microsoft; los invitados entran si la organización lo permite.":
+    "They need a Microsoft account; guests get in if the organization allows it.",
+  "Cada persona es un usuario con su licencia.":
+    "Each person is a user with their own license.",
+  "Con personas de otras organizaciones, si sus administradores lo permiten.":
+    "With people from other organizations, if their administrators allow it.",
+  "Microsoft Graph y bots, dentro de Microsoft 365.":
+    "Microsoft Graph and bots, inside Microsoft 365.",
+  "Viene con los planes de Microsoft 365, por usuario; hay una versión gratis limitada.":
+    "It comes with Microsoft 365 plans, per user; there's a limited free version.",
+  "Tu organización ya trabaja en Microsoft 365.":
+    "Your organization already works in Microsoft 365.",
+  "Necesitas reuniones y archivos compartidos con tu equipo.":
+    "You need meetings and shared files with your team.",
+  "Signal pone la privacidad por encima de todo y es ideal entre personas. Mensaju está hecho para organizaciones que atienden a sus clientes en equipo.":
+    "Signal puts privacy above everything and is ideal between people. Mensaju is made for organizations that serve their customers as a team.",
+  "Conversaciones privadas entre personas y grupos.":
+    "Private conversations between people and groups.",
+  "Necesita la app de Signal y un número de teléfono.":
+    "They need the Signal app and a phone number.",
+  "Una cuenta por persona; no tiene herramientas para atender en equipo.":
+    "One account per person; it has no tools for serving as a team.",
+  "Los números de seguridad confirman que hablas con el mismo dispositivo, no quién es una empresa.":
+    "Safety numbers confirm you're talking to the same device, not who a business is.",
+  "Los mensajes se guardan para que el equipo de la organización vea el historial; no tienen cifrado de extremo a extremo.":
+    "Messages are stored so the organization's team can see the history; they aren't end-to-end encrypted.",
+  "Todo va cifrado de extremo a extremo; ni Signal puede leer los mensajes.":
+    "Everything is end-to-end encrypted; not even Signal can read the messages.",
+  "No tiene una API oficial para empresas.":
+    "It has no official API for businesses.",
+  "Gratis, sostenido con donaciones.":
+    "Free, funded by donations.",
+  "Lo que más te importa es el cifrado de extremo a extremo.":
+    "End-to-end encryption is what matters most to you.",
+  "Hablas con amigos, familia o un grupo pequeño.":
+    "You talk with friends, family or a small group.",
+  "Messenger conecta tu página de Facebook con quienes te siguen. Mensaju no depende de una red social: tu cliente entra con su teléfono.":
+    "Messenger connects your Facebook page with your followers. Mensaju doesn't depend on a social network: your customer gets in with their phone.",
+  "Chats de Facebook y de las páginas de empresas.":
+    "Facebook chats and chats with business pages.",
+  "Necesita una cuenta de Facebook o de Messenger.":
+    "They need a Facebook or Messenger account.",
+  "Quienes tienen acceso a la página responden desde las herramientas de Meta.":
+    "People with access to the page reply from Meta's tools.",
+  "Una página responde a quien le escribió; pasadas 24 horas, solo en los casos que Meta permite.":
+    "A page replies to whoever wrote to it; after 24 hours, only in the cases Meta allows.",
+  "La plataforma de Messenger permite bots y automatizaciones.":
+    "The Messenger platform allows bots and automations.",
+  "Gratis para responder; se pagan los anuncios que abren una conversación.":
+    "Free to reply; you pay for ads that open a conversation.",
+  "Tus clientes te encuentran por Facebook o Instagram.":
+    "Your customers find you through Facebook or Instagram.",
+  "Vendes con anuncios que abren una conversación.":
+    "You sell with ads that open a conversation.",
+  "El SMS llega a cualquier teléfono, pero casi nadie lo responde y cualquiera puede hacerse pasar por ti. En Mensaju tus clientes te responden y ven tu sello.":
+    "SMS reaches any phone, but hardly anyone replies and anyone can pretend to be you. On Mensaju your customers reply and see your seal.",
+  "Avisos cortos de texto a cualquier teléfono.":
+    "Short text notices to any phone.",
+  "No tiene que hacer nada: llega a cualquier celular.":
+    "Nothing to do: it reaches any phone.",
+  "Las respuestas, si las hay, llegan a un número o a una plataforma aparte.":
+    "Replies, if any, arrive at a number or a separate platform.",
+  "El nombre del remitente se puede falsificar, y así llegan muchas estafas.":
+    "The sender's name can be faked, which is how many scams arrive.",
+  "A cualquier número.":
+    "To any number.",
+  "Lo envían proveedores, cada uno con su propia API.":
+    "Providers send it, each with its own API.",
+  "Se paga cada mensaje, según el país y el operador.":
+    "You pay for each message, depending on the country and carrier.",
+  "Necesitas llegar a teléfonos sin internet.":
+    "You need to reach phones without internet.",
+  "Solo mandas un aviso corto que no espera respuesta.":
+    "You only send a short notice that expects no reply.",
+  "Quieres que te respondan con texto, fotos, documentos o notas de voz.":
+    "You want replies with text, photos, documents or voice notes.",
+  "Quieres pagar por los clientes que atiendes, no por cada mensaje.":
+    "You want to pay for the customers you serve, not for each message.",
   // app/pricing/page.tsx
-  "Planes para organizaciones: gratis hasta {0} contactos al mes, Premium hasta {1} y Enterprise a tu medida.":
-    "Plans for organizations: free up to {0} contacts per month, Premium up to {1} and Enterprise made to measure.",
+
   // components/LegalNotice.tsx, components/LegalPage.tsx, components/SiteFooter.tsx
   "Al continuar aceptas los {0} y la {1}.": "By continuing you accept the {0} and the {1}.",
   "Términos y condiciones": "Terms and conditions",
   "Política de datos": "Data policy",
-  "Política de tratamiento de datos": "Data processing policy",
-  "Última actualización: {0}": "Last updated: {0}",
+
+
   Legal: "Legal",
   Contacto: "Contact",
   // lib/legal.ts
-  "Quién es el responsable": "Who is responsible",
-  "Mensaju es el responsable de los datos personales que se tratan en mensaju.com y en sus aplicaciones. Para cualquier pregunta, consulta o reclamo sobre tus datos escríbenos a {0}.":
-    "Mensaju is responsible for the personal data processed on mensaju.com and in its apps. For any question, request or complaint about your data, write to us at {0}.",
-  "Qué datos tratamos": "What data we process",
-  "Solo pedimos lo necesario para que puedas conversar:":
-    "We only ask for what you need to have conversations:",
-  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
-    "From people who answer for an organization or have a personal account: name, email, profile photo, the organizations and accounts they belong to and their permissions.",
-  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des y el idioma que prefieres.":
-    "From people who write or receive messages: phone number, email if you use it to sign in, the name you give and the language you prefer.",
-  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz, documentos, stickers, reacciones y si cada mensaje fue entregado y leído.":
-    "What is sent in conversations: texts, photos, videos, voice notes, documents, stickers, reactions and whether each message was delivered and read.",
-  "Datos técnicos: dirección IP, navegador o dispositivo, los permisos de notificaciones que concedas y las fechas de entrada.":
-    "Technical data: IP address, browser or device, the notification permissions you grant and sign-in dates.",
-  "Para qué los usamos": "What we use it for",
-  "Usamos tus datos para:": "We use your data to:",
-  "Dejarte entrar y confirmar tu teléfono con un código por mensaje de texto o WhatsApp.":
-    "Let you sign in and confirm your phone with a code by text message or WhatsApp.",
-  "Entregar los mensajes, mostrarlos en tus conversaciones y avisarte de los nuevos.":
-    "Deliver messages, show them in your conversations and let you know about new ones.",
-  "Avisarle a alguien que nunca ha entrado que una organización le escribió.":
-    "Let someone who has never signed in know that an organization wrote to them.",
-  "Revisar y verificar organizaciones y cuentas antes de darles el sello.":
-    "Review and verify organizations and accounts before giving them the seal.",
-  "Cuidar la plataforma: aplicar límites de envío, detectar abusos y prevenir fraudes.":
-    "Look after the platform: apply sending limits, detect abuse and prevent fraud.",
-  "Responder tus solicitudes y enviarte correos sobre tu cuenta, tu plan o tu verificación.":
-    "Answer your requests and send you emails about your account, your plan or your verification.",
-  "Cumplir con la ley y con las órdenes de las autoridades.":
-    "Comply with the law and with orders from the authorities.",
-  "Lo que no hacemos": "What we don't do",
-  "No vendemos tus datos. No usamos el contenido de tus conversaciones para publicidad ni lo compartimos con anunciantes. No usamos cookies de publicidad ni de rastreo.":
-    "We don't sell your data. We don't use the content of your conversations for advertising or share it with advertisers. We don't use advertising or tracking cookies.",
-  "Datos que las organizaciones tratan de sus clientes":
-    "Data organizations process about their customers",
-  "Cuando una organización te escribe o guarda tu teléfono, tu correo o el nombre con el que te conoce, esa organización es la responsable de esos datos y debe tener tu autorización para contactarte. Mensaju actúa como encargado: los guarda y los transmite por cuenta de ella, siguiendo sus instrucciones y esta política.":
-    "When an organization writes to you or saves your phone, your email or the name it knows you by, that organization is responsible for that data and must have your authorization to contact you. Mensaju acts as a processor: it stores and transmits that data on the organization's behalf, following its instructions and this policy.",
-  "Si quieres que una organización deje de escribirte o corrija o borre tus datos, pídeselo a ella en la misma conversación. Si no te responde, escríbenos a {0} y te ayudamos.":
-    "If you want an organization to stop writing to you, or to correct or delete your data, ask it in the same conversation. If it doesn't answer, write to us at {0} and we'll help you.",
-  "Tu autorización": "Your authorization",
-  "Al entrar a Mensaju nos autorizas a tratar tus datos como explica esta política. No te pedimos datos sensibles, como los de salud, y no estás obligado a compartirlos. Si decides enviarlos en una conversación, lo haces porque quieres y solo los verá quien participa en ella.":
-    "By signing in to Mensaju you authorize us to process your data as this policy explains. We don't ask for sensitive data, such as health data, and you're not required to share it. If you choose to send it in a conversation, you do so because you want to, and only the people in that conversation will see it.",
-  "Mensaju es solo para mayores de 18 años. No tratamos a sabiendas datos de menores de edad; si descubrimos una cuenta de un menor, la cerramos y borramos sus datos.":
-    "Mensaju is only for people over 18. We don't knowingly process data from minors; if we find an account belonging to a minor, we close it and delete its data.",
-  "Con quién los compartimos": "Who we share it with",
-  "Tus mensajes solo los ven las personas de la conversación: tú y el equipo de la cuenta que te atiende, según los permisos que le dé su organización, incluidas las integraciones que esa organización conecte con su clave de API.":
-    "Your messages are only seen by the people in the conversation: you and the team of the account that serves you, according to the permissions its organization gives them, including the integrations that organization connects with its API key.",
-  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
-    "To work we rely on providers that process data only on our behalf: Clerk for sign-in, MongoDB Atlas for the database, Amazon Web Services or Cloudflare for files, Railway for servers, Ably for real-time messages, Onurix for text messages, Atria and WhatsApp for WhatsApp codes, Resend for emails, and the notification services of Google, Apple and each browser.",
-  "Algunos de estos proveedores guardan los datos fuera de Colombia, principalmente en Estados Unidos. Solo trabajamos con quienes ofrecen niveles adecuados de protección y se comprometen por contrato a cuidarlos. Al aceptar esta política autorizas esa transferencia.":
-    "Some of these providers store data outside Colombia, mainly in the United States. We only work with those that offer adequate levels of protection and commit by contract to look after it. By accepting this policy you authorize that transfer.",
-  "También entregaremos datos a una autoridad cuando una ley o una orden judicial lo exija.":
-    "We will also hand over data to an authority when a law or a court order requires it.",
-  "Cuánto tiempo los guardamos": "How long we keep it",
-  "Guardamos tus datos mientras uses Mensaju. Los mensajes que se eliminan para todos pierden su contenido de inmediato. Cuando pides que borremos tus datos, lo hacemos salvo lo que la ley nos obligue a conservar o lo que haga falta para atender un reclamo; las copias de seguridad se borran en su ciclo normal.":
-    "We keep your data while you use Mensaju. Messages deleted for everyone lose their content immediately. When you ask us to delete your data, we do so except for what the law requires us to keep or what is needed to handle a complaint; backups are deleted in their normal cycle.",
-  "Cómo los cuidamos": "How we protect it",
-  "Todo viaja cifrado por HTTPS. Los archivos se descargan con enlaces que vencen solos, las claves de API se guardan cifradas y cada persona del equipo solo ve las cuentas a las que tiene permiso. Ningún sistema es infalible: si ocurre un incidente que afecte tus datos, te avisaremos y lo informaremos a la Superintendencia de Industria y Comercio como manda la ley.":
-    "Everything travels encrypted over HTTPS. Files are downloaded through links that expire on their own, API keys are stored encrypted and each team member only sees the accounts they have permission for. No system is infallible: if an incident affects your data, we will let you know and report it to the Superintendencia de Industria y Comercio as the law requires.",
-  "Tus derechos": "Your rights",
-  "Como titular de tus datos puedes, sin costo:": "As the owner of your data you can, at no cost:",
-  "Conocer, actualizar y corregir tus datos.": "Know, update and correct your data.",
-  "Pedir prueba de la autorización que nos diste.":
-    "Ask for proof of the authorization you gave us.",
-  "Saber cómo hemos usado tus datos.": "Find out how we've used your data.",
-  "Revocar la autorización y pedir que borremos tus datos, cuando no haya un deber legal o contractual de conservarlos.":
-    "Revoke your authorization and ask us to delete your data, when there's no legal or contractual duty to keep it.",
-  "Presentar quejas ante la Superintendencia de Industria y Comercio, después de haber acudido a nosotros.":
-    "File complaints with the Superintendencia de Industria y Comercio, after having come to us first.",
-  "Cómo ejercerlos": "How to exercise them",
-  "Escríbenos a {0} desde el correo o con el teléfono de tu cuenta, cuéntanos qué necesitas y cómo te contactamos. Si lo pide otra persona por ti, debe demostrar que te representa.":
-    "Write to us at {0} from your account's email or with its phone, tell us what you need and how to reach you. If someone else asks on your behalf, they must prove they represent you.",
-  "Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles. Si necesitamos más tiempo te diremos por qué, y no tardaremos más de 5 días hábiles adicionales en una consulta ni 8 en un reclamo. Si a tu reclamo le falta información, te la pediremos dentro de los 5 días hábiles siguientes.":
-    "We answer requests within 10 business days at most and complaints within 15 business days at most. If we need more time we'll tell you why, and we won't take more than 5 additional business days for a request or 8 for a complaint. If your complaint is missing information, we'll ask you for it within the following 5 business days.",
-  "Cookies y almacenamiento del navegador": "Cookies and browser storage",
-  "Usamos cookies y el almacenamiento de tu navegador solo para mantener tu sesión abierta, recordar tu idioma y tu cuenta elegida, y enviarte notificaciones si las activas. Si las borras tendrás que volver a entrar.":
-    "We use cookies and your browser's storage only to keep you signed in, remember your language and the account you chose, and send you notifications if you turn them on. If you delete them you'll have to sign in again.",
-  "Cambios a esta política": "Changes to this policy",
-  "Si cambiamos esta política publicaremos la nueva versión aquí, con su fecha. Si el cambio afecta cómo usamos tus datos, te avisaremos antes de aplicarlo. Esta política rige desde la fecha de su última actualización.":
-    "If we change this policy we'll publish the new version here, with its date. If the change affects how we use your data, we'll let you know before applying it. This policy applies from the date of its last update.",
-  "Qué es Mensaju": "What Mensaju is",
-  "Mensaju es un servicio de mensajería donde las organizaciones y las personas conversan en un solo hilo por cliente, desde la web y las aplicaciones. Estos términos son el acuerdo entre tú y Mensaju para usarlo. Al entrar o crear una cuenta los aceptas, junto con la {1}. Si no estás de acuerdo, no uses el servicio.":
-    "Mensaju is a messaging service where organizations and people talk in a single thread per customer, on the web and in the apps. These terms are the agreement between you and Mensaju to use it. By signing in or creating an account you accept them, along with the {1}. If you don't agree, don't use the service.",
-  "Quién puede usarlo": "Who can use it",
-  "Debes ser mayor de 18 años y dar datos verdaderos. Eres responsable de lo que se haga con tu sesión, así que no la compartas y avísanos si crees que alguien entró a tu cuenta.":
-    "You must be over 18 and give true information. You're responsible for what's done with your session, so don't share it and let us know if you think someone got into your account.",
-  "Si creas una organización, declaras que puedes representarla. Sus administradores deciden quién del equipo entra, qué cuentas ve y si puede responder, y responden por lo que haga su equipo y por las claves de API e integraciones que creen.":
-    "If you create an organization, you state that you can represent it. Its admins decide who on the team gets in, which accounts they see and whether they can reply, and they answer for what their team does and for the API keys and integrations they create.",
-  "Verificación y sello": "Verification and seal",
-  "Una persona de nuestro equipo revisa cada organización o cuenta que pide verificación. Podemos pedir documentos, negar el sello o quitarlo si la información deja de ser cierta o si se incumplen estos términos. Mientras no esté verificada, una cuenta tiene límites de envío y no aparece en el directorio.":
-    "A person on our team reviews every organization or account that asks for verification. We may ask for documents, deny the seal or remove it if the information stops being true or these terms are broken. Until it's verified, an account has sending limits and doesn't appear in the directory.",
-  "El sello confirma que revisamos quién está detrás de la cuenta; no es una garantía sobre sus productos, servicios ni lo que promete. Cada organización responde por lo que ofrece.":
-    "The seal confirms that we checked who is behind the account; it isn't a guarantee about its products, services or what it promises. Each organization answers for what it offers.",
-  "Mensajes a clientes": "Messages to customers",
-  "Las organizaciones solo pueden escribir a personas que les dieron autorización o con las que tienen una relación que lo justifique, y deben dejar de hacerlo cuando se lo pidan. También deben cumplir las normas sobre protección de datos, consumo, publicidad y cobranza, incluidos los horarios y la frecuencia de contacto de la Ley 2300 de 2023.":
-    "Organizations may only write to people who gave them authorization or with whom they have a relationship that justifies it, and must stop when asked. They must also comply with the rules on data protection, consumer rights, advertising and debt collection, including the contact hours and frequency of Colombia's Ley 2300 de 2023.",
-  "Lo que no se permite": "What isn't allowed",
-  "En Mensaju no se permite:": "On Mensaju it isn't allowed to:",
-  "Enviar mensajes masivos no solicitados o spam.": "Send unsolicited bulk messages or spam.",
-  "Hacerse pasar por otra persona u organización.": "Impersonate another person or organization.",
-  "Engañar para obtener contraseñas, códigos, datos bancarios o dinero.":
-    "Trick people into giving passwords, codes, bank details or money.",
-  "Enviar contenido ilegal, que acose, amenace o discrimine, o que involucre a menores de edad de forma sexual.":
-    "Send content that is illegal, that harasses, threatens or discriminates, or that involves minors in a sexual way.",
-  "Enviar virus, programas maliciosos o enlaces engañosos.":
-    "Send viruses, malicious software or deceptive links.",
-  "Saltarse los límites, acceder a cuentas ajenas o extraer datos de forma automática sin permiso.":
-    "Get around the limits, access other people's accounts or scrape data automatically without permission.",
-  "Usar el servicio para algo que infrinja la ley o los derechos de otros.":
-    "Use the service for anything that breaks the law or the rights of others.",
-  "Tu contenido": "Your content",
-  "Lo que escribes y envías es tuyo. Nos das permiso de guardarlo, transmitirlo y mostrarlo a quienes participan en la conversación, solo para prestar el servicio. Si subes stickers, fotos o documentos, declaras que tienes derecho a usarlos.":
-    "What you write and send is yours. You give us permission to store it, transmit it and show it to the people in the conversation, only to provide the service. If you upload stickers, photos or documents, you state that you have the right to use them.",
-  "No revisamos las conversaciones de forma habitual, pero podemos retirar contenido o suspender cuentas cuando recibamos un reporte o detectemos un uso que incumpla estos términos o la ley.":
-    "We don't routinely review conversations, but we may remove content or suspend accounts when we receive a report or detect use that breaks these terms or the law.",
-  "Planes y pagos": "Plans and payments",
-  "Hay un plan gratis y planes pagos con los límites que se muestran en la página de precios. Las personas no pagan por escribirle a una organización. Los planes pagos se contratan con nuestro equipo, y su precio, facturación y forma de pago se acuerdan por escrito. Si cambiamos los límites o los precios te avisaremos con anticipación; los cambios no afectan lo que ya pagaste.":
-    "There's a free plan and paid plans with the limits shown on the pricing page. People don't pay to write to an organization. Paid plans are arranged with our team, and their price, billing and payment method are agreed in writing. If we change the limits or prices we'll let you know in advance; changes don't affect what you've already paid.",
-  "Disponibilidad del servicio": "Service availability",
-  "Trabajamos para que Mensaju esté siempre disponible, pero puede haber interrupciones por mantenimiento, fallas o causas fuera de nuestro control. Mensaju no reemplaza las líneas de emergencia: en una emergencia llama al 123.":
-    "We work to keep Mensaju always available, but there may be interruptions for maintenance, failures or causes beyond our control. Mensaju doesn't replace emergency lines: in an emergency in Colombia, call 123.",
-  "Suspensión y cierre": "Suspension and closure",
-  "Puedes dejar de usar Mensaju cuando quieras y pedirnos que borremos tus datos escribiendo a {0}. Podemos suspender o cerrar una cuenta que incumpla estos términos, que ponga en riesgo a otras personas o cuando una autoridad lo ordene; cuando sea posible te avisaremos antes y te diremos por qué.":
-    "You can stop using Mensaju whenever you want and ask us to delete your data by writing to {0}. We may suspend or close an account that breaks these terms, puts other people at risk or when an authority orders it; when possible we'll let you know beforehand and tell you why.",
-  Responsabilidad: "Liability",
-  "Mensaju transmite los mensajes, pero no es autor de lo que se dice en ellos: cada persona y cada organización responde por sus mensajes y por los acuerdos que hagan en la conversación. En la medida que la ley lo permita, no respondemos por daños indirectos ni por pérdidas causadas por el mal uso del servicio. Nada en estos términos limita los derechos que te da el Estatuto del Consumidor.":
-    "Mensaju transmits messages but isn't the author of what's said in them: each person and each organization answers for their messages and for the agreements they make in the conversation. To the extent the law allows, we aren't liable for indirect damages or for losses caused by misuse of the service. Nothing in these terms limits the rights the Colombian Consumer Statute gives you.",
-  "Propiedad intelectual": "Intellectual property",
-  "La marca Mensaju, su diseño, su software y sus stickers son nuestros. Puedes usarlos solo dentro del servicio y no puedes copiarlos ni revenderlos sin permiso.":
-    "The Mensaju brand, its design, its software and its stickers are ours. You may only use them within the service and may not copy or resell them without permission.",
-  "Cambios a estos términos": "Changes to these terms",
-  "Si cambiamos estos términos publicaremos la nueva versión aquí, con su fecha, y te avisaremos de los cambios importantes. Si sigues usando Mensaju después, quiere decir que los aceptas.":
-    "If we change these terms we'll publish the new version here, with its date, and let you know about important changes. If you keep using Mensaju afterwards, it means you accept them.",
-  "Ley aplicable y contacto": "Governing law and contact",
-  "Estos términos se rigen por las leyes de Colombia y cualquier controversia se resolverá ante los jueces colombianos. Para preguntas o reclamos escríbenos a {0}.":
-    "These terms are governed by the laws of Colombia and any dispute will be settled before Colombian judges. For questions or complaints, write to us at {0}.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   "Te escribe a ti": "Writes to you",
   "Para ver aquí lo que te escriben las organizaciones, {0}.": "To see here what organizations write to you, {0}.",
   "confirma tu teléfono": "confirm your phone",
@@ -1386,8 +1457,8 @@ export const en = {
   // Broadcast lists (app/conversations/broadcasts, components/MemberPicker.tsx)
   "Alguna de esas personas ya no tiene conversación con esta cuenta. Recarga la lista.":
     "One of those people no longer has a conversation with this account. Reload the list.",
-  "Esta cuenta ya tiene 50 listas. Elimina alguna para crear otra.":
-    "This account already has 50 lists. Delete one to create another.",
+  "Esta cuenta ya tiene {0} listas. Elimina alguna para crear otra.":
+    "This account already has {0} lists. Delete one to create another.",
   "La lista está vacía. Agrega personas antes de enviar.":
     "The list is empty. Add people before sending.",
   "Difusión": "Broadcast",
@@ -1708,12 +1779,10 @@ export const en = {
     "You blocked this account. Unblock it to write to it.",
   "Esta persona bloqueó la cuenta. No puedes escribirle.":
     "This person blocked the account. You can't write to them.",
-  "Esta persona ya recibió hoy solicitudes de 2 empresas. Podrás escribirle mañana.":
-    "This person has already received requests from 2 companies today. You can write to them tomorrow.",
-  "Cada persona (teléfono o correo) recibe solicitudes nuevas de hasta {0} cuentas distintas al día, hora de Colombia. Pasado eso, empezar otra responde {1}; los mensajes en conversaciones que ya existen no cuentan.":
-    "Each person (phone or email) gets new requests from up to {0} different accounts a day, Colombian time. After that, starting another answers {1}; messages in conversations that already exist don't count.",
-  "Esa persona ya recibió hoy solicitudes de 2 cuentas distintas. Inténtalo mañana.":
-    "That person has already received requests from 2 different accounts today. Try again tomorrow.",
+  "Esta persona ya recibió hoy solicitudes de {0} empresas. Podrás escribirle mañana.":
+    "This person has already received requests from {0} companies today. You can write to them tomorrow.",
+
+
   "Esta persona aún no acepta tus mensajes. Podrás escribirle de nuevo cuando responda o acepte la solicitud.":
     "This person hasn't accepted your messages yet. You'll be able to write again when they reply or accept the request.",
   "La dirección debe empezar por https://.":
@@ -1722,42 +1791,26 @@ export const en = {
     "That address isn't public. Use one of a server reachable from the internet.",
   "Revisa la dirección: debe verse como https://miempresa.com/webhooks.":
     "Check the address: it should look like https://mycompany.com/webhooks.",
-  "Esta cuenta ya tiene 5 webhooks. Elimina alguno para crear otro.":
-    "This account already has 5 webhooks. Delete one to create another.",
-  "Solicitudes y bloqueos":
-    "Requests and blocks",
-  "El teléfono con el indicativo del país (+57…), el correo o el número de documento. Por documento la persona no recibe aviso y todavía no puede confirmarlo, así que no verá el mensaje: usa el teléfono o el correo.":
-    "The phone number with the country code (+57…), the email or the ID number. By ID number the person gets no notice and can't confirm it yet, so they won't see the message: use the phone or the email.",
-  "Si tu cuenta le escribe primero a alguien, le llega como solicitud ({0}). Hasta que responda o la acepte, puedes enviarle {1} mensajes en total; el siguiente responde {2}, y no verás si los leyó. La persona también puede bloquear la cuenta ({3}); entonces todo envío responde {4}.":
-    "If your account writes to someone first, it reaches them as a request ({0}). Until they reply or accept it, you can send them {1} messages in total; the next one answers {2}, and you won't see whether they read them. The person can also block the account ({3}); then every send answers {4}.",
-  "{0} indica que el cliente aún no acepta tus mensajes y {1}, que bloqueó la cuenta.":
-    "{0} means the customer hasn't accepted your messages yet, and {1} that they blocked the account.",
+  "Esta cuenta ya tiene {0} webhooks. Elimina alguno para crear otro.":
+    "This account already has {0} webhooks. Delete one to create another.",
+
+
+
+
   "El permiso incluye las 200 conversaciones más recientes. Cuando llegue {0}, renuévalo con {1} para poder escuchar esa conversación. Para escuchar solo una, envía {2} al pedirlo. Desde un servidor, lo más sencillo son los {3}.":
     "The permission covers the 200 most recent conversations. When {0} arrives, renew it with {1} to be able to listen to that conversation. To listen to just one, send {2} when asking for it. From a server, the simplest are {3}.",
-  "Mensaju le hace un {0} a tu servidor cada vez que pasa algo en las conversaciones de una cuenta. Se configuran en la sección {1} de cada cuenta, con la dirección (https) y los eventos que quieres; ahí ves también las entregas de la última semana y puedes enviar una prueba.":
-    "Mensaju makes a {0} to your server every time something happens in an account's conversations. They're set up in the {1} section of each account, with the address (https) and the events you want; there you also see the last week's deliveries and can send a test.",
-  "Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.":
-    "A new message, from the customer or your team. It brings the whole message, as in Read messages.",
-  "Un mensaje editado o eliminado para todos.":
-    "A message edited or deleted for everyone.",
-  "El cliente leyó los mensajes de tu cuenta.":
-    "The customer read your account's messages.",
-  "El cliente aceptó la solicitud, respondiendo o con el botón.":
-    "The customer accepted the request, by replying or with the button.",
-  "El cliente bloqueó la cuenta.":
-    "The customer blocked the account.",
-  "El cliente la desbloqueó.":
-    "The customer unblocked it.",
-  "Lo que recibe tu servidor":
-    "What your server receives",
-  "¿Me envías la factura?":
-    "Can you send me the invoice?",
-  "Para saber que viene de Mensaju, calcula el HMAC-SHA256 de {0} con el secreto que te mostramos al crearlo y compáralo con {1}. Rechaza los que tengan un {2} de hace más de 5 minutos.":
-    "To know it comes from Mensaju, compute the HMAC-SHA256 of {0} with the secret we showed you when creating it and compare it with {1}. Reject those with a {2} older than 5 minutes.",
-  "Responde con un código 2xx en menos de 10 segundos. Si no, lo intentamos hasta 10 veces durante unas 8 horas, cada vez esperando el doble; usa {0} para no procesar dos veces el mismo evento. Si lleva 50 fallos seguidos y más de un día sin responder bien, el webhook se apaga y hay que encenderlo de nuevo.":
-    "Answer with a 2xx code within 10 seconds. Otherwise we try up to 10 times over about 8 hours, waiting twice as long each time; use {0} so you don't process the same event twice. After 50 failures in a row and more than a day without a good answer, the webhook turns off and has to be turned on again.",
-  "Ya enviaste 3 mensajes a alguien que aún no acepta la solicitud. Espera a que responda.":
-    "You already sent 3 messages to someone who hasn't accepted the request yet. Wait for them to reply.",
+
+
+
+
+
+
+
+
+
+
+
+
   "Tu plan no permite tantas personas en una lista. Cambia de plan para agregar más.":
     "Your plan doesn't allow that many people in a list. Change plans to add more.",
   "Un mismo mensaje para muchas personas, cada una en su propio chat.":
@@ -1797,8 +1850,7 @@ export const en = {
   "Revisión de la plataforma": "Platform review",
   "¿Tienes una organización? {0}.": "Do you have an organization? {0}.",
   "Entra con Google o tu correo": "Sign in with Google or your email",
-  "Trae los mensajes más recientes, ordenados del más antiguo al más nuevo. Acepta {0} (de 1 a 100) y {1}, con el {2} de la respuesta anterior. Los que escribió el cliente tienen {3}. Un mensaje puede traer también {4}, {5} o {6}; uno eliminado ya no trae su contenido. Si el texto tiene un enlace, poco después del envío el mensaje gana {7} (título, descripción, sitio y una imagen pequeña), y llega un {8}.":
-    "Returns the most recent messages, oldest first. Accepts {0} (1 to 100) and {1}, with the {2} of the previous response. Those the customer wrote have {3}. A message may also carry {4}, {5} or {6}; a deleted one no longer carries its content. If the text has a link, shortly after sending the message gains {7} (title, description, site and a small picture), and a {8} arrives.",
+
   "Abrir en el mapa":
     "Open in the map",
   "Adjuntar":
@@ -1827,10 +1879,8 @@ export const en = {
     "Your current location:",
   "Ubicación":
     "Location",
-  "Un lugar: {0}, con {1} y {2} opcionales. Va solo, como un sticker.":
-    "A place: {0}, with optional {1} and {2}. It goes alone, like a sticker.",
-  "Una tarjeta de contacto: {0}, con al menos un teléfono o un correo (hasta 5 de cada uno). Va sola.":
-    "A contact card: {0}, with at least one phone or email (up to 5 of each). It goes alone.",
+
+
   "Destacado":
     "Starred",
   "Destacar":
@@ -1869,8 +1919,7 @@ export const en = {
     "There are no links in this conversation.",
   "Destaca un mensaje desde su menú para encontrarlo aquí.":
     "Star a message from its menu to find it here.",
-  "Los mensajes de la conversación con fotos o videos ({0}), con documentos ({1}) o con enlaces ({2}), del más reciente al más antiguo, en páginas de {3} con {4} y {5}.":
-    "The conversation's messages with photos or videos ({0}), documents ({1}) or links ({2}), newest first, in pages of {3} with {4} and {5}.",
+
   "últ. vez hoy a las {0}":
     "last seen today at {0}",
   "últ. vez ayer a las {0}":
@@ -1887,8 +1936,7 @@ export const en = {
     "Read receipts",
   "Si las apagas, las cuentas verán tus mensajes como entregados aunque los hayas leído.":
     "If you turn them off, accounts will see your messages as delivered even if you read them.",
-  "{0} es la última vez que el cliente usó Mensaju; no viene si lo oculta. Si el cliente apagó las confirmaciones de lectura, sus mensajes leídos se quedan en {1}.":
-    "{0} is the last time the customer used Mensaju; it is missing if they hide it. If the customer turned read receipts off, the messages they read stay {1}.",
+
   "Administrar etiquetas":
     "Manage labels",
   "Agregar etiqueta":
@@ -1967,39 +2015,28 @@ export const en = {
     "Delete the reply /{0}?",
   "Ya hay una etiqueta con ese nombre.":
     "There is already a label with that name.",
-  "Una cuenta puede tener hasta 20 etiquetas. Elimina alguna para crear otra.":
-    "An account can have up to 20 labels. Delete one to create another.",
+  "Una cuenta puede tener hasta {0} etiquetas. Elimina alguna para crear otra.":
+    "An account can have up to {0} labels. Delete one to create another.",
   "Esa etiqueta ya no existe. Recarga la página.":
     "That label no longer exists. Reload the page.",
   "Ya hay una respuesta rápida con ese atajo.":
     "There is already a quick reply with that shortcut.",
-  "Una cuenta puede tener hasta 100 respuestas rápidas. Elimina alguna para crear otra.":
-    "An account can have up to 100 quick replies. Delete one to create another.",
-  "Alguna etiqueta no existe o es de otra cuenta.":
-    "A label doesn't exist or belongs to another account.",
+  "Una cuenta puede tener hasta {0} respuestas rápidas. Elimina alguna para crear otra.":
+    "An account can have up to {0} quick replies. Delete one to create another.",
+
   "Cambiar las etiquetas de una conversación.":
     "Change a conversation's labels.",
-  "Crea ({0}, {1}: gray, red, orange, yellow, green, blue, purple o pink), cambia o borra etiquetas, hasta 20 por cuenta. Borrar una la quita de todas las conversaciones.":
-    "Creates ({0}, {1}: gray, red, orange, yellow, green, blue, purple or pink), changes or deletes labels, up to 20 per account. Deleting one removes it from every conversation.",
-  "La cuenta llegó a 20 etiquetas, o a 100 respuestas rápidas con too_many_quick_replies.":
-    "The account reached 20 labels, or 100 quick replies with too_many_quick_replies.",
-  "Las etiquetas de la cuenta, en {0}, con {1}, {2} y {3}.":
-    "The account's labels, in {0}, with {1}, {2} and {3}.",
-  "Los textos guardados de tu equipo, en {0}, cada uno con {1} y {2}. En el texto, {3} es el nombre del cliente y {4} el de la cuenta: reemplázalos antes de enviar. Con {5} se crean, cambian y borran en {6}, hasta 100.":
-    "Your team's saved texts, in {0}, each with {1} and {2}. In the text, {3} is the customer's name and {4} the account's: replace them before sending. With {5} they are created, changed and deleted at {6}, up to 100.",
-  "Reemplaza las etiquetas de una conversación por las de {0}; una lista vacía las quita todas. Responde la conversación.":
-    "Replaces a conversation's labels with those in {0}; an empty list removes them all. Answers with the conversation.",
-  "Tu equipo cambió las etiquetas de una conversación. Trae todas las que quedaron en {0}.":
-    "Your team changed a conversation's labels. Brings all the ones it has now in {0}.",
-  "Tu equipo ordena las conversaciones con etiquetas. El cliente nunca las ve. Cada conversación trae las suyas en {0}, y {1} filtra la lista por una.":
-    "Your team sorts conversations with labels. The customer never sees them. Each conversation brings its own in {0}, and {1} filters the list by one.",
-  "Llegadas por el enlace": "Arrivals through the link",
-  "El enlace público de la cuenta puede dejar un mensaje escrito con {0} y llevar las UTM de una campaña ({1}, {2}, {3}, {4}, {5}). Cada vez que alguien abre la conversación desde él, Mensaju lo guarda con lo que traía el enlace.":
-    "The account's public link can leave a message written with {0} and carry a campaign's UTMs ({1}, {2}, {3}, {4}, {5}). Each time someone opens the conversation from it, Mensaju saves it with what the link carried.",
-  "Las llegadas, de la más reciente a la más antigua, en {0}: cada una con {1}, {2}, el enlace abierto en {3}, el mensaje que dejaba escrito en {4} (el cliente pudo cambiarlo o no enviarlo) y {5}. Filtra con {6}, {7}, {8} y {9}/{10} (ISO 8601). Llegan de a 50; {11} trae las anteriores. Si la misma persona vuelve a abrir el mismo enlace en media hora, cuenta como una sola.":
-    "The arrivals, newest first, in {0}: each with {1}, {2}, the link opened in {3}, the message it left written in {4} (the customer may have changed it or not sent it) and {5}. Filter with {6}, {7}, {8} and {9}/{10} (ISO 8601). They come 50 at a time; {11} brings the earlier ones. If the same person opens the same link again within half an hour, it counts as one.",
-  "Alguien abrió la conversación desde el enlace de la cuenta. Trae la llegada, como en {0}.":
-    "Someone opened the conversation from the account's link. Carries the arrival, as in {0}.",
+
+
+
+
+
+
+
+
+
+
+
   "Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.":
     "See who arrived through the account's link, with the message and UTMs it carried.",
   "Alguien abrió la conversación desde el enlace": "Someone opened the conversation from the link",
@@ -2057,10 +2094,8 @@ export const en = {
     "Saturday",
   "Viernes":
     "Friday",
-  "Lo que la cuenta responde sola cuando un cliente escribe: {0}, para quien escribe por primera vez o después de 14 días; {1}, fuera de {2}, como mucho una vez cada 12 horas por conversación. Sin horario, la ausencia sale siempre. Estos mensajes no cuentan en el plan y llegan con {3}.":
-    "What the account answers on its own when a customer writes: {0}, for whoever writes for the first time or after 14 days; {1}, outside {2}, at most once every 12 hours per conversation. With no hours, the away message always goes out. These messages don't count toward the plan and arrive with {3}.",
-  "Cambia lo que envíes; lo demás se queda como estaba. Las horas van en la zona horaria de la cuenta y el día 0 es domingo.":
-    "Changes what you send; the rest stays as it was. Hours are in the account's time zone and day 0 is Sunday.",
+
+
   "Alguien votó en una encuesta":
     "Someone voted in a poll",
   "Botones (hasta 3)":
@@ -2105,20 +2140,13 @@ export const en = {
     "Reply in a conversation, with up to 3 buttons if needed.",
   "Enviar una encuesta al cliente.":
     "Send the customer a poll.",
-  "Esa opción no existe en ese mensaje.":
-    "That option doesn't exist in that message.",
-  "La encuesta solo admite una opción.":
-    "The poll only allows one option.",
-  "Las encuestas no se reenvían.":
-    "Polls can't be forwarded.",
-  "Botones o una lista bajo {0}, para que el cliente toque una opción: {1} (hasta 3) o {2} (hasta 10, con {3} y {4} opcional, y {5}, el texto del botón que la abre). Títulos de hasta 24 caracteres; si no das {6}, son 1, 2, 3… Su respuesta llega como un mensaje con el título y {7}.":
-    "Buttons or a list under {0}, for the customer to tap an option: {1} (up to 3) or {2} (up to 10, with {3} and an optional {4}, and {5}, the text of the button that opens it). Titles up to 24 characters; without {6} they are 1, 2, 3… Their answer arrives as a message with the title and {7}.",
-  "Una encuesta: {0}, de 2 a 12 opciones. Va sola. Las opciones se numeran 1, 2, 3… y los votos llegan en {1}.":
-    "A poll: {0}, with 2 to 12 options. It goes alone. Options are numbered 1, 2, 3… and votes arrive in {1}.",
-  "Vota en una encuesta por la cuenta: {0} con los ids de las opciones (una sola si no es {1}); una lista vacía quita el voto. Responde {2}, con los votos de ambas partes en {3}.":
-    "Votes in a poll for the account: {0} with the option ids (only one unless {1}); an empty list takes the vote back. Answers {2}, with both sides' votes in {3}.",
-  "Alguien votó o quitó su voto en una encuesta. Trae {0}, {1} ({2} o {3}) y {4}, vacío si lo quitó.":
-    "Someone voted or took back their vote in a poll. Brings {0}, {1} ({2} or {3}) and {4}, empty if taken back.",
+
+
+
+
+
+
+
   "Esa opción ya no existe.":
     "That option no longer exists.",
   "En esta encuesta solo puedes elegir una opción.":
@@ -2147,8 +2175,8 @@ export const en = {
     "{0} scheduled",
   "Elige una hora entre un minuto y 90 días desde ahora.":
     "Choose a time between one minute and 90 days from now.",
-  "Esta conversación ya tiene 20 mensajes programados. Cancela alguno.":
-    "This conversation already has 20 scheduled messages. Cancel one.",
+  "Esta conversación ya tiene {0} mensajes programados. Cancela alguno.":
+    "This conversation already has {0} scheduled messages. Cancel one.",
   "Ese mensaje ya salió.":
     "That message already went out.",
   "Programar un mensaje para más tarde.":
@@ -2157,50 +2185,29 @@ export const en = {
     "See a conversation's scheduled messages.",
   "Cancelar un mensaje programado.":
     "Cancel a scheduled message.",
-  "Mensajes programados":
-    "Scheduled messages",
-  "Deja un texto para que salga solo más tarde: {0} y {1}, de un minuto a 90 días. Cuando sale, cuenta en el plan, llega como cualquier mensaje y avisa con {2}; si la clave ya no puede enviar, queda con {3} y su {4}. Hasta 20 esperando por conversación.":
-    "Leaves a text to go out on its own later: {0} and {1}, from one minute to 90 days. When it goes out it counts toward the plan, arrives like any message and is announced with {2}; if the key can no longer send, it stays with {3} and its {4}. Up to 20 waiting per conversation.",
-  "Los que esperan, el más próximo primero, y los que fallaron en la última semana, en {0}.":
-    "Those waiting, soonest first, and those that failed in the last week, in {0}.",
-  "Cancela uno que aún no ha salido.":
-    "Cancels one that hasn't gone out yet.",
-  "Ids de conversaciones de la cuenta, hasta 1000.":
-    "Ids of the account's conversations, up to 1000.",
-  "Hasta 1000 personas como {0}, con {1} {2}, {3} o {4}, como en POST /messages.":
-    "Up to 1000 people as {0}, with {1} {2}, {3} or {4}, as in POST /messages.",
-  "Con {0}, la respuesta trae {1}: las que aún no tienen conversación con la cuenta, tal como las enviaste. Las demás sí se agregaron.":
-    "With {0}, the response brings {1}: those who don't have a conversation with the account yet, as you sent them. The rest were added.",
-  "Una lista junta clientes de la cuenta para enviarles el mismo mensaje. Cada uno lo recibe en su propia conversación, sin ver a los demás, y cuenta en el plan como un mensaje por persona. Las personas de una lista se dan por el id de su conversación con la cuenta o por su teléfono, correo o documento. Solo entra quien ya tiene una conversación con la cuenta: a quien aún no, escríbele primero con POST /messages.":
-    "A list gathers customers of the account to send them the same message. Each one gets it in their own conversation, without seeing the others, and it counts in the plan as one message per person. People in a list are given by the id of their conversation with the account or by their phone, email or ID document. Only those who already have a conversation with the account get in: write to anyone who doesn't yet with POST /messages first.",
-  "Las listas de la cuenta, en {0}, con {1}, {2} y {3}; y en {4}, cuántas personas puede tener cada lista según el plan.":
-    "The account's lists, in {0}, with {1}, {2} and {3}; and in {4}, how many people each list can have under the plan.",
-  "Crea una lista con {0} (hasta 80 caracteres) y, si quieres, sus personas en {1} o {2}. La cuenta puede tener hasta 50. Responde 201 con la lista en {3}. Crearla no le escribe a nadie.":
-    "Creates a list with {0} (up to 80 characters) and, if you like, its people in {1} or {2}. The account can have up to 50. Answers 201 with the list in {3}. Creating it writes to no one.",
-  "La lista en {0} y sus personas en {1}, cada una como su conversación en {2}, en el orden en que se agregaron.":
-    "The list in {0} and its people in {1}, each as their conversation in {2}, in the order they were added.",
-  "Cambia {0}, o reemplaza todas sus personas con {1}.":
-    "Changes {0}, or replaces all its people with {1}.",
-  "Agrega personas por {0}, por {1} o por ambos. Quien ya estaba no se repite. Si la lista pasaría el máximo del plan, no cambia nada.":
-    "Adds people by {0}, by {1} or both. Whoever was already in it isn't repeated. If the list would go over the plan's maximum, nothing changes.",
-  "Quita personas por {0}, por {1} o por ambos; quien no estaba se ignora. Para quitar a una sola también sirve {2}. Su conversación con la cuenta no cambia.":
-    "Removes people by {0}, by {1} or both; whoever wasn't in it is ignored. To remove just one, {2} works too. Their conversation with the account doesn't change.",
-  "Dice quiénes de estas personas ya tienen conversación con la cuenta, sin cambiar ninguna lista: sirve para revisar una lista importada antes de guardarla. Recibe {0} (hasta 3000, varias formas de nombrar a una misma persona valen) y responde {1}, sus conversaciones sin repetir, y {2}.":
-    "Tells which of these people already have a conversation with the account, without changing any list: useful to check an imported list before saving it. Takes {0} (up to 3000; several ways of naming the same person are fine) and returns {1}, their conversations without repeats, and {2}.",
-  "Elimina la lista. Las conversaciones y los mensajes que ya se enviaron no cambian.":
-    "Deletes the list. The conversations and the messages already sent don't change.",
-  "Envía {0} o {1} a todas las personas de la lista, con un {2} tuyo: repetirlo con el mismo solo le escribe a quienes faltaron. Responde {3}, cuántos lo recibieron, y {4}, a quiénes no y por qué. Si se acaba el cupo del plan, se detiene. Por la API no se envían archivos a una lista.":
-    "Sends {0} or {1} to everyone in the list, with a {2} of your own: repeating it with the same one only writes to those who were missed. Answers {3}, how many got it, and {4}, who didn't and why. If the plan's allowance runs out, it stops. Files can't be sent to a list through the API.",
-  "Alguna conversación no es de la cuenta de la lista.":
-    "A conversation is not of the list's account.",
-  "La lista no tiene a nadie.":
-    "The list has no one in it.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   "Por la API, a una lista solo se le envía texto o un sticker.":
     "Through the API, only text or a sticker can be sent to a list.",
-  "La lista pasaría las personas que permite el plan, que vienen en {0}.":
-    "The list would go over the people the plan allows, given in {0}.",
-  "La cuenta ya tiene 50 listas de difusión.":
-    "The account already has 50 broadcast lists.",
+
+
   "7 días":
     "7 days",
   "24 horas":
@@ -2243,40 +2250,30 @@ export const en = {
     "You already opened it: it can only be viewed once.",
   "Solo la persona que la recibe puede abrirla.":
     "Only the person who receives it can open it.",
-  "Ese tiempo no es uno de los permitidos.":
-    "That time is not one of the allowed ones.",
-  "Ver una vez va con una sola foto o video, sin texto.":
-    "View once goes with a single photo or video, without text.",
-  "Con {0} y una sola foto o video, sin texto: el cliente lo puede abrir una vez y luego se borra. Ese archivo nunca viene en {1}; el mensaje trae {2}, con {3} cuando ya lo abrió. Lo que el cliente envía así solo se abre en la app.":
-    "With {0} and a single photo or video, without text: the customer can open it once and then it is deleted. That file never comes in {1}; the message brings {2}, with {3} once it was opened. What the customer sends this way only opens in the app.",
-  "Activa los mensajes temporales con {0} en 86400000 (24 horas), 604800000 (7 días) o 7776000000 (90 días), o los apaga con {1}. El cliente también puede. Los mensajes enviados desde entonces traen {2} y se borran, con sus archivos, a esa hora: guarda en tu servidor lo que necesites antes.":
-    "Turns disappearing messages on with {0} at 86400000 (24 hours), 604800000 (7 days) or 7776000000 (90 days), or off with {1}. The customer can too. Messages sent from then on bring {2} and are deleted, with their files, at that time: keep what you need on your server before.",
-  "Alguno de los dos activó o apagó los mensajes temporales. Trae {0} ({1} si se apagaron) y {2}.":
-    "One of the two turned disappearing messages on or off. Brings {0} ({1} if turned off) and {2}.",
+
+
+
+
+
   "Alguien del equipo dejó una nota interna":
     "Someone on the team left an internal note",
-  "Alguien del equipo dejó una nota interna. Trae la nota, con {0}.":
-    "Someone on the team left an internal note. Brings the note, with {0}.",
-  "Alguna de las personas mencionadas no lee esa conversación.":
-    "One of the people mentioned doesn't read that conversation.",
+
+
   "Alguna de las personas mencionadas no lee esta conversación.":
     "One of the people mentioned doesn't read this conversation.",
   "Avisar a":
     "Notify",
   "Avisó a {0}":
     "Notified {0}",
-  "Borra una nota; solo quien la escribió.":
-    "Deletes a note; only whoever wrote it.",
+
   "Borrar nota":
     "Delete note",
-  "Deja una nota con {0}, firmada con el nombre de la clave. En {1} van los ids de quienes deben recibir un aviso, de {2}; avisa también con {3}.":
-    "Leaves a note with {0}, signed with the key's name. {1} holds the ids of those who should be notified, from {2}; it is also announced with {3}.",
+
   "Dejar una nota interna y avisar a alguien del equipo.":
     "Leave an internal note and notify someone on the team.",
   "Guardar nota":
     "Save note",
-  "Las notas que el equipo deja en una conversación para sí mismo: el cliente nunca las ve. Llegan de a 50, de la más antigua a la más reciente; {0} trae las anteriores.":
-    "The notes the team leaves in a conversation for itself: the customer never sees them. They come 50 at a time, oldest to newest; {0} brings the earlier ones.",
+
   "No pudimos borrarla. Inténtalo de nuevo.":
     "We couldn't delete it. Try again.",
   "No pudimos guardar la nota. Inténtalo de nuevo.":
@@ -2287,10 +2284,8 @@ export const en = {
     "Internal note",
   "Nota interna de {0}":
     "Internal note by {0}",
-  "Notas internas":
-    "Internal notes",
-  "Quiénes del equipo leen la conversación, en {0}: a ellos se les puede mencionar.":
-    "Who on the team reads the conversation, in {0}: they can be mentioned.",
+
+
   "Solo la ve tu equipo; el cliente nunca.":
     "Only your team sees it; the customer never does.",
   "Solo quien escribió la nota puede borrarla.":
@@ -2341,7 +2336,30 @@ export const en = {
   "El código venció.": "The code expired.",
   "Mostrar código QR": "Show QR code",
   "Mostrar otro código": "Show another code",
-  "Escanéalo desde la app": "Scan it from the app",
-  "Este código sirve para entrar a la app de Mensaju. Ábrela en tu celular, toca «Entrar con código QR» y escanéalo desde ahí.": "This code signs you in to the Mensaju app. Open it on your phone, tap “Sign in with QR code” and scan it from there.",
-  "Entrar desde este navegador": "Sign in from this browser",
+  // lib/errors.ts, components/settings/NameReviewNotice.tsx, app/admin/names
+  "Ese nombre coincide con una marca conocida o una palabra ofensiva: para pedirlo necesitas un correo verificado en tu usuario.": "That name matches a well-known brand or an offensive word: to ask for it you need a verified email on your user.",
+  "Ese nombre necesita aprobación. Pídelo desde el panel de Mensaju.": "That name needs approval. Ask for it from the Mensaju panel.",
+  "Ese nombre ya se decidió. Recarga la página.": "That name was already decided. Reload the page.",
+  "No aprobamos el nombre que pediste": "We didn't approve the name you asked for",
+  "Nombre en revisión": "Name under review",
+  "Nombre: {0}": "Name: {0}",
+  "Enlace: /m/{0}": "Link: /m/{0}",
+  "Coincide con: {0}": "Matches: {0}",
+  "Sigues con el nombre y el enlace actuales. Puedes pedir otro.": "You keep your current name and link. You can ask for another one.",
+  "Como coincide con una marca conocida o una palabra ofensiva, lo aprueba el equipo de Mensaju. Mientras tanto sigues con el nombre y el enlace actuales.": "Because it matches a well-known brand or an offensive word, the Mensaju team approves it. Meanwhile you keep your current name and link.",
+  "Nota de quien lo revisó: {0}": "Note from the reviewer: {0}",
+  "Nombres": "Names",
+  "Rechazados": "Rejected",
+  "No pudimos cargar los nombres. Recarga la página.": "We couldn't load the names. Reload the page.",
+  "Nombres y enlaces que coinciden con una marca conocida o una palabra ofensiva. Hasta que los apruebes, la organización o la cuenta sigue con el nombre que tenía.": "Names and links that match a well-known brand or an offensive word. Until you approve them, the organization or account keeps the name it had.",
+  "No hay nombres por revisar.": "There are no names to review.",
+  "No hay nombres rechazados.": "There are no rejected names.",
+  "Pide llamarse: {0}": "Wants to be called: {0}",
+  "Pide el enlace: /m/{0}": "Wants the link: /m/{0}",
+  "Lo pidió {0} el {1}": "Asked for by {0} on {1}",
+  "Pedido el {0}": "Asked for on {0}",
+  "Nota para quien lo pidió (opcional)": "Note for whoever asked for it (optional)",
+  "Rechazar": "Reject",
+  "Aprobar": "Approve",
+  // components/ApiDocs.tsx
 };

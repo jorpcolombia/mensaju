@@ -60,6 +60,119 @@ async function Reasons({ items }: { items: Reason[] }) {
   );
 }
 
+type Industry = { name: Text; who: Text; uses: Text[] };
+
+const INDUSTRIES: Industry[] = [
+  {
+    name: "Salud",
+    who: "Clínicas, consultorios y laboratorios",
+    uses: [
+      "Confirmar y recordar citas",
+      "Enviar resultados y órdenes en PDF",
+      "Resolver dudas después de la consulta",
+    ],
+  },
+  {
+    name: "Veterinarias",
+    who: "Clínicas veterinarias y tiendas de mascotas",
+    uses: [
+      "Avisar que la mascota ya está lista",
+      "Recordar vacunas y desparasitaciones",
+      "Mandar fotos durante una hospitalización",
+    ],
+  },
+  {
+    name: "Educación",
+    who: "Colegios, universidades y academias",
+    uses: [
+      "Circulares y permisos en PDF",
+      "Avisos a todo un curso con una lista de difusión",
+      "Inscripciones y pagos de matrícula",
+    ],
+  },
+  {
+    name: "Banca y seguros",
+    who: "Bancos, cooperativas y aseguradoras",
+    uses: [
+      "Avisos de pago y de vencimiento",
+      "Solicitudes y reclamaciones con documentos",
+      "Que el cliente reconozca a su banco verdadero por el sello",
+    ],
+  },
+  {
+    name: "Comercio",
+    who: "Tiendas físicas y en línea",
+    uses: [
+      "Confirmar pedidos desde tu tienda con la API",
+      "Avisar el envío y la entrega",
+      "Cambios y devoluciones con fotos",
+    ],
+  },
+  {
+    name: "Logística y domicilios",
+    who: "Transportadoras, mensajería y restaurantes",
+    uses: [
+      "Avisar que el pedido va en camino",
+      "Pedir o compartir la ubicación de entrega",
+      "Confirmar la entrega con una foto",
+    ],
+  },
+  {
+    name: "Inmobiliario",
+    who: "Inmobiliarias y administraciones de edificios",
+    uses: [
+      "Fotos y videos de los inmuebles",
+      "Agendar visitas",
+      "Avisos a los residentes y cobro de la administración",
+    ],
+  },
+  {
+    name: "Turismo y hotelería",
+    who: "Hoteles, agencias de viaje y restaurantes",
+    uses: [
+      "Confirmar reservas",
+      "Indicaciones y ubicación para llegar",
+      "Atender a los huéspedes durante su estadía",
+    ],
+  },
+  {
+    name: "Gobierno y servicios públicos",
+    who: "Alcaldías, entidades y empresas de servicios",
+    uses: [
+      "Avisos de cortes y mantenimientos",
+      "Trámites con documentos adjuntos",
+      "Encuestas de satisfacción",
+    ],
+  },
+  {
+    name: "ONG y fundaciones",
+    who: "Organizaciones sociales y comunitarias",
+    uses: [
+      "Avisos a voluntarios y beneficiarios",
+      "Convocatorias con encuestas",
+      "El seguimiento de cada persona en su propia conversación",
+    ],
+  },
+  {
+    name: "Belleza y bienestar",
+    who: "Peluquerías, spas y gimnasios",
+    uses: [
+      "Reservas y recordatorios",
+      "Promociones para quienes ya son clientes",
+      "Respuestas rápidas a las preguntas de siempre",
+    ],
+  },
+  {
+    name: "Servicios profesionales",
+    who: "Abogados, contadores y consultores",
+    uses: [
+      "Pedir y recibir documentos",
+      "Notas internas que el cliente no ve",
+      "Mensajes programados para las fechas de vencimiento",
+    ],
+  },
+];
+
 const INBOX_SAMPLE: {
   name: string;
   text: Text;
@@ -301,6 +414,33 @@ export default async function HomePage() {
             </ul>
           </figure>
           <Reasons items={FOR_ORGANIZATIONS} />
+        </div>
+      </section>
+
+      <section className="industrias" id="industries" aria-labelledby="titulo-industrias">
+        <div className="industrias-cuerpo">
+          <h2 id="titulo-industrias">
+            {t.rich(
+              "{0} Lo que tu organización puede resolver por mensaje.",
+              <span>{t("Industrias y casos de uso")}</span>,
+            )}
+          </h2>
+          <p className="bajada">
+            {t("Algunas formas de usar {0}, según a qué se dedique tu organización.", APP_NAME)}
+          </p>
+          <ul className="industrias-lista">
+            {INDUSTRIES.map(({ name, who, uses }) => (
+              <li key={name}>
+                <h3>{t(name)}</h3>
+                <p className="muted">{t(who)}</p>
+                <ul>
+                  {uses.map((use) => (
+                    <li key={use}>{t(use)}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

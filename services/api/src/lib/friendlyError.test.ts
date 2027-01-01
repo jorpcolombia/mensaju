@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // The web's own copy: what a person reads when the API or Clerk says no.
 import { friendlyError } from "../../../../apps/web/lib/errors.ts";
 
-const t = Object.assign((text: string) => text, { rich: () => null, language: "es", locale: "es-CO" }) as never;
+const t = Object.assign((text: string, ...values: unknown[]) => text.replace(/\{(\d+)\}/g, (_, i: string) => String(values[Number(i)])), { rich: () => null, language: "es", locale: "es-CO" }) as never;
 const HOURLY = "Llegaste al límite de 20 mensajes por hora. Verifica la organización para quitarlo.";
 
 /** What Clerk's browser SDK throws (ClerkAPIResponseError): the code apart from the message. */

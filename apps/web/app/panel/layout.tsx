@@ -6,7 +6,7 @@ import { StaffBar } from "../../components/StaffBar";
 import { getT } from "../../lib/i18nServer";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("Cuentas") };
+  return { title: (await getT())("Cuentas"), robots: { index: false } };
 }
 
 export default function PanelLayout({ children }: { children: ReactNode }) {

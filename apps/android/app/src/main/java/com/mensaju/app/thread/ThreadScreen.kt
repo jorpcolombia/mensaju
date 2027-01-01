@@ -104,6 +104,7 @@ import com.mensaju.app.ui.theme.Tinta
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
+// EDIT_WINDOW_MS and DELETE_WINDOW_MS of packages/shared-types/src/limits.ts (androidParity.test.ts checks them).
 private const val EDIT_WINDOW_MS = 15 * 60 * 1000L
 private const val DELETE_WINDOW_MS = 48 * 60 * 60 * 1000L
 private val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")

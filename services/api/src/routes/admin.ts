@@ -3,6 +3,9 @@ import { Types } from "mongoose";
 import { z } from "zod";
 import { Account, AccountReport, ApprovalAuditLog, Organization, Sticker, User } from "@messages/db";
 import type {
+  AdminNameReview,
+  ListNameReviewsResponse,
+  NameReviewDecisionRequest,
   AccountReportResponse,
   AdminSearchResponse,
   ApprovalDecision,
@@ -18,7 +21,8 @@ import type {
 import { requireAdminSession } from "../middleware/auth.js";
 import { loadAdmin } from "../middleware/userContext.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
-import { toAuditLogDto } from "../lib/dto.js";
+import { toAuditLogDto, toNameReviewDto } from "../lib/dto.js";
+import { decideName, type NameDecision, type NameTarget } from "../lib/nameReview.js";
 import { presentOrganization } from "../lib/organizationPresenter.js";
 import { planStatus, setPlan, type PlanOwner } from "../lib/plans.js";
 import { applyDecision, type VerificationTarget } from "../lib/verification.js";
@@ -36,11 +40,12 @@ const listQuerySchema = z.object({
   status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
   /** Only the ones waiting for a decision after an explicit verification request. */
   requested: z.enum(["true"]).optional(),
+  /** The `nextCursor` of the page before. */
+  cursor: z.string().regex(/^[rc]_\d+_[0-9a-f]{24}$/i).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 
-/** Requests first (oldest request first, so nobody waits forever), then the rest by recency. */
-function listFilter(query: unknown) {
-  const { status, requested } = listQuerySchema.parse(query);
+function listFilter({ status, requested }: z.output<typeof listQuerySchema>) {
   const filter: Record<string, unknown> = {};
   if (status) filter.approvalStatus = status;
   if (requested) {
@@ -50,15 +55,72 @@ function listFilter(query: unknown) {
   return filter;
 }
 
-function sortRequestsFirst<T extends { verificationRequestedAt?: Date; createdAt: Date }>(docs: T[]): T[] {
-  return [...docs].sort((a, b) => {
-    const ar = a.verificationRequestedAt?.getTime();
-    const br = b.verificationRequestedAt?.getTime();
-    if (ar && br) return ar - br;
-    if (ar) return -1;
-    if (br) return 1;
-    return b.createdAt.getTime() - a.createdAt.getTime();
-  });
+interface Queued {
+  _id: Types.ObjectId;
+  verificationRequestedAt?: Date;
+  createdAt: Date;
+}
+
+/**
+ * One page of organizations or individual accounts: requests first (oldest request first, so
+ * nobody waits forever), then the rest by recency. The cursor says which of the two parts it is
+ * in (`r` or `c`), and the date and id of the last one shown.
+ */
+async function pageRequestsFirst<T extends Queued>(
+  find: (filter: object, sort: Record<string, 1 | -1>, limit: number) => PromiseLike<T[]>,
+  query: unknown,
+  base: Record<string, unknown> = {},
+): Promise<{ docs: T[]; nextCursor?: string }> {
+  const parsed = listQuerySchema.parse(query);
+  const filter = { ...listFilter(parsed), ...base };
+  const { limit } = parsed;
+  const [part, ms, id] = parsed.cursor?.split("_") ?? [];
+  const after = ms && id ? { at: new Date(Number(ms)), id: new Types.ObjectId(id) } : undefined;
+
+  const docs: T[] = [];
+  if (part !== "c") {
+    const page = await find(
+      {
+        $and: [
+          filter,
+          { verificationRequestedAt: { $type: "date" } },
+          after
+            ? {
+                $or: [
+                  { verificationRequestedAt: { $gt: after.at } },
+                  { verificationRequestedAt: after.at, _id: { $gt: after.id } },
+                ],
+              }
+            : {},
+        ],
+      },
+      { verificationRequestedAt: 1, _id: 1 },
+      limit + 1,
+    );
+    docs.push(...page);
+  }
+  if (docs.length <= limit) {
+    const own = part === "c" ? after : undefined;
+    const page = await find(
+      {
+        $and: [
+          filter,
+          { verificationRequestedAt: { $not: { $type: "date" } } },
+          own ? { $or: [{ createdAt: { $lt: own.at } }, { createdAt: own.at, _id: { $lt: own.id } }] } : {},
+        ],
+      },
+      { createdAt: -1, _id: -1 },
+      limit + 1 - docs.length,
+    );
+    docs.push(...page);
+  }
+  const shown = docs.slice(0, limit);
+  const last = shown.at(-1);
+  if (docs.length <= limit || !last) return { docs: shown };
+  const nextCursor = last.verificationRequestedAt
+    ? `r_${last.verificationRequestedAt.getTime()}_${last._id}`
+    : `c_${last.createdAt.getTime()}_${last._id}`;
+  return { docs: shown, nextCursor };
 }
 
 async function withOwnerNames<T extends { ownerUserId?: string }>(accounts: T[]): Promise<(T & { ownerName?: string })[]> {
@@ -77,9 +139,13 @@ async function findOrganization(id: string | undefined) {
 adminRouter.get(
   "/organizations",
   asyncHandler(async (req, res) => {
-    const organizations = sortRequestsFirst(await Organization.find(listFilter(req.query)));
+    const { docs, nextCursor } = await pageRequestsFirst(
+      (filter, sort, limit) => Organization.find(filter).sort(sort).limit(limit),
+      req.query,
+    );
     const body: ListPendingOrganizationsResponse = {
-      organizations: await Promise.all(organizations.map(presentOrganization)),
+      organizations: await Promise.all(docs.map(presentOrganization)),
+      nextCursor,
     };
     res.json(body);
   }),
@@ -155,11 +221,14 @@ async function findIndividualAccount(id: string | undefined) {
 adminRouter.get(
   "/accounts",
   asyncHandler(async (req, res) => {
-    const accounts = sortRequestsFirst(
-      await Account.find({ ...listFilter(req.query), ownerType: "individual" }),
+    const { docs, nextCursor } = await pageRequestsFirst(
+      (filter, sort, limit) => Account.find(filter).sort(sort).limit(limit),
+      req.query,
+      { ownerType: "individual" },
     );
     const body: ListAdminAccountsResponse = {
-      accounts: await withOwnerNames(await toAccountDtos(accounts)),
+      accounts: await withOwnerNames(await toAccountDtos(docs)),
+      nextCursor,
     };
     res.json(body);
   }),
@@ -315,6 +384,82 @@ adminRouter.get(
     res.json(body);
   }),
 );
+
+// ---- Names that matched a brand or an insult -------------------------------------
+
+const nameReviewsQuerySchema = z.object({ status: z.enum(["pending", "rejected"]).default("pending") });
+
+/** Waiting ones oldest first, so nobody waits forever; rejected ones newest first. */
+adminRouter.get(
+  "/name-reviews",
+  asyncHandler(async (req, res) => {
+    const { status } = nameReviewsQuerySchema.parse(req.query);
+    const filter = { "nameReview.status": status };
+    const sort = { "nameReview.requestedAt": status === "pending" ? 1 : -1 } as const;
+    const [organizations, accounts] = await Promise.all([
+      Organization.find(filter).sort(sort).limit(200),
+      Account.find(filter).sort(sort).limit(200),
+    ]);
+    const organizationIds = accounts.flatMap((a) => (a.organizationId ? [a.organizationId] : []));
+    const userIds = [...organizations, ...accounts].flatMap((d) => (d.nameReview?.requestedBy ? [d.nameReview.requestedBy] : []));
+    const [owners, users] = await Promise.all([
+      organizationIds.length ? Organization.find({ _id: { $in: organizationIds } }).select("name") : [],
+      userIds.length ? User.find({ _id: { $in: userIds } }).select("displayName") : [],
+    ]);
+    const orgName = new Map(owners.map((o) => [String(o._id), o.name]));
+    const userName = new Map(users.map((u) => [String(u._id), u.displayName]));
+    const requester = (id?: Types.ObjectId) => (id ? userName.get(String(id)) : undefined);
+
+    const reviews: AdminNameReview[] = [
+      ...organizations.map((o) => ({
+        kind: "organization" as const,
+        id: String(o._id),
+        currentName: o.name,
+        requestedByName: requester(o.nameReview!.requestedBy),
+        review: toNameReviewDto(o.nameReview)!,
+      })),
+      ...accounts.map((a) => ({
+        kind: "account" as const,
+        id: String(a._id),
+        currentName: a.name,
+        linkName: a.linkName,
+        organizationId: a.organizationId ? String(a.organizationId) : undefined,
+        organizationName: a.organizationId ? orgName.get(String(a.organizationId)) : undefined,
+        requestedByName: requester(a.nameReview!.requestedBy),
+        review: toNameReviewDto(a.nameReview)!,
+      })),
+    ].sort((x, y) => (status === "pending" ? 1 : -1) * x.review.requestedAt.localeCompare(y.review.requestedAt));
+    const body: ListNameReviewsResponse = { reviews };
+    res.json(body);
+  }),
+);
+
+async function findNameTarget(kind: string | undefined, id: string | undefined): Promise<NameTarget | null> {
+  if (!id || !Types.ObjectId.isValid(id)) return null;
+  if (kind === "organizations") {
+    const doc = await Organization.findById(id);
+    return doc && { kind: "organization", doc };
+  }
+  if (kind === "accounts") {
+    const doc = await Account.findById(id);
+    return doc && { kind: "account", doc };
+  }
+  return null;
+}
+
+for (const action of ["approve", "reject"] as NameDecision[]) {
+  adminRouter.post(
+    `/name-reviews/:kind/:id/${action}`,
+    validateBody(organizationApprovalActionSchema),
+    asyncHandler(async (req, res) => {
+      const target = await findNameTarget(req.params.kind, req.params.id);
+      if (!target) return res.status(404).json({ error: "not_found" });
+      const { note } = req.body as NameReviewDecisionRequest;
+      await decideName(target, action, req.admin!._id, note);
+      res.json({ ok: true });
+    }),
+  );
+}
 
 // ---- Reports -----------------------------------------------------------------
 

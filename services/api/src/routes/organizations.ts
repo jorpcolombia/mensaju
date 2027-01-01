@@ -24,6 +24,7 @@ import { requireOrgSession } from "../middleware/auth.js";
 import { loadUser } from "../middleware/userContext.js";
 import { loadOrganization } from "../middleware/organizationContext.js";
 import { newOrganizationAccountLinkName, relinkOrganizationAccounts } from "../lib/accountLinks.js";
+import { announceNameReview, applyNameChange, provisionalName, reviewForNewName } from "../lib/nameReview.js";
 import { consumeOrgInvite, createOrgInvite, peekOrgInvite } from "../lib/inviteStore.js";
 import { sendOrgInviteEmail } from "../lib/email.js";
 import { getVerifiedEmails } from "../lib/clerkUsers.js";
@@ -61,12 +62,16 @@ organizationsRouter.post(
   validateBody(createOrganizationSchema),
   asyncHandler(async (req, res) => {
     const { name, description, websites } = req.body as CreateOrganizationRequest;
+    // A brand or an insult waits for a platform admin; meanwhile both go by a provisional name.
+    const nameReview = await reviewForNewName(name, { userId: req.user!._id, clerkUserId: req.clerkUserId! });
+    const shownName = nameReview ? provisionalName("organization", req.user!.language) : name;
 
     const organization = await Organization.create({
-      name,
+      name: shownName,
       description,
       websites,
       approvalStatus: "pending",
+      nameReview,
     });
     await OrganizationMember.create({
       organizationId: organization._id,
@@ -76,9 +81,11 @@ organizationsRouter.post(
     await Account.create({
       ownerType: "organization",
       organizationId: organization._id,
-      name,
-      linkName: await newOrganizationAccountLinkName(organization, name),
+      name: shownName,
+      linkName: await newOrganizationAccountLinkName(organization, shownName),
+      nameReview,
     });
+    if (nameReview) await announceNameReview({ kind: "organization", doc: organization });
 
     const body: CreateOrganizationResponse = { organization: await presentOrganization(organization) };
     res.status(201).json(body);
@@ -144,20 +151,24 @@ organizationsRouter.patch(
   loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websites, avatarKey, language } = req.body as UpdateOrganizationProfileRequest;
+    const { name, description, websites, avatarKey, language, inDirectory } =
+      req.body as UpdateOrganizationProfileRequest;
     const organization = req.organization!;
 
-    await applyAvatarKey(organization, avatarKey);
     const previousName = organization.name;
-    const renamed = name !== undefined && name !== previousName;
-    if (name !== undefined) organization.name = name;
+    const target = { kind: "organization" as const, doc: organization };
+    const announce = await applyNameChange(target, { name }, { userId: req.user!._id, clerkUserId: req.clerkUserId! });
+    const renamed = organization.name !== previousName;
+    await applyAvatarKey(organization, avatarKey);
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
+    if (inDirectory !== undefined) organization.hiddenFromDirectory = inDirectory ? undefined : true;
     if (websites !== undefined) {
       organization.websites = websites;
       organization.websiteUrl = undefined;
     }
     await organization.save();
+    if (announce) await announceNameReview(target);
     // A verified organization that renames itself is reviewed again; its accounts' links follow
     // its name once it is verified (the old ones keep working).
     if (renamed) {
@@ -335,13 +346,18 @@ organizationsRouter.post(
   asyncHandler(async (req, res) => {
     const { name, description } = req.body as CreateAccountRequest;
     await assertCanAddAccount(req.organization!);
+    const requester = { userId: req.user!._id, clerkUserId: req.clerkUserId! };
+    const nameReview = await reviewForNewName(name, requester, req.organization!._id);
+    const shownName = nameReview ? provisionalName("account", req.user!.language) : name;
     const account = await Account.create({
       ownerType: "organization",
       organizationId: req.organization!._id,
-      name,
+      name: shownName,
       description,
-      linkName: await newOrganizationAccountLinkName(req.organization!, name),
+      linkName: await newOrganizationAccountLinkName(req.organization!, shownName),
+      nameReview,
     });
+    if (nameReview) await announceNameReview({ kind: "account", doc: account });
     const [dto] = await toAccountDtos([account]);
     const body: CreateAccountResponse = {
       account: { ...dto!, permissions: ["messages:read", "messages:send"], canManage: true },
