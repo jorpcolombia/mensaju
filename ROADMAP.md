@@ -48,7 +48,7 @@ La web está completa como mensajería: organizaciones con varias cuentas y perm
 | # | Funcionalidad | Notas |
 |---|---|---|
 | 12 | **App Android: lo que falta.** Push con la app cerrada (proyecto de Firebase), clave de firma y publicación en Play Store; crear encuestas y reenviar; herramientas del equipo (difusión, etiquetas, respuestas rápidas, notas, programados). | La app ya funciona (ver *Hecho*); el detalle está en `apps/android/CLAUDE.md`. |
-| 13 | **App iOS**. | Necesita Xcode, firma y APNs reales. |
+| 13 | **Publicar la app iOS**: firma y TestFlight, push (APNs), entrar con Apple, borrar la cuenta del equipo desde la app, y enviar stickers, GIFs, ubicación y contactos. | La app ya existe (`apps/ios`), pero falta la cuenta de Apple Developer (US$99 al año) y probarla en un iPhone. |
 | 14 | **Asistente de IA dentro de Mensaju**: sugerir respuestas o contestar solo las preguntas frecuentes, con traspaso a una persona. | El MCP ya da las piezas; esto lo pone al alcance de quien no tiene un cliente MCP. |
 | 15 | **OAuth en el servidor MCP**, para clientes que no aceptan un encabezado fijo (ChatGPT). | |
 | 16 | **Doble factor obligatorio para el personal** (configuración de Clerk) y para los administradores de la plataforma. | Casi todo es configuración; falta exigirlo en `requireAdminSession`. |

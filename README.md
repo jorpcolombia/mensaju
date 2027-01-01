@@ -1,12 +1,12 @@
 # Mensaju
 
-Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. It runs on the **Web** (installable on phones) and as a native **Android** app; a native **iOS** app is planned (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
+Mensaju is a WhatsApp-style messaging platform that lets **approved organizations** send real-time messages to their customers and receive replies, all from one shared conversation thread per customer. It runs on the **Web** (installable on phones) and as a native **Android** app; a native **iOS** app is being built (see [Status](#status)). What comes next, by priority, is in [ROADMAP.md](ROADMAP.md).
 
 ## Platforms
 
 - **Web** app — in production: the staff console, the customer inbox (one door at `/login`, one inbox at `/conversations`) and the admin panel, installable as an app on phones.
 - **Android** app — native (Kotlin, Jetpack Compose), for customers and staff: inbox, conversations, photos, videos, documents, voice notes, stickers, location and contacts, notifications. See [apps/android](apps/android/README.md).
-- **iOS** app — a frozen source skeleton, not buildable and far behind the API ([apps/ios](apps/ios/README.md)).
+- **iOS** app — native (Swift, SwiftUI), for customers and teams; not published yet ([apps/ios](apps/ios/README.md)).
 
 Every client shares the same conversations, message history, and account in real time — a message sent or received on one shows up instantly on the others.
 
@@ -196,7 +196,7 @@ This is a pnpm/Turborepo monorepo implementing the architecture above:
 apps/
   web/       # Next.js — staff console, /panel settings, customer inbox at /conversations,
              # admin panel at /admin, public pages
-  ios/       # Swift source (native, no React Native) — no Xcode project yet
+  ios/       # Native iPhone app (Swift, SwiftUI, XcodeGen; outside pnpm/turbo)
   android/   # Native Android app (Kotlin, Jetpack Compose, Gradle; outside pnpm/turbo)
 services/
   api/       # The deployable monolith: REST API under /api, MCP server, job
@@ -274,7 +274,8 @@ service token (`DOPPLER_TOKEN`) and start with `pnpm start:doppler`.
 
 CI does not need Doppler: it builds with a placeholder Clerk key and tests use fakes.
 The Android app has its own workflow (`.github/workflows/android.yml`): unit tests and a
-debug build, only when `apps/android` or `packages/shared-types` change.
+debug build, only when `apps/android` or `packages/shared-types` change. So does the iOS app
+(`.github/workflows/ios.yml`): a build on a Mac, and its tests on a simulator.
 
 ## Status
 
@@ -294,7 +295,8 @@ an in-memory MongoDB) and a few Playwright end-to-end tests:
 
 Not done / not verifiable without more tooling:
 
-- **iOS app** is a frozen skeleton: no Xcode project, and it no longer matches the API.
+- **iOS app** builds and its customer screens are tested on a simulator against a made-up API. It has not been
+  tried on an iPhone nor with real Clerk, Ably or push: it needs an Apple Developer account (see `apps/ios/CLAUDE.md`).
 - **Android app** builds and was tried on an emulator against the local server (sign-in,
   inbox, text, photos, videos, documents, voice notes, stickers, location, contacts, reactions,
   realtime, notifications). Push with the app closed needs a Firebase project
