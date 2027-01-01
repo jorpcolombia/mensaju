@@ -1,6 +1,7 @@
 import type { Language, OtpChannel } from "@messages/shared-types";
 import { env } from "../../env.js";
 import { HttpError } from "../httpError.js";
+import { isReviewPhone } from "../reviewAccess.js";
 import { clearOtpAttempts, takeOtpAttempt, takeOtpSend } from "../otpAttempts.js";
 import { smsOtpProvider } from "./smsProvider.js";
 import { whatsAppOtpProvider } from "./whatsappProvider.js";
@@ -18,6 +19,8 @@ export function otpChannels(): OtpChannel[] {
 
 export async function sendOtp(channel: OtpChannel, phoneE164: string, language?: Language): Promise<void> {
   if (!otpChannels().includes(channel)) throw new HttpError(400, "channel_not_available");
+  // Its code is fixed, and the number is nobody's.
+  if (isReviewPhone(phoneE164)) return;
   if (!(await takeOtpSend(phoneE164))) throw new HttpError(429, "too_many_attempts");
   try {
     await OTP_PROVIDERS[channel].sendCode(phoneE164, language);

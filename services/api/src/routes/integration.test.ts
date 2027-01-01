@@ -1793,6 +1793,62 @@ describeDb("codes by WhatsApp", () => {
     logged.mockRestore();
   });
 
+  describe("the sign-in of the stores' reviewers", () => {
+    const REVIEW = "+15005550123";
+    const set = async (values: { reviewPhone?: string; reviewCode?: string }) =>
+      Object.assign((await import("../env.js")).env, values);
+    const askReview = () => request(app).post("/auth/otp/request").send({ channel: "whatsapp", phone: "+1 500 555 0123" });
+    const enterReview = (code: string) => request(app).post("/auth/otp/verify").send({ phone: REVIEW, code });
+    beforeEach(() => set({ reviewPhone: REVIEW, reviewCode: "482913" }));
+    afterEach(() => set({ reviewPhone: undefined, reviewCode: undefined }));
+
+    it("takes the fixed code every time, as a customer without a Clerk user, and sends nothing", async () => {
+      expect((await askReview()).status).toBe(202);
+      expect(sent).toHaveLength(0);
+      const first = await enterReview("482913");
+      const second = await enterReview("482913");
+      expect([first.status, second.status]).toEqual([200, 200]);
+      expect(second.body.customer.id).toBe(first.body.customer.id);
+      expect(first.body.signInTicket).toBeUndefined();
+      const customer = await db.Customer.findById(first.body.customer.id);
+      expect(customer!.authProviders).toHaveLength(0);
+      expect((await request(app).get("/conversations").set(auth(first.body.token))).status).toBe(200);
+    });
+
+    it("blocks guessing, and its code opens no other number", async () => {
+      expect((await enter("482913")).status).toBe(401);
+      for (let i = 0; i < 5; i++) expect((await enterReview("000000")).body.error).toBe("invalid_code");
+      expect((await enterReview("482913")).status).toBe(429);
+    });
+
+    it("can't be used to change a phone or to tie the number to a Clerk user", async () => {
+      await ask();
+      const { token } = (await enter(lastCode())).body;
+      const proof = { phone: REVIEW, code: "482913" };
+      expect((await request(app).post("/customers/me/phone").set(auth(token)).send(proof)).status).toBe(401);
+      clerkProfiles.set("rita", { displayName: "Rita", emails: [], phones: [] });
+      const clerk = await request(app).post("/auth/clerk").set(auth("clerk:rita")).send(proof);
+      expect(clerk.status).toBe(401);
+      expect(clerk.body.error).toBe("invalid_code");
+      expect(await db.CustomerIdentifier.countDocuments({ value: REVIEW })).toBe(0);
+    });
+
+    it("is off without both, with a real number or with a short code", async () => {
+      for (const values of [
+        { reviewPhone: undefined, reviewCode: "482913" },
+        { reviewPhone: REVIEW, reviewCode: undefined },
+        { reviewPhone: REVIEW, reviewCode: "4829" },
+      ]) {
+        await set(values);
+        expect((await enterReview(values.reviewCode ?? "482913")).status).toBe(401);
+      }
+      await set({ reviewPhone: PHONE, reviewCode: "482913" });
+      expect((await enter("482913")).status).toBe(401);
+      await ask();
+      expect(sent).toHaveLength(1);
+    });
+  });
+
   it("also proves the phone of who signs in with Clerk", async () => {
     const { token } = await makeOrg("approved");
     const accountId = accountByToken.get(token);

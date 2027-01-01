@@ -23,6 +23,7 @@ import {
   startQrLogin,
 } from "../lib/qrLogin.js";
 import { provenPhone } from "../lib/phoneProof.js";
+import { takeReviewSignIn } from "../lib/reviewAccess.js";
 import { otpChannels, sendOtp } from "../lib/otp/channels.js";
 import { assertHuman, captchaSiteKey } from "../lib/captcha.js";
 import { issueCustomerToken } from "../lib/customerSession.js";
@@ -108,13 +109,16 @@ authRouter.post(
   "/otp/verify",
   validateBody(verifyOtpSchema),
   asyncHandler(async (req, res) => {
-    const phoneE164 = await provenPhone(req.body as VerifyOtpRequest);
+    const proof = req.body as VerifyOtpRequest;
+    const reviewPhone = await takeReviewSignIn(proof);
+    const phoneE164 = reviewPhone ?? (await provenPhone(proof));
 
     const customer = await resolveOrCreateCustomer("phone", phoneE164);
     customer.lastLoginAt = new Date();
     await customer.save();
     const token = issueCustomerToken(String(customer._id));
-    const signInTicket = await signInTicketFor(customer, phoneE164);
+    // Reviewers stay a customer: with a Clerk user they could open organizations.
+    const signInTicket = reviewPhone ? undefined : await signInTicketFor(customer, phoneE164);
     const body: VerifyOtpResponse = { token, customer: toCustomerDto(customer), signInTicket };
     res.json(body);
   }),
