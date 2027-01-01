@@ -56,7 +56,7 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building -project Mensaju.xcodeproj -scheme Mensaju \
             -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath build/Tests.xcresult 2>&1 \
-            | grep -E "Test (Case|Suite)|error:|failed|passed|\*\*"
+            | grep -E "Test (Case|Suite)|XCT |error:|failed|passed|\*\*"
 
       - name: Screenshots
         if: always()
