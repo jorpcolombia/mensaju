@@ -50,6 +50,8 @@ targets:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        # The bars and sheets of iOS 17 and 18 on iOS 26 too: its glass turns the buttons pale on the brand's bar.
+        UIDesignRequiresCompatibility: true
         # Only for a server on this computer or its network (debug); everything else needs https.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

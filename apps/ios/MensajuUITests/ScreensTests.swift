@@ -70,9 +70,7 @@ final class ScreensTests: XCTestCase {
         wait(app.staticTexts["Paso a las cinco"], "el mensaje enviado")
         picture("05-enviado")
 
-        let sent = app.staticTexts["Paso a las cinco"]
-        print("XCT sent message at \(sent.frame), hittable \(sent.isHittable)")
-        sent.press(forDuration: 1.5)
+        app.staticTexts["Paso a las cinco"].press(forDuration: 1.5)
         wait(app.buttons["Responder"], "las acciones del mensaje")
         picture("06-acciones")
         app.buttons["Responder"].tap()
@@ -84,10 +82,8 @@ final class ScreensTests: XCTestCase {
         picture("07-ajustes")
     }
 
+    /** Run apart, with the simulator already in dark mode (.github/workflows/ios.yml). */
     func testRequestsInTheDark() {
-        XCUIDevice.shared.appearance = .dark
-        sleep(3) // The simulator takes a moment to change.
-        defer { XCUIDevice.shared.appearance = .light }
         launch(["-devCustomerToken", "demo"])
         allowNotifications()
         wait(text("Café Aurora"), "la bandeja")
@@ -98,5 +94,10 @@ final class ScreensTests: XCTestCase {
         text("Librería Central").tap()
         wait(app.buttons["Aceptar"], "aceptar la solicitud")
         picture("10-solicitud")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.segmentedControls.buttons.element(boundBy: 0).tap()
+        text("Café Aurora").tap()
+        wait(text("¿Cómo lo quieres?"), "los mensajes")
+        picture("11-conversacion-oscura")
     }
 }

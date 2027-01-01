@@ -43,8 +43,8 @@ struct SettingsView: View {
                 row("hand.raised", L("privacy_policy")) { open("/privacy") }
             }
             Section {
-                if !staff { Button(L("delete_data_button"), role: .destructive) { deleting = true } }
-                Button(L("sign_out"), role: .destructive) { confirmSignOut = true }
+                if !staff { Button(L("delete_data_button"), role: .destructive) { deleting = true }.foregroundStyle(Color.rojo) }
+                Button(L("sign_out"), role: .destructive) { confirmSignOut = true }.foregroundStyle(Color.rojo)
             } footer: {
                 Text(verbatim: "\(L("app_name")) \(AppInfo.version) (\(AppInfo.build)) · \(URL(string: AppInfo.baseURL)?.host() ?? "")")
             }
