@@ -145,8 +145,10 @@ final class InboxModel {
         loading = true
         error = nil
         // On the team side the requests are only theirs, as a customer.
-        async let main = staff && tab == .requests ? nil : attempt { try await self.page(own: !self.staff) }
-        async let mine = showOwn ? attempt { try await self.page(own: true) } : nil
+        let wantsMain = !(staff && tab == .requests)
+        let wantsOwn = showOwn
+        async let main = firstPage(own: !staff, wanted: wantsMain)
+        async let mine = firstPage(own: true, wanted: wantsOwn)
         let (mainPage, ownPage) = await (main, mine)
         // A newer load took over: its answer is the one that counts.
         guard !Task.isCancelled else { return }
@@ -181,8 +183,9 @@ final class InboxModel {
         }
     }
 
-    private func attempt<T>(_ work: () async throws -> T) async -> Result<T, Error>? {
-        do { return .success(try await work()) } catch { return .failure(error) }
+    private func firstPage(own: Bool, wanted: Bool) async -> Result<ConversationsPage, Error>? {
+        guard wanted else { return nil }
+        do { return .success(try await page(own: own)) } catch { return .failure(error) }
     }
 
     /** The phone has them now, read or not: the other side sees two ticks. */
