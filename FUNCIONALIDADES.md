@@ -4,7 +4,7 @@ Documentación interna de todo lo que la aplicación hace hoy, por área. Cada f
 
 Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (regla en [CLAUDE.md](CLAUDE.md)). Lo que falta y su prioridad están en [ROADMAP.md](ROADMAP.md). El detalle de autenticación, permisos y modelo de datos está en [services/api/CLAUDE.md](services/api/CLAUDE.md) y [apps/web/CLAUDE.md](apps/web/CLAUDE.md).
 
-Última actualización: 31 de diciembre de 2026.
+Última actualización: 1 de enero de 2027.
 
 **Convenciones de este documento**
 
@@ -184,6 +184,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - Quien entra con un código a su teléfono también queda con sesión de Clerk (`signInTicket` en `POST /auth/otp/verify`): se busca el usuario de Clerk que tiene ese teléfono verificado o se crea uno, así que después puede crear una organización sin otra cuenta. Si Clerk no lo permite, o ese usuario ya es otro cliente, sigue solo con la sesión de cliente, como antes.
   - Un teléfono que otro usuario de Clerk todavía tiene no se le quita a quien entra con él.
+  - En la web, al pegar un número con su indicativo (`+1 212 555 0147`) en el campo de teléfono, se elige ese país y el indicativo se quita del número. Igual al cambiar de teléfono. Si el país no está en la lista, el número queda completo.
   - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado y solo en producción (`NODE_ENV=production`); en desarrollo no se pide.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.

@@ -18,7 +18,7 @@ import { Captcha } from "./Captcha";
 import { saveCustomerSession } from "../lib/customerAuth";
 import { signInWithTicket } from "../lib/clerkTicket";
 import { friendlyError } from "../lib/errors";
-import { guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
+import { editPhone, guessPhoneCountry, internationalNumber, phoneCountries } from "../lib/phoneCountries";
 import { PhoneCountryPicker } from "./PhoneCountryPicker";
 import { ChatIcon, PhoneIcon } from "./Icons";
 import { useT } from "./I18n";
@@ -269,7 +269,11 @@ export function CustomerLogin({
             autoComplete="tel-national"
             placeholder={country === "CO" ? "300 123 4567" : undefined}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              const edited = editPhone(phone, e.target.value, country);
+              setPhone(edited.phone);
+              setCountry(edited.country);
+            }}
           />
         </div>
       </div>
