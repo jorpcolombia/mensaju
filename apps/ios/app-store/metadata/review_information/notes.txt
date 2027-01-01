@@ -1,7 +1,9 @@
 Mensaju is a messaging app: verified organizations and their customers talk in one conversation per customer. It is free for people; the app sells nothing and has no in-app purchases.
 
 HOW TO SIGN IN
-Customers sign in with their phone number and a one-time code. Since you can't receive that code, please use the review account in the sign-in fields of this page: on the first screen, use the email option and the code or steps given there.
+People sign in with their phone number and a one-time code. For this review, use the phone number and the 6-digit code in the sign-in fields of this page:
+1. Type the phone number, with the + and the country code, and tap "Send code" (WhatsApp or SMS, either works).
+2. No message is sent to this number. Type the 6-digit code and tap "Sign in".
 
 WHAT TO TRY
 1. Chats: open the conversation with the demo account, send a message, a photo or a voice message.

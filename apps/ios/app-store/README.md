@@ -57,7 +57,7 @@ Bloquean la publicación:
 2. **Entrar con Apple** (norma 4.8), porque la app ofrece entrar con Google.
 3. **Borrar la cuenta del equipo desde la app** (5.1.1): hoy solo los clientes pueden borrar sus datos.
 4. **Reportar contenido desde la app** (1.2): la web ya lo tiene; en la app solo se puede bloquear.
-5. Una cuenta de prueba para quien revisa, que entre sin un código enviado a un teléfono, con una conversación de ejemplo. Sus datos se escriben en App Store Connect, no aquí.
+5. El acceso para revisores (`REVIEW_PHONE` y `REVIEW_CODE`) activo en producción, con una conversación de ejemplo. El número y el código se escriben en App Store Connect, no aquí.
 6. Nombre, correo y teléfono de contacto para la revisión.
 7. Página de soporte con datos de contacto.
 8. Probarla en un iPhone real, también la cámara, el micrófono y el QR.
