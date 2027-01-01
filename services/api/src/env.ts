@@ -88,6 +88,11 @@ export const env = {
   androidUpdateUrl:
     process.env.ANDROID_UPDATE_URL?.trim() || "https://play.google.com/store/apps/details?id=com.mensaju.app",
 
+  // The same for iOS builds (their CFBundleVersion). Its App Store page doesn't exist yet: the site meanwhile.
+  iosMinBuild: versionCode(process.env.IOS_MIN_BUILD),
+  iosLatestBuild: versionCode(process.env.IOS_LATEST_BUILD),
+  iosUpdateUrl: process.env.IOS_UPDATE_URL?.trim() || "https://mensaju.com",
+
   /** Error tracking (lib/errorTracking.ts); unset = off. */
   sentryDsn: process.env.SENTRY_DSN?.trim() || undefined,
   /** Set by Railway on its deploys (e.g. "production"). */

@@ -131,6 +131,7 @@ const MESSAGES: [code: string, text: Text, value?: number][] = [
   ["channel_not_available", "Ahora no podemos enviar el código por ese medio. Elige otro."],
   ["verify_the_organization", "Esta cuenta es de una organización: pide la verificación para la organización."],
   ["plan_of_the_organization", "Esta cuenta usa el plan de su organización. Míralo en la organización."],
+  ["directory_of_the_organization", "Esta cuenta es de una organización: elige en el perfil de la organización si aparece en el directorio."],
   ["user_is_admin", "Esta persona administra la organización: ya tiene todos los permisos en todas sus cuentas."],
   ["contact_needs_phone_or_email", "El contacto necesita al menos un teléfono o un correo."],
   ["too_many_buttons", "Un mensaje puede tener hasta {0} botones. Usa una lista para ofrecer más opciones.", MAX_BUTTONS],

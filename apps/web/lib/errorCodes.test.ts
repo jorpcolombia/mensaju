@@ -21,7 +21,7 @@ const NOT_FOR_THE_WEB: Record<string, string> = {
   invalid_file_id: "file sent by id, API token",
   photo_of_the_owner: "/account route of API tokens",
   invalid_api_token: "API tokens",
-  app_outdated: "Android builds retired by ANDROID_MIN_VERSION_CODE",
+  app_outdated: "app builds retired by ANDROID_MIN_VERSION_CODE or IOS_MIN_BUILD",
   webhook_verification_failed: "Clerk/Atria webhooks",
   webhook_handler_failed: "Clerk/Atria webhooks",
   unauthorized: "providers' webhooks",

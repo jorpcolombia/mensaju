@@ -293,8 +293,8 @@ export const enServer = {
     "The organization isn't verified yet: its link is random.",
   "Falta el encabezado {0}.":
     "The {0} header is missing.",
-  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
-    "Only for the Android app: that version no longer works and must be updated. Your server never gets it.",
+  "Solo para las apps de Android y iPhone: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Only for the Android and iPhone apps: that version no longer works and must be updated. Your server never gets it.",
   "La foto pasa de 5 MB.":
     "The photo is over 5 MB.",
   // app/pricing/page.tsx
@@ -757,4 +757,5 @@ export const enServer = {
     "What we say about each app comes from its public information as of December 2026 and may change. Their names and trademarks belong to their owners, who have no relationship with {0}.",
   "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Too many searches of the whole inbox: up to 30 a minute.",
   "El nombre o el enlace coincide con una marca conocida o una palabra ofensiva: pídelo desde el panel, donde lo aprueba el equipo de Mensaju.": "The name or link matches a well-known brand or an offensive word: ask for it from the panel, where the Mensaju team approves it.",
+  "Encuentra una organización verificada y escríbele.": "Find a verified organization and write to it.",
 };

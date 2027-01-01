@@ -151,7 +151,8 @@ organizationsRouter.patch(
   loadOrganization({ admin: true }),
   validateBody(updateOrganizationProfileSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, websites, avatarKey, language } = req.body as UpdateOrganizationProfileRequest;
+    const { name, description, websites, avatarKey, language, inDirectory } =
+      req.body as UpdateOrganizationProfileRequest;
     const organization = req.organization!;
 
     const previousName = organization.name;
@@ -161,6 +162,7 @@ organizationsRouter.patch(
     await applyAvatarKey(organization, avatarKey);
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
+    if (inDirectory !== undefined) organization.hiddenFromDirectory = inDirectory ? undefined : true;
     if (websites !== undefined) {
       organization.websites = websites;
       organization.websiteUrl = undefined;

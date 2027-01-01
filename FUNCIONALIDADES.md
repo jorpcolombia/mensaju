@@ -27,14 +27,18 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** las mismas rutas que la web (`/auth/otp/*`, `/auth/whatsapp/*`, `/conversations`, `/messages`, `/attachments/presign`, `/stickers`, `/stickers/klipy`, `/ably/token`, `/devices/register` con plataforma `android`).
 - **Código:** `apps/android` (guía en `apps/android/CLAUDE.md`); `services/api/scripts/android-dev-session.mjs` inicia sesión en el emulador sin códigos.
 
-### Versiones de la app Android que el servidor atiende
+### Versiones de las apps que el servidor atiende
 - **Qué hace:** el servidor puede retirar versiones viejas de la app. Por debajo de la mínima, la app muestra una pantalla que solo deja actualizar (con o sin sesión); por debajo de la más reciente, un aviso que se puede cerrar en la bandeja con un botón para actualizar.
-- **Reglas:** la app manda su `versionCode` en el `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`). `ANDROID_MIN_VERSION_CODE` y `ANDROID_LATEST_VERSION_CODE` (sin definir = 0, nadie debe actualizar) y `ANDROID_UPDATE_URL` (sin definir = la página de Play Store). Las llamadas de una versión por debajo de la mínima responden `426 app_outdated` con `minVersionCode` y `updateUrl`; la web, los servidores con clave de API y las demás apps no se ven afectados. La app pregunta al abrirse y cada vez que vuelve al frente.
-- **API:** `GET /app-config` (pública, responde también a versiones retiradas) → `{ android: { minVersionCode, latestVersionCode, updateUrl } }`; error `426 app_outdated`.
-- **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`.
+- **Reglas:** la app manda su `versionCode` en el `User-Agent` (`Mensaju-Android/<versionName> (<versionCode>)`). `ANDROID_MIN_VERSION_CODE` y `ANDROID_LATEST_VERSION_CODE` (sin definir = 0, nadie debe actualizar) y `ANDROID_UPDATE_URL` (sin definir = la página de Play Store). Las llamadas de una versión por debajo de la mínima responden `426 app_outdated` con `minVersionCode` y `updateUrl`; la web y los servidores con clave de API no se ven afectados. La app de iPhone funciona igual, con su número de compilación (`Mensaju-iOS/<versión> (<compilación>)`), `IOS_MIN_BUILD`, `IOS_LATEST_BUILD` y `IOS_UPDATE_URL` (sin definir = mensaju.com, hasta que tenga página en la App Store); su `426` trae `minBuild`. La app pregunta al abrirse y cada vez que vuelve al frente.
+- **API:** `GET /app-config` (pública, responde también a versiones retiradas) → `{ android: { minVersionCode, latestVersionCode, updateUrl }, ios: { minBuild, latestBuild, updateUrl } }`; error `426 app_outdated`.
+- **Código:** `services/api/src/lib/appVersion.ts`, `routes/appConfig.ts`; `apps/android/.../data/AppVersion.kt`, `ui/Update.kt`; `apps/ios/Mensaju/Data/AppVersion.swift`, `UI/Update.swift`.
 
-### iOS
-- **Estado:** solo un esqueleto de código en `apps/ios`, congelado: no compila y está muy atrás de la API (detalle en `apps/ios/README.md`). La API ya acepta sus tokens de push (APNs).
+### App iOS (sin publicar)
+- **Qué hace:** app nativa (Swift, SwiftUI, iOS 17 o posterior) para clientes y para el equipo, que sigue a la de Android. Entrar con WhatsApp, un código por WhatsApp o SMS, el QR de la web, un código por correo o Google. Bandeja con Chats, Solicitudes y Archivadas, filtro por cuenta y búsqueda para el equipo, fijar, silenciar, archivar y marcar como no leída. Conversación con todos los tipos de mensaje, estados de entrega, "escribiendo…" y "en línea". Envía texto, fotos y videos (galería o cámara, hasta 10, con ver una vez), documentos y notas de voz; responde, reacciona, edita y borra. Escribir a una cuenta del directorio o empezar una conversación. En Ajustes, cambiar de teléfono, borrar los datos y cerrar sesión. Modo claro y oscuro según el teléfono. Español, inglés y portugués.
+- **Reglas:** las mismas de Android en tamaños, `clientId`, cola de envíos y notas de voz. Los videos se convierten a MP4 (H.264) y, como las fotos, pierden la ubicación. La sesión del cliente se guarda en el Llavero, solo en ese teléfono. Las notificaciones llegan con la app abierta; con la app cerrada necesitan push (APNs) y la cuenta de Apple Developer. Aún no envía stickers, GIFs, ubicación ni contactos (sí los muestra).
+- **Estado:** compila y sus pantallas de cliente se prueban en un simulador en GitHub Actions, contra una API de mentira. Falta probarla en un iPhone y con los servicios reales, y lo que pide la App Store (lista en `apps/ios/CLAUDE.md`).
+- **API:** las mismas rutas que Android (`/devices/register` con plataforma `ios`).
+- **Código:** `apps/ios` (guía en `apps/ios/CLAUDE.md`), `.github/workflows/ios.yml`.
 
 ### Modo claro y modo oscuro
 - **Qué hace:** la web se ve en claro u oscuro. Se elige en las opciones de la cuenta: el equipo en el menú de su usuario, «Administrar cuenta» → «Apariencia» (una página dentro de la ventana de Clerk); el cliente en «Tu cuenta» (`/account`) → «Apariencia». Opciones: Claro, Oscuro o Como el dispositivo. Hasta que la persona elige, la web se ve en claro, también en las páginas públicas. El cambio se aplica al instante sin recargar, y las pantallas de Clerk siguen el mismo tema.
@@ -184,6 +188,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Reglas:**
   - Quien entra con un código a su teléfono también queda con sesión de Clerk (`signInTicket` en `POST /auth/otp/verify`): se busca el usuario de Clerk que tiene ese teléfono verificado o se crea uno, así que después puede crear una organización sin otra cuenta. Si Clerk no lo permite, o ese usuario ya es otro cliente, sigue solo con la sesión de cliente, como antes.
   - Un teléfono que otro usuario de Clerk todavía tiene no se le quita a quien entra con él.
+  - En la web, al pegar un número con su indicativo (`+1 212 555 0147`) en el campo de teléfono, se elige ese país y el indicativo se quita del número. Igual al cambiar de teléfono. Si el país no está en la lista, el número queda completo.
   - Antes de enviar un código por SMS o WhatsApp se pide Cloudflare Turnstile, si está configurado y solo en producción (`NODE_ENV=production`); en desarrollo no se pide.
   - Los códigos por WhatsApp duran 10 minutos.
   - La sesión del cliente es un JWT firmado por nosotros.
@@ -214,8 +219,13 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/customerNotify.ts`, enviado por la cola de trabajos.
 
 ### Directorio de cuentas
-- **Qué hace:** el cliente encuentra en su bandeja las cuentas verificadas y les puede escribir primero.
-- **API:** `GET /accounts/directory`, pública, por páginas (`cursor`, `limit` hasta 500).
+- **Qué hace:** página pública con las cuentas verificadas, que se busca por nombre o descripción (sin importar tildes ni mayúsculas). Cada una abre su enlace público, donde se le escribe. La bandeja, la del cliente y la del equipo, termina en un enlace al directorio; ya no sugiere organizaciones.
+- **Quién aparece:** cada organización decide en su perfil, para todas sus cuentas, si sale en el directorio; una cuenta personal, en el suyo. Salen mientras no digan lo contrario. Quien no sale conserva el sello y su enlace.
+- **Reglas:** la visita que llega desde el directorio queda en las visitas del enlace con `utm_source=mensaju` y `utm_medium=directory`.
+- **Web:** `/directory` (`?q=` lleva la búsqueda); `/panel/organizations/[id]/profile`, `/panel/accounts/[id]`.
+- **API:** `GET /accounts/directory`, pública, por páginas (`q`, `cursor`, `limit` hasta 500); `inDirectory` en `PATCH /organizations/:id` y `PATCH /accounts/:id` (en una cuenta de organización responde `400 directory_of_the_organization`). Cada conversación dice si la cuenta está verificada (`accountVerified`).
+- **Apps:** Android y iOS usan la misma lista, así que quien se oculta tampoco sale ahí.
+- **Código:** `components/Directory.tsx`, `components/DirectoryLink.tsx`, `routes/accounts.ts`; `src/scripts/hideFromDirectory.ts` oculta cuentas por su id.
 
 ### El equipo como cliente
 - **Qué hace:** quien trabaja en una organización también ve en su bandeja las conversaciones donde es cliente de otras cuentas, una vez verificado su teléfono.

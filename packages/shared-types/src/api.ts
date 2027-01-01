@@ -79,6 +79,8 @@ export interface UpdateOrganizationProfileRequest {
   avatarKey?: string | null;
   /** null: each person's browser decides. */
   language?: Language | null;
+  /** false keeps its accounts out of the public directory; their links still work. */
+  inDirectory?: boolean;
 }
 export interface UpdateOrganizationProfileResponse {
   organization: Organization;
@@ -141,6 +143,11 @@ export interface UpdateAccountRequest {
   language?: Language | null;
   /** At most MAX_WEBSITES. */
   websites?: string[];
+  /**
+   * Individual accounts only: false keeps it out of the public directory. Those of an organization
+   * follow the organization's (400 directory_of_the_organization).
+   */
+  inDirectory?: boolean;
 }
 export interface UpdateAccountResponse {
   account: MyAccount;
@@ -461,14 +468,27 @@ export interface AndroidAppConfig {
   /** Where to update the app (its store page). */
   updateUrl: string;
 }
+/** The same for the iOS app, by its build number (`CFBundleVersion`, from its `User-Agent`). */
+export interface IosAppConfig {
+  /** Builds below this get `426 app_outdated` on every call and must update. 0 = none. */
+  minBuild: number;
+  /** Builds below this still work but are asked to update. Never below `minBuild`. */
+  latestBuild: number;
+  /** Where to update the app (its App Store page). */
+  updateUrl: string;
+}
 /** GET /app-config: public, answered to any build, also those below the minimum. */
 export interface AppConfigResponse {
   android: AndroidAppConfig;
+  ios: IosAppConfig;
 }
-/** The body of `426 app_outdated`, for a call from an Android build below the minimum. */
+/** The body of `426 app_outdated`, for a call from a build of the apps below the minimum. */
 export interface AppOutdatedResponse {
   error: "app_outdated";
-  minVersionCode: number;
+  /** The Android minimum, in answers to Android. */
+  minVersionCode?: number;
+  /** The iOS minimum, in answers to iOS. */
+  minBuild?: number;
   updateUrl: string;
 }
 
@@ -650,8 +670,13 @@ export interface AccountDirectoryEntry {
   name: string;
   description?: string;
   avatarUrl?: string;
+  /** The name in its public link (`accountLinkPath`). */
+  linkName?: string;
 }
-/** `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. */
+/**
+ * `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. `q`
+ * (at most 100 characters) leaves those with it in the name or description, whatever the case and accents.
+ */
 export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
   /** There are more: ask again with `cursor` set to this. */
@@ -661,7 +686,6 @@ export interface ListAccountDirectoryResponse {
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */
 export interface AccountLinkResponse {
   account: AccountDirectoryEntry & {
-    linkName?: string;
     verified: boolean;
     country?: string;
     timeZone?: string;

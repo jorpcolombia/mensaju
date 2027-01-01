@@ -15,7 +15,6 @@ export function CustomerThread({
   getToken,
   backHref,
   conversations,
-  isVerified,
   onChange,
 }: {
   conversationId: string;
@@ -23,7 +22,6 @@ export function CustomerThread({
   backHref: string;
   /** What the inbox has loaded, so the header shows at once. */
   conversations: Conversation[];
-  isVerified: (accountId: string) => boolean;
   /** The person accepted, blocked or reported the account: the inbox should show it. */
   onChange?: () => void;
 }) {
@@ -56,7 +54,7 @@ export function CustomerThread({
   // What this page last heard from the server knows best whether it is a request or blocked.
   const fresh = loaded?.id === conversationId ? loaded : undefined;
   const conversation = listed ? { ...listed, requestPending: fresh?.requestPending ?? listed.requestPending, blocked: fresh ? fresh.blocked : listed.blocked } : fresh;
-  const verified = conversation ? isVerified(conversation.accountId) : false;
+  const verified = Boolean(conversation?.accountVerified);
 
   return (
     <>

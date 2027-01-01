@@ -580,11 +580,12 @@ describeDb("health", () => {
   });
 });
 
-describeDb("android versions", () => {
+describeDb("app versions", () => {
   it("asks builds below the minimum to update, and still tells them where", async () => {
     const { env } = await import("../env.js");
     const saved = { ...env };
     Object.assign(env, { androidMinVersionCode: 5, androidLatestVersionCode: 7, androidUpdateUrl: "https://example.test/app" });
+    Object.assign(env, { iosMinBuild: 3, iosLatestBuild: 3, iosUpdateUrl: "https://example.test/ios" });
     try {
       const { token } = await makeOrg("approved");
       const old = "Mensaju-Android/0.1.0 (4)";
@@ -592,7 +593,10 @@ describeDb("android versions", () => {
       expect(config.status).toBe(200);
       expect(config.body).toEqual({
         android: { minVersionCode: 5, latestVersionCode: 7, updateUrl: "https://example.test/app" },
+        ios: { minBuild: 3, latestBuild: 3, updateUrl: "https://example.test/ios" },
       });
+      const iphone = await request(app).get("/conversations").set(auth(token)).set("User-Agent", "Mensaju-iOS/0.1.0 (2)");
+      expect([iphone.status, iphone.body]).toEqual([426, { error: "app_outdated", minBuild: 3, updateUrl: "https://example.test/ios" }]);
       const refused = await request(app).get("/conversations").set(auth(token)).set("User-Agent", old);
       expect(refused.status).toBe(426);
       expect(refused.body).toEqual({ error: "app_outdated", minVersionCode: 5, updateUrl: "https://example.test/app" });
@@ -2098,6 +2102,55 @@ describeDb("account directory", () => {
     expect(names).toEqual(all.accounts.map((a: { name: string }) => a.name));
     expect(names).toEqual(["Alfa support", "Bravo support", "Charlie support", "Delta support"]);
     expect((await request(app).get("/accounts/directory?cursor=nope")).status).toBe(400);
+  });
+
+  it("finds accounts by name or description, whatever the accents", async () => {
+    await makeOrg("approved", "Clínica Norte");
+    const bakery = await makeOrg("approved", "Trigo");
+    await db.Account.updateOne({ _id: bakery.account._id }, { description: "Panadería (artesanal)" });
+    const find = async (q: string) =>
+      (await request(app).get("/accounts/directory").query({ q })).body.accounts.map((a: { name: string }) => a.name);
+    expect(await find("clinica")).toEqual(["Clínica Norte support"]);
+    expect(await find("PANADERIA (")).toEqual(["Trigo support"]);
+    expect(await find(".*")).toEqual([]);
+    expect(await find(" ")).toHaveLength(2);
+  });
+
+  it("leaves out the organizations and personal accounts that chose so, which stay verified", async () => {
+    const names = async () =>
+      (await request(app).get("/accounts/directory")).body.accounts.map((a: { name: string }) => a.name);
+    await makeOrg("approved", "Open");
+    const shy = await makeOrg("approved", "Shy");
+    const solo = await db.Account.create({
+      ownerType: "individual",
+      ownerUserId: shy.user._id,
+      name: "Solo",
+      approvalStatus: "approved",
+    });
+    expect(await names()).toEqual(["Open support", "Shy support", "Solo"]);
+
+    const patch = (path: string, inDirectory: boolean) =>
+      request(app).patch(path).set(auth(shy.token)).send({ inDirectory });
+    const hidden = await patch(`/organizations/${shy.org._id}`, false);
+    expect(hidden.status).toBe(200);
+    expect(hidden.body.organization.inDirectory).toBe(false);
+    expect((await patch(`/accounts/${solo._id}`, false)).body.account.inDirectory).toBe(false);
+    expect(await names()).toEqual(["Open support"]);
+    expect((await request(app).get(`/accounts/link/${shy.account._id}`)).body.account.verified).toBe(true);
+
+    // An organization decides for all its accounts.
+    const own = await patch(`/accounts/${shy.account._id}`, true);
+    expect(own.status).toBe(400);
+    expect(own.body.error).toBe("directory_of_the_organization");
+
+    // Customers still see the seal in their conversations.
+    await outreach(shy.token);
+    const token = await customerTokenFor("cust@example.com");
+    const inbox = await request(app).get("/conversations").set(auth(token));
+    expect(inbox.body.conversations[0].accountVerified).toBe(true);
+
+    await patch(`/organizations/${shy.org._id}`, true);
+    expect(await names()).toEqual(["Open support", "Shy support"]);
   });
 
   it("lets a customer start a conversation with an account, but not a blocked one", async () => {

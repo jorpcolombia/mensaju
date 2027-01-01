@@ -352,12 +352,18 @@ export const pt: Record<ClientText, string> = {
   "Puedes pedir otro en {0} segundos.": "Você pode pedir outro em {0} segundos.",
   "Enviar otro código": "Enviar outro código",
   "Aquí llegan tus mensajes": "Suas mensagens chegam aqui",
-  "Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.": "Quando uma organização escrever para você, você verá aqui. Você também pode escrever para uma: escolha abaixo.",
-  "Cuando una organización te escriba, lo verás aquí y te avisaremos.": "Quando uma organização escrever para você, você verá aqui e vamos te avisar.",
-  "¿A quién quieres escribirle?": "Para quem você quer escrever?",
-  "Toca una organización para empezar a chatear.": "Toque em uma organização para começar a conversar.",
+  "Cuando una organización te escriba, lo verás aquí. También puedes buscar una en el directorio y escribirle tú.": "Quando uma organização escrever para você, você verá aqui. Você também pode buscar uma no diretório e escrever para ela.",
+  // app/directory and where to appear in it
+  "Directorio de organizaciones": "Diretório de organizações",
+  "Busca a quién escribirle": "Encontre para quem escrever",
+  "No pudimos cargar el directorio. Recarga la página.": "Não conseguimos carregar o diretório. Recarregue a página.",
+  "No encontramos ninguna con «{0}».": "Não encontramos nenhuma com “{0}”.",
+  "Todavía no hay nadie en el directorio.": "Ainda não há ninguém no diretório.",
+  "Mostrar la organización en el directorio": "Mostrar a organização no diretório",
+  "Mostrar la cuenta en el directorio": "Mostrar a conta no diretório",
+  "Cualquiera puede buscar y escribir a las verificadas. Si no apareces, tu enlace sigue funcionando.": "Qualquer pessoa pode encontrar as verificadas e escrever para elas. Se você não aparecer, seu link continua funcionando.",
+  "Esta cuenta es de una organización: elige en el perfil de la organización si aparece en el directorio.": "Esta conta é de uma organização: escolha no perfil da organização se ela aparece no diretório.",
   "Buscar una organización": "Buscar uma organização",
-  "No encontramos ninguna con ese nombre.": "Não encontramos nenhuma com esse nome.",
   "Entrar con Google o correo": "Entrar com Google ou e-mail",
   "¿Prefieres no esperar un código?": "Prefere não esperar um código?",
   "Entra escribiendo por WhatsApp": "Entre escrevendo pelo WhatsApp",
@@ -422,7 +428,6 @@ export const pt: Record<ClientText, string> = {
   "No hay conversaciones archivadas.": "Não há conversas arquivadas.",
   "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
     "Você ainda não tem conversas. Quando uma organização escrever para você, ela aparecerá aqui.",
-  "Escríbele a alguien más": "Escreva para mais alguém",
   // components/EmptyThread.tsx
   "Elige una conversación": "Escolha uma conversa",
   // components/AudioPlayer.tsx
@@ -906,8 +911,8 @@ export const pt: Record<ClientText, string> = {
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
     "Até que a verifiquemos, pode enviar 20 mensagens por hora e não aparece no diretório dos clientes.",
-  "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.":
-    "Tem o selo, aparece no diretório dos clientes e envia mensagens sem limite por hora.",
+  "Tiene el sello, puede aparecer en el directorio de los clientes y envía mensajes sin límite por hora.":
+    "Tem o selo, pode aparecer no diretório dos clientes e envia mensagens sem limite por hora.",
   "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.":
     "Não foi aprovada. Corrija o que a nota diz e peça outra análise.",
   "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.":

@@ -4,6 +4,7 @@ import type { Request } from "express";
 import { Types, type HydratedDocument } from "mongoose";
 import type { z } from "zod";
 import { isStaff } from "../middleware/requester.js";
+import { getApprovalStatuses } from "./accessControl.js";
 import { accountAvatars } from "./avatars.js";
 import { staffAccountIds } from "./conversationAccess.js";
 import { listPreferences, type Preference } from "./conversationPreferences.js";
@@ -58,7 +59,7 @@ export async function presentConversations(
   const accountIds = [...new Set(conversations.map((c) => String(c.accountId)))];
   const shown = new Set(conversations.map((c) => String(c._id)));
   const markedFrom = preferences.filter((p) => p.unreadFrom && shown.has(String(p.conversationId)));
-  const [counts, [accounts, avatars], last, fromCounts] = await Promise.all([
+  const [counts, [accounts, avatars, statuses], last, fromCounts] = await Promise.all([
     // Unread = messages from the other party that the requester has not read.
     Message.aggregate<{ _id: unknown; count: number }>([
       {
@@ -72,7 +73,10 @@ export async function presentConversations(
       },
       { $group: { _id: "$conversationId", count: { $sum: 1 } } },
     ]),
-    Account.find({ _id: { $in: accountIds } }).then(async (accounts) => [accounts, await accountAvatars(accounts)] as const),
+    Account.find({ _id: { $in: accountIds } }).then(
+      async (accounts) =>
+        [accounts, ...(await Promise.all([accountAvatars(accounts), getApprovalStatuses(accounts)]))] as const,
+    ),
     Message.find({
       _id: { $in: conversations.flatMap((c) => c.lastMessageId ?? []) },
       deletedAt: { $exists: false },
@@ -97,6 +101,7 @@ export async function presentConversations(
   }
   const accountById = new Map(accounts.map((a) => [String(a._id), a]));
   const avatarById = new Map(accounts.map((a, i) => [String(a._id), avatars[i]!.url]));
+  const verified = new Set(accounts.filter((_, i) => statuses[i] === "approved").map((a) => String(a._id)));
   const lastById = new Map(last.map((m) => [String(m.conversationId), m]));
   const preferenceById = new Map(preferences.map((p) => [String(p.conversationId), p]));
   // Teams see the name each customer gave and when they were last here, unless they hide it.
@@ -118,6 +123,7 @@ export async function presentConversations(
     customerLastSeenAt: staff ? lastSeen(String(c.customerId)) : undefined,
     accountName: accountById.get(String(c.accountId))?.name,
     accountAvatarUrl: avatarById.get(String(c.accountId)),
+    accountVerified: verified.has(String(c.accountId)),
     customerName: staff ? c.customerName : undefined,
     customerProfileName: staff ? customerById.get(String(c.customerId))?.displayName : undefined,
     customerPhone: staff ? c.customerPhone : undefined,

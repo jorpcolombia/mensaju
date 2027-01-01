@@ -1,11 +1,8 @@
 "use client";
 
 import type {
-  AccountDirectoryEntry,
   Conversation,
-  ListAccountDirectoryResponse,
   ListConversationsResponse,
-  StartConversationResponse,
   UpdateConversationPreferencesRequest,
 } from "@messages/shared-types";
 import Link from "next/link";
@@ -20,7 +17,7 @@ import { unreadTotal, useInboxEvents } from "../lib/inboxEvents";
 import { useUnreadBadge } from "../lib/notifications";
 import { Brand } from "./Brand";
 import { ArchiveToggle, ConversationRow } from "./ConversationRow";
-import { Directory } from "./Directory";
+import { DirectoryLink } from "./DirectoryLink";
 import { InboxTabs, type InboxTab } from "./InboxTabs";
 import { ChatIcon } from "./Icons";
 import { NotificationPrompt } from "./NotificationPrompt";
@@ -33,7 +30,7 @@ const isTheirs = (pathname: string) => pathname === "/conversations" || pathname
 
 /**
  * The inbox of someone who entered with their phone alone, at the same address as everyone's: their
- * threads and the directory on the left, the open thread on the right.
+ * threads and a link to the directory on the left, the open thread on the right.
  */
 export function CustomerInbox({ children }: { children: ReactNode }) {
   const t = useT();
@@ -42,7 +39,6 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
   const { id: activeId } = useParams<{ id?: string }>();
   const { session, ready, getToken, signOut } = useCustomerSession();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [directory, setDirectory] = useState<AccountDirectoryEntry[]>([]);
   const [archived, setArchived] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
   const [tab, setTab] = useState<InboxTab>("chats");
@@ -93,9 +89,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         await refresh();
-        const dir = await apiFetch<ListAccountDirectoryResponse>("/accounts/directory", await getToken());
         if (stale) return;
-        setDirectory(dir.accounts);
         setLoaded(true);
       } catch (err) {
         if (stale) return;
@@ -148,27 +142,9 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
     }
   }
 
-  async function startConversation(accountId: string) {
-    setError(null);
-    try {
-      const { conversation } = await apiFetch<StartConversationResponse>("/conversations", await getToken(), {
-        method: "POST",
-        body: JSON.stringify({ accountId }),
-      });
-      router.push(receivedHref(conversation.id));
-    } catch (err) {
-      setError(friendlyError(t, err, t("No pudimos abrir la conversación. Inténtalo de nuevo.")));
-    }
-  }
-
   if (!ready || !session || session.clerk) return <p className="hilo-vacio">{t("Cargando…")}</p>;
 
-  const verifiedIds = new Set(directory.map((a) => a.id));
-  const isVerified = (accountId: string) => verifiedIds.has(accountId);
-  const talkingTo = new Set([...conversations, ...requests].map((c) => c.accountId));
-  // With the archived ones or the requests on screen it is not known who else they talk to.
   const showingRequests = tab === "requests" && !archived;
-  const others = archived || showingRequests ? [] : directory.filter((a) => !talkingTo.has(a.id));
   const shown = showingRequests ? requests : conversations;
   const firstTime = loaded && !archived && !showingRequests && shown.length === 0;
 
@@ -220,9 +196,7 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
               <ChatIcon />
               <h2>{t("Aquí llegan tus mensajes")}</h2>
               <p className="muted">
-                {others.length > 0
-                  ? t("Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.")
-                  : t("Cuando una organización te escriba, lo verás aquí y te avisaremos.")}
+                {t("Cuando una organización te escriba, lo verás aquí. También puedes buscar una en el directorio y escribirle tú.")}
               </p>
             </div>
           )}
@@ -235,17 +209,13 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
                 href={receivedHref(c.id)}
                 title={c.accountName ?? t("Organización")}
                 avatarUrl={c.accountAvatarUrl}
-                verified={isVerified(c.accountId)}
+                verified={c.accountVerified}
                 active={c.id === activeId}
                 onPreference={(change) => void changePreference(c.id, change)}
               />
             ))}
           </ul>
-          <Directory
-            accounts={others}
-            firstTime={firstTime}
-            onStart={(accountId) => void startConversation(accountId)}
-          />
+          {!archived && !showingRequests && <DirectoryLink />}
           {/* Organizations need a user of their own, with Google or an email. */}
           <p className="muted nota-bandeja">
             {t.rich(
@@ -260,7 +230,6 @@ export function CustomerInbox({ children }: { children: ReactNode }) {
               status: "ready",
               conversations: [...conversations, ...requests],
               getToken,
-              isVerified,
               refresh: () => void refresh().catch(() => {}),
             }}
           >

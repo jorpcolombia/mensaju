@@ -1277,7 +1277,7 @@ function fromMensaju(rawBody, header, secret) {
             [
               "426 app_outdated",
               t(
-                "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
+                "Solo para las apps de Android y iPhone: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.",
               ),
             ],
             [

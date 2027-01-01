@@ -353,12 +353,18 @@ export const en = {
   "Puedes pedir otro en {0} segundos.": "You can ask for another in {0} seconds.",
   "Enviar otro código": "Send another code",
   "Aquí llegan tus mensajes": "Your messages arrive here",
-  "Cuando una organización te escriba, lo verás aquí. También puedes escribirle tú: elige una abajo.": "When an organization writes to you, you'll see it here. You can also write to one yourself: pick one below.",
-  "Cuando una organización te escriba, lo verás aquí y te avisaremos.": "When an organization writes to you, you'll see it here and we'll let you know.",
-  "¿A quién quieres escribirle?": "Who do you want to write to?",
-  "Toca una organización para empezar a chatear.": "Tap an organization to start chatting.",
+  "Cuando una organización te escriba, lo verás aquí. También puedes buscar una en el directorio y escribirle tú.": "When an organization writes to you, you'll see it here. You can also find one in the directory and write to it yourself.",
+  // app/directory and where to appear in it
+  "Directorio de organizaciones": "Organization directory",
+  "Busca a quién escribirle": "Find someone to write to",
+  "No pudimos cargar el directorio. Recarga la página.": "We couldn't load the directory. Reload the page.",
+  "No encontramos ninguna con «{0}».": "We found none with “{0}”.",
+  "Todavía no hay nadie en el directorio.": "There's no one in the directory yet.",
+  "Mostrar la organización en el directorio": "Show the organization in the directory",
+  "Mostrar la cuenta en el directorio": "Show the account in the directory",
+  "Cualquiera puede buscar y escribir a las verificadas. Si no apareces, tu enlace sigue funcionando.": "Anyone can find and write to verified ones. If you're not in it, your link still works.",
+  "Esta cuenta es de una organización: elige en el perfil de la organización si aparece en el directorio.": "This account belongs to an organization: choose in the organization's profile whether it shows in the directory.",
   "Buscar una organización": "Search for an organization",
-  "No encontramos ninguna con ese nombre.": "We found none with that name.",
   "Entrar con Google o correo": "Sign in with Google or email",
   "¿Prefieres no esperar un código?": "Rather not wait for a code?",
   "Entra escribiendo por WhatsApp": "Sign in by writing on WhatsApp",
@@ -421,7 +427,6 @@ export const en = {
   "No hay conversaciones archivadas.": "There are no archived conversations.",
   "Aún no tienes conversaciones. Cuando una organización te escriba, aparecerá aquí.":
     "You don't have any conversations yet. When an organization writes to you, it will show up here.",
-  "Escríbele a alguien más": "Write to someone else",
   // components/EmptyThread.tsx
   "Elige una conversación": "Choose a conversation",
   // components/AudioPlayer.tsx
@@ -902,8 +907,8 @@ export const en = {
   // components/VerificationCard.tsx
   "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.":
     "Until we verify it, it can send 20 messages per hour and doesn't appear in the customers' directory.",
-  "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.":
-    "It has the badge, appears in the customers' directory and sends messages with no hourly limit.",
+  "Tiene el sello, puede aparecer en el directorio de los clientes y envía mensajes sin límite por hora.":
+    "It has the badge, can appear in the customers' directory and sends messages with no hourly limit.",
   "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.":
     "We didn't approve it. Fix what the note says and ask for another review.",
   "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.":

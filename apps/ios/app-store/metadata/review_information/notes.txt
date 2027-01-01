@@ -1,0 +1,23 @@
+Mensaju is a messaging app: verified organizations and their customers talk in one conversation per customer. It is free for people; the app sells nothing and has no in-app purchases.
+
+HOW TO SIGN IN
+People sign in with their phone number and a one-time code. For this review, use the phone number and the 6-digit code in the sign-in fields of this page:
+1. Type the phone number, with the + and the country code, and tap "Send code" (WhatsApp or SMS, either works).
+2. No message is sent to this number. Type the 6-digit code and tap "Sign in".
+
+WHAT TO TRY
+1. Chats: open the conversation with Mensaju, send a message, a photo or a voice message.
+2. Requests: when an account writes first, its conversation waits there until the person accepts or blocks it. The list is empty in this demo.
+3. Settings: change the phone number, read the data policy, delete your data (customers), sign out.
+
+USER-GENERATED CONTENT
+- First contact from any account is a request, which the person can accept or block.
+- A person can block an account at any time; it can no longer write to them.
+- Organizations are reviewed by a person before they are verified; only verified accounts are listed in the directory, and unverified ones have sending limits.
+- Our terms forbid abusive content: https://mensaju.com/terms. Contact: datos@mensaju.com.
+
+PERMISSIONS
+- Camera: to take photos and videos to send, and to scan the sign-in QR code shown on our website.
+- Microphone: to record voice messages and the sound of videos.
+
+The app uses only standard HTTPS encryption.

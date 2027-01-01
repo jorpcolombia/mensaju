@@ -289,8 +289,8 @@ export const ptServer: Record<ServerText, string> = {
     "A organização ainda não está verificada: seu link é aleatório.",
   "Falta el encabezado {0}.":
     "Falta o cabeçalho {0}.",
-  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
-    "Só para o app de Android: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
+  "Solo para las apps de Android y iPhone: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Só para os apps de Android e iPhone: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
   "La foto pasa de 5 MB.":
     "A foto passa de 5 MB.",
   // app/pricing/page.tsx
@@ -755,4 +755,5 @@ export const ptServer: Record<ServerText, string> = {
     "O que dizemos de cada aplicativo vem das informações públicas dele em dezembro de 2026 e pode mudar. Os nomes e marcas pertencem aos seus donos, que não têm relação com o {0}.",
   "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Buscas demais em toda a caixa de entrada: até 30 por minuto.",
   "El nombre o el enlace coincide con una marca conocida o una palabra ofensiva: pídelo desde el panel, donde lo aprueba el equipo de Mensaju.": "O nome ou o link coincide com uma marca conhecida ou uma palavra ofensiva: peça pelo painel, onde a equipe do Mensaju o aprova.",
+  "Encuentra una organización verificada y escríbele.": "Encontre uma organização verificada e escreva para ela.",
 };

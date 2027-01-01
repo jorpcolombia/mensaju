@@ -24,6 +24,7 @@ export default function AccountProfilePage() {
   const [country, setCountry] = useState(account.country ?? null);
   const [timeZone, setTimeZone] = useState(account.timeZone ?? null);
   const [language, setLanguage] = useState(account.language ?? null);
+  const [inDirectory, setInDirectory] = useState(account.inDirectory ?? true);
   const [websites, setWebsites] = useState(account.websites);
   const countries = useMemo(() => countryOptions(t), [t]);
   const timeZones = useMemo(() => timeZoneOptions(t, country), [t, country]);
@@ -72,6 +73,8 @@ export default function AccountProfilePage() {
                   country,
                   timeZone,
                   language,
+                  // Those of an organization follow the organization's.
+                  inDirectory: personal ? inDirectory : undefined,
                   websites: filledWebsites(websites),
                 }),
               t("Perfil guardado."),
@@ -115,6 +118,18 @@ export default function AccountProfilePage() {
             onChange={(next) => setLanguage(next as Language | null)}
           />
           <WebsitesField value={websites} onChange={setWebsites} />
+          {personal && (
+            <label className="opcion">
+              <input type="checkbox" checked={inDirectory} onChange={(e) => setInDirectory(e.target.checked)} />
+              <span>
+                {t("Mostrar la cuenta en el directorio")}
+                <small className="muted">
+                  {" "}
+                  {t("Cualquiera puede buscar y escribir a las verificadas. Si no apareces, tu enlace sigue funcionando.")}
+                </small>
+              </span>
+            </label>
+          )}
           <div>
             <button className="btn primary" disabled={!name.trim()}>
               {t("Guardar perfil")}

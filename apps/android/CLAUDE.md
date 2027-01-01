@@ -16,6 +16,7 @@ $env:TEMP="C:\Android\tmp"; $env:TMP="C:\Android\tmp"; $env:JAVA_HOME="C:\Progra
 .\gradlew.bat assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 .\gradlew.bat installDebug      # onto the running emulator or a phone with USB debugging
 .\gradlew.bat assembleRelease   # app/build/outputs/apk/release/app-release.apk
+.\gradlew.bat bundleRelease     # app/build/outputs/bundle/release/app-release.aab, what Google Play takes
 ```
 
 ```powershell

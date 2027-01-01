@@ -17,6 +17,7 @@ export default function OrganizationProfilePage() {
   const [name, setName] = useState(organization.name);
   const [description, setDescription] = useState(organization.description ?? "");
   const [websites, setWebsites] = useState(organization.websites);
+  const [inDirectory, setInDirectory] = useState(organization.inDirectory);
   const [language, setLanguage] = useState(organization.language ?? null);
 
   return (
@@ -46,6 +47,7 @@ export default function OrganizationProfilePage() {
                   name,
                   description,
                   language,
+                  inDirectory,
                   websites: filledWebsites(websites),
                 }),
               t("Perfil guardado."),
@@ -78,6 +80,16 @@ export default function OrganizationProfilePage() {
             onChange={(next) => setLanguage(next as Language | null)}
           />
           <WebsitesField value={websites} onChange={setWebsites} />
+          <label className="opcion">
+            <input type="checkbox" checked={inDirectory} onChange={(e) => setInDirectory(e.target.checked)} />
+            <span>
+              {t("Mostrar la organización en el directorio")}
+              <small className="muted">
+                {" "}
+                {t("Cualquiera puede buscar y escribir a las verificadas. Si no apareces, tu enlace sigue funcionando.")}
+              </small>
+            </span>
+          </label>
           <div>
             <button className="btn primary" disabled={!name.trim()}>
               {t("Guardar perfil")}

@@ -33,6 +33,9 @@ export function SiteFooter() {
               <Link href="/pricing">{t("Precios")}</Link>
             </li>
             <li>
+              <Link href="/directory">{t("Directorio de organizaciones")}</Link>
+            </li>
+            <li>
               <Link href="/docs">{t("Documentación de la API")}</Link>
             </li>
           </ul>

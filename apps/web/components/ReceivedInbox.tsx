@@ -13,8 +13,6 @@ export interface ReceivedInbox {
   /** Chats and requests: whichever the open thread is. */
   conversations: Conversation[];
   getToken: () => Promise<string | null>;
-  /** The public directory only lists verified accounts, so being in it earns the seal. */
-  isVerified: (accountId: string) => boolean;
   /** They accepted, blocked or reported an account that writes to them. */
   refresh: () => void;
 }
@@ -23,7 +21,6 @@ export const ReceivedContext = createContext<ReceivedInbox>({
   status: "loading",
   conversations: [],
   getToken: async () => null,
-  isVerified: () => false,
   refresh: () => {},
 });
 export const useReceivedInbox = () => useContext(ReceivedContext);

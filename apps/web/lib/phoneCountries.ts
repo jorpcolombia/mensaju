@@ -56,3 +56,30 @@ export function internationalNumber(typed: string, country: string): string | nu
   if (digits.startsWith(callingCode) && digits.length >= callingCode.length + 10) return `+${digits}`;
   return `+${callingCode}${digits.replace(/^0+/, "")}`;
 }
+
+/**
+ * What the phone field holds after an edit. A number pasted or filled in by the browser with its
+ * country ("+1 212 555 0147") chooses that country and leaves the rest, as the code is already shown
+ * beside the field. One typed by hand, or from a country not offered, stays as it is.
+ */
+export function editPhone(previous: string, typed: string, country: string): { phone: string; country: string } {
+  const unchanged = { phone: typed, country };
+  // A key press changes one character; a paste may also replace a number as long as the new one.
+  let start = 0;
+  while (start < previous.length && previous[start] === typed[start]) start++;
+  let end = 0;
+  while (end < previous.length - start && end < typed.length - start && previous.at(-1 - end) === typed.at(-1 - end)) end++;
+  if (typed.length - start - end < 2) return unchanged;
+  const number = internationalNumber(typed, country);
+  if (!number) return unchanged;
+  // Several countries share +1: the one already chosen wins, then the United States.
+  const found = [country, "US", ...Object.keys(CALLING_CODES)].find((code) => {
+    const callingCode = CALLING_CODES[code];
+    return callingCode && number.startsWith(`+${callingCode}`);
+  });
+  if (!found) return unchanged;
+  const code = CALLING_CODES[found]!.split("").join("\\D*");
+  const rest = typed.trim().replace(new RegExp(`^\\D*(?:00\\D*)?${code}[\\s.)-]*`), "");
+  // Only when it is still the same number: an Italian landline, say, needs the 0 that would be lost.
+  return internationalNumber(rest, found) === number ? { phone: rest, country: found } : unchanged;
+}

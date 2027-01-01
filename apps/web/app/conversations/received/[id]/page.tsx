@@ -10,7 +10,7 @@ import { PHONE_HREF, useReceivedInbox } from "../../../../components/ReceivedInb
 export default function ReceivedThreadPage() {
   const t = useT();
   const { id: conversationId } = useParams<{ id: string }>();
-  const { status, conversations, getToken, isVerified, refresh } = useReceivedInbox();
+  const { status, conversations, getToken, refresh } = useReceivedInbox();
   if (status === "loading") return <p className="hilo-vacio">{t("Cargando…")}</p>;
   if (status === "needsPhone") {
     return (
@@ -28,7 +28,6 @@ export default function ReceivedThreadPage() {
       getToken={getToken}
       backHref="/conversations"
       conversations={conversations}
-      isVerified={isVerified}
       onChange={refresh}
     />
   );
