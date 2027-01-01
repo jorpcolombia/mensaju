@@ -4,7 +4,7 @@ import VisionKit
 
 /** The secret in a QR of ours: what follows `#` in `<site>/qr#<secret>`. */
 func qrSecret(_ raw: String) -> String? {
-    guard let match = raw.trimmingCharacters(in: .whitespacesAndNewlines).wholeMatch(of: #/https?://[^/#?]+/qr#([A-Za-z0-9_-]{43})/#) else { return nil }
+    guard let match = raw.trimmingCharacters(in: .whitespacesAndNewlines).wholeMatch(of: #/https?://[^#?/]+/qr#([A-Za-z0-9_-]{43})/#) else { return nil }
     return String(match.1)
 }
 
