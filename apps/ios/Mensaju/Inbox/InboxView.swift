@@ -71,6 +71,7 @@ struct InboxView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .background(Color.fondo)
         .refreshable { await model.refresh() }
     }
 
