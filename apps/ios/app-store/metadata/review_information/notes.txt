@@ -6,8 +6,8 @@ People sign in with their phone number and a one-time code. For this review, use
 2. No message is sent to this number. Type the 6-digit code and tap "Sign in".
 
 WHAT TO TRY
-1. Chats: open the conversation with the demo account, send a message, a photo or a voice message.
-2. Requests: an account that writes for the first time waits there until the person accepts or blocks it.
+1. Chats: open the conversation with Mensaju, send a message, a photo or a voice message.
+2. Requests: when an account writes first, its conversation waits there until the person accepts or blocks it. The list is empty in this demo.
 3. Settings: change the phone number, read the data policy, delete your data (customers), sign out.
 
 USER-GENERATED CONTENT
