@@ -7,7 +7,7 @@ import Foundation
  */
 @MainActor
 final class VoiceRecorder {
-    static let mimeType = "audio/mp4"
+    nonisolated static let mimeType = "audio/mp4"
     static let sampleMs = 80
     private static let minMs = 500
     private nonisolated static let maxLevels = 64

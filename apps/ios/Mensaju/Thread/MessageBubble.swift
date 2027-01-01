@@ -19,7 +19,7 @@ struct MessageBubble: View {
 
     var body: some View {
         VStack(alignment: mine ? .trailing : .leading, spacing: 2) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: isShort ? .trailing : .leading, spacing: 4) {
                 if deleted { Text(L("message_deleted")).italic().foregroundStyle(Color.gris) } else { content }
                 footer
             }

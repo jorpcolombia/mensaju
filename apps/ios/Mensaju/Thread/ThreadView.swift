@@ -117,6 +117,7 @@ struct ThreadView: View {
             }
             .scaleEffect(y: -1)
             .scrollIndicators(.hidden)
+            .plainEdges()
             .scrollDismissesKeyboard(.immediately)
             .overlay { if model.loading, model.messages.isEmpty { ProgressView() } }
             .onChange(of: model.pending.count) { old, new in
@@ -175,6 +176,13 @@ struct ThreadView: View {
             }
         }
         .padding(14).background(Color.fondo)
+    }
+}
+
+extension View {
+    /** iOS 26 blurs a list under the bars; on one drawn upside down, the blur covers all of it. */
+    @ViewBuilder fileprivate func plainEdges() -> some View {
+        if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .all) } else { self }
     }
 }
 

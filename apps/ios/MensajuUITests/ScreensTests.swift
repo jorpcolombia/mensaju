@@ -70,7 +70,9 @@ final class ScreensTests: XCTestCase {
         wait(app.staticTexts["Paso a las cinco"], "el mensaje enviado")
         picture("05-enviado")
 
-        app.staticTexts["Paso a las cinco"].press(forDuration: 1)
+        let sent = app.staticTexts["Paso a las cinco"]
+        print("XCT sent message at \(sent.frame), hittable \(sent.isHittable)")
+        sent.press(forDuration: 1.5)
         wait(app.buttons["Responder"], "las acciones del mensaje")
         picture("06-acciones")
         app.buttons["Responder"].tap()
@@ -84,6 +86,7 @@ final class ScreensTests: XCTestCase {
 
     func testRequestsInTheDark() {
         XCUIDevice.shared.appearance = .dark
+        sleep(3) // The simulator takes a moment to change.
         defer { XCUIDevice.shared.appearance = .light }
         launch(["-devCustomerToken", "demo"])
         allowNotifications()
