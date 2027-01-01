@@ -49,7 +49,7 @@ importers:
         version: 4.29.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/nextjs':
         specifier: ^7.15.0
-        version: 7.15.0(next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 7.15.0(next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@messages/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -58,7 +58,7 @@ importers:
         version: 18.0.0(emojibase@18.0.0)
       next:
         specifier: ^15.5.31
-        version: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -73,8 +73,8 @@ importers:
         version: 9.3.28
     devDependencies:
       '@types/node':
-        specifier: ^22.7.5
-        version: 22.20.1
+        specifier: ^26.6.12
+        version: 26.6.12
       '@types/qrcode':
         specifier: ^1.5.6
         version: 1.5.6
@@ -89,7 +89,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@22.20.1)(vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5))
+        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5))
 
   packages/db:
     dependencies:
@@ -113,8 +113,8 @@ importers:
         specifier: ^1.66.0
         version: 1.66.0
       '@types/node':
-        specifier: ^22.7.5
-        version: 22.20.1
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -122,8 +122,8 @@ importers:
   packages/shared-types:
     devDependencies:
       '@types/node':
-        specifier: ^22.7.5
-        version: 22.20.1
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -186,7 +186,7 @@ importers:
         version: 9.13.6
       next:
         specifier: ^15.5.31
-        version: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       pino:
         specifier: ^10.3.1
         version: 10.3.1
@@ -204,7 +204,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       sharp:
         specifier: 0.35.6
-        version: 0.35.6(@types/node@22.20.1)
+        version: 0.35.6(@types/node@26.6.12)
       svix:
         specifier: ^2.8.0
         version: 2.8.0
@@ -228,8 +228,8 @@ importers:
         specifier: ^9.0.7
         version: 9.0.10
       '@types/node':
-        specifier: ^22.7.5
-        version: 22.20.1
+        specifier: ^26.6.12
+        version: 26.6.12
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
@@ -250,7 +250,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@22.20.1)(vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5))
+        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5))
 
 packages:
 
@@ -1464,8 +1464,8 @@ packages:
   '@types/ms@2.1.0':
     resolution: {integrity: sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA==}
 
-  '@types/node@22.20.1':
-    resolution: {integrity: sha512-EANqOCF9QFyra+4pfxUcX9STKJpCLjMbObVzljIJomAWSnuSIEAvyzEU53GaajbXJEgdh0iEcPL+DGvpUd4k1Q==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
@@ -3551,8 +3551,8 @@ packages:
     resolution: {integrity: sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw==}
     engines: {node: '>= 0.4'}
 
-  undici-types@6.21.0:
-    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   unpipe@1.0.0:
     resolution: {integrity: sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ==}
@@ -4076,13 +4076,13 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@clerk/nextjs@7.15.0(next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@clerk/nextjs@7.15.0(next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@clerk/backend': 3.39.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/mosaic': 0.21.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/react': 6.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/shared': 4.53.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       server-only: 0.0.1
@@ -4765,13 +4765,13 @@ snapshots:
   '@types/body-parser@1.19.6':
     dependencies:
       '@types/connect': 3.4.38
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/cacheable-request@6.0.3':
     dependencies:
       '@types/http-cache-semantics': 4.2.0
       '@types/keyv': 3.1.4
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
       '@types/responselike': 1.0.3
 
   '@types/chai@5.2.3':
@@ -4781,13 +4781,13 @@ snapshots:
 
   '@types/connect@3.4.38':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/cookiejar@2.1.5': {}
 
   '@types/cors@2.8.19':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/deep-eql@4.0.2': {}
 
@@ -4797,7 +4797,7 @@ snapshots:
 
   '@types/express-serve-static-core@4.19.9':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
       '@types/qs': 6.15.1
       '@types/range-parser': 1.2.7
       '@types/send': 1.2.1
@@ -4818,11 +4818,11 @@ snapshots:
   '@types/jsonwebtoken@9.0.10':
     dependencies:
       '@types/ms': 2.1.0
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/keyv@3.1.4':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/methods@1.1.4': {}
 
@@ -4830,13 +4830,13 @@ snapshots:
 
   '@types/ms@2.1.0': {}
 
-  '@types/node@22.20.1':
+  '@types/node@26.6.12':
     dependencies:
-      undici-types: 6.21.0
+      undici-types: 8.9.0
 
   '@types/qrcode@1.5.6':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/qs@6.15.1': {}
 
@@ -4852,28 +4852,28 @@ snapshots:
 
   '@types/responselike@1.0.3':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/send@0.17.6':
     dependencies:
       '@types/mime': 1.3.5
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/send@1.2.1':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/serve-static@1.15.10':
     dependencies:
       '@types/http-errors': 2.0.5
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
       '@types/send': 0.17.6
 
   '@types/superagent@8.1.11':
     dependencies:
       '@types/cookiejar': 2.1.5
       '@types/methods': 1.1.4
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
       form-data: 4.0.6
 
   '@types/supertest@7.2.1':
@@ -4883,7 +4883,7 @@ snapshots:
 
   '@types/web-push@3.6.4':
     dependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   '@types/webidl-conversions@7.0.3': {}
 
@@ -4991,13 +4991,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.10(vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5))':
+  '@vitest/mocker@4.1.10(vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5))':
     dependencies:
       '@vitest/spy': 4.1.10
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5)
+      vite: 8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5)
 
   '@vitest/pretty-format@4.1.10':
     dependencies:
@@ -6435,7 +6435,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@15.5.31(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 15.5.31
       '@swc/helpers': 0.5.15
@@ -6455,7 +6455,7 @@ snapshots:
       '@next/swc-win32-x64-msvc': 15.5.31
       '@opentelemetry/api': 1.9.1
       '@playwright/test': 1.66.0
-      sharp: 0.35.6(@types/node@22.20.1)
+      sharp: 0.35.6(@types/node@26.6.12)
     transitivePeerDependencies:
       - '@babel/core'
       - '@types/node'
@@ -6873,7 +6873,7 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  sharp@0.35.6(@types/node@22.20.1):
+  sharp@0.35.6(@types/node@26.6.12):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -6904,7 +6904,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.6
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
 
   shebang-command@2.0.0:
     dependencies:
@@ -7191,7 +7191,7 @@ snapshots:
       has-symbols: 1.1.0
       which-boxed-primitive: 1.1.1
 
-  undici-types@6.21.0: {}
+  undici-types@8.9.0: {}
 
   unpipe@1.0.0: {}
 
@@ -7214,7 +7214,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5):
+  vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.5
@@ -7222,15 +7222,15 @@ snapshots:
       rolldown: 1.2.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
       esbuild: 0.28.1
       fsevents: 2.3.3
       tsx: 4.23.5
 
-  vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@22.20.1)(vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5)):
+  vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5)):
     dependencies:
       '@vitest/expect': 4.1.10
-      '@vitest/mocker': 4.1.10(vite@8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5))
+      '@vitest/mocker': 4.1.10(vite@8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5))
       '@vitest/pretty-format': 4.1.10
       '@vitest/runner': 4.1.10
       '@vitest/snapshot': 4.1.10
@@ -7247,11 +7247,11 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 8.2.0(@types/node@22.20.1)(esbuild@0.28.1)(tsx@4.23.5)
+      vite: 8.2.0(@types/node@26.6.12)(esbuild@0.28.1)(tsx@4.23.5)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
-      '@types/node': 22.20.1
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - msw
 
