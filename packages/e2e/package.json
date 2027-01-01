@@ -13,6 +13,6 @@
     "@messages/db": "workspace:*",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.7.5",
-    "typescript": "^5.6.3"
+    "typescript": "^6.0.3"
   }
 }
