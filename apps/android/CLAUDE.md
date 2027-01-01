@@ -51,6 +51,10 @@ The two builds install side by side. Release is signed with the debug key unless
 
 Release builds go through R8 (`isMinifyEnabled`, `isShrinkResources`): `app/proguard-rules.pro` keeps what reflection needs (kotlinx.serialization's serializers, Ably, Clerk, `@JavascriptInterface`; OkHttp, Media3 and Firebase bring their own rules) and removes `Log.d`/`Log.i`/`Log.v` calls. A new library that reads its classes by reflection needs its rules there, and a release build tried on a phone: a missing rule only fails at run time. Crashes from Play come obfuscated; `build/outputs/mapping/release/mapping.txt` of that build reads them.
 
+### Play Store listing
+
+`play-store/listing/<language>/` holds the texts of the store page (title, short description of at most 80 characters, full description of at most 4000) and `play-store/graphics/` its pictures. They are copied into Play Console by hand: change them here first. `python apps/android/scripts/store-graphics.py <folder>` makes the pictures again from captures of a debug build against a made-up API (see the script); never use captures with real conversations. The texts follow `apps/ios/app-store/metadata/`: a change to one usually goes to the other.
+
 ## Try it on the emulator
 
 The AVD is `mensaju` (Pixel 7, Android 15, Google APIs). Start it with `C:\Android\sdk\emulator\emulator.exe -avd mensaju -no-snapshot-save` (in the background) and run the local server (`pnpm dev:doppler` at the repo root).
