@@ -264,6 +264,7 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
   - Sus sesiones terminan en el acto.
   - Las conversaciones se borran por la cola de trabajos; si la cola no responde, el borrado falla sin haber borrado nada, y se puede reintentar.
   - Los reportes que hizo quedan, sin sus datos.
+  - El usuario de Clerk, si tiene uno, no se borra: se elimina aparte en la ventana de su cuenta. Los pasos públicos están en `/delete-account`.
   - Las notas internas del equipo no se exportan, pero se borran con la conversación.
 - **API:** `GET /customers/me/export`, `DELETE /customers/me`.
 - **Código:** `lib/customerData.ts`. Toda colección nueva con datos de un cliente debe entrar en la exportación y en el borrado.
@@ -572,7 +573,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - `/`: inicio, con una lista de industrias y sus casos de uso (`#industries`; `INDUSTRIES` en `apps/web/app/page.tsx`).
 - `/compare/<app>`: Mensaju frente a WhatsApp, Telegram, Slack, Microsoft Teams, Signal, Messenger y SMS, enlazadas desde el pie de página: una tabla por aspecto (para qué está hecho, cómo entra el cliente, quién atiende, verificación, escribir primero, integraciones, precio), cuándo conviene cada una y una nota de que lo dicho de las otras sale de su información pública (`apps/web/lib/comparisons.ts`, `apps/web/app/compare/[app]/page.tsx`). Una dirección que no está en la lista da 404.
 - `/pricing`: planes, con un formulario de contacto que avisa por correo a los administradores (también para ONG y organizaciones de impacto social).
-- `/terms` y `/privacy`: términos y política de datos.
+- `/terms` y `/privacy`: términos y política de datos. La política dice lo mismo que la ficha de seguridad de los datos de Google Play (ubicación, contactos, identificadores, búsquedas…).
+- `/delete-account`: cómo eliminar la cuenta, qué se borra y qué se conserva, sin iniciar sesión; es la dirección que pide Google Play. Enlazada desde `/privacy` y el pie de página. Describe lo que hacen `deleteCustomer` y `removeUser`: si cambian, cambia también (`DELETE_ACCOUNT` en `apps/web/lib/legal.ts`).
 - `/docs`: documentación de la API.
 - `/robots.txt` deja fuera de los buscadores lo que pide sesión y `/api`; `/sitemap.xml` lista las páginas públicas, comparaciones incluidas (`app/robots.ts`, `app/sitemap.ts`). Las páginas con sesión dicen `noindex`.
 - **Cabeceras de seguridad** en todas las páginas: no se pueden incrustar en otro sitio (`frame-ancestors 'none'`), HSTS, `nosniff`, `Referrer-Policy` y `Permissions-Policy` (solo cámara, micrófono y ubicación para el propio sitio). La CSP completa va por ahora como `Report-Only` (`apps/web/middleware.ts`, `lib/contentSecurityPolicy.ts`). El SDK de Ably se carga en una versión fija con su hash (SRI).

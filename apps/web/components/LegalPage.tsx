@@ -5,7 +5,7 @@ import { LEGAL_EMAIL, LEGAL_UPDATED, type LegalSection } from "../lib/legal";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
-/** The terms or the data policy: a title, then numbered sections with an index. */
+/** The terms, the data policy or how to delete an account: a title, then numbered sections with an index. */
 export async function LegalPage({ title, sections }: { title: Text; sections: LegalSection[] }) {
   const t = await getT();
   const values = [
@@ -14,6 +14,15 @@ export async function LegalPage({ title, sections }: { title: Text; sections: Le
     </a>,
     <Link key="politica" href="/privacy">
       {t("Política de tratamiento de datos")}
+    </Link>,
+    <Link key="eliminar" href="/delete-account">
+      {t("Eliminar tu cuenta")}
+    </Link>,
+    <Link key="cuenta" href="/account">
+      mensaju.com/account
+    </Link>,
+    <Link key="entrar" href="/login">
+      mensaju.com/login
     </Link>,
   ];
   return (
@@ -51,6 +60,16 @@ export async function LegalPage({ title, sections }: { title: Text; sections: Le
                 ))}
               </ul>
             )}
+            {section.steps && (
+              <ol>
+                {section.steps.map((step) => (
+                  <li key={step}>{t.rich(step, ...values)}</li>
+                ))}
+              </ol>
+            )}
+            {section.after?.map((paragraph) => (
+              <p key={paragraph}>{t.rich(paragraph, ...values)}</p>
+            ))}
           </section>
         ))}
       </main>

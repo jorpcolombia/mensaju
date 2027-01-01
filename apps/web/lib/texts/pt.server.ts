@@ -300,18 +300,88 @@ export const ptServer: Record<ServerText, string> = {
   "Política de tratamiento de datos": "Política de tratamento de dados",
   "Última actualización: {0}": "Última atualização: {0}",
   // lib/legal.ts
+  "Cómo eliminar tu cuenta de Mensaju, qué datos se borran y cuáles se conservan.":
+    "Como excluir sua conta da Mensaju, quais dados são apagados e quais são mantidos.",
+  "Tu ubicación, precisa o aproximada según el permiso que des, solo cuando eliges enviarla en una conversación. La aplicación mira dónde estás al abrir esa opción y solo nos llega si la envías. No te seguimos ni consultamos tu ubicación en segundo plano.":
+    "Sua localização, precisa ou aproximada conforme a permissão que você der, só quando você escolhe enviá-la em uma conversa. O aplicativo verifica onde você está ao abrir essa opção e só a recebemos se você a enviar. Não rastreamos você nem consultamos sua localização em segundo plano.",
+  "Los contactos que eliges enviar en una conversación: nombre, teléfono y correo de esa persona. De la agenda de tu teléfono la aplicación solo recibe el contacto que escoges; no lee ni copia los demás.":
+    "Os contatos que você escolhe enviar em uma conversa: nome, telefone e e-mail dessa pessoa. Da agenda do seu telefone, o aplicativo só recebe o contato que você escolhe; não lê nem copia os outros.",
+  "Identificadores: los de tu usuario y tus cuentas en Mensaju, y el que el servicio de notificaciones le da a tu teléfono o navegador, para avisarte de los mensajes nuevos. Ese lo quitamos cuando cierras sesión.":
+    "Identificadores: os do seu usuário e das suas contas na Mensaju, e o que o serviço de notificações dá ao seu telefone ou navegador, para avisar você das novas mensagens. Esse nós removemos quando você sai da conta.",
+  "Lo que buscas en la aplicación: usamos el texto para mostrarte los resultados. No lo guardamos en tu cuenta, pero puede quedar en los registros técnicos del servidor.":
+    "O que você busca no aplicativo: usamos o texto para mostrar os resultados. Não o guardamos na sua conta, mas pode ficar nos registros técnicos do servidor.",
+  "Los GIFs y stickers de KLIPY se buscan y se cargan directamente desde tu teléfono o navegador. KLIPY recibe lo que escribes en ese buscador, cuál envías, tu dirección IP, el país de tu dispositivo y un código que no le dice quién eres.":
+    "Os GIFs e figurinhas da KLIPY são buscados e carregados diretamente do seu telefone ou navegador. A KLIPY recebe o que você digita nessa busca, qual você envia, seu endereço IP, o país do seu dispositivo e um código que não diz a ela quem você é.",
+  "Los mensajes temporales se borran cuando vencen, y las fotos y videos para ver una vez, después de abrirse. Los demás mensajes no tienen un plazo fijo: se guardan hasta que se eliminan para todos o hasta que borras tus datos. En {2} explicamos qué se borra y qué se conserva.":
+    "As mensagens temporárias são apagadas quando vencem, e as fotos e vídeos de visualização única, depois de abertos. As demais mensagens não têm prazo fixo: são guardadas até serem apagadas para todos ou até você apagar seus dados. Em {2} explicamos o que é apagado e o que é mantido.",
+  "También puedes descargar o borrar tus datos sin escribirnos, en {3}. Los pasos están en {2}.":
+    "Você também pode baixar ou apagar seus dados sem nos escrever, em {3}. Os passos estão em {2}.",
+  "Cómo eliminar tu cuenta y tus datos":
+    "Como excluir sua conta e seus dados",
+  "Si usas Mensaju para conversar con organizaciones, puedes borrar tus datos desde la aplicación o desde la web. No se puede deshacer. Si quieres una copia, descárgala antes en {3}.":
+    "Se você usa a Mensaju para conversar com organizações, pode apagar seus dados pelo aplicativo ou pela web. Não dá para desfazer. Se quiser uma cópia, baixe-a antes em {3}.",
+  "En la aplicación Mensaju: abre Ajustes, toca «Borrar mis datos», marca la casilla y confirma. Si no ves esa opción, por ejemplo porque entraste con tu correo o con Google, hazlo en la web.":
+    "No aplicativo Mensaju: abra Ajustes, toque em “Apagar meus dados”, marque a caixa e confirme. Se não vir essa opção, por exemplo porque entrou com seu e-mail ou com o Google, faça pela web.",
+  "En la web: entra en {4} igual que en la aplicación, abre {3}, busca «Borra tus datos», marca la casilla y pulsa «Borrar mis datos».":
+    "Na web: entre em {4} da mesma forma que no aplicativo, abra {3}, procure “Apague seus dados”, marque a caixa e clique em “Apagar meus dados”.",
+  "Por correo, si no puedes entrar: escríbenos a {0} y dinos el teléfono o el correo de tu cuenta.":
+    "Por e-mail, se você não consegue entrar: escreva para {0} e diga o telefone ou o e-mail da sua conta.",
+  "Qué se borra":
+    "O que é apagado",
+  "Tus datos de contacto se borran y tus sesiones se cierran en el acto. Las conversaciones y sus archivos se borran justo después, en segundo plano.":
+    "Seus dados de contato são apagados e suas sessões encerradas na hora. As conversas e seus arquivos são apagados logo depois, em segundo plano.",
+  "Tu nombre, tus teléfonos y correos, y tu número de documento si una organización lo registró.":
+    "Seu nome, seus telefones e e-mails, e o número do seu documento se uma organização o registrou.",
+  "Tus conversaciones con todas las cuentas, también para ellas: mensajes, fotos, videos, notas de voz, documentos, ubicaciones y contactos enviados.":
+    "Suas conversas com todas as contas, também para elas: mensagens, fotos, vídeos, mensagens de voz, documentos, localizações e contatos enviados.",
+  "Los identificadores de tus teléfonos y navegadores para las notificaciones, y tus preferencias.":
+    "Os identificadores dos seus telefones e navegadores para as notificações, e suas preferências.",
+  "Qué se conserva y por cuánto tiempo":
+    "O que é mantido e por quanto tempo",
+  "Los reportes que hiciste sobre una cuenta: el motivo, tu nota y un resumen de hasta 10 de los últimos mensajes. Se desvinculan de ti y se conservan como prueba, sin un plazo fijo.":
+    "As denúncias que você fez sobre uma conta: o motivo, sua nota e um resumo de até 10 das últimas mensagens. Elas são desvinculadas de você e mantidas como prova, sem prazo fixo.",
+  "Tu usuario para iniciar sesión, si tienes uno, con tu nombre, tu correo o tu teléfono: se conserva hasta que lo elimines, como explicamos en la sección siguiente.":
+    "Seu usuário de login, se você tiver um, com seu nome, seu e-mail ou seu telefone: é mantido até você excluí-lo, como explicamos na próxima seção.",
+  "Un código interno de la cuenta borrada, sin tu nombre ni tus datos de contacto: 31 días, para que ninguna sesión que quedó abierta vuelva a funcionar.":
+    "Um código interno da conta apagada, sem seu nome nem seus dados de contato: 31 dias, para que nenhuma sessão que ficou aberta volte a funcionar.",
+  "Las copias de seguridad y los registros técnicos: hasta que se borran en su ciclo normal.":
+    "As cópias de segurança e os registros técnicos: até serem apagados em seu ciclo normal.",
+  "Lo que una organización reenvió a otra conversación o copió a sus propios sistemas: mientras ella lo conserve. Pídele a ella que lo borre.":
+    "O que uma organização encaminhou para outra conversa ou copiou para seus próprios sistemas: enquanto ela o mantiver. Peça a ela que o apague.",
+  "Lo que la ley nos obligue a conservar o haga falta para atender un reclamo, solo durante ese tiempo.":
+    "O que a lei nos obrigue a manter ou for necessário para atender a uma reclamação, somente durante esse tempo.",
+  "Si entras con correo o Google, o trabajas en una organización":
+    "Se você entra com e-mail ou Google, ou trabalha em uma organização",
+  "Tu usuario para iniciar sesión se elimina aparte, en la web:":
+    "Seu usuário de login é excluído separadamente, na web:",
+  "Entra en {4} y toca tu foto, en la parte de arriba.":
+    "Entre em {4} e toque na sua foto, na parte de cima.",
+  "Elige «Administrar cuenta» y luego «Seguridad».":
+    "Escolha “Gerenciar conta” e depois “Segurança”.",
+  "Pulsa «Eliminar cuenta» y confirma.":
+    "Clique em “Excluir Conta” e confirme.",
+  "Se borran tu usuario con tu nombre y tu foto, tu acceso a las organizaciones y cuentas, tus preferencias y los identificadores de tus dispositivos. Tu cuenta personal queda suspendida y sus claves de API dejan de funcionar. Si eras el único administrador de una organización, pasa a serlo el miembro más antiguo.":
+    "São apagados seu usuário com seu nome e sua foto, seu acesso às organizações e contas, suas preferências e os identificadores dos seus dispositivos. Sua conta pessoal fica suspensa e suas chaves de API deixam de funcionar. Se você era o único administrador de uma organização, o membro mais antigo passa a ser.",
+  "Se conservan, sin un plazo fijo, las organizaciones, los mensajes que enviaste en nombre de una cuenta y tu cuenta personal suspendida, porque también son el historial de la organización y de sus clientes. Tampoco se borran tu teléfono, tu correo ni las conversaciones en las que tú eres el cliente.":
+    "São mantidas, sem prazo fixo, as organizações, as mensagens que você enviou em nome de uma conta e sua conta pessoal suspensa, porque também são o histórico da organização e de seus clientes. Também não são apagados seu telefone, seu e-mail nem as conversas em que você é o cliente.",
+  "Para borrar todo de una vez, escríbenos a {0} desde el correo de tu cuenta y dinos que quieres eliminar tu usuario y todos tus datos.":
+    "Para apagar tudo de uma vez, escreva para {0} a partir do e-mail da sua conta e diga que quer excluir seu usuário e todos os seus dados.",
+  "Cuánto tardamos y más información":
+    "Quanto tempo levamos e mais informações",
+  "Lo que borras tú mismo no necesita nuestra aprobación. Las solicitudes por correo las respondemos en máximo 15 días hábiles. Tus derechos y el uso que damos a tus datos están en la {1}.":
+    "O que você mesmo apaga não precisa da nossa aprovação. Respondemos às solicitações por e-mail em no máximo 15 dias úteis. Seus direitos e o uso que fazemos dos seus dados estão na {1}.",
   "Quién es el responsable": "Quem é o responsável",
   "Mensaju es el responsable de los datos personales que se tratan en mensaju.com y en sus aplicaciones. Para cualquier pregunta, consulta o reclamo sobre tus datos escríbenos a {0}.":
     "A Mensaju é a responsável pelos dados pessoais tratados em mensaju.com e em seus aplicativos. Para qualquer pergunta, consulta ou reclamação sobre seus dados, escreva para {0}.",
   "Qué datos tratamos": "Quais dados tratamos",
   "Solo pedimos lo necesario para que puedas conversar:":
     "Só pedimos o necessário para você conversar:",
-  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
-    "De quem atende por uma organização ou tem uma conta pessoal: nome, e-mail, foto de perfil, as organizações e contas às quais pertence e suas permissões.",
-  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des y el idioma que prefieres.":
-    "De quem escreve ou recebe mensagens: número de telefone, e-mail se você o usa para entrar, o nome que você informar e o idioma que prefere.",
-  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz, documentos, stickers, reacciones y si cada mensaje fue entregado y leído.":
-    "O que é enviado nas conversas: textos, fotos, vídeos, mensagens de voz, documentos, figurinhas, reações e se cada mensagem foi entregue e lida.",
+  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, teléfono si lo confirman, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
+    "De quem atende em uma organização ou tem uma conta pessoal: nome, e-mail, telefone se o confirmar, foto de perfil, as organizações e contas às quais pertence e suas permissões.",
+  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des, el idioma que prefieres y cuándo usaste Mensaju por última vez. Una organización también puede registrar tu correo, tu número de documento y el nombre con el que te conoce.":
+    "De quem escreve ou recebe mensagens: número de telefone, e-mail se você o usa para entrar, o nome que você informar, o idioma que prefere e quando usou a Mensaju pela última vez. Uma organização também pode registrar seu e-mail, o número do seu documento e o nome pelo qual conhece você.",
+  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz y su transcripción, documentos, stickers, GIFs, encuestas, reacciones y si cada mensaje fue entregado y leído.":
+    "O que é enviado nas conversas: textos, fotos, vídeos, mensagens de voz e sua transcrição, documentos, figurinhas, GIFs, enquetes, reações e se cada mensagem foi entregue e lida.",
   "Datos técnicos: dirección IP, navegador o dispositivo, los permisos de notificaciones que concedas y las fechas de entrada.":
     "Dados técnicos: endereço IP, navegador ou dispositivo, as permissões de notificação que você conceder e as datas de entrada.",
   "Para qué los usamos": "Para que os usamos",

@@ -59,6 +59,9 @@ export function SiteFooter() {
             <li>
               <Link href="/privacy">{t("Política de datos")}</Link>
             </li>
+            <li>
+              <Link href="/delete-account">{t("Eliminar tu cuenta")}</Link>
+            </li>
           </ul>
         </nav>
         <div>

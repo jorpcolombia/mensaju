@@ -304,18 +304,88 @@ export const enServer = {
   "Política de tratamiento de datos": "Data processing policy",
   "Última actualización: {0}": "Last updated: {0}",
   // lib/legal.ts
+  "Cómo eliminar tu cuenta de Mensaju, qué datos se borran y cuáles se conservan.":
+    "How to delete your Mensaju account, what data is deleted and what is kept.",
+  "Tu ubicación, precisa o aproximada según el permiso que des, solo cuando eliges enviarla en una conversación. La aplicación mira dónde estás al abrir esa opción y solo nos llega si la envías. No te seguimos ni consultamos tu ubicación en segundo plano.":
+    "Your location, precise or approximate depending on the permission you give, only when you choose to send it in a conversation. The app checks where you are when you open that option, and we only receive it if you send it. We don't track you or check your location in the background.",
+  "Los contactos que eliges enviar en una conversación: nombre, teléfono y correo de esa persona. De la agenda de tu teléfono la aplicación solo recibe el contacto que escoges; no lee ni copia los demás.":
+    "The contacts you choose to send in a conversation: that person's name, phone number and email. From your phone's address book the app only receives the contact you pick; it doesn't read or copy the others.",
+  "Identificadores: los de tu usuario y tus cuentas en Mensaju, y el que el servicio de notificaciones le da a tu teléfono o navegador, para avisarte de los mensajes nuevos. Ese lo quitamos cuando cierras sesión.":
+    "Identifiers: those of your user and your accounts in Mensaju, and the one the notification service gives your phone or browser, to let you know about new messages. We remove that one when you sign out.",
+  "Lo que buscas en la aplicación: usamos el texto para mostrarte los resultados. No lo guardamos en tu cuenta, pero puede quedar en los registros técnicos del servidor.":
+    "What you search for in the app: we use the text to show you the results. We don't keep it in your account, but it may remain in the server's technical logs.",
+  "Los GIFs y stickers de KLIPY se buscan y se cargan directamente desde tu teléfono o navegador. KLIPY recibe lo que escribes en ese buscador, cuál envías, tu dirección IP, el país de tu dispositivo y un código que no le dice quién eres.":
+    "GIFs and stickers from KLIPY are searched and loaded directly from your phone or browser. KLIPY receives what you type in that search box, which one you send, your IP address, your device's country and a code that doesn't tell it who you are.",
+  "Los mensajes temporales se borran cuando vencen, y las fotos y videos para ver una vez, después de abrirse. Los demás mensajes no tienen un plazo fijo: se guardan hasta que se eliminan para todos o hasta que borras tus datos. En {2} explicamos qué se borra y qué se conserva.":
+    "Disappearing messages are deleted when they expire, and view-once photos and videos after they are opened. Other messages have no fixed period: they are kept until they are deleted for everyone or until you delete your data. In {2} we explain what is deleted and what is kept.",
+  "También puedes descargar o borrar tus datos sin escribirnos, en {3}. Los pasos están en {2}.":
+    "You can also download or delete your data without writing to us, at {3}. The steps are in {2}.",
+  "Cómo eliminar tu cuenta y tus datos":
+    "How to delete your account and your data",
+  "Si usas Mensaju para conversar con organizaciones, puedes borrar tus datos desde la aplicación o desde la web. No se puede deshacer. Si quieres una copia, descárgala antes en {3}.":
+    "If you use Mensaju to talk to organizations, you can delete your data from the app or from the web. It can't be undone. If you want a copy, download it first at {3}.",
+  "En la aplicación Mensaju: abre Ajustes, toca «Borrar mis datos», marca la casilla y confirma. Si no ves esa opción, por ejemplo porque entraste con tu correo o con Google, hazlo en la web.":
+    "In the Mensaju app: open Settings, tap “Delete my data”, tick the box and confirm. If you don't see that option, for example because you signed in with your email or Google, do it on the web.",
+  "En la web: entra en {4} igual que en la aplicación, abre {3}, busca «Borra tus datos», marca la casilla y pulsa «Borrar mis datos».":
+    "On the web: sign in at {4} the same way as in the app, open {3}, find “Delete your data”, tick the box and press “Delete my data”.",
+  "Por correo, si no puedes entrar: escríbenos a {0} y dinos el teléfono o el correo de tu cuenta.":
+    "By email, if you can't sign in: write to us at {0} and tell us your account's phone number or email.",
+  "Qué se borra":
+    "What is deleted",
+  "Tus datos de contacto se borran y tus sesiones se cierran en el acto. Las conversaciones y sus archivos se borran justo después, en segundo plano.":
+    "Your contact details are deleted and your sessions end at once. Conversations and their files are deleted right after, in the background.",
+  "Tu nombre, tus teléfonos y correos, y tu número de documento si una organización lo registró.":
+    "Your name, your phone numbers and emails, and your ID document number if an organization recorded it.",
+  "Tus conversaciones con todas las cuentas, también para ellas: mensajes, fotos, videos, notas de voz, documentos, ubicaciones y contactos enviados.":
+    "Your conversations with every account, for them too: messages, photos, videos, voice messages, documents, locations and contacts sent.",
+  "Los identificadores de tus teléfonos y navegadores para las notificaciones, y tus preferencias.":
+    "The identifiers of your phones and browsers for notifications, and your preferences.",
+  "Qué se conserva y por cuánto tiempo":
+    "What is kept and for how long",
+  "Los reportes que hiciste sobre una cuenta: el motivo, tu nota y un resumen de hasta 10 de los últimos mensajes. Se desvinculan de ti y se conservan como prueba, sin un plazo fijo.":
+    "The reports you made about an account: the reason, your note and a summary of up to 10 of the last messages. They are unlinked from you and kept as evidence, with no fixed period.",
+  "Tu usuario para iniciar sesión, si tienes uno, con tu nombre, tu correo o tu teléfono: se conserva hasta que lo elimines, como explicamos en la sección siguiente.":
+    "Your sign-in user, if you have one, with your name, your email or your phone number: it is kept until you delete it, as we explain in the next section.",
+  "Un código interno de la cuenta borrada, sin tu nombre ni tus datos de contacto: 31 días, para que ninguna sesión que quedó abierta vuelva a funcionar.":
+    "An internal code of the deleted account, without your name or contact details: 31 days, so that no session left open works again.",
+  "Las copias de seguridad y los registros técnicos: hasta que se borran en su ciclo normal.":
+    "Backups and technical logs: until they are deleted in their normal cycle.",
+  "Lo que una organización reenvió a otra conversación o copió a sus propios sistemas: mientras ella lo conserve. Pídele a ella que lo borre.":
+    "What an organization forwarded to another conversation or copied to its own systems: for as long as it keeps it. Ask the organization to delete it.",
+  "Lo que la ley nos obligue a conservar o haga falta para atender un reclamo, solo durante ese tiempo.":
+    "What the law requires us to keep or is needed to handle a complaint, only for that time.",
+  "Si entras con correo o Google, o trabajas en una organización":
+    "If you sign in with email or Google, or work in an organization",
+  "Tu usuario para iniciar sesión se elimina aparte, en la web:":
+    "Your sign-in user is deleted separately, on the web:",
+  "Entra en {4} y toca tu foto, en la parte de arriba.":
+    "Sign in at {4} and tap your photo, at the top.",
+  "Elige «Administrar cuenta» y luego «Seguridad».":
+    "Choose “Manage account” and then “Security”.",
+  "Pulsa «Eliminar cuenta» y confirma.":
+    "Press “Delete account” and confirm.",
+  "Se borran tu usuario con tu nombre y tu foto, tu acceso a las organizaciones y cuentas, tus preferencias y los identificadores de tus dispositivos. Tu cuenta personal queda suspendida y sus claves de API dejan de funcionar. Si eras el único administrador de una organización, pasa a serlo el miembro más antiguo.":
+    "We delete your user with your name and photo, your access to organizations and accounts, your preferences and your devices' identifiers. Your personal account is suspended and its API keys stop working. If you were an organization's only admin, its longest-standing member becomes one.",
+  "Se conservan, sin un plazo fijo, las organizaciones, los mensajes que enviaste en nombre de una cuenta y tu cuenta personal suspendida, porque también son el historial de la organización y de sus clientes. Tampoco se borran tu teléfono, tu correo ni las conversaciones en las que tú eres el cliente.":
+    "We keep, with no fixed period, the organizations, the messages you sent on behalf of an account and your suspended personal account, because they are also the history of the organization and its customers. Your phone number, your email and the conversations where you are the customer aren't deleted either.",
+  "Para borrar todo de una vez, escríbenos a {0} desde el correo de tu cuenta y dinos que quieres eliminar tu usuario y todos tus datos.":
+    "To delete everything at once, write to us at {0} from your account's email and tell us you want to delete your user and all your data.",
+  "Cuánto tardamos y más información":
+    "How long we take and more information",
+  "Lo que borras tú mismo no necesita nuestra aprobación. Las solicitudes por correo las respondemos en máximo 15 días hábiles. Tus derechos y el uso que damos a tus datos están en la {1}.":
+    "What you delete yourself doesn't need our approval. We answer requests by email within 15 business days at most. Your rights and how we use your data are in the {1}.",
   "Quién es el responsable": "Who is responsible",
   "Mensaju es el responsable de los datos personales que se tratan en mensaju.com y en sus aplicaciones. Para cualquier pregunta, consulta o reclamo sobre tus datos escríbenos a {0}.":
     "Mensaju is responsible for the personal data processed on mensaju.com and in its apps. For any question, request or complaint about your data, write to us at {0}.",
   "Qué datos tratamos": "What data we process",
   "Solo pedimos lo necesario para que puedas conversar:":
     "We only ask for what you need to have conversations:",
-  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
-    "From people who answer for an organization or have a personal account: name, email, profile photo, the organizations and accounts they belong to and their permissions.",
-  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des y el idioma que prefieres.":
-    "From people who write or receive messages: phone number, email if you use it to sign in, the name you give and the language you prefer.",
-  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz, documentos, stickers, reacciones y si cada mensaje fue entregado y leído.":
-    "What is sent in conversations: texts, photos, videos, voice notes, documents, stickers, reactions and whether each message was delivered and read.",
+  "De quienes atienden en una organización o tienen una cuenta personal: nombre, correo, teléfono si lo confirman, foto de perfil, las organizaciones y cuentas a las que pertenecen y sus permisos.":
+    "From people who work in an organization or have a personal account: name, email, phone number if they confirm one, profile photo, the organizations and accounts they belong to and their permissions.",
+  "De las personas que escriben o reciben mensajes: número de teléfono, correo si lo usas para entrar, el nombre que des, el idioma que prefieres y cuándo usaste Mensaju por última vez. Una organización también puede registrar tu correo, tu número de documento y el nombre con el que te conoce.":
+    "From people who write or receive messages: phone number, email if you use it to sign in, the name you give, the language you prefer and when you last used Mensaju. An organization can also record your email, your ID document number and the name it knows you by.",
+  "Lo que se envía en las conversaciones: textos, fotos, videos, notas de voz y su transcripción, documentos, stickers, GIFs, encuestas, reacciones y si cada mensaje fue entregado y leído.":
+    "What is sent in conversations: texts, photos, videos, voice messages and their transcription, documents, stickers, GIFs, polls, reactions and whether each message was delivered and read.",
   "Datos técnicos: dirección IP, navegador o dispositivo, los permisos de notificaciones que concedas y las fechas de entrada.":
     "Technical data: IP address, browser or device, the notification permissions you grant and sign-in dates.",
   "Para qué los usamos": "What we use it for",

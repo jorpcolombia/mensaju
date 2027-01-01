@@ -1361,6 +1361,7 @@ export const en = {
   "Al continuar aceptas los {0} y la {1}.": "By continuing you accept the {0} and the {1}.",
   "Términos y condiciones": "Terms and conditions",
   "Política de datos": "Data policy",
+  "Eliminar tu cuenta": "Delete your account",
 
 
   Legal: "Legal",

@@ -1365,6 +1365,7 @@ export const pt: Record<ClientText, string> = {
   "Al continuar aceptas los {0} y la {1}.": "Ao continuar, você aceita os {0} e a {1}.",
   "Términos y condiciones": "Termos e condições",
   "Política de datos": "Política de dados",
+  "Eliminar tu cuenta": "Excluir sua conta",
 
 
   Legal: "Legal",

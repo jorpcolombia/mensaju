@@ -322,8 +322,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .documentacion h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
 .legal section { margin-top: 40px; scroll-margin-top: 24px; }
 .legal h2 { font-size: 1.4rem; letter-spacing: -.01em; }
-.legal section p, .legal section ul { max-width: 68ch; margin-top: 12px; }
-.legal section ul { padding-left: 1.3em; }
+.legal section p, .legal section ul, .legal section ol { max-width: 68ch; margin-top: 12px; }
+.legal section ul, .legal section ol { padding-left: 1.3em; }
 .legal section li + li { margin-top: 6px; }
 
 /* Pricing */
