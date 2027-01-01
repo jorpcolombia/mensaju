@@ -4,7 +4,7 @@ The native iPhone app (Swift, SwiftUI, iOS 17+), for customers and for team memb
 
 ## Build and test
 
-There is no Mac here: **GitHub Actions builds it** (`.github/workflows/ios.yml`, macOS 26 with Xcode 26; free while the repository is public) on pushes to `main`, `develop` and `ios-app` and on pull requests that touch `apps/ios` or `packages/shared-types`. It runs the unit tests and the UI tests on a simulator, and leaves pictures of the screens in the run's `ios-screenshots` artifact: look at them after changing a screen (`gh run download <run> -n ios-screenshots`; `manifest.json` names them, and `Dark/` has the ones in dark mode).
+There is no Mac here: **GitHub Actions builds it** (`.github/workflows/ios.yml`, macOS 26 with Xcode 26; free while the repository is public) when started by hand, with `gh workflow run ios.yml --ref <branch>` (the branch must be pushed). It runs the unit tests and the UI tests on a simulator, and leaves pictures of the screens in the run's `ios-screenshots` artifact: look at them after changing a screen (`gh run download <run> -n ios-screenshots`; `manifest.json` names them, and `Dark/` has the ones in dark mode).
 
 The Xcode project is not in git: `project.yml` describes it and `xcodegen generate` makes `Mensaju.xcodeproj` and `Mensaju/Info.plist`. Versions of the two packages (Ably, Clerk), the addresses and keys of each build, and the permission texts are all there. On a Mac: `xcodegen generate`, open the project, run the `Mensaju` scheme.
 

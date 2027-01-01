@@ -274,8 +274,9 @@ service token (`DOPPLER_TOKEN`) and start with `pnpm start:doppler`.
 
 CI does not need Doppler: it builds with a placeholder Clerk key and tests use fakes.
 The Android app has its own workflow (`.github/workflows/android.yml`): unit tests and a
-debug build, only when `apps/android` or `packages/shared-types` change. So does the iOS app
-(`.github/workflows/ios.yml`): a build on a Mac, and its tests on a simulator.
+debug build. So does the iOS app
+(`.github/workflows/ios.yml`): a build on a Mac, and its tests on a simulator. Both run only when
+started by hand: the Actions tab, or `gh workflow run android.yml --ref <branch>`.
 
 ## Status
 
