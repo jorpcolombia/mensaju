@@ -8,7 +8,7 @@ import { useT } from "./I18n";
 
 const EXPLANATION: Record<ApprovalStatus, Text> = {
   pending: "Hasta que la verifiquemos puede enviar 20 mensajes por hora y no aparece en el directorio de los clientes.",
-  approved: "Tiene el sello, aparece en el directorio de los clientes y envía mensajes sin límite por hora.",
+  approved: "Tiene el sello, puede aparecer en el directorio de los clientes y envía mensajes sin límite por hora.",
   rejected: "No la aprobamos. Corrige lo que dice la nota y pide otra revisión.",
   suspended: "Está suspendida y no puede enviar mensajes. Escribe a soporte para reactivarla.",
 };

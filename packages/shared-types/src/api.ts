@@ -79,6 +79,8 @@ export interface UpdateOrganizationProfileRequest {
   avatarKey?: string | null;
   /** null: each person's browser decides. */
   language?: Language | null;
+  /** false keeps its accounts out of the public directory; their links still work. */
+  inDirectory?: boolean;
 }
 export interface UpdateOrganizationProfileResponse {
   organization: Organization;
@@ -141,6 +143,11 @@ export interface UpdateAccountRequest {
   language?: Language | null;
   /** At most MAX_WEBSITES. */
   websites?: string[];
+  /**
+   * Individual accounts only: false keeps it out of the public directory. Those of an organization
+   * follow the organization's (400 directory_of_the_organization).
+   */
+  inDirectory?: boolean;
 }
 export interface UpdateAccountResponse {
   account: MyAccount;
@@ -663,8 +670,13 @@ export interface AccountDirectoryEntry {
   name: string;
   description?: string;
   avatarUrl?: string;
+  /** The name in its public link (`accountLinkPath`). */
+  linkName?: string;
 }
-/** `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. */
+/**
+ * `GET /accounts/directory`, by name, in pages of `limit` (1–500, 500 by default) from `cursor`. `q`
+ * (at most 100 characters) leaves those with it in the name or description, whatever the case and accents.
+ */
 export interface ListAccountDirectoryResponse {
   accounts: AccountDirectoryEntry[];
   /** There are more: ask again with `cursor` set to this. */
@@ -674,7 +686,6 @@ export interface ListAccountDirectoryResponse {
 /** GET /accounts/link/:name — what anyone who opens an account's link sees. */
 export interface AccountLinkResponse {
   account: AccountDirectoryEntry & {
-    linkName?: string;
     verified: boolean;
     country?: string;
     timeZone?: string;

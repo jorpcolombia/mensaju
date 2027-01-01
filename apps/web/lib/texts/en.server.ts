@@ -757,4 +757,5 @@ export const enServer = {
     "What we say about each app comes from its public information as of December 2026 and may change. Their names and trademarks belong to their owners, who have no relationship with {0}.",
   "Demasiadas búsquedas en toda la bandeja: hasta 30 por minuto.": "Too many searches of the whole inbox: up to 30 a minute.",
   "El nombre o el enlace coincide con una marca conocida o una palabra ofensiva: pídelo desde el panel, donde lo aprueba el equipo de Mensaju.": "The name or link matches a well-known brand or an offensive word: ask for it from the panel, where the Mensaju team approves it.",
+  "Encuentra una organización verificada y escríbele.": "Find a verified organization and write to it.",
 };

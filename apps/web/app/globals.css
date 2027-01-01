@@ -705,10 +705,15 @@ button.cita { cursor: pointer; }
 .bienvenida { margin: 8px 16px 4px; padding: 22px 20px; border-radius: 18px; background: var(--niebla); text-align: center; }
 .bienvenida svg { width: 44px; height: 44px; color: var(--petroleo); }
 .bandeja .bienvenida h2 { padding: 8px 0 4px; font-size: 1.2rem; }
-.directorio > p { margin: 0 16px 8px; }
-.buscar-directorio { position: relative; display: block; margin: 4px 16px 8px; }
+.directorio { display: grid; gap: 16px; max-width: 720px; }
+.directorio > * { min-width: 0; }
+.directorio ul { margin: 0; padding: 0; list-style: none; overflow: hidden; border-radius: 20px; background: var(--papel); }
+.directorio > .btn { justify-self: start; }
+.buscar-directorio { position: relative; display: block; }
 .buscar-directorio svg { position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; color: var(--gris); transform: translateY(-50%); pointer-events: none; }
-.buscar-directorio input { padding-left: 40px; }
+.buscar-directorio input { width: 100%; padding-left: 40px; }
+.al-directorio { margin-top: 8px; border-top: 1px solid var(--linea); }
+.al-directorio svg { width: 22px; height: 22px; flex: none; color: var(--petroleo); }
 .fila .escribir { margin-left: auto; padding: 6px 14px; flex: none; border-radius: 999px; background: var(--niebla); color: var(--petroleo); font-size: .9rem; font-weight: 700; }
 .fila:hover .escribir { background: var(--petroleo); color: var(--sobre-petroleo); }
 .btn.grande { width: 100%; min-height: 54px; padding-inline: 14px; font-size: 1rem; }

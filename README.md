@@ -43,7 +43,7 @@ A person who works for an organization can also be its customer, or another's: t
 
 - Each account–customer pair has one ongoing conversation thread.
 - Messaging is bidirectional and real-time: the customer can reply, and the organization sees the reply appear live.
-- Either side can start: staff write to a phone, email or ID number; customers find approved accounts in the directory of their inbox or through an account's link.
+- Either side can start: staff write to a phone, email or ID number; customers find approved accounts in the public directory (`/directory`, searchable; each organization chooses whether it shows there) or through an account's link.
 - The team can give each customer a name of its own (never shown to the customer) and search its inbox by that name, by message text or by phone (7 digits or more).
 
 ## Messaging Features

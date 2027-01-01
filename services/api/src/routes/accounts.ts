@@ -49,6 +49,7 @@ import { loadUser } from "../middleware/userContext.js";
 import { loadAccount } from "../middleware/accountContext.js";
 import { toAutoReplies, updateAutoReplies } from "../lib/autoReplies.js";
 import { isBlockedStatus } from "../lib/accessControl.js";
+import { searchPattern } from "../lib/conversationSearch.js";
 import { HttpError } from "../lib/httpError.js";
 import { toAccountDtos } from "../lib/accountPresenter.js";
 import { generateApiTokenSecret } from "../lib/apiTokens.js";
@@ -82,12 +83,14 @@ const MAX_DIRECTORY_PAGE = 500;
 
 /**
  * Browsable directory of approved accounts customers can start a conversation with: the
- * accounts of approved organizations plus approved individual accounts. Public, and it must
- * precede the authenticated "/:id" routes.
+ * accounts of approved organizations plus approved individual accounts, except those that chose
+ * to stay out (`hiddenFromDirectory`). Public, and it must the authenticated "/:id" routes.
  */
 const directoryQuerySchema = z.object({
   /** The `nextCursor` of the page before. */
   cursor: z.string().max(400).optional(),
+  /** In the name or the description. */
+  q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(MAX_DIRECTORY_PAGE).default(MAX_DIRECTORY_PAGE),
 });
 
@@ -108,15 +111,22 @@ function directoryCursor(cursor: string | undefined): { name: string; id: Types.
 accountsRouter.get(
   "/directory",
   asyncHandler(async (req, res) => {
-    const { cursor, limit } = directoryQuerySchema.parse(req.query);
+    const { cursor, q, limit } = directoryQuerySchema.parse(req.query);
     const after = directoryCursor(cursor);
+    const wanted = q && { $regex: searchPattern(q), $options: "i" };
     // Each organization account's organization is looked up by its id (indexed), page by page,
     // never by listing every approved organization.
     const found = await Account.aggregate<{ _id: Types.ObjectId; name: string }>([
       {
         $match: {
           $and: [
-            { $or: [{ ownerType: "organization" }, { ownerType: "individual", approvalStatus: "approved" }] },
+            {
+              $or: [
+                { ownerType: "organization" },
+                { ownerType: "individual", approvalStatus: "approved", hiddenFromDirectory: { $ne: true } },
+              ],
+            },
+            wanted ? { $or: [{ name: wanted }, { description: wanted }] } : {},
             after ? { $or: [{ name: { $gt: after.name } }, { name: after.name, _id: { $gt: after.id } }] } : {},
           ],
         },
@@ -127,11 +137,14 @@ accountsRouter.get(
           from: Organization.collection.name,
           localField: "organizationId",
           foreignField: "_id",
-          pipeline: [{ $match: { approvalStatus: "approved" } }, { $project: { _id: 1 } }],
-          as: "approvedOrganization",
+          pipeline: [
+            { $match: { approvalStatus: "approved", hiddenFromDirectory: { $ne: true } } },
+            { $project: { _id: 1 } },
+          ],
+          as: "listedOrganization",
         },
       },
-      { $match: { $or: [{ ownerType: "individual" }, { "approvedOrganization.0": { $exists: true } }] } },
+      { $match: { $or: [{ ownerType: "individual" }, { "listedOrganization.0": { $exists: true } }] } },
       { $limit: limit + 1 },
       { $project: { _id: 1, name: 1 } },
     ]);
@@ -148,6 +161,7 @@ accountsRouter.get(
         name: a.name,
         description: a.description,
         avatarUrl: a.avatarUrl,
+        linkName: a.linkName,
       })),
       nextCursor:
         found.length > limit && last
@@ -248,10 +262,13 @@ accountsRouter.patch(
   loadAccount({ manage: true }),
   validateBody(updateAccountSchema),
   asyncHandler(async (req, res) => {
-    const { name, description, avatarKey, linkName, country, timeZone, language, websites } =
+    const { name, description, avatarKey, linkName, country, timeZone, language, websites, inDirectory } =
       req.body as UpdateAccountRequest;
     const account = req.account!;
 
+    if (inDirectory !== undefined && account.ownerType !== "individual") {
+      return res.status(400).json({ error: "directory_of_the_organization" });
+    }
     if (avatarKey !== undefined) assertUploadsPhoto(account);
     const target = { kind: "account" as const, doc: account };
     const requester = { userId: req.user!._id, clerkUserId: req.clerkUserId! };
@@ -262,6 +279,7 @@ accountsRouter.patch(
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
     if (websites !== undefined) account.websites = websites;
+    if (inDirectory !== undefined) account.hiddenFromDirectory = inDirectory ? undefined : true;
     try {
       await account.save();
     } catch (err) {

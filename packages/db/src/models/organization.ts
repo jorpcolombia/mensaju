@@ -76,6 +76,8 @@ export interface OrganizationDoc {
   planLimits?: PlanLimits;
   /** What the app is shown in to its team, and its accounts speak unless they choose another. */
   language?: Language;
+  /** Its accounts stay out of the public directory; unset, they are in it once it is verified. */
+  hiddenFromDirectory?: boolean;
   /** A name waiting for (or refused by) a platform admin. */
   nameReview?: NameReviewDoc;
   /** Brands or words a platform admin let it use; its accounts may use them too. */
@@ -116,6 +118,7 @@ const organizationSchema = new Schema<OrganizationDoc>(
     plan: { type: String, enum: PLAN_NAMES, default: "free" },
     planLimits: { type: planLimitsSchema },
     language: { type: String, enum: LANGUAGE_NAMES },
+    hiddenFromDirectory: { type: Boolean },
     nameReview: { type: nameReviewSchema },
     approvedNameTerms: { type: [String], default: undefined },
   },

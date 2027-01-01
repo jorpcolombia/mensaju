@@ -112,6 +112,7 @@ export const updateOrganizationProfileSchema = z.object({
   websites: websites.optional(),
   avatarKey: z.string().min(1).max(1024).nullable().optional(),
   language: z.enum(LANGUAGES).nullable().optional(),
+  inDirectory: z.boolean().optional(),
 });
 
 export const inviteMemberSchema = z.object({
@@ -151,6 +152,7 @@ export const updateAccountSchema = z
     timeZone: z.string().refine(isTimeZone, "invalid_time_zone").nullable().optional(),
     language: z.enum(LANGUAGES).nullable().optional(),
     websites: websites.optional(),
+    inDirectory: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "nothing_to_update" });
 
