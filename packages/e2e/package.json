@@ -9,9 +9,9 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@clerk/testing": "^2.3.19",
+    "@clerk/testing": "^2.3.22",
     "@messages/db": "workspace:*",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.7.5",
     "typescript": "^5.6.3"
   }
