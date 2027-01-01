@@ -219,13 +219,13 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **Código:** `lib/customerNotify.ts`, enviado por la cola de trabajos.
 
 ### Directorio de cuentas
-- **Qué hace:** página pública con las cuentas verificadas, que se busca por nombre o descripción (sin importar tildes ni mayúsculas). Cada una abre su enlace público, donde se le escribe. La bandeja, la del cliente y la del equipo, termina en un enlace al directorio; ya no sugiere organizaciones.
-- **Quién aparece:** cada organización decide en su perfil, para todas sus cuentas, si sale en el directorio; una cuenta personal, en el suyo. Salen mientras no digan lo contrario. Quien no sale conserva el sello y su enlace.
+- **Qué hace:** página pública con las cuentas verificadas que eligieron aparecer, que se busca por nombre o descripción (sin importar tildes ni mayúsculas). Cada una abre su enlace público, donde se le escribe. La bandeja, la del cliente y la del equipo, termina en un enlace al directorio; ya no sugiere organizaciones.
+- **Quién aparece:** cada organización decide en su perfil, para todas sus cuentas, si sale en el directorio; una cuenta personal, en el suyo. Nadie sale hasta que lo activa. Quien no sale conserva el sello y su enlace.
 - **Reglas:** la visita que llega desde el directorio queda en las visitas del enlace con `utm_source=mensaju` y `utm_medium=directory`.
 - **Web:** `/directory` (`?q=` lleva la búsqueda); `/panel/organizations/[id]/profile`, `/panel/accounts/[id]`.
 - **API:** `GET /accounts/directory`, pública, por páginas (`q`, `cursor`, `limit` hasta 500); `inDirectory` en `PATCH /organizations/:id` y `PATCH /accounts/:id` (en una cuenta de organización responde `400 directory_of_the_organization`). Cada conversación dice si la cuenta está verificada (`accountVerified`).
-- **Apps:** Android y iOS usan la misma lista, así que quien se oculta tampoco sale ahí.
-- **Código:** `components/Directory.tsx`, `components/DirectoryLink.tsx`, `routes/accounts.ts`; `src/scripts/hideFromDirectory.ts` oculta cuentas por su id.
+- **Apps:** Android y iOS usan la misma lista, así que quien no lo activa tampoco sale ahí.
+- **Código:** `components/Directory.tsx`, `components/DirectoryLink.tsx`, `routes/accounts.ts`; `src/scripts/hideFromDirectory.ts` quita cuentas por su id.
 
 ### El equipo como cliente
 - **Qué hace:** quien trabaja en una organización también ve en su bandeja las conversaciones donde es cliente de otras cuentas, una vez verificado su teléfono.

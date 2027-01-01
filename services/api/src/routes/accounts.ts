@@ -83,8 +83,8 @@ const MAX_DIRECTORY_PAGE = 500;
 
 /**
  * Browsable directory of approved accounts customers can start a conversation with: the
- * accounts of approved organizations plus approved individual accounts, except those that chose
- * to stay out (`hiddenFromDirectory`). Public, and it must the authenticated "/:id" routes.
+ * accounts of approved organizations plus approved individual accounts, only those that chose
+ * to be in it (`showInDirectory`). Public, and it must precede the authenticated "/:id" routes.
  */
 const directoryQuerySchema = z.object({
   /** The `nextCursor` of the page before. */
@@ -123,7 +123,7 @@ accountsRouter.get(
             {
               $or: [
                 { ownerType: "organization" },
-                { ownerType: "individual", approvalStatus: "approved", hiddenFromDirectory: { $ne: true } },
+                { ownerType: "individual", approvalStatus: "approved", showInDirectory: true },
               ],
             },
             wanted ? { $or: [{ name: wanted }, { description: wanted }] } : {},
@@ -138,7 +138,7 @@ accountsRouter.get(
           localField: "organizationId",
           foreignField: "_id",
           pipeline: [
-            { $match: { approvalStatus: "approved", hiddenFromDirectory: { $ne: true } } },
+            { $match: { approvalStatus: "approved", showInDirectory: true } },
             { $project: { _id: 1 } },
           ],
           as: "listedOrganization",
@@ -279,7 +279,7 @@ accountsRouter.patch(
     if (timeZone !== undefined) account.timeZone = timeZone ?? undefined;
     if (language !== undefined) account.language = language ?? undefined;
     if (websites !== undefined) account.websites = websites;
-    if (inDirectory !== undefined) account.hiddenFromDirectory = inDirectory ? undefined : true;
+    if (inDirectory !== undefined) account.showInDirectory = inDirectory || undefined;
     try {
       await account.save();
     } catch (err) {

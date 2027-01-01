@@ -33,7 +33,7 @@ export interface Organization {
   avatarUrl?: string;
   /** What the app is shown in to its team; its accounts speak it unless they choose another. */
   language?: Language;
-  /** Whether its accounts show in the public directory while it is verified. */
+  /** Whether its accounts show in the public directory while it is verified; false until it says so. */
   inDirectory: boolean;
   approvalStatus: ApprovalStatus;
   approvedAt?: string;
@@ -99,7 +99,7 @@ export interface Account {
   language?: Language;
   /** At most MAX_WEBSITES; customers see them in its public link. */
   websites: string[];
-  /** Individual accounts only: whether it shows in the public directory while it is verified. */
+  /** Individual accounts only: whether it shows in the public directory while it is verified; false until it says so. */
   inDirectory?: boolean;
   /** The photo is the organization's, because the account has none of its own. */
   avatarInherited?: boolean;

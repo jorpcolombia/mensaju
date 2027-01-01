@@ -71,8 +71,8 @@ export interface AccountDoc {
   /** What the app is shown in to those who use it. */
   language?: Language;
   websites?: string[];
-  /** Individual accounts only: those of an organization follow its `hiddenFromDirectory`. */
-  hiddenFromDirectory?: boolean;
+  /** Individual accounts only: those of an organization follow its `showInDirectory`. */
+  showInDirectory?: boolean;
   /**
    * Only meaningful for individual accounts. Organization accounts are approved
    * through their organization, so this is ignored for them.
@@ -112,7 +112,7 @@ const accountSchema = new Schema<AccountDoc>(
     timeZone: { type: String, maxlength: 64 },
     language: { type: String, enum: LANGUAGE_NAMES },
     websites: { type: [{ type: String, maxlength: 2048 }], default: undefined },
-    hiddenFromDirectory: { type: Boolean },
+    showInDirectory: { type: Boolean },
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],

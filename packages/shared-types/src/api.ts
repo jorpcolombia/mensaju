@@ -79,7 +79,7 @@ export interface UpdateOrganizationProfileRequest {
   avatarKey?: string | null;
   /** null: each person's browser decides. */
   language?: Language | null;
-  /** false keeps its accounts out of the public directory; their links still work. */
+  /** true shows its accounts in the public directory while it is verified; they stay out until then. */
   inDirectory?: boolean;
 }
 export interface UpdateOrganizationProfileResponse {
@@ -144,7 +144,7 @@ export interface UpdateAccountRequest {
   /** At most MAX_WEBSITES. */
   websites?: string[];
   /**
-   * Individual accounts only: false keeps it out of the public directory. Those of an organization
+   * Individual accounts only: true shows it in the public directory while it is verified. Those of an organization
    * follow the organization's (400 directory_of_the_organization).
    */
   inDirectory?: boolean;

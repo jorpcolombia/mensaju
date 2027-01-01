@@ -23,7 +23,7 @@ export async function toAccountDtos(accounts: HydratedDocument<AccountDoc>[]): P
     timeZone: a.timeZone,
     language: a.language,
     websites: [...(a.websites ?? [])],
-    inDirectory: a.ownerType === "individual" ? !a.hiddenFromDirectory : undefined,
+    inDirectory: a.ownerType === "individual" ? Boolean(a.showInDirectory) : undefined,
     avatarUrl: avatars[i]!.url,
     avatarInherited: avatars[i]!.inherited || undefined,
     approvalStatus: statuses[i]!,

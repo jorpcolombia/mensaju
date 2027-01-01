@@ -24,7 +24,7 @@ export default function AccountProfilePage() {
   const [country, setCountry] = useState(account.country ?? null);
   const [timeZone, setTimeZone] = useState(account.timeZone ?? null);
   const [language, setLanguage] = useState(account.language ?? null);
-  const [inDirectory, setInDirectory] = useState(account.inDirectory ?? true);
+  const [inDirectory, setInDirectory] = useState(account.inDirectory ?? false);
   const [websites, setWebsites] = useState(account.websites);
   const countries = useMemo(() => countryOptions(t), [t]);
   const timeZones = useMemo(() => timeZoneOptions(t, country), [t, country]);
