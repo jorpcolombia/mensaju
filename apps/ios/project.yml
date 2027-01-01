@@ -1,0 +1,115 @@
+# The Xcode project, as text: `xcodegen generate` makes Mensaju.xcodeproj from it (not in git).
+name: Mensaju
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: es
+  createIntermediateGroups: true
+packages:
+  # The device build of Ably's SDK: the account's per-user (MAU) pricing refuses ably-cocoa.
+  AblyPubSub:
+    url: https://github.com/ably/ably-pubsub-cocoa
+    exactVersion: 2.0.0
+  Clerk:
+    url: https://github.com/clerk/clerk-ios
+    exactVersion: 1.8.2
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # What people read, and the build number: raise CURRENT_PROJECT_VERSION in every build that reaches a phone.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set to YES, with CODE_SIGN_ENTITLEMENTS below, once there is an Apple Developer account (CLAUDE.md, "Notifications").
+    MENSAJU_PUSH: "NO"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Mensaju:
+    type: application
+    platform: iOS
+    sources: [Mensaju]
+    dependencies:
+      - package: AblyPubSub
+        product: AblyPubSubDevice
+      - package: Clerk
+        product: ClerkKit
+    info:
+      path: Mensaju/Info.plist
+      properties:
+        CFBundleDisplayName: $(MENSAJU_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en, pt]
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [$(PRODUCT_BUNDLE_IDENTIFIER)]
+        MensajuBaseURL: $(MENSAJU_BASE_URL)
+        MensajuClerkKey: $(MENSAJU_CLERK_KEY)
+        MensajuPush: $(MENSAJU_PUSH)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        # Only for a server on this computer or its network (debug); everything else needs https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # In Spanish, and translated in Resources/<language>.lproj/InfoPlist.strings.
+        NSCameraUsageDescription: Para tomar fotos y videos que envías, y para escanear el código QR con el que entras.
+        NSMicrophoneUsageDescription: Para grabar notas de voz y el sonido de tus videos.
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # CODE_SIGN_ENTITLEMENTS: Config/Push.entitlements
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.mensaju.app.dev
+          MENSAJU_NAME: Mensaju Dev
+          # The simulator shares the Mac's localhost.
+          MENSAJU_BASE_URL: http://localhost:3000
+          # Publishable keys are public: they ship inside every web page too.
+          MENSAJU_CLERK_KEY: pk_test_YnJpZ2h0LXBvbGVjYXQtMzcxOC5jbGVyay5hY2NvdW50cy5kZXYk
+          APS_ENVIRONMENT: development
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: com.mensaju.app
+          MENSAJU_NAME: Mensaju
+          MENSAJU_BASE_URL: https://mensaju.com
+          MENSAJU_CLERK_KEY: pk_live_Y2xlcmsubWVuc2FqdS5jb20k
+          APS_ENVIRONMENT: production
+  MensajuTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - MensajuTests
+      # The cases the API and the Android app are tested against too.
+      - path: ../../packages/shared-types/fixtures/preview.json
+        buildPhase: resources
+    dependencies:
+      - target: Mensaju
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.mensaju.app.tests
+  MensajuUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MensajuUITests]
+    dependencies:
+      - target: Mensaju
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.mensaju.app.uitests
+schemes:
+  Mensaju:
+    build:
+      targets:
+        Mensaju: all
+        MensajuTests: [test]
+        MensajuUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [MensajuTests, MensajuUITests]
+    archive:
+      config: Release

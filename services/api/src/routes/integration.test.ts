@@ -580,11 +580,12 @@ describeDb("health", () => {
   });
 });
 
-describeDb("android versions", () => {
+describeDb("app versions", () => {
   it("asks builds below the minimum to update, and still tells them where", async () => {
     const { env } = await import("../env.js");
     const saved = { ...env };
     Object.assign(env, { androidMinVersionCode: 5, androidLatestVersionCode: 7, androidUpdateUrl: "https://example.test/app" });
+    Object.assign(env, { iosMinBuild: 3, iosLatestBuild: 3, iosUpdateUrl: "https://example.test/ios" });
     try {
       const { token } = await makeOrg("approved");
       const old = "Mensaju-Android/0.1.0 (4)";
@@ -592,7 +593,10 @@ describeDb("android versions", () => {
       expect(config.status).toBe(200);
       expect(config.body).toEqual({
         android: { minVersionCode: 5, latestVersionCode: 7, updateUrl: "https://example.test/app" },
+        ios: { minBuild: 3, latestBuild: 3, updateUrl: "https://example.test/ios" },
       });
+      const iphone = await request(app).get("/conversations").set(auth(token)).set("User-Agent", "Mensaju-iOS/0.1.0 (2)");
+      expect([iphone.status, iphone.body]).toEqual([426, { error: "app_outdated", minBuild: 3, updateUrl: "https://example.test/ios" }]);
       const refused = await request(app).get("/conversations").set(auth(token)).set("User-Agent", old);
       expect(refused.status).toBe(426);
       expect(refused.body).toEqual({ error: "app_outdated", minVersionCode: 5, updateUrl: "https://example.test/app" });

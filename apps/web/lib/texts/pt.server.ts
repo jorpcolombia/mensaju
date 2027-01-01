@@ -289,8 +289,8 @@ export const ptServer: Record<ServerText, string> = {
     "A organização ainda não está verificada: seu link é aleatório.",
   "Falta el encabezado {0}.":
     "Falta o cabeçalho {0}.",
-  "Solo para la app de Android: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
-    "Só para o app de Android: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
+  "Solo para las apps de Android y iPhone: esa versión ya no funciona y hay que actualizarla. Tu servidor no lo recibe.":
+    "Só para os apps de Android e iPhone: essa versão não funciona mais e precisa ser atualizada. Seu servidor não recebe esse erro.",
   "La foto pasa de 5 MB.":
     "A foto passa de 5 MB.",
   // app/pricing/page.tsx

@@ -1,0 +1,73 @@
+name: iOS
+
+# Builds the app and runs its tests on a simulator when it, or the contract it shares with the API, changes.
+on:
+  push:
+    branches: [main, develop, ios-app]
+    paths: ["apps/ios/**", "packages/shared-types/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["apps/ios/**", "packages/shared-types/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Xcode 26, which Ably's and Clerk's SDKs need.
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the Xcode project
+        run: |
+          xcodebuild -version
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Choose a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "Simulator $id"
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+
+      - name: Build
+        run: |
+          if ! xcodebuild build-for-testing -project Mensaju.xcodeproj -scheme Mensaju \
+            -destination "id=$SIMULATOR" -derivedDataPath build -skipMacroValidation -quiet > build.log 2>&1; then
+            grep -E "error:" build.log | sort -u || tail -80 build.log
+            exit 1
+          fi
+          grep -E "apps/ios/Mensaju.*warning:" build.log | sort -u || true
+
+      # The screens run against scripts/mock-server.mjs, with made-up conversations: no secrets here.
+      - name: Tests
+        run: |
+          node scripts/mock-server.mjs &
+          set -o pipefail
+          xcodebuild test-without-building -project Mensaju.xcodeproj -scheme Mensaju \
+            -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath build/Tests.xcresult 2>&1 \
+            | grep -E "Test (Case|Suite)|error:|failed|passed|\*\*"
+
+      - name: Screenshots
+        if: always()
+        run: |
+          mkdir -p build/screenshots
+          xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/screenshots || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: apps/ios/build/screenshots
+          if-no-files-found: ignore
+          retention-days: 7

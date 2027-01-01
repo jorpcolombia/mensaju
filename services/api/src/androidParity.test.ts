@@ -7,8 +7,8 @@ import {
 } from "@messages/shared-types";
 import { describe, expect, it } from "vitest";
 
-// The Android app (apps/android) keeps hand-made copies of a few things the server decides. These
-// checks run with the API's tests, so a change on one side fails here until the other follows.
+// The Android and iOS apps (apps/android, apps/ios) keep hand-made copies of a few things the server
+// decides. These checks run with the API's tests, so a change on one side fails here until the others follow.
 
 const android = new URL("../../../apps/android/app/src/main/", import.meta.url);
 const read = (path: string) => readFile(new URL(path, android), "utf8");
@@ -23,7 +23,7 @@ function kotlinConstant(source: string, name: string): number | undefined {
 }
 
 /**
- * Error codes the app can get from the routes it calls: `errorText` (ui/Common.kt) must turn each into a
+ * Error codes the apps can get from the routes they call: `errorText` (Common.kt, Common.swift) must turn each into a
  * sentence, as `apps/web/lib/errors.ts` does, instead of "Algo salió mal (code)".
  */
 const APP_ERROR_CODES = [
@@ -119,5 +119,63 @@ describe("android app", () => {
     const spanish = await names("values");
     expect(await names("values-en")).toEqual(spanish);
     expect(await names("values-pt")).toEqual(spanish);
+  });
+});
+
+describe("ios app", () => {
+  const ios = new URL("../../../apps/ios/Mensaju/", import.meta.url);
+  const readIos = (path: string) => readFile(new URL(path, ios), "utf8");
+  const constant = (source: string, name: string) => {
+    const expression = new RegExp(`let ${name} = ([0-9_* ]+)`).exec(source)?.[1];
+    return expression?.split("*").reduce((total, n) => total * Number(n.replace(/[_ ]/g, "")), 1);
+  };
+  const strings = async (language: string) => {
+    const source = await readIos(`Resources/${language}.lproj/Localizable.strings`);
+    return new Map([...source.matchAll(/^"([^"]+)" = "(.*)";$/gm)].map((m) => [m[1]!, m[2]!]));
+  };
+
+  it("offers the same document types as limits.ts", async () => {
+    const source = await readIos("Media/DocumentTypes.swift");
+    const block = /let documentTypes[^\n]*\[\n([\s\S]*?)\n\]/.exec(source)?.[1];
+    expect(block, "documentTypes not found in DocumentTypes.swift").toBeDefined();
+    expect(
+      Object.fromEntries([...block!.matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]])),
+    ).toEqual(DOCUMENT_TYPES);
+  });
+
+  it("turns into text every error code it can get", async () => {
+    const source = await readIos("UI/Common.swift");
+    const body = /func errorText\([\s\S]*?\n\}/.exec(source)?.[0];
+    expect(body, "errorText not found in UI/Common.swift").toBeDefined();
+    const cases = [...body!.matchAll(/case ([^:]+):/g)].flatMap((m) =>
+      [...m[1]!.matchAll(/"([a-z0-9_]+)"/g)].map((code) => code[1]),
+    );
+    expect(APP_ERROR_CODES.filter((code) => !cases.includes(code))).toEqual([]);
+  });
+
+  it("applies the size limits and the edit and delete windows of limits.ts", async () => {
+    const uploader = await readIos("Media/MediaUploader.swift");
+    expect(constant(uploader, "maxImageBytes")).toBe(MAX_ATTACHMENT_BYTES.image);
+    expect(constant(uploader, "maxVideoBytes")).toBe(MAX_ATTACHMENT_BYTES.video);
+    expect(constant(uploader, "maxAudioBytes")).toBe(MAX_ATTACHMENT_BYTES.audio);
+    expect(constant(uploader, "maxDocumentBytes")).toBe(MAX_ATTACHMENT_BYTES.document);
+    const list = await readIos("Thread/MessageList.swift");
+    expect(constant(list, "editWindowMs")).toBe(EDIT_WINDOW_MS);
+    expect(constant(list, "deleteWindowMs")).toBe(DELETE_WINDOW_MS);
+  });
+
+  it("has every string it uses in Spanish, English and Portuguese, with the same arguments", async () => {
+    const spanish = await strings("es");
+    for (const language of ["en", "pt"]) {
+      const other = await strings(language);
+      expect([...other.keys()].sort()).toEqual([...spanish.keys()].sort());
+      const holes = (text: string) => text.match(/%(\d\$)?@/g)?.length ?? 0;
+      expect([...spanish].filter(([key, text]) => holes(text) !== holes(other.get(key)!))).toEqual([]);
+    }
+    const files = (await readdir(ios, { recursive: true })).filter((file) => file.endsWith(".swift"));
+    const code = (await Promise.all(files.map((file) => readIos(file.replaceAll("\\", "/"))))).join("\n");
+    const used = [...code.matchAll(/\bL\("([a-z_]+)"/g)].map((m) => m[1]!);
+    expect(used.length).toBeGreaterThan(50);
+    expect(used.filter((key) => !spanish.has(key))).toEqual([]);
   });
 });

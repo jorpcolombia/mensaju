@@ -461,14 +461,27 @@ export interface AndroidAppConfig {
   /** Where to update the app (its store page). */
   updateUrl: string;
 }
+/** The same for the iOS app, by its build number (`CFBundleVersion`, from its `User-Agent`). */
+export interface IosAppConfig {
+  /** Builds below this get `426 app_outdated` on every call and must update. 0 = none. */
+  minBuild: number;
+  /** Builds below this still work but are asked to update. Never below `minBuild`. */
+  latestBuild: number;
+  /** Where to update the app (its App Store page). */
+  updateUrl: string;
+}
 /** GET /app-config: public, answered to any build, also those below the minimum. */
 export interface AppConfigResponse {
   android: AndroidAppConfig;
+  ios: IosAppConfig;
 }
-/** The body of `426 app_outdated`, for a call from an Android build below the minimum. */
+/** The body of `426 app_outdated`, for a call from a build of the apps below the minimum. */
 export interface AppOutdatedResponse {
   error: "app_outdated";
-  minVersionCode: number;
+  /** The Android minimum, in answers to Android. */
+  minVersionCode?: number;
+  /** The iOS minimum, in answers to iOS. */
+  minBuild?: number;
   updateUrl: string;
 }
 
