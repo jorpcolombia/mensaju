@@ -37,9 +37,12 @@ struct DirectoryView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.fondo)
         .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: L("search_accounts"))
         .navigationTitle(L("directory_title"))
         .brandBar()

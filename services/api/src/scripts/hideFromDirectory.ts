@@ -1,7 +1,7 @@
 /**
  * Takes accounts out of the public directory, by their id: the whole organization of each, or the
  * account itself when it is a personal one. The same as unticking it in their profile, where they
- * can show themselves again. Safe to run more than once.
+ * can show themselves again. Nobody is in it without having chosen so. Safe to run more than once.
  *
  *   doppler run -- pnpm --filter @messages/api exec tsx src/scripts/hideFromDirectory.ts <accountId>…
  */
@@ -22,7 +22,7 @@ for (const id of ids) {
     process.exitCode = 1;
     continue;
   }
-  const change = { $set: { hiddenFromDirectory: true } };
+  const change = { $unset: { showInDirectory: 1 } };
   if (account.ownerType === "individual") {
     await Account.updateOne({ _id: account._id }, change);
     console.log(`${account.name}: personal account hidden in ${env.mongoDbName}.`);

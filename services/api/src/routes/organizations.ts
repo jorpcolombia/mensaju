@@ -162,7 +162,7 @@ organizationsRouter.patch(
     await applyAvatarKey(organization, avatarKey);
     if (description !== undefined) organization.description = description;
     if (language !== undefined) organization.language = language ?? undefined;
-    if (inDirectory !== undefined) organization.hiddenFromDirectory = inDirectory ? undefined : true;
+    if (inDirectory !== undefined) organization.showInDirectory = inDirectory || undefined;
     if (websites !== undefined) {
       organization.websites = websites;
       organization.websiteUrl = undefined;

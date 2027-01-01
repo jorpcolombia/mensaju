@@ -53,7 +53,7 @@ export function toOrganizationDto(doc: WithId<OrganizationDoc>): Organization {
     description: doc.description,
     websites: websitesOf(doc),
     language: doc.language,
-    inDirectory: !doc.hiddenFromDirectory,
+    inDirectory: Boolean(doc.showInDirectory),
     approvalStatus: doc.approvalStatus,
     approvedAt: doc.approvedAt?.toISOString(),
     approvedBy: doc.approvedBy ? id(doc.approvedBy as unknown as Types.ObjectId) : undefined,

@@ -365,6 +365,13 @@ async function makeOrg(approvalStatus: "pending" | "approved" | "suspended" | "r
   return { org, user, account, token };
 }
 
+/** An organization that chose to be in the public directory. */
+async function makeListedOrg(...args: Parameters<typeof makeOrg>) {
+  const made = await makeOrg(...args);
+  await db.Organization.updateOne({ _id: made.org._id }, { showInDirectory: true });
+  return made;
+}
+
 /** A plain member of an organization, with no account access until it is granted. */
 async function makeMember(orgId: unknown, name: string, role: "admin" | "member" = "member") {
   const user = await db.User.create({ clerkUserId: `user_${name}`, displayName: name });
@@ -1254,6 +1261,7 @@ describeDb("organization panel: accounts and who can read them", () => {
 
     const getAccount = async () => (await request(app).get(`/accounts/${account._id}`).set(auth(token))).body.account;
     expect(await getAccount()).toMatchObject({ avatarInherited: true, avatarUrl: expect.stringContaining(s3Key) });
+    await db.Organization.updateOne({ _id: org._id }, { showInDirectory: true });
     const directory = await request(app).get("/accounts/directory");
     expect(directory.body.accounts[0].avatarUrl).toContain(s3Key);
     const me = await request(app).get("/users/me").set(auth(member.token));
@@ -2075,12 +2083,12 @@ describeDb("customers who sign in with Clerk", () => {
 
 describeDb("account directory", () => {
   it("lists only accounts of approved organizations (plus approved individuals) to anyone", async () => {
-    await makeOrg("approved", "Open");
-    await makeOrg("pending", "Waiting");
-    await makeOrg("suspended", "Gone");
+    await makeListedOrg("approved", "Open");
+    await makeListedOrg("pending", "Waiting");
+    await makeListedOrg("suspended", "Gone");
     await db.User.create({ clerkUserId: "user_p", displayName: "P" });
     const solo = await db.User.findOne({ clerkUserId: "user_p" });
-    await db.Account.create({ ownerType: "individual", ownerUserId: solo!._id, name: "Pending solo" });
+    await db.Account.create({ ownerType: "individual", ownerUserId: solo!._id, name: "Pending solo", showInDirectory: true });
 
     const res = await request(app).get("/accounts/directory");
     expect(res.status).toBe(200);
@@ -2088,8 +2096,8 @@ describeDb("account directory", () => {
   });
 
   it("comes in pages by name when asked, the same accounts as in one", async () => {
-    for (const name of ["Delta", "Alfa", "Charlie", "Bravo"]) await makeOrg("approved", name);
-    await makeOrg("pending", "Aaa");
+    for (const name of ["Delta", "Alfa", "Charlie", "Bravo"]) await makeListedOrg("approved", name);
+    await makeListedOrg("pending", "Aaa");
     const all = (await request(app).get("/accounts/directory")).body;
     expect(all.nextCursor).toBeUndefined();
     const names: string[] = [];
@@ -2105,8 +2113,8 @@ describeDb("account directory", () => {
   });
 
   it("finds accounts by name or description, whatever the accents", async () => {
-    await makeOrg("approved", "Clínica Norte");
-    const bakery = await makeOrg("approved", "Trigo");
+    await makeListedOrg("approved", "Clínica Norte");
+    const bakery = await makeListedOrg("approved", "Trigo");
     await db.Account.updateOne({ _id: bakery.account._id }, { description: "Panadería (artesanal)" });
     const find = async (q: string) =>
       (await request(app).get("/accounts/directory").query({ q })).body.accounts.map((a: { name: string }) => a.name);
@@ -2116,10 +2124,10 @@ describeDb("account directory", () => {
     expect(await find(" ")).toHaveLength(2);
   });
 
-  it("leaves out the organizations and personal accounts that chose so, which stay verified", async () => {
+  it("lists only the organizations and personal accounts that chose so; the rest stay verified", async () => {
     const names = async () =>
       (await request(app).get("/accounts/directory")).body.accounts.map((a: { name: string }) => a.name);
-    await makeOrg("approved", "Open");
+    await makeListedOrg("approved", "Open");
     const shy = await makeOrg("approved", "Shy");
     const solo = await db.Account.create({
       ownerType: "individual",
@@ -2127,12 +2135,22 @@ describeDb("account directory", () => {
       name: "Solo",
       approvalStatus: "approved",
     });
-    expect(await names()).toEqual(["Open support", "Shy support", "Solo"]);
+    // Verified, but never asked to be in it.
+    expect(await names()).toEqual(["Open support"]);
 
     const patch = (path: string, inDirectory: boolean) =>
       request(app).patch(path).set(auth(shy.token)).send({ inDirectory });
+    const read = async (path: string) => (await request(app).get(path).set(auth(shy.token))).body;
+    expect((await read(`/organizations/${shy.org._id}`)).organization.inDirectory).toBe(false);
+    expect((await read(`/accounts/${solo._id}`)).account.inDirectory).toBe(false);
+
+    const shown = await patch(`/organizations/${shy.org._id}`, true);
+    expect(shown.status).toBe(200);
+    expect(shown.body.organization.inDirectory).toBe(true);
+    expect((await patch(`/accounts/${solo._id}`, true)).body.account.inDirectory).toBe(true);
+    expect(await names()).toEqual(["Open support", "Shy support", "Solo"]);
+
     const hidden = await patch(`/organizations/${shy.org._id}`, false);
-    expect(hidden.status).toBe(200);
     expect(hidden.body.organization.inDirectory).toBe(false);
     expect((await patch(`/accounts/${solo._id}`, false)).body.account.inDirectory).toBe(false);
     expect(await names()).toEqual(["Open support"]);
@@ -2148,9 +2166,6 @@ describeDb("account directory", () => {
     const token = await customerTokenFor("cust@example.com");
     const inbox = await request(app).get("/conversations").set(auth(token));
     expect(inbox.body.conversations[0].accountVerified).toBe(true);
-
-    await patch(`/organizations/${shy.org._id}`, true);
-    expect(await names()).toEqual(["Open support", "Shy support"]);
   });
 
   it("lets a customer start a conversation with an account, but not a blocked one", async () => {
@@ -2703,7 +2718,9 @@ describeDb("verification requests", () => {
     expect(mine.body.account.approvalStatus).toBe("approved");
     expect(mine.body.account.decisionNote).toBe("Looks legit");
 
-    // It now shows up in the public directory; suspending removes it and blocks sending.
+    // Once its owner asks, it shows up in the public directory; suspending removes it and blocks sending.
+    expect((await request(app).get("/accounts/directory")).body.accounts).toHaveLength(0);
+    await request(app).patch(`/accounts/${accountId}`).set(auth(solo)).send({ inDirectory: true });
     const directory = await request(app).get("/accounts/directory");
     expect(directory.body.accounts.map((a: { name: string }) => a.name)).toContain("Sol Shop");
     await request(app)

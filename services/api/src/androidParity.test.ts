@@ -136,7 +136,7 @@ describe("ios app", () => {
 
   it("offers the same document types as limits.ts", async () => {
     const source = await readIos("Media/DocumentTypes.swift");
-    const block = /let documentTypes[^\n]*\[\n([\s\S]*?)\n\]/.exec(source)?.[1];
+    const block = /let documentTypes[^\n]*\[\r?\n([\s\S]*?)\r?\n\]/.exec(source)?.[1];
     expect(block, "documentTypes not found in DocumentTypes.swift").toBeDefined();
     expect(
       Object.fromEntries([...block!.matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]])),
