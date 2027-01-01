@@ -4,7 +4,7 @@ Documentación interna de todo lo que la aplicación hace hoy, por área. Cada f
 
 Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (regla en [CLAUDE.md](CLAUDE.md)). Lo que falta y su prioridad están en [ROADMAP.md](ROADMAP.md). El detalle de autenticación, permisos y modelo de datos está en [services/api/CLAUDE.md](services/api/CLAUDE.md) y [apps/web/CLAUDE.md](apps/web/CLAUDE.md).
 
-Última actualización: 17 de diciembre de 2026.
+Última actualización: 1 de enero de 2027.
 
 **Convenciones de este documento**
 
@@ -178,6 +178,12 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 - **API:** `GET /auth/methods`, `POST /auth/clerk`, `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/whatsapp/start`, `GET /auth/whatsapp/status`, y el webhook de entrada `POST /webhooks/atria`.
 - **Android:** una sola pantalla, sin pestañas: teléfono primero, luego QR, correo o Google. Al entrar con Clerk, la app abre la bandeja del equipo, con sus propios mensajes en ella, tenga cuentas o no.
 - **Código:** `lib/customerSession.ts`, `lib/customerClerk.ts`, `lib/clerkUsers.ts`, `lib/otp/*`, `lib/onurix.ts`, `lib/whatsappLogin.ts`, `lib/captcha.ts`, `components/CustomerLogin.tsx`, `lib/clerkTicket.ts` (web), `auth/LoginViewModel.kt` y `AppContainer.enterWithClerk` (Android).
+
+### Acceso para los revisores de las tiendas
+- **Qué hace:** quien revisa las apps en Google Play y la App Store, que no puede recibir nuestros códigos, entra con un número ficticio y un código fijo de 6 dígitos.
+- **Reglas:** apagado mientras falte `REVIEW_PHONE` o `REVIEW_CODE` (en Doppler, nunca en el repositorio). Solo admite números reservados para ficción (`+1 xxx 555 01xx`), así que no puede abrir la cuenta de una persona real. No se envía ningún mensaje a ese número. Entra como cliente, sin usuario de Clerk, y por eso no puede crear organizaciones ni entrar a un equipo. El código no sirve para cambiar de teléfono ni para vincularlo a un usuario, y tiene el mismo límite de intentos que los demás. Si el revisor borra sus datos, hay que volver a escribirle desde la cuenta de demostración.
+- **API:** las mismas `POST /auth/otp/request` y `POST /auth/otp/verify`, sin cambios para las apps instaladas.
+- **Código:** `services/api/src/lib/reviewAccess.ts`.
 
 ### Cambiar de teléfono
 - **Qué hace:** cada persona tiene un teléfono con el que entra y la encuentran las cuentas; lo puede cambiar por otro desde `/account` (web) o Ajustes (Android). Se envía un código al número nuevo y, al confirmarlo, reemplaza al anterior.

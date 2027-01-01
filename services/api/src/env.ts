@@ -82,6 +82,11 @@ export const env = {
   /** What Atria sends to prove that a message the line received comes from it. */
   atriaWebhookSecret: process.env.ATRIA_WEBHOOK_SECRET,
 
+  // The made-up phone (+1 xxx 555 01xx) and fixed code with which Google and Apple review the apps
+  // (lib/reviewAccess.ts); without both = off.
+  reviewPhone: process.env.REVIEW_PHONE?.replace(/[^\d+]/g, "") || undefined,
+  reviewCode: process.env.REVIEW_CODE?.trim() || undefined,
+
   // Android builds (their versionCode) that must update, or should: lib/appVersion.ts.
   androidMinVersionCode: versionCode(process.env.ANDROID_MIN_VERSION_CODE),
   androidLatestVersionCode: versionCode(process.env.ANDROID_LATEST_VERSION_CODE),
