@@ -347,8 +347,8 @@ export const ptServer: Record<ServerText, string> = {
   "Con quién los compartimos": "Com quem os compartilhamos",
   "Tus mensajes solo los ven las personas de la conversación: tú y el equipo de la cuenta que te atiende, según los permisos que le dé su organización, incluidas las integraciones que esa organización conecte con su clave de API.":
     "Suas mensagens só são vistas pelas pessoas da conversa: você e a equipe da conta que o atende, conforme as permissões que sua organização lhe der, incluídas as integrações que essa organização conectar com sua chave de API.",
-  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
-    "Para funcionar, contamos com fornecedores que tratam os dados apenas em nosso nome: Clerk para o login, MongoDB Atlas para o banco de dados, Amazon Web Services ou Cloudflare para os arquivos, Railway para os servidores, Ably para as mensagens em tempo real, Onurix para os SMS, Atria e WhatsApp para os códigos por WhatsApp, Resend para os e-mails e os serviços de notificação do Google, da Apple e de cada navegador.",
+  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Cloudflare para transcribir las notas de voz, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
+    "Para funcionar, contamos com fornecedores que tratam os dados apenas em nosso nome: Clerk para o login, MongoDB Atlas para o banco de dados, Amazon Web Services ou Cloudflare para os arquivos, Cloudflare para transcrever as mensagens de voz, Railway para os servidores, Ably para as mensagens em tempo real, Onurix para os SMS, Atria e WhatsApp para os códigos por WhatsApp, Resend para os e-mails e os serviços de notificação do Google, da Apple e de cada navegador.",
   "Algunos de estos proveedores guardan los datos fuera de Colombia, principalmente en Estados Unidos. Solo trabajamos con quienes ofrecen niveles adecuados de protección y se comprometen por contrato a cuidarlos. Al aceptar esta política autorizas esa transferencia.":
     "Alguns desses fornecedores guardam os dados fora da Colômbia, principalmente nos Estados Unidos. Só trabalhamos com quem oferece níveis adequados de proteção e se compromete por contrato a cuidar deles. Ao aceitar esta política, você autoriza essa transferência.",
   "También entregaremos datos a una autoridad cuando una ley o una orden judicial lo exija.":
@@ -454,8 +454,10 @@ export const ptServer: Record<ServerText, string> = {
     "O Mensaju faz um {0} para o seu servidor sempre que algo acontece nas conversas de uma conta. Eles são configurados na seção {1} de cada conta, com o endereço (https) e os eventos que você quer; lá você também vê as entregas da última semana e pode enviar um teste.",
   "Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.":
     "Uma mensagem nova, do cliente ou da sua equipe. Traz a mensagem completa, como em Ler mensagens.",
-  "Un mensaje editado o eliminado para todos.":
-    "Uma mensagem editada ou excluída para todos.",
+  "Un mensaje editado o eliminado para todos, o que ganó la tarjeta de su enlace o la transcripción de su nota de voz.":
+    "Uma mensagem editada ou excluída para todos, ou que ganhou o cartão do seu link ou a transcrição da sua mensagem de voz.",
+  "Las notas de voz ganan, unos segundos después del envío, {0}: lo que se dice en ellas, en el idioma en que se habla. Llega con un {1}. No siempre está: falta si no se entiende nada, si la nota es muy larga o si el servicio no está disponible.":
+    "Alguns segundos após o envio, as mensagens de voz ganham {0}: o que é dito nelas, no idioma em que se fala. Chega com um {1}. Nem sempre está presente: falta se não se entende nada, se a mensagem é muito longa ou se o serviço não está disponível.",
   "El cliente leyó los mensajes de tu cuenta.":
     "O cliente leu as mensagens da sua conta.",
   "El cliente aceptó la solicitud, respondiendo o con el botón.":

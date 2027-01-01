@@ -37,6 +37,8 @@ export interface Jobs {
   webhookDelivery: { webhookId: string; payload: WebhookPayload };
   /** Reads the page the message links to and adds its card. */
   linkPreview: { messageId: string };
+  /** Writes out what is said in the message's voice note. */
+  transcription: { messageId: string };
   /** Answers a customer's message with the account's greeting or away message. */
   autoReply: { messageId: string };
   /** Removes a disappearing message whose time came. */

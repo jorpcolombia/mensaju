@@ -2,7 +2,7 @@ import type { Text } from "./i18n";
 
 export { LEGAL_EMAIL } from "./legalEmail";
 /** When the terms and the data policy last changed. Update it with every change to their text. */
-export const LEGAL_UPDATED = new Date(2026, 11, 14);
+export const LEGAL_UPDATED = new Date(2026, 11, 31);
 
 /**
  * One section of a legal page. In its texts `{0}` is the contact email and `{1}` a link to the data policy,
@@ -69,7 +69,7 @@ export const PRIVACY: LegalSection[] = [
     title: "Con quién los compartimos",
     paragraphs: [
       "Tus mensajes solo los ven las personas de la conversación: tú y el equipo de la cuenta que te atiende, según los permisos que le dé su organización, incluidas las integraciones que esa organización conecte con su clave de API.",
-      "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.",
+      "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Cloudflare para transcribir las notas de voz, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.",
       "Algunos de estos proveedores guardan los datos fuera de Colombia, principalmente en Estados Unidos. Solo trabajamos con quienes ofrecen niveles adecuados de protección y se comprometen por contrato a cuidarlos. Al aceptar esta política autorizas esa transferencia.",
       "También entregaremos datos a una autoridad cuando una ley o una orden judicial lo exija.",
     ],

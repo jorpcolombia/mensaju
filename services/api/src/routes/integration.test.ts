@@ -11,6 +11,8 @@ vi.hoisted(() => {
   process.env.ADMIN_CLERK_USER_IDS = "admin_1";
   process.env.ABLY_API_KEY = "x.y:z";
   process.env.KLIP_API_KEY = "klipy-test-key";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "cf-account";
+  process.env.CLOUDFLARE_AI_TOKEN = "cf-token";
   process.env.S3_BUCKET = "bucket";
   process.env.S3_REGION = "us-east-1";
 });
@@ -3047,6 +3049,39 @@ describeDb("documents and voice notes", () => {
     expect((await list(customerToken)).at(-1).attachments[0]).toMatchObject(voice);
     const inbox = await request(app).get("/conversations").set(auth(customerToken));
     expect(inbox.body.conversations[0].lastMessagePreview).toBe("🎤 Mensaje de voz");
+  });
+
+  it("writes out a voice note once, tells the thread, and keeps the text when it is forwarded", async () => {
+    const { account, token, conversationId, customerToken, send, list } = await makeThread();
+    const other = (await outreach(token, "other@example.com")).body.message.conversationId;
+    const s3Key = `accounts/${account._id}/conversations/${conversationId}/v.mp4`;
+    s3Sizes.set(s3Key, 10);
+    s3Objects.set(s3Key, Buffer.from("recording"));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ result: { text: "Hola, ¿ya salió mi pedido?" } })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const voice = { type: "audio", mimeType: "audio/mp4", sizeBytes: 10, waveform: [3, 90], s3Key };
+      // What a sender claims is said is not believed.
+      const sent = await send(customerToken, { attachments: [{ ...voice, transcript: "falso" }] });
+      expect(sent.body.message.attachments[0].transcript).toBeUndefined();
+      await vi.waitFor(async () =>
+        expect((await list(token)).at(-1).attachments[0].transcript).toBe("Hola, ¿ya salió mi pedido?"),
+      );
+      await vi.waitFor(() =>
+        expect(published).toContainEqual(
+          expect.objectContaining({ channel: `conversation:${conversationId}`, event: "message.updated" }),
+        ),
+      );
+
+      const forwarded = await request(app)
+        .post(`/messages/${sent.body.message.id}/forward`)
+        .set(auth(token))
+        .send({ conversationIds: [other] });
+      expect(forwarded.body.messages[0].attachments[0].transcript).toBe("Hola, ¿ya salió mi pedido?");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

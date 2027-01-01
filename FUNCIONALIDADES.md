@@ -4,7 +4,7 @@ Documentación interna de todo lo que la aplicación hace hoy, por área. Cada f
 
 Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (regla en [CLAUDE.md](CLAUDE.md)). Lo que falta y su prioridad están en [ROADMAP.md](ROADMAP.md). El detalle de autenticación, permisos y modelo de datos está en [services/api/CLAUDE.md](services/api/CLAUDE.md) y [apps/web/CLAUDE.md](apps/web/CLAUDE.md).
 
-Última actualización: 18 de diciembre de 2026.
+Última actualización: 31 de diciembre de 2026.
 
 **Convenciones de este documento**
 
@@ -310,6 +310,8 @@ Se actualiza en el mismo commit que agrega, cambia o quita una funcionalidad (re
 
 ### Notas de voz
 - **Qué hace:** se graban en el chat y se envían como audio con su forma de onda. Mientras se graba, el otro lado ve "grabando".
+- **Transcripción:** unos segundos después del envío aparece debajo lo que se dice, en el idioma en que se habla, para los dos lados (en la web; la app Android aún no la muestra). La hace Whisper en Cloudflare Workers AI: unos 214 minutos gratis al día y después US$0,03 por hora (con el plan pago de Workers; sin él, el resto del día quedan solo en audio). Solo notas de voz de hasta 10 MB (cerca de media hora), no otros audios. Un reenvío o una difusión no se vuelve a pagar. Se activa con `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_AI_TOKEN`.
+- **API:** `transcript` en el adjunto, con un webhook `message.updated`; también en `get_messages` del MCP y en los datos que descarga el cliente.
 
 ### Stickers
 - **Qué hace:** se pueden enviar el pack de Mensaju, los packs de la organización de la cuenta y los favoritos de cada persona. Un sticker va siempre solo, sin texto ni adjuntos.

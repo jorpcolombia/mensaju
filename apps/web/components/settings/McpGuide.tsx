@@ -100,7 +100,7 @@ export function McpGuide({ children }: { children: ReactNode }) {
             ),
           ],
           ["list_conversations", t("Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.")],
-          ["get_messages", t("Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.")],
+          ["get_messages", t("Leer una conversación. De los archivos solo ve datos como el tipo y el nombre, y de las notas de voz, su transcripción.")],
           ["search_messages", t("Buscar un texto dentro de una conversación.")],
           ["list_labels", t("Ver las etiquetas de la cuenta.")],
           ["list_link_visits", t("Ver quién llegó por el enlace de la cuenta, con el mensaje y las UTM que traía.")],

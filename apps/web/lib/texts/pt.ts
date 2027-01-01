@@ -439,6 +439,9 @@ export const pt: Record<ClientText, string> = {
   Reintentar: "Tentar de novo",
   "Ver el video": "Ver o vídeo",
   "Imagen adjunta, ábrela para verla completa": "Imagem anexada, abra para ver completa",
+  "Transcripción:": "Transcrição:",
+  "Leer menos": "Ler menos",
+  "Leer todo": "Ler tudo",
   // components/EmojiPicker.tsx
   Caritas: "Carinhas",
   "Animales y naturaleza": "Animais e natureza",
@@ -840,8 +843,8 @@ export const pt: Record<ClientText, string> = {
     "Ver qual conta está conectada, se está verificada, seu país e fuso horário, seu link público e quais permissões a chave tem.",
   "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
     "Ver as conversas, ou buscá-las por nome, telefone, texto ou o identificador do contato.",
-  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
-    "Ler uma conversa. Dos arquivos, só vê dados como o tipo e o nome.",
+  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre, y de las notas de voz, su transcripción.":
+    "Ler uma conversa. Dos arquivos, só vê dados como o tipo e o nome, e das mensagens de voz, a transcrição.",
   "Buscar un texto dentro de una conversación.": "Buscar um texto dentro de uma conversa.",
   "Marcar como leído lo que escribió el cliente.": "Marcar como lido o que o cliente escreveu.",
   "Responder en una conversación.": "Responder em uma conversa.",

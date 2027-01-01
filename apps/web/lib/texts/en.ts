@@ -438,6 +438,9 @@ export const en = {
   Reintentar: "Try again",
   "Ver el video": "Watch the video",
   "Imagen adjunta, ábrela para verla completa": "Attached image, open it to see it in full",
+  "Transcripción:": "Transcript:",
+  "Leer menos": "Read less",
+  "Leer todo": "Read all",
   // components/EmojiPicker.tsx
   Caritas: "Smileys",
   "Animales y naturaleza": "Animals and nature",
@@ -837,8 +840,8 @@ export const en = {
     "See which account is connected, whether it's verified, its country and time zone, its public link and what permissions the key has.",
   "Ver las conversaciones, o buscarlas por nombre, teléfono, texto o el identificador del contacto.":
     "See the conversations, or search them by name, phone, text or the contact's identifier.",
-  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre.":
-    "Read a conversation. For files, it only sees details like the type and name.",
+  "Leer una conversación. De los archivos solo ve datos como el tipo y el nombre, y de las notas de voz, su transcripción.":
+    "Read a conversation. For files, it only sees details like the type and name, and for voice notes, their transcript.",
   "Buscar un texto dentro de una conversación.": "Search for text within a conversation.",
   "Marcar como leído lo que escribió el cliente.": "Mark what the customer wrote as read.",
   "Responder en una conversación.": "Reply in a conversation.",

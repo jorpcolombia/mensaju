@@ -37,6 +37,10 @@ export const env = {
   // KLIPY (GIFs and stickers). The apps search it themselves with this key; unset = no GIFs.
   klipyApiKey: process.env.KLIP_API_KEY,
 
+  // Voice notes written out by Cloudflare Workers AI (lib/transcription.ts); without both = off.
+  cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || undefined,
+  cloudflareAiToken: process.env.CLOUDFLARE_AI_TOKEN?.trim() || undefined,
+
   s3Bucket: process.env.S3_BUCKET,
   s3Region: process.env.S3_REGION,
   // Optional S3-compatible endpoint (Cloudflare R2); unset = AWS S3.

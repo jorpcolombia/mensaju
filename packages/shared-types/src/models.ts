@@ -313,6 +313,8 @@ export interface Attachment {
   fileName?: string;
   /** Loudness over time, 0 to 100. Only voice notes have it: it is what tells them from other audio. */
   waveform?: number[];
+  /** What is said in a voice note, added by the server shortly after it is sent. */
+  transcript?: string;
   /** Short-lived presigned download URL; only populated on message list responses. */
   url?: string;
 }

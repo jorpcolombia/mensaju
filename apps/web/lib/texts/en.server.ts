@@ -351,8 +351,8 @@ export const enServer = {
   "Con quién los compartimos": "Who we share it with",
   "Tus mensajes solo los ven las personas de la conversación: tú y el equipo de la cuenta que te atiende, según los permisos que le dé su organización, incluidas las integraciones que esa organización conecte con su clave de API.":
     "Your messages are only seen by the people in the conversation: you and the team of the account that serves you, according to the permissions its organization gives them, including the integrations that organization connects with its API key.",
-  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
-    "To work we rely on providers that process data only on our behalf: Clerk for sign-in, MongoDB Atlas for the database, Amazon Web Services or Cloudflare for files, Railway for servers, Ably for real-time messages, Onurix for text messages, Atria and WhatsApp for WhatsApp codes, Resend for emails, and the notification services of Google, Apple and each browser.",
+  "Para funcionar nos apoyamos en proveedores que tratan los datos solo por cuenta nuestra: Clerk para iniciar sesión, MongoDB Atlas para la base de datos, Amazon Web Services o Cloudflare para los archivos, Cloudflare para transcribir las notas de voz, Railway para los servidores, Ably para los mensajes en tiempo real, Onurix para los mensajes de texto, Atria y WhatsApp para los códigos por WhatsApp, Resend para los correos y los servicios de notificaciones de Google, Apple y de cada navegador.":
+    "To work we rely on providers that process data only on our behalf: Clerk for sign-in, MongoDB Atlas for the database, Amazon Web Services or Cloudflare for files, Cloudflare to transcribe voice messages, Railway for servers, Ably for real-time messages, Onurix for text messages, Atria and WhatsApp for WhatsApp codes, Resend for emails, and the notification services of Google, Apple and each browser.",
   "Algunos de estos proveedores guardan los datos fuera de Colombia, principalmente en Estados Unidos. Solo trabajamos con quienes ofrecen niveles adecuados de protección y se comprometen por contrato a cuidarlos. Al aceptar esta política autorizas esa transferencia.":
     "Some of these providers store data outside Colombia, mainly in the United States. We only work with those that offer adequate levels of protection and commit by contract to look after it. By accepting this policy you authorize that transfer.",
   "También entregaremos datos a una autoridad cuando una ley o una orden judicial lo exija.":
@@ -456,8 +456,10 @@ export const enServer = {
     "Mensaju makes a {0} to your server every time something happens in an account's conversations. They're set up in the {1} section of each account, with the address (https) and the events you want; there you also see the last week's deliveries and can send a test.",
   "Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.":
     "A new message, from the customer or your team. It brings the whole message, as in Read messages.",
-  "Un mensaje editado o eliminado para todos.":
-    "A message edited or deleted for everyone.",
+  "Un mensaje editado o eliminado para todos, o que ganó la tarjeta de su enlace o la transcripción de su nota de voz.":
+    "A message edited or deleted for everyone, or that got its link's card or its voice note's transcript.",
+  "Las notas de voz ganan, unos segundos después del envío, {0}: lo que se dice en ellas, en el idioma en que se habla. Llega con un {1}. No siempre está: falta si no se entiende nada, si la nota es muy larga o si el servicio no está disponible.":
+    "A few seconds after they are sent, voice notes get {0}: what is said in them, in the language it is spoken. It arrives with a {1}. It isn't always there: it is missing if nothing can be made out, if the note is very long or if the service is unavailable.",
   "El cliente leyó los mensajes de tu cuenta.":
     "The customer read your account's messages.",
   "El cliente aceptó la solicitud, respondiendo o con el botón.":

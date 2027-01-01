@@ -943,6 +943,13 @@ curl -X POST {API}/messages \\
             <code>url</code>,
           )}
         </p>
+        <p>
+          {t.rich(
+            "Las notas de voz ganan, unos segundos después del envío, {0}: lo que se dice en ellas, en el idioma en que se habla. Llega con un {1}. No siempre está: falta si no se entiende nada, si la nota es muy larga o si el servicio no está disponible.",
+            <code>transcript</code>,
+            <code>message.updated</code>,
+          )}
+        </p>
         <CodeBlock label={t("Petición")}>{`
 curl -OJ "{API}/conversations/66f1c0a2e4b0a1b2c3d4e5f0/files/3f9c2a1e-8b7d-4c6e-9a0f-1d2e3f4a5b6c.pdf" \\
   -H "Authorization: Bearer $MENSAJU_API_KEY"`}</CodeBlock>
@@ -1073,7 +1080,7 @@ curl -X PUT {API}/account/auto-replies \\
           title={t("Evento")}
           rows={[
             ["message.created", t("Un mensaje nuevo, del cliente o de tu equipo. Trae el mensaje completo, como en Leer mensajes.")],
-            ["message.updated", t("Un mensaje editado o eliminado para todos.")],
+            ["message.updated", t("Un mensaje editado o eliminado para todos, o que ganó la tarjeta de su enlace o la transcripción de su nota de voz.")],
             ["conversation.read", t("El cliente leyó los mensajes de tu cuenta.")],
             ["conversation.accepted", t("El cliente aceptó la solicitud, respondiendo o con el botón.")],
             ["conversation.blocked", t("El cliente bloqueó la cuenta.")],

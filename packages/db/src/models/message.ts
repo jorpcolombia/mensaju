@@ -14,6 +14,8 @@ export interface AttachmentDoc {
   height?: number;
   fileName?: string;
   waveform?: number[];
+  /** What is said in a voice note, written by the server after it was sent. */
+  transcript?: string;
 }
 
 /** The message being answered, copied so the quote survives without a lookup. */
@@ -147,6 +149,7 @@ const attachmentSchema = new Schema<AttachmentDoc>(
     height: { type: Number },
     fileName: { type: String },
     waveform: { type: [Number], default: undefined },
+    transcript: { type: String },
   },
   { _id: false },
 );

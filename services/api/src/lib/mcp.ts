@@ -146,7 +146,13 @@ function presentMessage(m: Message) {
     from: from(m.senderType),
     text: m.text,
     attachments: m.attachments.length
-      ? m.attachments.map(({ type, fileName, sizeBytes, durationMs }) => ({ type, fileName, sizeBytes, durationMs }))
+      ? m.attachments.map(({ type, fileName, sizeBytes, durationMs, transcript }) => ({
+          type,
+          fileName,
+          sizeBytes,
+          durationMs,
+          transcript,
+        }))
       : undefined,
     sticker: m.sticker?.label,
     replyTo: m.replyTo && {

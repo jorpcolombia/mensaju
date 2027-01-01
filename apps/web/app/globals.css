@@ -425,6 +425,7 @@ a.documento:hover { background: var(--velo-fuerte); }
 .onda { display: flex; align-items: center; gap: 1.500px; }
 .onda i { flex: 1 1 0; min-width: 1px; border-radius: 2px; background: var(--borde); }
 .onda .oida { background: var(--petroleo-claro); }
+.transcripcion { max-width: 300px; margin: 2px 0 4px; color: var(--gris); font-size: .95rem; overflow-wrap: anywhere; }
 .velocidad { flex: none; min-width: 42px; min-height: 32px; padding: 2px 6px; border: 0; border-radius: 999px; background: var(--velo); font-size: .85rem; font-weight: 700; cursor: pointer; }
 
 /* Messenger: list on the left, thread on the right */

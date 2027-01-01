@@ -85,6 +85,7 @@ export async function exportCustomerData(customerId: string): Promise<CustomerDa
                   fileName: a.fileName,
                   mimeType: a.mimeType,
                   sizeBytes: a.sizeBytes,
+                  transcript: a.transcript,
                   url: await presignDownload(a.s3Key, { fileName: a.fileName, expiresInSeconds: LINK_SECONDS }).catch(
                     () => undefined,
                   ),

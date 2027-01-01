@@ -154,6 +154,7 @@ export function toMessageDto(doc: WithId<MessageDoc>, { revealReceipt = false } 
       height: a.height,
       fileName: a.fileName,
       waveform: a.waveform?.length ? [...a.waveform] : undefined,
+      transcript: a.transcript,
     })),
     sticker: doc.sticker && toMessageSticker(doc.sticker),
     replyTo: doc.replyTo && {

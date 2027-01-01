@@ -16,6 +16,7 @@ import { notifyMessage } from "./messageDelivery.js";
 import { notifyAdminsOfNameReview, notifyOwnersOfNameDecision } from "./nameReview.js";
 import { pushToDevice } from "./push.js";
 import { notifyAdminsOfReport } from "./reports.js";
+import { addTranscript } from "./transcription.js";
 import { notifyAdminsOfRequest, notifyOwnersOfDecision } from "./verification.js";
 import { deliverWebhook } from "./webhooks.js";
 
@@ -36,6 +37,7 @@ export const jobHandlers: JobHandlers = {
   reportEmail: sendReportEmail,
   webhookDelivery: deliverWebhook,
   linkPreview: ({ messageId }) => addLinkPreview(messageId),
+  transcription: ({ messageId }) => addTranscript(messageId),
   autoReply: ({ messageId }) => sendAutoReplies(messageId),
   scheduledSend: ({ scheduledId }) => sendScheduled(scheduledId),
   expireMessage: ({ messageId }) => expireMessage(messageId),
